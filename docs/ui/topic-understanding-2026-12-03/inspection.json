@@ -1,0 +1,71 @@
+{
+  "scoreSource": "Browser-only fixtures matching the existing profile API contract",
+  "positiveScores": "Synthetic responses; no registration or database changes",
+  "cases": [
+    {
+      "width": 1440,
+      "locale": "ru",
+      "theme": "coastal",
+      "mean": 0.2857142857142857,
+      "untouched": 0,
+      "searchStable": true
+    },
+    {
+      "width": 1440,
+      "locale": "ru",
+      "theme": "coastal-night",
+      "mean": 0.2857142857142857,
+      "untouched": 0,
+      "searchStable": true
+    },
+    {
+      "width": 1440,
+      "locale": "en",
+      "theme": "coastal",
+      "mean": 0.2857142857142857,
+      "untouched": 0,
+      "searchStable": true
+    },
+    {
+      "width": 1440,
+      "locale": "en",
+      "theme": "coastal-night",
+      "mean": 0.2857142857142857,
+      "untouched": 0,
+      "searchStable": true
+    },
+    {
+      "width": 320,
+      "locale": "ru",
+      "theme": "coastal",
+      "mean": 0.2857142857142857,
+      "untouched": 0,
+      "searchStable": true
+    },
+    {
+      "width": 320,
+      "locale": "ru",
+      "theme": "coastal-night",
+      "mean": 0.2857142857142857,
+      "untouched": 0,
+      "searchStable": true
+    },
+    {
+      "width": 320,
+      "locale": "en",
+      "theme": "coastal",
+      "mean": 0.2857142857142857,
+      "untouched": 0,
+      "searchStable": true
+    },
+    {
+      "width": 320,
+      "locale": "en",
+      "theme": "coastal-night",
+      "mean": 0.2857142857142857,
+      "untouched": 0,
+      "searchStable": true
+    }
+  ],
+  "errorRecovery": true
+}

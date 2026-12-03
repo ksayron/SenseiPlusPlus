@@ -1,0 +1,70 @@
+{
+  "concepts": 40,
+  "materials": 80,
+  "cases": [
+    {
+      "width": 1440,
+      "locale": "ru",
+      "theme": "coastal",
+      "defaultLanguage": "ru",
+      "switchedTo": "en",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "locale": "ru",
+      "theme": "coastal-night",
+      "defaultLanguage": "ru",
+      "switchedTo": "en",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "locale": "en",
+      "theme": "coastal",
+      "defaultLanguage": "en",
+      "switchedTo": "ru",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "locale": "en",
+      "theme": "coastal-night",
+      "defaultLanguage": "en",
+      "switchedTo": "ru",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "locale": "ru",
+      "theme": "coastal",
+      "defaultLanguage": "ru",
+      "switchedTo": "en",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "locale": "ru",
+      "theme": "coastal-night",
+      "defaultLanguage": "ru",
+      "switchedTo": "en",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "locale": "en",
+      "theme": "coastal",
+      "defaultLanguage": "en",
+      "switchedTo": "ru",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "locale": "en",
+      "theme": "coastal-night",
+      "defaultLanguage": "en",
+      "switchedTo": "ru",
+      "overflow": false
+    }
+  ]
+}
