@@ -9,6 +9,7 @@ using Sensei.BuildingBlocks.Persistence;
 using Sensei.Modules.Identity.Domain;
 using Sensei.Modules.Identity.Infrastructure;
 using Npgsql;
+using Sensei.Host.Administration;
 
 namespace Sensei.Host.Authentication;
 
@@ -68,7 +69,7 @@ public static class AuthenticationEndpoints
             var id = c.OwnerId();
             var profile = await db.Set<UserAccount>().SingleOrDefaultAsync(x => x.Id == id, c.RequestAborted);
             return profile is null ? HttpContract.NotFound(c) : Results.Ok(Map(profile));
-        }).RequireAuthorization().WithName("GetCurrentAccount").Produces<AccountSession>().ProducesProblem(401);
+        }).RequireAuthorization().WithMetadata(new MobileEndpoint(MobileAuthentication.ProfileScope)).WithName("GetCurrentAccount").Produces<AccountSession>().ProducesProblem(401);
         g.MapPost("/logout", async (HttpContext c, SignInManager<LoginAccount> signIn) =>
         {
             await c.SignOutAsync(IdentityConstants.ApplicationScheme);
@@ -87,9 +88,13 @@ public static class AuthenticationEndpoints
         g.MapGet("/reauthentication", () => Results.NoContent()).RequireAuthorization(AuthenticationSetup.RecentPolicy).WithName("CheckRecentAuthentication");
     }
 
-    internal static Task SignIn(SignInManager<LoginAccount> signIn, LoginAccount account) =>
-        signIn.SignInWithClaimsAsync(account, isPersistent: false,
+    internal static async Task SignIn(SignInManager<LoginAccount> signIn, LoginAccount account)
+    {
+        if (await signIn.Context.RequestServices.GetRequiredService<StaffAccess>().Blocked(account.Id))
+            throw new ApiContractException("account_restricted", 403, "Account access is restricted", "Contact an administrator or try again after the restriction expires.");
+        await signIn.SignInWithClaimsAsync(account, isPersistent: false,
             [new Claim(AuthenticationSetup.AuthTimeClaim, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture))]);
+    }
     private static AccountSession Map(UserAccount p) => new(p.Id, p.Email, p.DisplayName, p.UiLocale, p.AnswerLanguage, p.TimeZone);
     private static IResult IdentityFailure(HttpContext c, IdentityResult result) =>
         HttpContract.Problem(c, "validation_failed", 400, "Account cannot be registered", string.Join(" ", result.Errors.Select(x => x.Code switch

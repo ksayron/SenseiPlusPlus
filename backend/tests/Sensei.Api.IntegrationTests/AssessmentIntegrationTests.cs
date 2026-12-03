@@ -85,14 +85,18 @@ public sealed class AssessmentIntegrationTests(PostgreSqlFixture fixture)
                     db.Add(account); owner = account.Id;
                 }
                 Policy.SyntheticOwners.Add(owner.Value);
-                var original = await db.Set<ExerciseVersion>().FirstAsync(x => x.Available && x.Type == ExerciseType.MultipleChoice);
-                var exercise = new ExerciseVersion { FamilyId = original.FamilyId, PrimaryConceptId = original.PrimaryConceptId,
+                var sourceConcept = await db.Set<Concept>().SingleAsync(x => x.Key == "value-reference-fixture");
+                var original = await db.Set<ExerciseVersion>().FirstAsync(x => x.Available && x.Type == ExerciseType.MultipleChoice && x.PrimaryConceptId == sourceConcept.Id && x.PackVersionId == null);
+                // Assessment fixtures must not enter another test's scoped practice catalogue.
+                var isolated = Concept.Create("assessment-" + Guid.NewGuid().ToString("N"), "Assessment fixture", "Isolated synthetic assessment input.", "en", ConceptDifficulty.Intermediate, Clock.Now);
+                var family = new ExerciseFamily { Key = isolated.Key };
+                var exercise = new ExerciseVersion { FamilyId = family.Id, PrimaryConceptId = isolated.Id,
                     Type = original.Type, PromptJson = original.PromptJson, InteractionJson = original.InteractionJson, EvaluationJson = original.EvaluationJson };
                 var session = new LearningSession { OwnerId = owner.Value, RequestedCount = 3, ActualCount = 1, State = SessionState.Completed, CreatedAt = Clock.Now, UpdatedAt = Clock.Now };
                 var item = new SessionItem { OwnerId = owner.Value, SessionId = session.Id, ExerciseVersionId = exercise.Id, Outcome = ItemOutcome.Answered };
                 var attempt = new LearningAttempt { OwnerId = owner.Value, SessionId = session.Id, ItemId = item.Id, ExerciseVersionId = exercise.Id,
                     AnswerJson = ContentJson.Write(ContentJson.Read<EvaluationDefinition>(exercise.EvaluationJson).Accepted[0]), Note = note, ReceivedAt = Clock.Now };
-                db.AddRange(exercise, session, item, attempt, new ExerciseResult { OwnerId = owner.Value, AttemptId = attempt.Id, Score = 1 });
+                db.AddRange(isolated, family, exercise, new ExerciseConcept { ExerciseVersionId = exercise.Id, ConceptId = isolated.Id }, session, item, attempt, new ExerciseResult { OwnerId = owner.Value, AttemptId = attempt.Id, Score = 1 });
                 await db.CommitAsync(default); return (owner.Value, attempt.Id, exercise.Id);
             });
         }

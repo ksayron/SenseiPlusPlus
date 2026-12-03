@@ -3,7 +3,6 @@ using Sensei.BuildingBlocks.Application;
 using Sensei.BuildingBlocks.Persistence;
 using Sensei.Modules.Evidence.Application;
 using Sensei.Modules.Evidence.Domain;
-using Sensei.Modules.Experience.Domain;
 using Sensei.Modules.Learning.Domain;
 
 namespace Sensei.Host.Authentication;
@@ -12,14 +11,9 @@ public sealed class EvidenceSourceAccess(SenseiDbContext db) : IEvidenceSourceAc
 {
     public async Task RequireAsync(Guid ownerId, EvidenceSourceKind kind, Guid sourceId, CancellationToken ct)
     {
-        if (kind == EvidenceSourceKind.ProfessionalEventImport)
+        if (kind == EvidenceSourceKind.CodeQuizAssessment)
         {
-            if (!await db.Set<Sensei.Host.Integrations.ProfessionalImport>().AnyAsync(x => x.OwnerId == ownerId && x.EventId == sourceId, ct)) throw new ResourceNotFoundException();
-        }
-        else if (kind == EvidenceSourceKind.ApprovedExperienceRevision)
-        {
-            if (!await db.Set<ExperienceEntry>().AnyAsync(x => x.Id == sourceId && x.OwnerId == ownerId && x.Revisions.Any(r => r.ApprovalState == RevisionApprovalState.Approved), ct))
-                throw new ResourceNotFoundException();
+            if (!await db.Set<CodeQuizAssessment>().AnyAsync(x => x.OwnerId == ownerId && x.Id == sourceId, ct)) throw new ResourceNotFoundException();
         }
         else if (kind == EvidenceSourceKind.Attempt)
         {

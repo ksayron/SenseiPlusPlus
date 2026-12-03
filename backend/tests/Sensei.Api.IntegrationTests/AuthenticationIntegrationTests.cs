@@ -76,7 +76,7 @@ public sealed class AuthenticationIntegrationTests(PostgreSqlFixture fixture)
     {
         using var factory = Factory(); using var a = Client(factory); using var b = Client(factory);
         var accountA = await Register(a); var accountB = await Register(b);
-        var concept = await Create(a, "/api/v1/learning/concepts", new { key = $"auth-{Guid.NewGuid():N}", name = "Isolation", description = "Security test", locale = "en", difficulty = "Beginner" });
+        var concept = await ContentTestFixtures.Topic(factory, new { key = $"auth-{Guid.NewGuid():N}", name = "Isolation", description = "Security test", locale = "en", difficulty = "Beginner" });
         var conceptId = concept.GetProperty("id").GetGuid();
         var episode = await Create(a, "/api/v1/work/episodes", new { title = "Private searchable title", setting = "PersonalProject", eventDate = "2026-10-03", role = "Owner", summary = "Private supplied source" });
         var entry = await Create(a, "/api/v1/experience/entries", new { title = "Private story", setting = "PersonalProject", context = "Private context", role = "Developer", actions = "Investigated", alternatives = "", outcome = "", impactState = "Unknown", conceptIds = new[] { conceptId } });

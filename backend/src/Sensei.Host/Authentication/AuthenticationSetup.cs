@@ -10,6 +10,8 @@ using Sensei.BuildingBlocks.Application;
 using Sensei.BuildingBlocks.Persistence;
 using Sensei.Modules.Identity.Infrastructure;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authorization;
+using Sensei.Host.Administration;
 
 namespace Sensei.Host.Authentication;
 
@@ -28,6 +30,8 @@ public static class AuthenticationSetup
             throw new InvalidOperationException("The test owner header is only allowed in the Testing environment.");
 
         services.AddHttpContextAccessor();
+        services.AddScoped<StaffAccess>();
+        services.AddScoped<IAuthorizationHandler, StaffAuthorizationHandler>();
         services.AddScoped<ICurrentOwner, HttpCurrentOwner>();
         services.AddIdentityCore<LoginAccount>(o =>
         {
@@ -38,10 +42,15 @@ public static class AuthenticationSetup
         }).AddSignInManager().AddDefaultTokenProviders().AddUserStore<UserOnlyStore<LoginAccount, SenseiDbContext, Guid>>();
         var auth = services.AddAuthentication(o =>
         {
-            o.DefaultAuthenticateScheme = IdentityConstants.ApplicationScheme;
+            o.DefaultAuthenticateScheme = MobileAuthentication.SelectorScheme;
             o.DefaultChallengeScheme = o.DefaultAuthenticateScheme;
             o.DefaultSignInScheme = IdentityConstants.ApplicationScheme;
         });
+        auth.AddPolicyScheme(MobileAuthentication.SelectorScheme, null, o => o.ForwardDefaultSelector = c =>
+            c.GetEndpoint()?.Metadata.GetMetadata<Sensei.BuildingBlocks.Api.MobileEndpoint>() is not null &&
+            c.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                ? OpenIddict.Validation.AspNetCore.OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme
+                : IdentityConstants.ApplicationScheme);
         auth.AddCookie(IdentityConstants.ApplicationScheme, o =>
         {
             o.Cookie.Name = "sensei.session";
@@ -77,6 +86,8 @@ public static class AuthenticationSetup
         });
         services.AddAuthorization(o =>
         {
+            o.AddPolicy(StaffPolicies.Content, p => p.RequireAuthenticatedUser().AddRequirements(new StaffRequirement(StaffRole.Editor)));
+            o.AddPolicy(StaffPolicies.Administration, p => p.RequireAuthenticatedUser().AddRequirements(new StaffRequirement(StaffRole.Admin)));
             o.AddPolicy(RecentPolicy, p => p.RequireAuthenticatedUser().RequireAssertion(c =>
                 long.TryParse(c.User.FindFirstValue(AuthTimeClaim), NumberStyles.Integer, CultureInfo.InvariantCulture, out var time) &&
                 DateTimeOffset.UtcNow.ToUnixTimeSeconds() - time is >= 0 and <= 300));
@@ -112,7 +123,7 @@ public static class AuthenticationSetup
             await HttpContract.Problem(c, "account_changed", 409, "Account changed", "Reload this workspace before sending more work.").ExecuteAsync(c);
             return;
         }
-        if (c.GetEndpoint()?.Metadata.GetMetadata<AgentBearerEndpoint>() is null && c.Request.Path.StartsWithSegments("/api") && c.Request.Method is not ("GET" or "HEAD" or "OPTIONS") &&
+        if (!c.Items.ContainsKey(MobileAuthentication.ValidatedKey) && c.GetEndpoint()?.Metadata.GetMetadata<AgentBearerEndpoint>() is null && c.Request.Path.StartsWithSegments("/api") && c.Request.Method is not ("GET" or "HEAD" or "OPTIONS") &&
             !(c.User.Identity?.AuthenticationType == TestScheme && TestOwnersEnabled(c.RequestServices.GetRequiredService<IHostEnvironment>(), c.RequestServices.GetRequiredService<IConfiguration>())))
         {
             try { await c.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(c); }

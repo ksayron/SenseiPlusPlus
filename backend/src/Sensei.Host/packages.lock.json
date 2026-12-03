@@ -679,6 +679,30 @@
           "Sensei.Modules.Identity.Domain": "[1.0.0, )"
         }
       },
+      "sensei.modules.interviews.api": {
+        "type": "Project",
+        "dependencies": {
+          "Sensei.BuildingBlocks.Api": "[1.0.0, )",
+          "Sensei.Modules.Interviews.Application": "[1.0.0, )"
+        }
+      },
+      "sensei.modules.interviews.application": {
+        "type": "Project",
+        "dependencies": {
+          "Sensei.BuildingBlocks.Application": "[1.0.0, )",
+          "Sensei.Modules.Interviews.Domain": "[1.0.0, )"
+        }
+      },
+      "sensei.modules.interviews.domain": {
+        "type": "Project"
+      },
+      "sensei.modules.interviews.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Sensei.BuildingBlocks.Persistence": "[1.0.0, )",
+          "Sensei.Modules.Interviews.Application": "[1.0.0, )"
+        }
+      },
       "sensei.modules.learning.api": {
         "type": "Project",
         "dependencies": {

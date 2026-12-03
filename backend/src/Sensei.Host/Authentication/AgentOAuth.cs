@@ -45,13 +45,13 @@ public sealed record CliConsentRequest(bool Approve);
 public static class AgentOAuth
 {
     public const string ClientId = "sensei-local-agent";
-    public const string WriteScope = "professional-events:write", ReadScope = "professional-events:read", ConceptScope = "concepts:read";
-    public const string WritePolicy = "AgentImport", ReadPolicy = "AgentReceipt", ConceptPolicy = "AgentConcepts";
+    public const string ConceptScope = "concepts:read", ConceptPolicy = "AgentConcepts";
+    public const string QuizScope = "code-checks:write", QuizPolicy = "AgentCodeChecks";
     public const string GrantClaim = "sensei:cli-grant";
     private sealed record Pending(string Query, DateTimeOffset ExpiresAt, Guid? Owner = null, bool? Decision = null);
     private static readonly ConcurrentDictionary<string, Pending> PendingRequests = new();
     private static readonly SemaphoreSlim SeedLock = new(1);
-    public static readonly string[] AllowedScopes = [Scopes.OpenId, Scopes.Profile, Scopes.OfflineAccess, WriteScope, ReadScope, ConceptScope];
+    public static readonly string[] AllowedScopes = [Scopes.OpenId, Scopes.Profile, Scopes.OfflineAccess, ConceptScope, QuizScope];
 
     public static void AddAgentOAuth(this IServiceCollection services, IConfiguration config, IHostEnvironment env)
     {
@@ -69,7 +69,7 @@ public static class AgentOAuth
             {
                 o.SetIssuer(issuer).SetAuthorizationEndpointUris("/connect/authorize").SetTokenEndpointUris("/connect/token").SetRevocationEndpointUris("/connect/revoke");
                 o.AllowAuthorizationCodeFlow().AllowRefreshTokenFlow().RequireProofKeyForCodeExchange();
-                o.RegisterScopes(AllowedScopes).SetAccessTokenLifetime(TimeSpan.FromMinutes(5)).SetAuthorizationCodeLifetime(TimeSpan.FromMinutes(2)).SetRefreshTokenLifetime(TimeSpan.FromDays(30)).SetRefreshTokenReuseLeeway(TimeSpan.Zero);
+                o.RegisterScopes(AllowedScopes.Concat(MobileAuthentication.AllowedScopes).Distinct().ToArray()).SetAccessTokenLifetime(TimeSpan.FromMinutes(5)).SetAuthorizationCodeLifetime(TimeSpan.FromMinutes(2)).SetRefreshTokenLifetime(TimeSpan.FromDays(30)).SetRefreshTokenReuseLeeway(TimeSpan.Zero);
                 // The OpenAPI tooling starts a mock host; it must not require deployment secrets.
                 var generatingDocument = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
                 if (env.IsEnvironment("Testing") || generatingDocument) o.AddEphemeralEncryptionKey().AddEphemeralSigningKey();
@@ -84,10 +84,10 @@ public static class AgentOAuth
                     .SetOrder(OpenIddictServerHandlers.Revocation.RevokeToken.Descriptor.Order - 500));
                 var integration = o.UseAspNetCore().EnableAuthorizationEndpointPassthrough().EnableTokenEndpointPassthrough();
                 if (insecure) integration.DisableTransportSecurityRequirement();
-            }).AddValidation(o => { o.UseLocalServer(); o.UseAspNetCore(); o.AddAudiences("sensei-agent"); o.EnableTokenEntryValidation(); o.EnableAuthorizationEntryValidation(); o.Configure(options => options.TokenValidationParameters.ClockSkew = TimeSpan.Zero); });
+            }).AddValidation(o => { o.UseLocalServer(); o.UseAspNetCore(); o.AddAudiences("sensei-agent", MobileAuthentication.Audience); o.EnableTokenEntryValidation(); o.EnableAuthorizationEntryValidation(); o.Configure(options => options.TokenValidationParameters.ClockSkew = TimeSpan.Zero); });
         services.AddAuthorization(o =>
         {
-            foreach (var (policy, scope) in new[] { (WritePolicy, WriteScope), (ReadPolicy, ReadScope), (ConceptPolicy, ConceptScope) })
+            foreach (var (policy, scope) in new[] { (ConceptPolicy, ConceptScope), (QuizPolicy, QuizScope) })
                 o.AddPolicy(policy, p => p.AddAuthenticationSchemes(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)
                     .RequireAuthenticatedUser().RequireAssertion(c => c.User.HasScope(scope)));
         });
@@ -99,7 +99,13 @@ public static class AgentOAuth
         try
         {
             var manager = provider.GetRequiredService<IOpenIddictApplicationManager>();
-            if (await manager.FindByClientIdAsync(ClientId) is not null) return;
+            await SeedMobileClient(manager);
+            if (await manager.FindByClientIdAsync(ClientId) is { } existing)
+            {
+                var update = new OpenIddictApplicationDescriptor(); await manager.PopulateAsync(update, existing);
+                if (update.Permissions.Add(Permissions.Prefixes.Scope + QuizScope)) await manager.UpdateAsync(existing, update);
+                return;
+            }
             var descriptor = new OpenIddictApplicationDescriptor { ClientId = ClientId, DisplayName = "Sensei++ local evidence agent",
                 ClientType = ClientTypes.Public, ApplicationType = ApplicationTypes.Native, ConsentType = ConsentTypes.Explicit };
             descriptor.RedirectUris.Add(new Uri("http://localhost/"));
@@ -112,13 +118,31 @@ public static class AgentOAuth
         finally { SeedLock.Release(); }
     }
 
+    private static async Task SeedMobileClient(IOpenIddictApplicationManager manager)
+    {
+        if (await manager.FindByClientIdAsync(MobileAuthentication.ClientId) is not null) return;
+        var descriptor = new OpenIddictApplicationDescriptor
+        {
+            ClientId = MobileAuthentication.ClientId, DisplayName = "Sensei++ Android",
+            ClientType = ClientTypes.Public, ApplicationType = ApplicationTypes.Native, ConsentType = ConsentTypes.Explicit
+        };
+        descriptor.RedirectUris.Add(new Uri(MobileAuthentication.Callback));
+        descriptor.Permissions.UnionWith([Permissions.Endpoints.Authorization, Permissions.Endpoints.Token, Permissions.Endpoints.Revocation,
+            Permissions.GrantTypes.AuthorizationCode, Permissions.GrantTypes.RefreshToken, Permissions.ResponseTypes.Code]);
+        foreach (var scope in MobileAuthentication.AllowedScopes.Where(x => x is not (Scopes.OpenId or Scopes.OfflineAccess)))
+            descriptor.Permissions.Add(Permissions.Prefixes.Scope + scope);
+        descriptor.Requirements.Add(Requirements.Features.ProofKeyForCodeExchange);
+        await manager.CreateAsync(descriptor);
+    }
+
     public static async Task<bool> ValidGrant(ClaimsPrincipal principal, SenseiDbContext db, UserManager<LoginAccount> users, CancellationToken ct)
     {
         if (!Guid.TryParse(principal.GetClaim(GrantClaim), out var id)) return false;
         var grant = await db.Set<CliGrant>().SingleOrDefaultAsync(x => x.Id == id, ct);
         if (grant is null || grant.Revoked || grant.ExpiresAt <= DateTimeOffset.UtcNow || principal.GetClaim(Claims.Subject) != grant.OwnerId.ToString()) return false;
         var user = await users.FindByIdAsync(grant.OwnerId.ToString());
-        return user is not null && grant.SecurityStamp == await users.GetSecurityStampAsync(user);
+        return user is not null && grant.SecurityStamp == await users.GetSecurityStampAsync(user) &&
+            !await Sensei.Host.Administration.StaffAccess.IsBlocked(db, user.Id, DateTimeOffset.UtcNow, ct);
     }
 
     public static void MapAgentOAuth(this WebApplication app)
@@ -126,7 +150,9 @@ public static class AgentOAuth
         app.MapGet("/connect/authorize", async (HttpContext c, SenseiDbContext db, UserManager<LoginAccount> users, IOpenIddictAuthorizationManager authorizations, IOpenIddictApplicationManager applications) =>
         {
             var request = c.GetOpenIddictServerRequest()!;
-            if (request.ClientId != ClientId || request.CodeChallengeMethod != CodeChallengeMethods.Sha256 || request.GetScopes().Any(x => !AllowedScopes.Contains(x)))
+            var mobile = request.ClientId == MobileAuthentication.ClientId;
+            var permittedScopes = mobile ? MobileAuthentication.AllowedScopes : AllowedScopes;
+            if ((!mobile && request.ClientId != ClientId) || request.CodeChallengeMethod != CodeChallengeMethods.Sha256 || request.GetScopes().Any(x => !permittedScopes.Contains(x)))
                 return Results.Forbid(new AuthenticationProperties(new Dictionary<string, string?> { [OpenIddictServerAspNetCoreConstants.Properties.Error] = Errors.InvalidRequest }), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
             var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(c.Request.QueryString.Value).Where(x => x.Key != "consent_ticket");
             var canonical = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString("", query);
@@ -147,27 +173,35 @@ public static class AgentOAuth
             var identity = new ClaimsIdentity(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme, Claims.Name, Claims.Role);
             identity.SetClaim(Claims.Subject, user.Id.ToString()).SetClaim(ClaimTypes.NameIdentifier, user.Id.ToString());
             identity.SetClaim(Claims.Name, (await db.Set<UserAccount>().SingleAsync(x => x.Id == user.Id, c.RequestAborted)).DisplayName);
-            var principal = new ClaimsPrincipal(identity); principal.SetScopes(request.GetScopes()); principal.SetResources("sensei-agent");
-            var authorization = await authorizations.CreateAsync(principal, user.Id.ToString(), (await applications.GetIdAsync((await applications.FindByClientIdAsync(ClientId))!))!, AuthorizationTypes.Permanent, principal.GetScopes());
-            var grant = new CliGrant { Id = Guid.NewGuid(), OwnerId = user.Id, SecurityStamp = await users.GetSecurityStampAsync(user),
-                AuthorizationId = (await authorizations.GetIdAsync(authorization))!, CreatedAt = DateTimeOffset.UtcNow, ExpiresAt = DateTimeOffset.UtcNow.AddDays(30) };
-            db.Add(grant); await db.SaveChangesAsync(c.RequestAborted);
-            principal.SetAuthorizationId(grant.AuthorizationId); principal.SetClaim(GrantClaim, grant.Id.ToString());
-            principal.SetDestinations(claim => claim.Type is Claims.Subject or Claims.Name or ClaimTypes.NameIdentifier or GrantClaim ? [Destinations.AccessToken, Destinations.IdentityToken] : []);
+            var principal = new ClaimsPrincipal(identity); principal.SetScopes(request.GetScopes()); principal.SetResources(mobile ? MobileAuthentication.Audience : "sensei-agent");
+            var authorization = await authorizations.CreateAsync(principal, user.Id.ToString(), (await applications.GetIdAsync((await applications.FindByClientIdAsync(request.ClientId!))!))!, AuthorizationTypes.Permanent, principal.GetScopes());
+            var grantId = Guid.NewGuid();
+            var authorizationId = (await authorizations.GetIdAsync(authorization))!;
+            var stamp = await users.GetSecurityStampAsync(user);
+            if (mobile) db.Add(new MobileGrant { Id = grantId, OwnerId = user.Id, SecurityStamp = stamp, AuthorizationId = authorizationId,
+                CreatedAt = DateTimeOffset.UtcNow, ExpiresAt = DateTimeOffset.UtcNow.AddDays(30) });
+            else db.Add(new CliGrant { Id = grantId, OwnerId = user.Id, SecurityStamp = stamp, AuthorizationId = authorizationId,
+                CreatedAt = DateTimeOffset.UtcNow, ExpiresAt = DateTimeOffset.UtcNow.AddDays(30) });
+            await db.SaveChangesAsync(c.RequestAborted);
+            principal.SetAuthorizationId(authorizationId); principal.SetClaim(mobile ? MobileAuthentication.GrantClaim : GrantClaim, grantId.ToString());
+            principal.SetDestinations(claim => claim.Type is Claims.Subject or Claims.Name or ClaimTypes.NameIdentifier or GrantClaim or MobileAuthentication.GrantClaim ? [Destinations.AccessToken, Destinations.IdentityToken] : []);
             return Results.SignIn(principal, authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }).ExcludeFromDescription();
 
         app.MapPost("/connect/token", async (HttpContext c, SenseiDbContext db, UserManager<LoginAccount> users) =>
         {
             var principal = (await c.AuthenticateAsync(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme)).Principal!;
-            if (!await ValidGrant(principal, db, users, c.RequestAborted)) return Results.Forbid(new AuthenticationProperties(new Dictionary<string, string?> { [OpenIddictServerAspNetCoreConstants.Properties.Error] = Errors.InvalidGrant }), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
-            var grant = await db.Set<CliGrant>().SingleAsync(x => x.Id.ToString() == principal.GetClaim(GrantClaim), c.RequestAborted);
-            principal.SetRefreshTokenLifetime(grant.ExpiresAt - DateTimeOffset.UtcNow);
+            var mobile = principal.HasClaim(x => x.Type == MobileAuthentication.GrantClaim);
+            if (!(mobile ? await MobileAuthentication.ValidGrant(principal, db, users, c.RequestAborted) : await ValidGrant(principal, db, users, c.RequestAborted))) return Results.Forbid(new AuthenticationProperties(new Dictionary<string, string?> { [OpenIddictServerAspNetCoreConstants.Properties.Error] = Errors.InvalidGrant }), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
+            var expiresAt = mobile
+                ? (await db.Set<MobileGrant>().SingleAsync(x => x.Id.ToString() == principal.GetClaim(MobileAuthentication.GrantClaim), c.RequestAborted)).ExpiresAt
+                : (await db.Set<CliGrant>().SingleAsync(x => x.Id.ToString() == principal.GetClaim(GrantClaim), c.RequestAborted)).ExpiresAt;
+            principal.SetRefreshTokenLifetime(expiresAt - DateTimeOffset.UtcNow);
             return Results.SignIn(principal, authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }).ExcludeFromDescription();
 
         app.MapGet("/api/v1/auth/cli-consent/{ticket}", (string ticket, HttpContext c) => PendingRequests.TryGetValue(ticket, out var pending) && pending.ExpiresAt > DateTimeOffset.UtcNow
-            ? Results.Ok(new { clientName = "Sensei++ local evidence agent", scopes = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(pending.Query)["scope"].ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries), account = c.User.FindFirstValue(ClaimTypes.NameIdentifier) }) : Results.NotFound()).RequireAuthorization();
+            ? Results.Ok(new { clientName = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(pending.Query)["client_id"] == MobileAuthentication.ClientId ? "Sensei++ Android" : "Sensei++ local evidence agent", scopes = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(pending.Query)["scope"].ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries), account = c.User.FindFirstValue(ClaimTypes.NameIdentifier) }) : Results.NotFound()).RequireAuthorization();
         app.MapPost("/api/v1/auth/cli-consent/{ticket}", (string ticket, CliConsentRequest body, HttpContext c) =>
         {
             if (!PendingRequests.TryGetValue(ticket, out var pending) || pending.ExpiresAt <= DateTimeOffset.UtcNow || pending.Decision is not null) return Results.NotFound();
@@ -175,17 +209,19 @@ public static class AgentOAuth
             return Results.Ok(new { redirect = "/connect/authorize" + pending.Query + "&consent_ticket=" + ticket });
         }).RequireAuthorization();
         app.MapGet("/api/v1/auth/connections", async (HttpContext c, SenseiDbContext db) => Results.Ok(await db.Set<CliGrant>().Where(x => x.OwnerId == c.OwnerId())
-            .Select(x => new { x.Id, x.CreatedAt, x.ExpiresAt, x.Revoked }).ToArrayAsync(c.RequestAborted))).RequireAuthorization();
+            .Select(x => new { x.Id, x.CreatedAt, x.ExpiresAt, x.Revoked, ClientName = "Local evidence agent" }).Concat(db.Set<MobileGrant>().Where(x => x.OwnerId == c.OwnerId()).Select(x => new { x.Id, x.CreatedAt, x.ExpiresAt, x.Revoked, ClientName = "Android app" })).ToArrayAsync(c.RequestAborted))).RequireAuthorization();
         app.MapPost("/api/v1/auth/connections/{id:guid}/revoke", async (Guid id, HttpContext c, SenseiDbContext db, IOpenIddictAuthorizationManager manager) =>
         {
             var owner = c.OwnerId(); var grant = await db.Set<CliGrant>().SingleOrDefaultAsync(x => x.Id == id && x.OwnerId == owner, c.RequestAborted);
-            if (grant is null) return Results.NotFound();
-            grant.Revoked = true; await db.SaveChangesAsync(c.RequestAborted);
-            var authorization = await manager.FindByIdAsync(grant.AuthorizationId); if (authorization is not null) await manager.TryRevokeAsync(authorization);
+            var mobileGrant = grant is null ? await db.Set<MobileGrant>().SingleOrDefaultAsync(x => x.Id == id && x.OwnerId == owner, c.RequestAborted) : null;
+            if (grant is null && mobileGrant is null) return Results.NotFound();
+            if (grant is not null) grant.Revoked = true; else mobileGrant!.Revoked = true;
+            await db.SaveChangesAsync(c.RequestAborted);
+            var authorization = await manager.FindByIdAsync(grant?.AuthorizationId ?? mobileGrant!.AuthorizationId); if (authorization is not null) await manager.TryRevokeAsync(authorization);
             return Results.NoContent();
         }).RequireAuthorization(AuthenticationSetup.RecentPolicy);
         app.MapGet("/api/v1/agent/profile", (HttpContext c) => Results.Ok(new AgentProfile(c.OwnerId(), c.User.GetClaim(Claims.Name) ?? "Account")))
-            .RequireAuthorization(ReadPolicy).WithMetadata(new AgentBearerEndpoint());
+            .RequireAuthorization(ConceptPolicy).WithMetadata(new AgentBearerEndpoint());
         app.MapGet("/api/v1/agent/concepts", async (SenseiDbContext db, CancellationToken ct) => Results.Ok(await db.Set<Concept>().Where(x => x.IsActive).OrderBy(x => x.Name).Select(x => new AgentConcept(x.Id, x.Name)).Take(1000).ToArrayAsync(ct)))
             .RequireAuthorization(ConceptPolicy).WithMetadata(new AgentBearerEndpoint());
     }
@@ -199,7 +235,10 @@ public sealed class RevokeCliGrant(SenseiDbContext db, IOpenIddictAuthorizationM
         var authorizationId = context.GenericTokenPrincipal?.GetAuthorizationId();
         if (authorizationId is null) return;
         var grant = await db.Set<CliGrant>().SingleOrDefaultAsync(x => x.AuthorizationId == authorizationId, context.CancellationToken);
-        if (grant is not null) { grant.Revoked = true; await db.SaveChangesAsync(context.CancellationToken); }
+        if (grant is not null) grant.Revoked = true;
+        var mobileGrant = await db.Set<MobileGrant>().SingleOrDefaultAsync(x => x.AuthorizationId == authorizationId, context.CancellationToken);
+        if (mobileGrant is not null) mobileGrant.Revoked = true;
+        await db.SaveChangesAsync(context.CancellationToken);
         var authorization = await authorizations.FindByIdAsync(authorizationId, context.CancellationToken);
         if (authorization is not null) await authorizations.TryRevokeAsync(authorization, context.CancellationToken);
     }

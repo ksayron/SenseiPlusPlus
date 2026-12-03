@@ -18,6 +18,7 @@ internal static class DevelopmentDataSeeder
                 ({{DevelopmentOwnerId}}, 'developer@sensei.local', 'Local Developer', 'en', 'en', 'Europe/Minsk', {{DateTimeOffset.UtcNow}}, 1)
             ON CONFLICT (id) DO NOTHING;
             """);
-        await scope.ServiceProvider.GetRequiredService<Sensei.Modules.Learning.Application.LearningFixtures>().Seed();
+        // Learner content is installed and reviewed explicitly. Synthetic exercise fixtures
+        // belong to tests and must not return after a curriculum reset or restart.
     }
 }

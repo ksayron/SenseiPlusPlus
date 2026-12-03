@@ -5,6 +5,13 @@ using Sensei.Modules.Evidence.Domain;
 using Sensei.Modules.Identity.Domain;
 namespace Sensei.Host.Persistence;
 
+internal sealed class OfflineDeviceOwnerMapping : IEntityTypeConfiguration<OfflineDevice> { public void Configure(EntityTypeBuilder<OfflineDevice> b) { b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict); } }
+internal sealed class OfflinePackGrantOwnerMapping : IEntityTypeConfiguration<OfflinePackGrant> { public void Configure(EntityTypeBuilder<OfflinePackGrant> b) { b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict); } }
+internal sealed class SyncReceiptOwnerMapping : IEntityTypeConfiguration<SyncOperationReceipt> { public void Configure(EntityTypeBuilder<SyncOperationReceipt> b) { b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict); } }
+internal sealed class SyncHeadOwnerMapping : IEntityTypeConfiguration<SyncHead> { public void Configure(EntityTypeBuilder<SyncHead> b) { b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.Id).OnDelete(DeleteBehavior.Restrict); } }
+internal sealed class SyncChangeOwnerMapping : IEntityTypeConfiguration<SyncChange> { public void Configure(EntityTypeBuilder<SyncChange> b) { b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict); } }
+internal sealed class LearningPreferenceOwnerMapping : IEntityTypeConfiguration<LearningPreference> { public void Configure(EntityTypeBuilder<LearningPreference> b) { b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict); } }
+
 internal sealed class LearningSessionOwnerMapping : IEntityTypeConfiguration<LearningSession> { public void Configure(EntityTypeBuilder<LearningSession> b) { b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict); } }
 internal sealed class SessionItemOwnerMapping : IEntityTypeConfiguration<SessionItem> { public void Configure(EntityTypeBuilder<SessionItem> b) { b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict); } }
 internal sealed class LearningAttemptOwnerMapping : IEntityTypeConfiguration<LearningAttempt> { public void Configure(EntityTypeBuilder<LearningAttempt> b) { b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict); } }

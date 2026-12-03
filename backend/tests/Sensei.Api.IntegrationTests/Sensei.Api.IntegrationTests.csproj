@@ -23,10 +23,8 @@
     <Using Include="Xunit" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Sensei.BuildingBlocks.Application\Sensei.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Sensei.BuildingBlocks.Persistence\Sensei.BuildingBlocks.Persistence.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Experience\Sensei.Modules.Experience.Domain\Sensei.Modules.Experience.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\Sensei.Modules.Identity.Domain\Sensei.Modules.Identity.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Learning\Sensei.Modules.Learning.Domain\Sensei.Modules.Learning.Domain.csproj" />
-    <ProjectReference Include="..\..\src\Modules\WorkReflection\Sensei.Modules.WorkReflection.Domain\Sensei.Modules.WorkReflection.Domain.csproj" />
     <ProjectReference Include="..\..\src\Sensei.Host\Sensei.Host.csproj" />
   </ItemGroup>
 <ItemGroup><ProjectReference Include="../../../agent-spp/src/Sensei.LocalAgent.Cli/Sensei.LocalAgent.Cli.csproj" /></ItemGroup>

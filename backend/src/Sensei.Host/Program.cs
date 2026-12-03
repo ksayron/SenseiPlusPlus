@@ -1,6 +1,9 @@
 using Sensei.Host.Authentication;
+using Sensei.Host.Administration;
 using Sensei.Host.Security;
 using Sensei.Host.Integrations;
+using Sensei.Modules.Interviews.Api;
+using Sensei.Modules.Interviews.Infrastructure;
 using OpenIddict.Validation.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using System.Text.Json.Serialization;
@@ -14,15 +17,18 @@ using Sensei.BuildingBlocks.Persistence;
 using Sensei.Host.Persistence;
 using Sensei.Modules.Evidence.Api;
 using Sensei.Modules.Evidence.Infrastructure;
-using Sensei.Modules.Experience.Api;
-using Sensei.Modules.Experience.Infrastructure;
 using Sensei.Modules.Identity.Api;
 using Sensei.Modules.Identity.Infrastructure;
 using Sensei.Modules.Learning.Api;
 using Sensei.Modules.Learning.Infrastructure;
 using Sensei.Modules.Learning.Application;
-using Sensei.Modules.WorkReflection.Api;
-using Sensei.Modules.WorkReflection.Infrastructure;
+
+// Recovery runs before any host, configuration provider, development seeder or worker starts.
+if (args.Contains("--backup-recovery=finalize", StringComparer.Ordinal))
+{
+    Environment.ExitCode = await BackupRecovery.CommandAsync(args);
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -92,7 +98,7 @@ builder.Services.AddOpenApi("v1", options =>
     document.Info.Title = "Sensei++ API";
     document.Info.Version = "v1";
     document.Info.Description = "Versioned API. Sign in using the HttpOnly sensei.session cookie. Owner IDs are derived from the authenticated principal. " +
-        "Fetch /api/v1/auth/csrf and send X-CSRF-Token on every cookie-authenticated state-changing API request. Explicit agent routes accept scoped bearer credentials instead of cookies and are exempt from CSRF; an Authorization header does not exempt other routes. Local registration is disabled outside Development and Testing. " +
+        "Fetch /api/v1/auth/csrf and send X-CSRF-Token on every cookie-authenticated state-changing API request. Explicit agent routes and opted-in native learning operations accept scoped bearer credentials. Only validated bearer access on those operations is exempt from CSRF; an Authorization header alone never exempts a cookie mutation. Local registration is disabled outside Development and Testing. " +
         "Resources return an opaque versionToken and an ETag header. Send that ETag as a single strong If-Match " +
         "header on updates, approvals, and DELETE actions. Missing If-Match returns 428, malformed tokens return 400, " +
         "and stale tokens return 412. Creates do not require If-Match and return the initial ETag. " +
@@ -102,6 +108,7 @@ builder.Services.AddOpenApi("v1", options =>
     document.Components ??= new OpenApiComponents();
     document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
     document.Components.SecuritySchemes["SessionCookie"] = new OpenApiSecurityScheme { Type = SecuritySchemeType.ApiKey, In = ParameterLocation.Cookie, Name = "sensei.session" };
+    document.Components.SecuritySchemes["MobileBearer"] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", Description = "Android public client; account:read, learning:read or learning:practice on explicitly permitted operations only." };
     document.Components.SecuritySchemes["AgentBearer"] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", Description = "Scoped CLI access token; browser cookies are not accepted on agent routes." };
     foreach (var path in document.Paths)
     foreach (var entry in path.Value.Operations ?? [])
@@ -113,13 +120,15 @@ builder.Services.AddOpenApi("v1", options =>
         if (!anonymous)
         {
             op.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(agentEndpoint ? "AgentBearer" : "SessionCookie", document)] = [] }];
+            if (op.OperationId is { } operationId && (operationId == "GetCurrentAccount" || MobileAuthentication.ReadOperations.Contains(operationId) || MobileAuthentication.PracticeOperations.Contains(operationId)))
+                op.Security.Add(new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("MobileBearer", document)] = [] });
             op.Responses ??= new OpenApiResponses();
             op.Responses.TryAdd("401", new OpenApiResponse { Description = "Sign in required" });
         }
         if (!agentEndpoint && entry.Key != HttpMethod.Get && path.Key.StartsWith("/api/", StringComparison.Ordinal))
         {
             op.Parameters ??= new List<IOpenApiParameter>();
-            op.Parameters.Add(new OpenApiParameter { Name = "X-CSRF-Token", In = ParameterLocation.Header, Required = true, Description = "Request token from /api/v1/auth/csrf for the current sign-in state.", Schema = new OpenApiSchema { Type = JsonSchemaType.String } });
+            op.Parameters.Add(new OpenApiParameter { Name = "X-CSRF-Token", In = ParameterLocation.Header, Required = !(op.OperationId is { } mobileOperation && MobileAuthentication.PracticeOperations.Contains(mobileOperation)), Description = "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.", Schema = new OpenApiSchema { Type = JsonSchemaType.String } });
         }
     }
     foreach (var operation in document.Paths.Values.SelectMany(path => (path.Operations ?? []).Values))
@@ -138,9 +147,7 @@ builder.Services.AddOpenApi("v1", options =>
 
         if (operation.OperationId is "CreateUser" or "GetUser" or "UpdateUser" or
             "CreateConcept" or "GetConcept" or "UpdateConcept" or
-            "CreateWorkEpisode" or "GetWorkEpisode" or "UpdateWorkEpisode" or
-            "CreateEvidenceObservation" or "GetEvidenceObservation" or "ChangeEvidenceStatus" or
-            "CreateExperienceEntry" or "GetExperienceEntry" or "ReviseExperienceEntry" or "ApproveExperienceRevision")
+            "CreateEvidenceObservation" or "GetEvidenceObservation" or "ChangeEvidenceStatus")
         {
             foreach (var response in (operation.Responses ?? []).Where(pair => pair.Key is "200" or "201").Select(pair => pair.Value).OfType<OpenApiResponse>())
             {
@@ -164,25 +171,31 @@ builder.Services.AddSenseiPersistence(
     builder.Configuration,
     typeof(IdentityInfrastructure).Assembly,
     typeof(LearningInfrastructure).Assembly,
-    typeof(WorkReflectionInfrastructure).Assembly,
+
     typeof(EvidenceInfrastructure).Assembly,
-    typeof(ExperienceInfrastructure).Assembly,
+
+    typeof(InterviewInfrastructure).Assembly,
     typeof(Program).Assembly);
 
 builder.Services
     .AddIdentityModule()
     .AddLearningModule()
-    .AddWorkReflectionModule()
     .AddEvidenceModule()
-    .AddExperienceModule();
+    .AddInterviewsModule()
+    .AddInterviewRealtime();
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<SenseiDbContext>("postgresql", tags: ["ready"]);
 
 builder.Services.AddScoped<ILearningKnowledge, LearningKnowledgeAdapter>();
+builder.Services.AddScoped<Sensei.Modules.Interviews.Application.IInterviewLearningResources, InterviewLearningAdapter>();
 builder.Services.AddScoped<Sensei.Modules.Evidence.Application.IEvidenceSourceAccess, EvidenceSourceAccess>();
 
 builder.Services.AddSenseiAuthentication(builder.Environment, builder.Configuration);
+builder.Services.AddScoped<IStaffAudit, StaffAudit>();
+builder.Services.AddScoped<AdminContent>();
+builder.Services.AddScoped<AdminUsers>();
+builder.Services.AddScoped<AdminAnalytics>();
 builder.Services.AddAgentOAuth(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
@@ -259,6 +272,7 @@ app.Use(async (c, next) =>
     await next(c);
 });
 app.UseAuthentication();
+app.Use(MobileAuthentication.ValidateRequest);
 app.UseAuthorization();
 app.UseRateLimiter();
 app.Use(async (c, next) =>
@@ -273,20 +287,60 @@ app.Use(async (c, next) =>
     }
     await next(c);
 });
+app.Use(StaffAccess.ValidateRequest);
 app.Use(AuthenticationSetup.ValidateCsrf);
 app.Use(RequestSecurity.BoundBody);
 app.MapSenseiAuthentication();
 app.MapExternalAuthentication();
 app.MapAgentOAuth();
-app.MapProfessionalImports();
+app.MapCodeQuizzes();
+app.MapDeveloperProfile();
+app.MapReading();
+app.MapKnowledgeHistory();
+app.MapAdministration();
 
 app.MapIdentityEndpoints();
 app.MapLearningEndpoints();
-app.MapLearningRuntime();
+app.MapLearningRuntime(endpoint =>
+{
+    var name = endpoint.Metadata.OfType<IEndpointNameMetadata>().LastOrDefault()?.EndpointName;
+    if (name is not null && MobileAuthentication.ReadOperations.Contains(name)) endpoint.Metadata.Add(new MobileEndpoint(MobileAuthentication.ReadScope));
+    if (name is not null && MobileAuthentication.PracticeOperations.Contains(name)) endpoint.Metadata.Add(new MobileEndpoint(MobileAuthentication.PracticeScope));
+});
+app.MapOfflineLearning();
 app.MapAssessmentEndpoints();
-app.MapWorkReflectionEndpoints();
 app.MapEvidenceEndpoints();
-app.MapExperienceEndpoints();
+app.MapInterviewEndpoints();
+
+if (builder.Configuration["admin-create"] is { Length: > 0 } createAdminEmail)
+{
+    await AdminBootstrap.Create(app, createAdminEmail, builder.Configuration["admin-credentials"] ?? "");
+    return;
+}
+
+if (builder.Configuration["admin-bootstrap"] is { Length: > 0 } bootstrapEmail)
+{
+    await AdminBootstrap.Run(app, bootstrapEmail);
+    return;
+}
+
+if (builder.Configuration["learning-content"] is not null || builder.Configuration["learning-curriculum"] is not null || builder.Configuration["reading-library"] is not null)
+{
+    await LearningContentCommand.Run(app);
+    return;
+}
+
+if (builder.Configuration["demo-profile"] is { } demoProfileAction)
+{
+    object report = demoProfileAction switch
+    {
+        "create" => await DemoDeveloperProfile.SeedAsync(app.Services, app.Environment, Environment.GetEnvironmentVariable("SENSEI_DEMO_PASSWORD")),
+        "clean-labels" => await DemoDeveloperProfile.CleanLabelsAsync(app.Services, app.Environment),
+        _ => throw new ArgumentException("Use --demo-profile=create or clean-labels.")
+    };
+    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web) { WriteIndented = true }));
+    return;
+}
 
 if (app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Database:SeedDevelopmentOwner"))
 {

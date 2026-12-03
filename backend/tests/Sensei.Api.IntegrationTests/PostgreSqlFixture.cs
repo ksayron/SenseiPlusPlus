@@ -55,6 +55,11 @@ public class SenseiWebApplicationFactory(string connectionString, bool testOwner
                 ["Database:SeedDevelopmentOwner"] = "false",
                 ["Authentication:EnableTestOwnerHeader"] = testOwners.ToString()
             }));
+        // Optional local inference must be driven explicitly by interview tests, never by unrelated API fixtures.
+        builder.ConfigureTestServices(services =>
+        {
+            foreach (var descriptor in services.Where(d => d.ImplementationType?.Name == "InterviewWorker").ToArray()) services.Remove(descriptor);
+        });
         if (testOwners) builder.ConfigureTestServices(services =>
             services.AddAuthentication(options =>
             {

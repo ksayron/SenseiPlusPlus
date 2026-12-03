@@ -2,10 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Sensei.BuildingBlocks.Persistence;
 using Sensei.Modules.Evidence.Infrastructure;
-using Sensei.Modules.Experience.Infrastructure;
 using Sensei.Modules.Identity.Infrastructure;
 using Sensei.Modules.Learning.Infrastructure;
-using Sensei.Modules.WorkReflection.Infrastructure;
+using Sensei.Modules.Interviews.Infrastructure;
 
 namespace Sensei.Host.Persistence;
 
@@ -22,9 +21,10 @@ public sealed class SenseiDbContextFactory : IDesignTimeDbContextFactory<SenseiD
         var assemblies = new SenseiModelAssemblies([
             typeof(IdentityInfrastructure).Assembly,
             typeof(LearningInfrastructure).Assembly,
-            typeof(WorkReflectionInfrastructure).Assembly,
+
             typeof(EvidenceInfrastructure).Assembly,
-            typeof(ExperienceInfrastructure).Assembly,
+
+            typeof(InterviewInfrastructure).Assembly,
             typeof(SenseiDbContextFactory).Assembly
         ]);
         return new SenseiDbContext(options, assemblies);

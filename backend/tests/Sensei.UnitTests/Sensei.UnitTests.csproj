@@ -15,13 +15,13 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+    <ProjectReference Include="../../src/Modules/Interviews/Sensei.Modules.Interviews.Application/Sensei.Modules.Interviews.Application.csproj" />
+    <ProjectReference Include="../../src/Modules/Interviews/Sensei.Modules.Interviews.Infrastructure/Sensei.Modules.Interviews.Infrastructure.csproj" />
     <ProjectReference Include="..\..\tools\Sensei.Ai.Pilot\Sensei.Ai.Pilot.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Sensei.BuildingBlocks.Ai\Sensei.BuildingBlocks.Ai.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Sensei.BuildingBlocks.Api\Sensei.BuildingBlocks.Api.csproj" />
     <ProjectReference Include="..\..\src\Modules\Evidence\Sensei.Modules.Evidence.Domain\Sensei.Modules.Evidence.Domain.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Experience\Sensei.Modules.Experience.Domain\Sensei.Modules.Experience.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\Sensei.Modules.Identity.Domain\Sensei.Modules.Identity.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Learning\Sensei.Modules.Learning.Domain\Sensei.Modules.Learning.Domain.csproj" />
-    <ProjectReference Include="..\..\src\Modules\WorkReflection\Sensei.Modules.WorkReflection.Domain\Sensei.Modules.WorkReflection.Domain.csproj" />
   </ItemGroup>
 </Project>

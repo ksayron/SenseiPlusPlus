@@ -12,9 +12,12 @@ using Sensei.Client.Contracts;
 using Sensei.Host.Authentication;
 using Sensei.Host.Integrations;
 using Sensei.Modules.Evidence.Domain;
-using Sensei.Modules.Experience.Domain;
 using Microsoft.AspNetCore.Identity;
 using Sensei.Modules.Identity.Infrastructure;
+using Sensei.Host.Persistence;
+using Sensei.Modules.Identity.Domain;
+using Sensei.Modules.Learning.Domain;
+using Microsoft.Extensions.Hosting;
 
 namespace Sensei.Api.IntegrationTests;
 
@@ -45,53 +48,120 @@ public sealed class AgentImportIntegrationTests(PostgreSqlFixture fixture)
         Assert.Equal(wrongVerifier ? HttpStatusCode.BadRequest : HttpStatusCode.OK, token.StatusCode);
         return await token.Content.ReadFromJsonAsync<JsonElement>();
     }
-    private static ProfessionalEventImportV1 Payload(Guid eventId, params Guid[] concepts) => new(eventId, 1, "PersonalProject", new(2026, 10, 3), "Investigated retry behavior", "A service needed reliable retries", "Developer", "Investigated the failure", "Considered retry alternatives", "Outcome remains unknown", "Not measured", "Peer review", concepts, "client_reported");
 
     [Fact]
-    public async Task OAuth_import_replay_is_atomic_owner_bound_and_unscored()
+    public async Task Code_check_is_owner_bound_idempotent_grouped_and_withdrawable_in_combined_knowledge()
     {
-        using var f = new SenseiWebApplicationFactory(fixture.ConnectionString, testOwners: false); using var browser = Client(f); using var cli = Client(f, false); var owner = await Register(browser);
-        var conceptResponse = await browser.PostAsJsonAsync("/api/v1/learning/concepts", new { key = $"import-{Guid.NewGuid():N}", name = "Retry reasoning", description = "Fixture", locale = "en", difficulty = "Beginner" }); Assert.Equal(HttpStatusCode.Created, conceptResponse.StatusCode);
-        var concept = (await conceptResponse.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        using var f = new SenseiWebApplicationFactory(fixture.ConnectionString, testOwners: false);
+        using var browser = Client(f); using var cli = Client(f, false); var owner = await Register(browser);
+        var created = await ContentTestFixtures.Topic(f, new { key = $"code-{Guid.NewGuid():N}", name = "Code reasoning", description = "Code check fixture", locale = "en", difficulty = "Beginner" });
+        var concept = created.GetProperty("id").GetGuid();
+        var p = new CodeQuizImport(Guid.NewGuid(), 1, new string('a', 64), "A staged feature", "fixture/model:free",
+            Enumerable.Range(1, 4).Select(i => new CodeQuizQuestion(i.ToString(), concept, "Explain the change", "using System;\nnamespace Demo;", "Explain the invariant", "The invariant is preserved", i <= 2 ? 1 : 0, "Review this invariant")).ToArray(), false, false, DateTimeOffset.UtcNow);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.PostAsJsonAsync("/api/v1/agent/code-checks", p)).StatusCode);
+        var limited = await Authorize(browser, cli, "openid profile offline_access concepts:read");
+        cli.DefaultRequestHeaders.Authorization = new("Bearer", limited.GetProperty("access_token").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await cli.PostAsJsonAsync("/api/v1/agent/code-checks", p)).StatusCode);
         var tokens = await Authorize(browser, cli); cli.DefaultRequestHeaders.Authorization = new("Bearer", tokens.GetProperty("access_token").GetString());
-        Assert.Equal(HttpStatusCode.OK, (await cli.GetAsync("/api/v1/agent/profile")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await cli.GetAsync("/api/v1/experience/entries")).StatusCode);
-        var payload = Payload(Guid.NewGuid(), concept);
-        var responses = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => cli.PostAsJsonAsync("/api/v1/experience/imports", payload)));
-        Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Created); Assert.All(responses, x => Assert.True(x.IsSuccessStatusCode));
-        var receipts = await Task.WhenAll(responses.Select(x => x.Content.ReadFromJsonAsync<ImportReceipt>(ImportContract.Json))); Assert.Single(receipts.Select(x => x!.EntryId).Distinct());
-        var receipt = receipts[0]!;
-        Assert.Equal(HttpStatusCode.Conflict, (await cli.PostAsJsonAsync("/api/v1/experience/imports", payload with { Actions = "Different payload" })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await cli.PostAsJsonAsync("/api/v1/experience/imports", Payload(Guid.NewGuid(), Guid.NewGuid()))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await cli.PostAsync("/api/v1/experience/imports", new StringContent("{\"repositoryUrl\":\"private\"}", Encoding.UTF8, "application/json"))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await cli.PostAsJsonAsync("/api/v1/experience/imports", payload with { EventId = Guid.NewGuid(), Actions = "password=private-token" })).StatusCode);
-        using var b = Client(f); await Register(b); using var other = Client(f, false); var otherTokens = await Authorize(b, other); other.DefaultRequestHeaders.Authorization = new("Bearer", otherTokens.GetProperty("access_token").GetString());
-        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/v1/experience/imports/{payload.EventId}")).StatusCode);
-        var entry = await browser.GetAsync($"/api/v1/experience/entries/{receipt.EntryId}"); var body = await entry.Content.ReadFromJsonAsync<JsonElement>(); Assert.Equal("Draft", body.GetProperty("revisions")[0].GetProperty("approvalState").GetString());
-        using var approve = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/experience/entries/{receipt.EntryId}/revisions/1/approval"); approve.Headers.IfMatch.ParseAdd(entry.Headers.ETag!.ToString()); Assert.Equal(HttpStatusCode.OK, (await browser.SendAsync(approve)).StatusCode);
-        await using var scope = f.Services.CreateAsyncScope(); var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
-        Assert.Equal(1, await db.Set<ProfessionalImport>().CountAsync(x => x.OwnerId == owner && x.EventId == payload.EventId));
-        Assert.Equal(0, await db.Set<KnowledgeContribution>().CountAsync(x => x.OwnerId == owner));
-        Assert.Equal(0, await db.Set<KnowledgeState>().CountAsync(x => x.OwnerId == owner));
-        var observation = await db.Set<EvidenceObservation>().SingleAsync(x => x.OwnerId == owner && x.SourceId == payload.EventId); Assert.Equal(EvidenceSignalKind.ProfessionalExposure, observation.SignalKind); Assert.Equal(AssistanceLevel.Unspecified, observation.Assistance);
-        Assert.Equal(0, await db.Set<SelfReviewAllowance>().CountAsync(x => x.OwnerId == owner));
-        var inspected = await browser.GetAsync($"/api/v1/evidence/observations/{observation.Id}");
-        using var changeStatus = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/evidence/observations/{observation.Id}/status") { Content = JsonContent.Create(new { status = "Withdrawn" }) };
-        changeStatus.Headers.IfMatch.ParseAdd(inspected.Headers.ETag!.ToString()); Assert.Equal(HttpStatusCode.OK, (await browser.SendAsync(changeStatus)).StatusCode);
-        db.ChangeTracker.Clear();
-        Assert.Equal(0, await db.Set<KnowledgeContribution>().CountAsync(x => x.OwnerId == owner));
-        Assert.Equal(0, await db.Set<SelfReviewAllowance>().CountAsync(x => x.OwnerId == owner));
-        Assert.All(await db.Set<KnowledgeState>().Where(x => x.OwnerId == owner).ToArrayAsync(), x => Assert.Null(x.Estimate));
-        Assert.Equal(1, await db.Set<ExperienceEntry>().CountAsync(x => x.OwnerId == owner)); // Rejected imports left no partial drafts.
-        Assert.Equal(receipt.EntryId, (await (await cli.PostAsJsonAsync("/api/v1/experience/imports", payload)).Content.ReadFromJsonAsync<ImportReceipt>(ImportContract.Json))!.EntryId);
+        Assert.Contains((await cli.GetFromJsonAsync<AgentConcept[]>("/api/v1/agent/code-check-concepts"))!, x => x.Id == concept);
+        var imports = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => cli.PostAsJsonAsync("/api/v1/agent/code-checks", p)));
+        Assert.Single(imports, x => x.StatusCode == HttpStatusCode.Created); Assert.All(imports, x => Assert.True(x.IsSuccessStatusCode));
+        Assert.Equal(HttpStatusCode.Conflict, (await cli.PostAsJsonAsync("/api/v1/agent/code-checks", p with { Title = "Different payload" })).StatusCode);
+        var overview = await browser.GetFromJsonAsync<JsonElement>("/api/v1/learning/code-checks");
+        Assert.Single(overview.GetProperty("checks").EnumerateArray());
+        Assert.Equal(.5, overview.GetProperty("concepts")[0].GetProperty("estimate").GetDouble());
+        Assert.Equal(1, overview.GetProperty("concepts")[0].GetProperty("codeChecks").GetInt32());
+        Assert.Equal(0, overview.GetProperty("concepts")[0].GetProperty("learningFamilies").GetInt32());
+        Assert.Equal(HttpStatusCode.Created, (await cli.PostAsJsonAsync("/api/v1/agent/code-checks", p with { Id = Guid.NewGuid() })).StatusCode);
+        var repeated = await browser.GetFromJsonAsync<JsonElement>("/api/v1/learning/code-checks");
+        Assert.Equal(.5, repeated.GetProperty("concepts")[0].GetProperty("estimate").GetDouble());
+        Assert.Equal(1, repeated.GetProperty("concepts")[0].GetProperty("codeChecks").GetInt32());
+        var replacement = p with { Id = Guid.NewGuid(), ReplacesId = p.Id, Questions = p.Questions.Select(q => q with { Score = 1 }).ToArray() };
+        Assert.Equal(HttpStatusCode.Created, (await cli.PostAsJsonAsync("/api/v1/agent/code-checks", replacement)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await cli.PostAsJsonAsync("/api/v1/agent/code-checks", replacement)).StatusCode);
+        var replaced = await browser.GetFromJsonAsync<JsonElement>("/api/v1/learning/code-checks");
+        Assert.Equal(1, replaced.GetProperty("concepts")[0].GetProperty("estimate").GetDouble());
+        Assert.Equal(1, replaced.GetProperty("concepts")[0].GetProperty("codeChecks").GetInt32());
+        Assert.Equal(HttpStatusCode.Conflict, (await cli.PostAsJsonAsync("/api/v1/agent/code-checks", replacement with { Id = Guid.NewGuid() })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await cli.PostAsJsonAsync("/api/v1/agent/code-checks", p with { Id = Guid.NewGuid(), Questions = p.Questions.Select(q => q with { ConceptId = Guid.NewGuid() }).ToArray() })).StatusCode);
+        using var other = Client(f); await Register(other);
+        Assert.Empty((await other.GetFromJsonAsync<JsonElement>("/api/v1/learning/code-checks")).GetProperty("checks").EnumerateArray());
+        var profile = await browser.GetFromJsonAsync<JsonElement>("/api/v1/profile");
+        var version = profile.GetProperty("account").GetProperty("version").GetInt32();
+        var update = new { displayName = "Updated developer", avatar = "mentor", specialization = "backend", version };
+        Assert.Equal(HttpStatusCode.OK, (await browser.PutAsJsonAsync("/api/v1/profile", update)).StatusCode);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, (await browser.PutAsJsonAsync("/api/v1/profile", update)).StatusCode);
+        var saved = await browser.GetFromJsonAsync<JsonElement>("/api/v1/profile");
+        Assert.Equal("Updated developer", saved.GetProperty("account").GetProperty("displayName").GetString());
+        Assert.Equal("mentor", saved.GetProperty("account").GetProperty("avatar").GetString());
+        Assert.Equal("backend", saved.GetProperty("focus").GetProperty("specialization").GetString());
+        Assert.Contains("C#", saved.GetProperty("focus").GetProperty("stack").GetString());
+        Assert.DoesNotContain("PostgreSQL", saved.GetProperty("focus").GetProperty("stack").GetString());
+        Assert.All(saved.GetProperty("technologies").EnumerateArray(), tech => Assert.Equal(replacement.Id, tech.GetProperty("checkIds")[0].GetGuid()));
+        Assert.Empty((await other.GetFromJsonAsync<JsonElement>("/api/v1/profile")).GetProperty("technologies").EnumerateArray());
+        Assert.Equal(HttpStatusCode.Gone, (await browser.PutAsJsonAsync("/api/v1/learning/developer-focus", new { specialization = "Backend", stack = "PostgreSQL" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.PutAsJsonAsync("/api/v1/profile", new { displayName = "Bad", avatar = "upload", specialization = "backend", version = version + 1 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.PutAsJsonAsync("/api/v1/profile", new { displayName = "Bad", avatar = "robot", specialization = "Free text", version = version + 1 })).StatusCode);
+        Guid observation;
+        await using (var scope = f.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+            observation = (await db.Set<CodeQuizConceptContribution>().SingleAsync(x => x.OwnerId == owner && x.IsCurrent)).ObservationId;
+            Assert.Equal(1, await db.Set<CodeQuizConceptContribution>().CountAsync(x => x.OwnerId == owner && !x.IsCurrent));
+            Assert.Equal(0, await db.Set<KnowledgeContribution>().CountAsync(x => x.OwnerId == owner));
+        }
+        var inspected = await browser.GetAsync($"/api/v1/evidence/observations/{observation}");
+        using var withdraw = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/evidence/observations/{observation}/status") { Content = JsonContent.Create(new { status = "Withdrawn" }) };
+        withdraw.Headers.IfMatch.ParseAdd(inspected.Headers.ETag!.ToString());
+        Assert.Equal(HttpStatusCode.OK, (await browser.SendAsync(withdraw)).StatusCode);
+        var final = await browser.GetFromJsonAsync<JsonElement>("/api/v1/learning/code-checks");
+        Assert.Equal(JsonValueKind.Null, final.GetProperty("concepts")[0].GetProperty("estimate").ValueKind);
+        Assert.Equal(0, final.GetProperty("concepts")[0].GetProperty("codeChecks").GetInt32());
+        Assert.Equal(3, final.GetProperty("checks").GetArrayLength());
+        Assert.Empty((await browser.GetFromJsonAsync<JsonElement>("/api/v1/profile")).GetProperty("technologies").EnumerateArray());
     }
+
+    [Fact]
+    public async Task Unscored_work_records_supply_stack_and_old_source_checks_remain_owner_bound()
+    {
+        using var f = new SenseiWebApplicationFactory(fixture.ConnectionString, testOwners: false);
+        using var browser = Client(f); using var cli = Client(f, false); var owner = await Register(browser);
+        var created = await ContentTestFixtures.Topic(f, new { key = $"stack-{Guid.NewGuid():N}", name = "Stack fixture", description = "Work provenance", locale = "en", difficulty = "Beginner" });
+        var concept = created.GetProperty("id").GetGuid();
+        var p = new CodeQuizImport(Guid.NewGuid(), 1, new string('b', 64), "Unscorable work check", "fixture/model:free",
+            Enumerable.Range(1, 3).Select(i => new CodeQuizQuestion(i.ToString(), concept, "Explain the change", "import { useState } from 'react';", "Explain the invariant", "Not enough context", null, "Insufficient context")).ToArray(), false, false, DateTimeOffset.UtcNow);
+        var tokens = await Authorize(browser, cli); cli.DefaultRequestHeaders.Authorization = new("Bearer", tokens.GetProperty("access_token").GetString());
+        Assert.Equal(HttpStatusCode.Created, (await cli.PostAsJsonAsync("/api/v1/agent/code-checks", p)).StatusCode);
+        var profile = await browser.GetFromJsonAsync<JsonElement>("/api/v1/profile");
+        Assert.Equal("React", profile.GetProperty("focus").GetProperty("stack").GetString());
+        await using (var scope = f.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+            for (var i = 0; i < 31; i++)
+            {
+                var record = p with { Id = Guid.NewGuid(), StageFingerprint = i.ToString("x64") };
+                db.Add(new CodeQuizAssessment { Id = record.Id, OwnerId = owner, StageFingerprint = record.StageFingerprint,
+                    Title = "Newer check", Model = record.Model, PayloadJson = JsonSerializer.Serialize(record, CodeQuizContract.Json),
+                    Digest = CodeQuizContract.Digest(record), ReceivedAt = DateTimeOffset.UtcNow.AddSeconds(i + 1) });
+            }
+            await db.SaveChangesAsync();
+        }
+        var recent = await browser.GetFromJsonAsync<JsonElement>("/api/v1/learning/code-checks");
+        Assert.DoesNotContain(recent.GetProperty("checks").EnumerateArray(), x => x.GetProperty("id").GetGuid() == p.Id);
+        var selected = await browser.GetFromJsonAsync<JsonElement>($"/api/v1/learning/code-checks?check={p.Id}");
+        Assert.Contains(selected.GetProperty("checks").EnumerateArray(), x => x.GetProperty("id").GetGuid() == p.Id);
+        using var other = Client(f); await Register(other);
+        Assert.Empty((await other.GetFromJsonAsync<JsonElement>($"/api/v1/learning/code-checks?check={p.Id}")).GetProperty("checks").EnumerateArray());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cli.PutAsJsonAsync("/api/v1/profile", new { displayName = "Other", avatar = "mentor", specialization = "backend", version = 1 })).StatusCode);
+    }
+
     [Fact]
     public async Task PKCE_consent_csrf_scope_rotation_and_revocation_are_enforced()
     {
         using var f = new SenseiWebApplicationFactory(fixture.ConnectionString, testOwners: false); using var browser = Client(f); using var cli = Client(f, false); await Register(browser);
         await Authorize(browser, cli, wrongVerifier: true);
-        var tokens = await Authorize(browser, cli, scope: "openid profile offline_access professional-events:read"); cli.DefaultRequestHeaders.Authorization = new("Bearer", tokens.GetProperty("access_token").GetString());
-        Assert.Equal(HttpStatusCode.Forbidden, (await cli.PostAsJsonAsync("/api/v1/experience/imports", Payload(Guid.NewGuid()))).StatusCode);
+        var tokens = await Authorize(browser, cli, scope: $"openid profile offline_access {AgentOAuth.ConceptScope}"); cli.DefaultRequestHeaders.Authorization = new("Bearer", tokens.GetProperty("access_token").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await cli.PostAsJsonAsync("/api/v1/agent/code-checks", new { })).StatusCode);
         var refresh = tokens.GetProperty("refresh_token").GetString()!;
         var exchange = await cli.PostAsync("/connect/token", new FormUrlEncodedContent(new Dictionary<string,string> { ["grant_type"] = "refresh_token", ["client_id"] = AgentOAuth.ClientId, ["refresh_token"] = refresh })); Assert.Equal(HttpStatusCode.OK, exchange.StatusCode);
         var updated = await exchange.Content.ReadFromJsonAsync<JsonElement>(); Assert.NotEqual(refresh, updated.GetProperty("refresh_token").GetString());

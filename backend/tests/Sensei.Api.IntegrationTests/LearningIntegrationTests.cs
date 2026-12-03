@@ -83,7 +83,7 @@ public sealed class LearningIntegrationTests(PostgreSqlFixture fixture)
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
-            var exercise = await db.Set<ExerciseVersion>().FirstAsync(x => x.Type == ExerciseType.Flashcard);
+            var exercise = await db.Set<ExerciseVersion>().FirstAsync(x => x.Type == ExerciseType.Flashcard && x.PackVersionId == null);
             for (var i = 0; i < 2; i++)
             {
                 var session = new LearningSession { OwnerId = owner, State = SessionState.Completed, RequestedCount = 3, ActualCount = 1, CreatedAt = now, UpdatedAt = now };
@@ -178,7 +178,7 @@ public sealed class LearningIntegrationTests(PostgreSqlFixture fixture)
     }
     private async Task<JsonElement> Start(HttpClient client, ExerciseType type = ExerciseType.Prediction, int count = 3)
     {
-        var body = await Body(await client.PostAsJsonAsync("/api/v1/learning/sessions", new StartSessionRequestForTest(Guid.NewGuid(), new SessionSetup(count, await Concept("value-reference-fixture"), Types: [type])), Json)); return body.GetProperty("session");
+        var body = await Body(await client.PostAsJsonAsync("/api/v1/learning/sessions", new StartSessionRequestForTest(Guid.NewGuid(), new SessionSetup(count, await Concept("value-reference-fixture"), Types: [type], ReturnContext: "/practice")), Json)); return body.GetProperty("session");
     }
     private sealed record StartSessionRequestForTest(Guid OperationId, SessionSetup Setup);
     private static string Token(JsonElement session) => session.GetProperty("versionToken").GetString()!;

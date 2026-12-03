@@ -299,6 +299,156 @@ namespace Sensei.Host.Persistence.Migrations
                     b.ToTable("OpenIddictTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Sensei.Host.Administration.AccountAccess", b =>
+                {
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("BanUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Banned")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<bool>("Suspended")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("OwnerId");
+
+                    b.HasIndex("Role");
+
+                    b.ToTable("account_access", "administration");
+                });
+
+            modelBuilder.Entity("Sensei.Host.Administration.AdminAuditEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("Target")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TargetType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TargetId");
+
+                    b.HasIndex("Scope", "RecordedAt");
+
+                    b.ToTable("audit_entries", "administration");
+                });
+
+            modelBuilder.Entity("Sensei.Host.Administration.AuthoringDraft", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ConceptKey")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DefinitionJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(101)
+                        .HasColumnType("character varying(101)");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid?>("PublishedPackId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("PublishedPackId");
+
+                    b.HasIndex("Key", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("authoring_drafts", "administration");
+                });
+
             modelBuilder.Entity("Sensei.Host.Authentication.CliGrant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -388,36 +538,165 @@ namespace Sensei.Host.Persistence.Migrations
                     b.ToTable("external_auth_flows", "identity");
                 });
 
-            modelBuilder.Entity("Sensei.Host.Integrations.ProfessionalImport", b =>
+            modelBuilder.Entity("Sensei.Host.Authentication.MobileGrant", b =>
                 {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthorizationId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("EventId")
-                        .HasColumnType("uuid");
+                    b.Property<bool>("Revoked")
+                        .HasColumnType("boolean");
 
-                    b.Property<Guid>("EntryId")
-                        .HasColumnType("uuid");
+                    b.Property<string>("SecurityStamp")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
-                    b.Property<string>("PayloadDigest")
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "Id")
+                        .IsUnique();
+
+                    b.ToTable("mobile_grants", "identity");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Evidence.Domain.CodeQuizAssessment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Digest")
                         .IsRequired()
                         .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("digest");
+
+                    b.Property<string>("ImpactJson")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("impact_json");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("model");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
 
                     b.Property<string>("PayloadJson")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasColumnType("text")
+                        .HasColumnName("payload_json");
 
-                    b.Property<string>("ReceiptJson")
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<string>("StageFingerprint")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("stage_fingerprint");
 
-                    b.HasKey("OwnerId", "EventId");
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("title");
 
-                    b.HasIndex("OwnerId", "EntryId")
-                        .IsUnique();
+                    b.HasKey("Id");
 
-                    b.ToTable("professional_imports", "experience");
+                    b.HasIndex("OwnerId", "ReceivedAt");
+
+                    b.ToTable("code_quiz_assessments", "evidence");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Evidence.Domain.CodeQuizConceptContribution", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("AnswerAware")
+                        .HasColumnType("boolean")
+                        .HasColumnName("answer_aware");
+
+                    b.Property<Guid>("AssessmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assessment_id");
+
+                    b.Property<bool>("Assisted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("assisted");
+
+                    b.Property<Guid>("ConceptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("concept_id");
+
+                    b.Property<bool>("IsCurrent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_current");
+
+                    b.Property<Guid>("ObservationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("observation_id");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("policy_version");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<double>("Score")
+                        .HasColumnType("double precision")
+                        .HasColumnName("score");
+
+                    b.Property<string>("StageFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("stage_fingerprint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConceptId");
+
+                    b.HasIndex("OwnerId", "AssessmentId");
+
+                    b.HasIndex("OwnerId", "ConceptId", "ObservationId");
+
+                    b.HasIndex("OwnerId", "StageFingerprint", "ConceptId")
+                        .IsUnique()
+                        .HasFilter("is_current");
+
+                    b.ToTable("code_quiz_contributions", "evidence", t =>
+                        {
+                            t.HasCheckConstraint("ck_code_quiz_score", "score >= 0 AND score <= 1");
+                        });
                 });
 
             modelBuilder.Entity("Sensei.Modules.Evidence.Domain.EvidenceObservation", b =>
@@ -531,6 +810,42 @@ namespace Sensei.Host.Persistence.Migrations
                     b.HasIndex("ObservationId");
 
                     b.ToTable("status_revisions", "evidence");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Evidence.Domain.KnowledgeChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AttemptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("attempt_id");
+
+                    b.Property<string>("ImpactsJson")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("impacts_json");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "AttemptId");
+
+                    b.HasIndex("OwnerId", "ReceivedAt");
+
+                    b.ToTable("knowledge_changes", "evidence");
                 });
 
             modelBuilder.Entity("Sensei.Modules.Evidence.Domain.KnowledgeContribution", b =>
@@ -677,167 +992,6 @@ namespace Sensei.Host.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("self_review_allowances", "evidence");
-                });
-
-            modelBuilder.Entity("Sensei.Modules.Experience.Domain.ExperienceEntry", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<bool>("IsArchived")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_archived");
-
-                    b.Property<Guid>("OwnerId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("owner_id");
-
-                    b.Property<int>("Version")
-                        .IsConcurrencyToken()
-                        .HasColumnType("integer")
-                        .HasColumnName("version");
-
-                    b.HasKey("Id")
-                        .HasName("pk_entries");
-
-                    b.HasIndex("OwnerId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("ux_entries_owner_id");
-
-                    b.HasIndex("OwnerId", "CreatedAt", "Id")
-                        .HasDatabaseName("ix_entries_owner_created_id");
-
-                    b.ToTable("entries", "experience", t =>
-                        {
-                            t.HasCheckConstraint("ck_entries_id_not_empty", "id <> '00000000-0000-0000-0000-000000000000'::uuid");
-
-                            t.HasCheckConstraint("ck_entries_owner_not_empty", "owner_id <> '00000000-0000-0000-0000-000000000000'::uuid");
-
-                            t.HasCheckConstraint("ck_entries_version_positive", "version >= 1");
-                        });
-                });
-
-            modelBuilder.Entity("Sensei.Modules.Experience.Domain.ExperienceRevision", b =>
-                {
-                    b.Property<Guid>("EntryId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("entry_id");
-
-                    b.Property<int>("Number")
-                        .HasColumnType("integer")
-                        .HasColumnName("number");
-
-                    b.Property<string>("Actions")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("actions");
-
-                    b.Property<string>("Alternatives")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("alternatives");
-
-                    b.Property<string>("ApprovalState")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
-                        .HasColumnName("approval_state");
-
-                    b.Property<DateTimeOffset?>("ApprovedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("approved_at");
-
-                    b.Property<string>("Assistance")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("assistance");
-
-                    b.Property<string>("Context")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("context");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("ImpactState")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
-                        .HasColumnName("impact_state");
-
-                    b.Property<string>("Outcome")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("outcome");
-
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("role");
-
-                    b.Property<string>("Setting")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
-                        .HasColumnName("setting");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(240)
-                        .HasColumnType("character varying(240)")
-                        .HasColumnName("title");
-
-                    b.Property<string>("Uncertainty")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("uncertainty");
-
-                    b.HasKey("EntryId", "Number")
-                        .HasName("pk_entry_revisions");
-
-                    b.ToTable("entry_revisions", "experience", t =>
-                        {
-                            t.HasCheckConstraint("ck_entry_revisions_approval", "approval_state IN ('Draft', 'Approved', 'Retracted')");
-
-                            t.HasCheckConstraint("ck_entry_revisions_impact", "impact_state IN ('Unknown', 'Qualitative', 'Measured')");
-
-                            t.HasCheckConstraint("ck_entry_revisions_number_positive", "number >= 1");
-
-                            t.HasCheckConstraint("ck_entry_revisions_setting", "setting IN ('Employment', 'Coursework', 'PersonalProject', 'Other')");
-                        });
-                });
-
-            modelBuilder.Entity("Sensei.Modules.Experience.Domain.ExperienceRevisionConcept", b =>
-                {
-                    b.Property<Guid>("EntryId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("entry_id");
-
-                    b.Property<int>("RevisionNumber")
-                        .HasColumnType("integer")
-                        .HasColumnName("revision_number");
-
-                    b.Property<Guid>("ConceptId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("concept_id");
-
-                    b.HasKey("EntryId", "RevisionNumber", "ConceptId")
-                        .HasName("pk_entry_revision_concepts");
-
-                    b.HasIndex("ConceptId")
-                        .HasDatabaseName("ix_entry_revision_concepts_concept");
-
-                    b.ToTable("entry_revision_concepts", "experience", t =>
-                        {
-                            t.HasCheckConstraint("ck_entry_revision_concepts_id_not_empty", "concept_id <> '00000000-0000-0000-0000-000000000000'::uuid");
-                        });
                 });
 
             modelBuilder.Entity("Sensei.Modules.Identity.Domain.UserAccount", b =>
@@ -1004,6 +1158,335 @@ namespace Sensei.Host.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("login_accounts", "identity");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Interviews.Domain.InterviewCommandReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("action");
+
+                    b.Property<string>("AudioDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("audio_digest");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("fingerprint");
+
+                    b.Property<bool>("Guest")
+                        .HasColumnType("boolean")
+                        .HasColumnName("guest");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operation_id");
+
+                    b.Property<Guid?>("QuestionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("question_id");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_interview_command_receipts");
+
+                    b.HasIndex("SessionId", "OperationId")
+                        .IsUnique();
+
+                    b.ToTable("command_receipts", "interviews");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Interviews.Domain.InterviewFeedback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Evidence")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("evidence");
+
+                    b.Property<string>("Followup")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("followup");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("model");
+
+                    b.Property<string>("NextStep")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("next_step");
+
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("question_id");
+
+                    b.Property<int?>("Score")
+                        .HasColumnType("integer")
+                        .HasColumnName("score");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("summary");
+
+                    b.HasKey("Id")
+                        .HasName("pk_interview_feedback");
+
+                    b.HasIndex("SessionId", "QuestionId")
+                        .IsUnique();
+
+                    b.ToTable("feedback", "interviews");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Interviews.Domain.InterviewGuestGrant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTimeOffset>("InvitationExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("invitation_expires_at");
+
+                    b.Property<string>("InvitationHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("invitation_hash");
+
+                    b.Property<bool>("Revoked")
+                        .HasColumnType("boolean")
+                        .HasColumnName("revoked");
+
+                    b.Property<string>("SessionHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("session_hash");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_interview_guest_grants");
+
+                    b.HasIndex("InvitationHash")
+                        .IsUnique();
+
+                    b.HasIndex("SessionId");
+
+                    b.ToTable("guest_grants", "interviews");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Interviews.Domain.InterviewQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("answer");
+
+                    b.Property<bool>("AssessmentPending")
+                        .HasColumnType("boolean")
+                        .HasColumnName("assessment_pending");
+
+                    b.Property<bool>("Assisted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("assisted");
+
+                    b.Property<string>("Explanation")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("explanation");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Prompt")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("prompt");
+
+                    b.Property<string>("Rubric")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("rubric");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<string>("Topic")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("topic");
+
+                    b.HasKey("Id")
+                        .HasName("pk_interview_questions");
+
+                    b.HasIndex("SessionId", "Position");
+
+                    b.ToTable("questions", "interviews");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Interviews.Domain.InterviewSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ActiveQuestionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("active_question_id");
+
+                    b.Property<bool>("AllowFollowups")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allow_followups");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Failure")
+                        .HasColumnType("text")
+                        .HasColumnName("failure");
+
+                    b.Property<bool>("FollowupRound")
+                        .HasColumnType("boolean")
+                        .HasColumnName("followup_round");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("language");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("level");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("mode");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("PlanVersion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("plan_version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Target")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("target");
+
+                    b.Property<string>("TargetKind")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("target_kind");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_interview_sessions");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("OwnerId", "CreatedAt");
+
+                    b.ToTable("sessions", "interviews");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Interviews.Domain.InterviewTurn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operation_id");
+
+                    b.Property<Guid?>("QuestionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("question_id");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<string>("Speaker")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("speaker");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_interview_turns");
+
+                    b.HasIndex("SessionId", "OperationId")
+                        .IsUnique();
+
+                    b.ToTable("turns", "interviews");
                 });
 
             modelBuilder.Entity("Sensei.Modules.Learning.Domain.AssessmentFeedbackRevision", b =>
@@ -1395,6 +1878,40 @@ namespace Sensei.Host.Persistence.Migrations
                     b.ToTable("concept_relations", "learning");
                 });
 
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.DeveloperFocus", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Avatar")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("robot");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Specialization")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("Stack")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId")
+                        .IsUnique();
+
+                    b.ToTable("developer_focus", "learning");
+                });
+
             modelBuilder.Entity("Sensei.Modules.Learning.Domain.ExerciseConcept", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1531,6 +2048,10 @@ namespace Sensei.Host.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("material_version_id");
 
+                    b.Property<Guid?>("PackVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pack_version_id");
+
                     b.Property<Guid>("PrimaryConceptId")
                         .HasColumnType("uuid")
                         .HasColumnName("primary_concept_id");
@@ -1558,6 +2079,8 @@ namespace Sensei.Host.Persistence.Migrations
                     b.HasIndex("FamilyId");
 
                     b.HasIndex("MaterialVersionId");
+
+                    b.HasIndex("PackVersionId");
 
                     b.HasIndex("PrimaryConceptId");
 
@@ -1635,6 +2158,14 @@ namespace Sensei.Host.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("received_at");
 
+                    b.Property<Guid?>("RubricVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rubric_version_id");
+
+                    b.Property<Guid?>("ScenarioVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("scenario_version_id");
+
                     b.Property<Guid>("SessionId")
                         .HasColumnType("uuid")
                         .HasColumnName("session_id");
@@ -1643,9 +2174,14 @@ namespace Sensei.Host.Persistence.Migrations
 
                     b.HasIndex("OwnerId", "PreviousAttemptId");
 
+                    b.HasIndex("ExerciseVersionId", "ScenarioVersionId", "RubricVersionId");
+
                     b.HasIndex("OwnerId", "SessionId", "ItemId", "ExerciseVersionId");
 
-                    b.ToTable("attempts", "learning");
+                    b.ToTable("attempts", "learning", t =>
+                        {
+                            t.HasCheckConstraint("ck_attempt_rubric_pin", "(scenario_version_id IS NULL) = (rubric_version_id IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Sensei.Modules.Learning.Domain.LearningEvent", b =>
@@ -1764,6 +2300,158 @@ namespace Sensei.Host.Persistence.Migrations
                     b.ToTable("goals", "learning");
                 });
 
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.LearningMaterial", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)")
+                        .HasColumnName("key");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("materials", "learning");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.LearningPackVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ConceptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("concept_id");
+
+                    b.Property<string>("ContentDigest")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content_digest");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DefinitionJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("definition_json");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("key");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("locale");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<string>("ReviewNotes")
+                        .HasColumnType("text")
+                        .HasColumnName("review_notes");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<string>("ReviewedDigest")
+                        .HasColumnType("text")
+                        .HasColumnName("reviewed_digest");
+
+                    b.Property<string>("Reviewer")
+                        .HasColumnType("text")
+                        .HasColumnName("reviewer");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("state");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("title");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.Property<DateTimeOffset?>("WithdrawnAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("withdrawn_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConceptId");
+
+                    b.HasIndex("Key", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("pack_versions", "learning", t =>
+                        {
+                            t.HasCheckConstraint("ck_pack_publication", "(state = 'Draft' AND reviewer IS NULL AND review_notes IS NULL AND reviewed_digest IS NULL AND reviewed_at IS NULL AND published_at IS NULL) OR (state IN ('Reviewed','Published') AND reviewer IS NOT NULL AND review_notes IS NOT NULL AND reviewed_digest IS NOT NULL AND reviewed_at IS NOT NULL AND length(trim(reviewer)) > 0 AND length(trim(review_notes)) > 0 AND reviewed_digest = content_digest AND reviewed_at >= created_at AND ((state = 'Reviewed' AND published_at IS NULL) OR (state = 'Published' AND published_at IS NOT NULL AND published_at >= reviewed_at)))");
+
+                            t.HasCheckConstraint("ck_pack_revision", "revision > 0 AND version > 0 AND content_digest ~ '^[0-9A-F]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.LearningPreference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AssessmentVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("assessment_version");
+
+                    b.Property<Guid>("ConceptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("concept_id");
+
+                    b.Property<int>("InterestVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("interest_version");
+
+                    b.Property<bool>("Interested")
+                        .HasColumnType("boolean")
+                        .HasColumnName("interested");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("SelfAssessment")
+                        .HasColumnType("text")
+                        .HasColumnName("self_assessment");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConceptId");
+
+                    b.HasIndex("OwnerId", "ConceptId")
+                        .IsUnique();
+
+                    b.ToTable("preferences", "learning");
+                });
+
             modelBuilder.Entity("Sensei.Modules.Learning.Domain.LearningSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1773,6 +2461,10 @@ namespace Sensei.Host.Persistence.Migrations
                     b.Property<int>("ActualCount")
                         .HasColumnType("integer")
                         .HasColumnName("actual_count");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
 
                     b.Property<Guid?>("ConceptId")
                         .HasColumnType("uuid")
@@ -1835,9 +2527,7 @@ namespace Sensei.Host.Persistence.Migrations
 
                     b.HasIndex("ConceptId");
 
-                    b.HasIndex("OwnerId")
-                        .IsUnique()
-                        .HasFilter("state IN ('Active', 'Paused')");
+                    b.HasIndex("OwnerId");
 
                     b.HasIndex("RoadmapStageId");
 
@@ -1846,7 +2536,31 @@ namespace Sensei.Host.Persistence.Migrations
                     b.ToTable("sessions", "learning");
                 });
 
-            modelBuilder.Entity("Sensei.Modules.Learning.Domain.MaterialVersion", b =>
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.MaterialConcept", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ConceptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("concept_id");
+
+                    b.Property<Guid>("MaterialId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("material_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConceptId");
+
+                    b.HasIndex("MaterialId", "ConceptId")
+                        .IsUnique();
+
+                    b.ToTable("material_concepts", "learning");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.MaterialLocalization", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
@@ -1870,6 +2584,16 @@ namespace Sensei.Host.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("locale");
 
+                    b.Property<Guid>("MaterialId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("material_id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("PackVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pack_version_id");
+
                     b.Property<int>("SchemaVersion")
                         .HasColumnType("integer")
                         .HasColumnName("schema_version");
@@ -1878,7 +2602,110 @@ namespace Sensei.Host.Persistence.Migrations
 
                     b.HasIndex("ConceptId");
 
-                    b.ToTable("material_versions", "learning");
+                    b.HasIndex("PackVersionId");
+
+                    b.HasIndex("MaterialId", "Locale");
+
+                    b.ToTable("material_localizations", "learning");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.MaterialReading", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("BlockIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("block_index");
+
+                    b.Property<bool>("IsBookmarked")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_bookmarked");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_read");
+
+                    b.Property<DateTimeOffset?>("LastOpenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_opened_at");
+
+                    b.Property<Guid>("MaterialVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("material_version_id");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MaterialVersionId");
+
+                    b.HasIndex("OwnerId", "MaterialVersionId")
+                        .IsUnique();
+
+                    b.ToTable("material_reading", "learning");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.OfflineDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<DateTimeOffset>("RegisteredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("registered_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "Id")
+                        .IsUnique();
+
+                    b.ToTable("offline_devices", "learning");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.OfflinePackGrant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ContentJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("content_json");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("digest");
+
+                    b.Property<DateTimeOffset?>("IssuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("issued_at");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "Digest")
+                        .IsUnique();
+
+                    b.ToTable("offline_pack_grants", "learning");
                 });
 
             modelBuilder.Entity("Sensei.Modules.Learning.Domain.OperationReceipt", b =>
@@ -1923,6 +2750,58 @@ namespace Sensei.Host.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("operation_receipts", "learning");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.ReferenceVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("CheckedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("checked_on");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("key");
+
+                    b.Property<Guid>("PackVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pack_version_id");
+
+                    b.Property<string>("Section")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("section");
+
+                    b.Property<string>("SourceVersion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source_version");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("summary");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("title");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("url");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PackVersionId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("reference_versions", "learning");
                 });
 
             modelBuilder.Entity("Sensei.Modules.Learning.Domain.RoadmapEnrollment", b =>
@@ -2039,6 +2918,101 @@ namespace Sensei.Host.Persistence.Migrations
                     b.ToTable("roadmap_versions", "learning");
                 });
 
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.RubricReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("PackVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pack_version_id");
+
+                    b.Property<Guid>("ReferenceVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reference_version_id");
+
+                    b.Property<Guid>("RubricVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rubric_version_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PackVersionId", "ReferenceVersionId");
+
+                    b.HasIndex("PackVersionId", "RubricVersionId");
+
+                    b.HasIndex("RubricVersionId", "ReferenceVersionId")
+                        .IsUnique();
+
+                    b.ToTable("rubric_references", "learning");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.RubricVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("DefinitionJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("definition_json");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("locale");
+
+                    b.Property<Guid>("PackVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pack_version_id");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("rubric_versions", "learning");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.ScenarioVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ExerciseVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("exercise_version_id");
+
+                    b.Property<Guid>("PackVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pack_version_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("RubricVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("rubric_version_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExerciseVersionId")
+                        .IsUnique();
+
+                    b.HasIndex("PackVersionId", "Position")
+                        .IsUnique();
+
+                    b.HasIndex("PackVersionId", "RubricVersionId");
+
+                    b.ToTable("scenario_versions", "learning");
+                });
+
             modelBuilder.Entity("Sensei.Modules.Learning.Domain.SessionItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2126,80 +3100,93 @@ namespace Sensei.Host.Persistence.Migrations
                     b.ToTable("stage_traversals", "learning");
                 });
 
-            modelBuilder.Entity("Sensei.Modules.WorkReflection.Domain.WorkEpisode", b =>
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.SyncChange", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<DateOnly>("EventDate")
-                        .HasColumnType("date")
-                        .HasColumnName("event_date");
-
-                    b.Property<bool>("IsArchived")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_archived");
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("digest");
 
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uuid")
                         .HasColumnName("owner_id");
 
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasMaxLength(240)
-                        .HasColumnType("character varying(240)")
-                        .HasColumnName("role");
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
 
-                    b.Property<string>("Setting")
+                    b.Property<string>("SnapshotJson")
                         .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
-                        .HasColumnName("setting");
+                        .HasColumnType("jsonb")
+                        .HasColumnName("snapshot_json");
 
-                    b.Property<string>("Summary")
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "Sequence")
+                        .IsUnique();
+
+                    b.ToTable("sync_changes", "learning");
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.SyncHead", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Digest")
                         .IsRequired()
                         .HasColumnType("text")
-                        .HasColumnName("summary");
+                        .HasColumnName("digest");
 
-                    b.Property<string>("Title")
+                    b.Property<long>("Sequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    b.Property<string>("SnapshotJson")
                         .IsRequired()
-                        .HasMaxLength(240)
-                        .HasColumnType("character varying(240)")
-                        .HasColumnName("title");
+                        .HasColumnType("jsonb")
+                        .HasColumnName("snapshot_json");
 
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
+                    b.HasKey("Id");
 
-                    b.Property<int>("Version")
-                        .IsConcurrencyToken()
-                        .HasColumnType("integer")
-                        .HasColumnName("version");
+                    b.ToTable("sync_heads", "learning");
+                });
 
-                    b.HasKey("Id")
-                        .HasName("pk_work_episodes");
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.SyncOperationReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
-                    b.HasIndex("OwnerId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("ux_work_episodes_owner_id");
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("digest");
 
-                    b.HasIndex("OwnerId", "EventDate", "Id")
-                        .HasDatabaseName("ix_work_episodes_owner_event_id");
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operation_id");
 
-                    b.ToTable("work_episodes", "work_reflection", t =>
-                        {
-                            t.HasCheckConstraint("ck_work_episodes_id_not_empty", "id <> '00000000-0000-0000-0000-000000000000'::uuid");
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
 
-                            t.HasCheckConstraint("ck_work_episodes_owner_not_empty", "owner_id <> '00000000-0000-0000-0000-000000000000'::uuid");
+                    b.Property<string>("ResultJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("result_json");
 
-                            t.HasCheckConstraint("ck_work_episodes_setting", "setting IN ('Employment', 'Coursework', 'PersonalProject', 'Other')");
+                    b.HasKey("Id");
 
-                            t.HasCheckConstraint("ck_work_episodes_version_positive", "version >= 1");
-                        });
+                    b.HasIndex("OwnerId", "OperationId")
+                        .IsUnique();
+
+                    b.ToTable("sync_receipts", "learning");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
@@ -2253,6 +3240,29 @@ namespace Sensei.Host.Persistence.Migrations
                     b.Navigation("Authorization");
                 });
 
+            modelBuilder.Entity("Sensei.Host.Administration.AccountAccess", b =>
+                {
+                    b.HasOne("Sensei.Modules.Identity.Domain.UserAccount", null)
+                        .WithOne()
+                        .HasForeignKey("Sensei.Host.Administration.AccountAccess", "OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Host.Administration.AuthoringDraft", b =>
+                {
+                    b.HasOne("Sensei.Modules.Identity.Domain.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sensei.Modules.Learning.Domain.LearningPackVersion", null)
+                        .WithMany()
+                        .HasForeignKey("PublishedPackId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("Sensei.Host.Authentication.CliGrant", b =>
                 {
                     b.HasOne("Sensei.Modules.Identity.Infrastructure.LoginAccount", null)
@@ -2262,18 +3272,43 @@ namespace Sensei.Host.Persistence.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Sensei.Host.Integrations.ProfessionalImport", b =>
+            modelBuilder.Entity("Sensei.Host.Authentication.MobileGrant", b =>
+                {
+                    b.HasOne("Sensei.Modules.Identity.Infrastructure.LoginAccount", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Evidence.Domain.CodeQuizAssessment", b =>
                 {
                     b.HasOne("Sensei.Modules.Identity.Domain.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
 
-                    b.HasOne("Sensei.Modules.Experience.Domain.ExperienceEntry", null)
+            modelBuilder.Entity("Sensei.Modules.Evidence.Domain.CodeQuizConceptContribution", b =>
+                {
+                    b.HasOne("Sensei.Modules.Learning.Domain.Concept", null)
                         .WithMany()
-                        .HasForeignKey("OwnerId", "EntryId")
+                        .HasForeignKey("ConceptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sensei.Modules.Evidence.Domain.CodeQuizAssessment", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId", "AssessmentId")
                         .HasPrincipalKey("OwnerId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sensei.Modules.Evidence.Domain.EvidenceObservation", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId", "ConceptId", "ObservationId")
+                        .HasPrincipalKey("OwnerId", "ConceptId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -2300,6 +3335,22 @@ namespace Sensei.Host.Persistence.Migrations
                     b.HasOne("Sensei.Modules.Evidence.Domain.EvidenceObservation", null)
                         .WithMany()
                         .HasForeignKey("ObservationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Evidence.Domain.KnowledgeChange", b =>
+                {
+                    b.HasOne("Sensei.Modules.Identity.Domain.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sensei.Modules.Learning.Domain.LearningAttempt", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId", "AttemptId")
+                        .HasPrincipalKey("OwnerId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -2371,41 +3422,6 @@ namespace Sensei.Host.Persistence.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Sensei.Modules.Experience.Domain.ExperienceEntry", b =>
-                {
-                    b.HasOne("Sensei.Modules.Identity.Domain.UserAccount", null)
-                        .WithMany()
-                        .HasForeignKey("OwnerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_entries_owner");
-                });
-
-            modelBuilder.Entity("Sensei.Modules.Experience.Domain.ExperienceRevision", b =>
-                {
-                    b.HasOne("Sensei.Modules.Experience.Domain.ExperienceEntry", null)
-                        .WithMany("Revisions")
-                        .HasForeignKey("EntryId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Sensei.Modules.Experience.Domain.ExperienceRevisionConcept", b =>
-                {
-                    b.HasOne("Sensei.Modules.Learning.Domain.Concept", null)
-                        .WithMany()
-                        .HasForeignKey("ConceptId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_entry_revision_concepts_concept");
-
-                    b.HasOne("Sensei.Modules.Experience.Domain.ExperienceRevision", null)
-                        .WithMany("Concepts")
-                        .HasForeignKey("EntryId", "RevisionNumber")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("Sensei.Modules.Identity.Infrastructure.ConnectedProfile", b =>
                 {
                     b.HasOne("Sensei.Modules.Identity.Infrastructure.LoginAccount", null)
@@ -2426,6 +3442,60 @@ namespace Sensei.Host.Persistence.Migrations
                     b.HasOne("Sensei.Modules.Identity.Domain.UserAccount", null)
                         .WithOne()
                         .HasForeignKey("Sensei.Modules.Identity.Infrastructure.LoginAccount", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Interviews.Domain.InterviewCommandReceipt", b =>
+                {
+                    b.HasOne("Sensei.Modules.Interviews.Domain.InterviewSession", null)
+                        .WithMany("Receipts")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Interviews.Domain.InterviewFeedback", b =>
+                {
+                    b.HasOne("Sensei.Modules.Interviews.Domain.InterviewSession", null)
+                        .WithMany("Feedback")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Interviews.Domain.InterviewGuestGrant", b =>
+                {
+                    b.HasOne("Sensei.Modules.Interviews.Domain.InterviewSession", null)
+                        .WithMany("Guests")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Interviews.Domain.InterviewQuestion", b =>
+                {
+                    b.HasOne("Sensei.Modules.Interviews.Domain.InterviewSession", null)
+                        .WithMany("Questions")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Interviews.Domain.InterviewSession", b =>
+                {
+                    b.HasOne("Sensei.Modules.Identity.Domain.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Interviews.Domain.InterviewTurn", b =>
+                {
+                    b.HasOne("Sensei.Modules.Interviews.Domain.InterviewSession", null)
+                        .WithMany("Turns")
+                        .HasForeignKey("SessionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -2482,6 +3552,15 @@ namespace Sensei.Host.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.DeveloperFocus", b =>
+                {
+                    b.HasOne("Sensei.Modules.Identity.Domain.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Sensei.Modules.Learning.Domain.ExerciseConcept", b =>
                 {
                     b.HasOne("Sensei.Modules.Learning.Domain.Concept", null)
@@ -2521,9 +3600,14 @@ namespace Sensei.Host.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Sensei.Modules.Learning.Domain.MaterialVersion", null)
+                    b.HasOne("Sensei.Modules.Learning.Domain.MaterialLocalization", null)
                         .WithMany()
                         .HasForeignKey("MaterialVersionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Sensei.Modules.Learning.Domain.LearningPackVersion", null)
+                        .WithMany()
+                        .HasForeignKey("PackVersionId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Sensei.Modules.Learning.Domain.Concept", null)
@@ -2562,6 +3646,12 @@ namespace Sensei.Host.Persistence.Migrations
                         .HasPrincipalKey("OwnerId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Sensei.Modules.Learning.Domain.ScenarioVersion", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciseVersionId", "ScenarioVersionId", "RubricVersionId")
+                        .HasPrincipalKey("ExerciseVersionId", "Id", "RubricVersionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Sensei.Modules.Learning.Domain.SessionItem", null)
                         .WithMany()
                         .HasForeignKey("OwnerId", "SessionId", "ItemId", "ExerciseVersionId")
@@ -2577,7 +3667,7 @@ namespace Sensei.Host.Persistence.Migrations
                         .HasForeignKey("ExerciseVersionId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Sensei.Modules.Learning.Domain.MaterialVersion", null)
+                    b.HasOne("Sensei.Modules.Learning.Domain.MaterialLocalization", null)
                         .WithMany()
                         .HasForeignKey("MaterialVersionId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -2615,6 +3705,30 @@ namespace Sensei.Host.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.LearningPackVersion", b =>
+                {
+                    b.HasOne("Sensei.Modules.Learning.Domain.Concept", null)
+                        .WithMany()
+                        .HasForeignKey("ConceptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.LearningPreference", b =>
+                {
+                    b.HasOne("Sensei.Modules.Learning.Domain.Concept", null)
+                        .WithMany()
+                        .HasForeignKey("ConceptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sensei.Modules.Identity.Domain.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Sensei.Modules.Learning.Domain.LearningSession", b =>
                 {
                     b.HasOne("Sensei.Modules.Learning.Domain.Concept", null)
@@ -2640,11 +3754,70 @@ namespace Sensei.Host.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
-            modelBuilder.Entity("Sensei.Modules.Learning.Domain.MaterialVersion", b =>
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.MaterialConcept", b =>
                 {
                     b.HasOne("Sensei.Modules.Learning.Domain.Concept", null)
                         .WithMany()
                         .HasForeignKey("ConceptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sensei.Modules.Learning.Domain.LearningMaterial", null)
+                        .WithMany()
+                        .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.MaterialLocalization", b =>
+                {
+                    b.HasOne("Sensei.Modules.Learning.Domain.Concept", null)
+                        .WithMany()
+                        .HasForeignKey("ConceptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sensei.Modules.Learning.Domain.LearningMaterial", null)
+                        .WithMany()
+                        .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sensei.Modules.Learning.Domain.LearningPackVersion", null)
+                        .WithMany()
+                        .HasForeignKey("PackVersionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.MaterialReading", b =>
+                {
+                    b.HasOne("Sensei.Modules.Learning.Domain.MaterialLocalization", null)
+                        .WithMany()
+                        .HasForeignKey("MaterialVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sensei.Modules.Identity.Domain.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.OfflineDevice", b =>
+                {
+                    b.HasOne("Sensei.Modules.Identity.Domain.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.OfflinePackGrant", b =>
+                {
+                    b.HasOne("Sensei.Modules.Identity.Domain.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -2654,6 +3827,15 @@ namespace Sensei.Host.Persistence.Migrations
                     b.HasOne("Sensei.Modules.Identity.Domain.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.ReferenceVersion", b =>
+                {
+                    b.HasOne("Sensei.Modules.Learning.Domain.LearningPackVersion", null)
+                        .WithMany()
+                        .HasForeignKey("PackVersionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -2689,6 +3871,48 @@ namespace Sensei.Host.Persistence.Migrations
                     b.HasOne("Sensei.Modules.Learning.Domain.RoadmapVersion", null)
                         .WithMany()
                         .HasForeignKey("RoadmapVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.RubricReference", b =>
+                {
+                    b.HasOne("Sensei.Modules.Learning.Domain.ReferenceVersion", null)
+                        .WithMany()
+                        .HasForeignKey("PackVersionId", "ReferenceVersionId")
+                        .HasPrincipalKey("PackVersionId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sensei.Modules.Learning.Domain.RubricVersion", null)
+                        .WithMany()
+                        .HasForeignKey("PackVersionId", "RubricVersionId")
+                        .HasPrincipalKey("PackVersionId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.RubricVersion", b =>
+                {
+                    b.HasOne("Sensei.Modules.Learning.Domain.LearningPackVersion", null)
+                        .WithMany()
+                        .HasForeignKey("PackVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.ScenarioVersion", b =>
+                {
+                    b.HasOne("Sensei.Modules.Learning.Domain.ExerciseVersion", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciseVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sensei.Modules.Learning.Domain.RubricVersion", null)
+                        .WithMany()
+                        .HasForeignKey("PackVersionId", "RubricVersionId")
+                        .HasPrincipalKey("PackVersionId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -2730,14 +3954,31 @@ namespace Sensei.Host.Persistence.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Sensei.Modules.WorkReflection.Domain.WorkEpisode", b =>
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.SyncChange", b =>
                 {
                     b.HasOne("Sensei.Modules.Identity.Domain.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_work_episodes_owner");
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.SyncHead", b =>
+                {
+                    b.HasOne("Sensei.Modules.Identity.Domain.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Modules.Learning.Domain.SyncOperationReceipt", b =>
+                {
+                    b.HasOne("Sensei.Modules.Identity.Domain.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreApplication", b =>
@@ -2752,14 +3993,17 @@ namespace Sensei.Host.Persistence.Migrations
                     b.Navigation("Tokens");
                 });
 
-            modelBuilder.Entity("Sensei.Modules.Experience.Domain.ExperienceEntry", b =>
+            modelBuilder.Entity("Sensei.Modules.Interviews.Domain.InterviewSession", b =>
                 {
-                    b.Navigation("Revisions");
-                });
+                    b.Navigation("Feedback");
 
-            modelBuilder.Entity("Sensei.Modules.Experience.Domain.ExperienceRevision", b =>
-                {
-                    b.Navigation("Concepts");
+                    b.Navigation("Guests");
+
+                    b.Navigation("Questions");
+
+                    b.Navigation("Receipts");
+
+                    b.Navigation("Turns");
                 });
 #pragma warning restore 612, 618
         }

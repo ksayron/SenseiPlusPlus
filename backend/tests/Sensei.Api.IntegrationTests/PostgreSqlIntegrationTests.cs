@@ -5,10 +5,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Sensei.BuildingBlocks.Application;
 using Sensei.BuildingBlocks.Persistence;
-using Sensei.Modules.Experience.Domain;
 using Sensei.Modules.Identity.Domain;
 using Sensei.Modules.Learning.Domain;
-using Sensei.Modules.WorkReflection.Domain;
 
 namespace Sensei.Api.IntegrationTests;
 
@@ -125,30 +123,6 @@ public sealed class PostgreSqlIntegrationTests(PostgreSqlFixture fixture)
     }
 
     [Fact]
-    public async Task Owner_scoped_endpoint_does_not_leak_another_owners_episode()
-    {
-        var owner = await AddUserAsync($"owner-{Guid.NewGuid():N}@sensei.test");
-        var otherOwner = await AddUserAsync($"other-{Guid.NewGuid():N}@sensei.test");
-        var episode = WorkEpisode.Create(owner.Id, "Private work", Sensei.Modules.WorkReflection.Domain.WorkSetting.Employment,
-            DateOnly.FromDateTime(DateTime.UtcNow), "Developer", "Owner-only summary", DateTimeOffset.UtcNow);
-
-        using (var factory = fixture.CreateFactory())
-        {
-            await using var scope = factory.Services.CreateAsyncScope();
-            var dbContext = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
-            dbContext.Add(episode);
-            await dbContext.CommitAsync(CancellationToken.None);
-        }
-
-        using var host = fixture.CreateFactory();
-        using var client = host.CreateClient();
-        client.DefaultRequestHeaders.Add("X-Owner-Id", otherOwner.Id.ToString());
-        var page = await client.GetFromJsonAsync<JsonElement>("/api/v1/work/episodes");
-
-        Assert.Equal(0, page.GetProperty("items").GetArrayLength());
-    }
-
-    [Fact]
     public async Task User_deletion_is_restricted_when_owned_records_exist()
     {
         var owner = await AddUserAsync($"restricted-{Guid.NewGuid():N}@sensei.test");
@@ -157,8 +131,7 @@ public sealed class PostgreSqlIntegrationTests(PostgreSqlFixture fixture)
         {
             await using var scope = factory.Services.CreateAsyncScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
-            dbContext.Add(WorkEpisode.Create(owner.Id, "Owned", Sensei.Modules.WorkReflection.Domain.WorkSetting.Coursework,
-                DateOnly.FromDateTime(DateTime.UtcNow), "Student", "Cannot orphan", DateTimeOffset.UtcNow));
+            dbContext.Add(new LearningGoal { OwnerId = owner.Id, Intention = "Cannot orphan owned learning data" });
             await dbContext.CommitAsync(CancellationToken.None);
         }
 
@@ -168,36 +141,6 @@ public sealed class PostgreSqlIntegrationTests(PostgreSqlFixture fixture)
         deleteContext.Remove(await deleteContext.Set<UserAccount>().SingleAsync(user => user.Id == owner.Id));
 
         await Assert.ThrowsAsync<ResourceInUseException>(() => deleteContext.CommitAsync(CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task Experience_revisions_and_concepts_are_reconstructed()
-    {
-        var owner = await AddUserAsync($"experience-{Guid.NewGuid():N}@sensei.test");
-        var firstConcept = Concept.Create($"concept-{Guid.NewGuid():N}", "First", "First", "en", ConceptDifficulty.Beginner, DateTimeOffset.UtcNow);
-        var secondConcept = Concept.Create($"concept-{Guid.NewGuid():N}", "Second", "Second", "en", ConceptDifficulty.Advanced, DateTimeOffset.UtcNow);
-        var entry = ExperienceEntry.Create(owner.Id, Content("First revision", firstConcept.Id), DateTimeOffset.UtcNow);
-        entry.Revise(Content("Second revision", secondConcept.Id), 1, DateTimeOffset.UtcNow.AddMinutes(1));
-
-        using (var factory = fixture.CreateFactory())
-        {
-            await using var scope = factory.Services.CreateAsyncScope();
-            var dbContext = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
-            dbContext.AddRange(firstConcept, secondConcept, entry);
-            await dbContext.CommitAsync(CancellationToken.None);
-        }
-
-        using var readFactory = fixture.CreateFactory();
-        await using var readScope = readFactory.Services.CreateAsyncScope();
-        var readContext = readScope.ServiceProvider.GetRequiredService<SenseiDbContext>();
-        var reconstructed = await readContext.Set<ExperienceEntry>()
-            .AsNoTracking()
-            .Include(item => item.Revisions)
-            .ThenInclude(revision => revision.Concepts)
-            .SingleAsync(item => item.Id == entry.Id);
-
-        Assert.Equal(2, reconstructed.Revisions.Count);
-        Assert.Equal(secondConcept.Id, reconstructed.CurrentRevision.ConceptIds.Single());
     }
 
     [Fact]
@@ -230,8 +173,4 @@ public sealed class PostgreSqlIntegrationTests(PostgreSqlFixture fixture)
         await dbContext.CommitAsync(CancellationToken.None);
         return user;
     }
-
-    private static ExperienceRevisionContent Content(string title, Guid conceptId) => new(
-        title, Sensei.Modules.Experience.Domain.ExperienceSetting.Employment, "Context", "Role", "Actions", "Alternatives", "Outcome",
-        ImpactState.Measured, [conceptId]);
 }

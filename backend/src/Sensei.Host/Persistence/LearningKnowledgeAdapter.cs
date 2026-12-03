@@ -8,8 +8,9 @@ using Sensei.Modules.Identity.Domain;
 
 namespace Sensei.Host.Persistence;
 
-internal sealed class LearningKnowledgeAdapter(KnowledgeService knowledge) : ILearningKnowledge
+internal sealed class LearningKnowledgeAdapter(KnowledgeService knowledge, Sensei.BuildingBlocks.Persistence.SenseiDbContext db) : ILearningKnowledge
 {
+    public async Task<string> WorkStack(Guid owner, CancellationToken ct) => string.Join(", ", (await Integrations.WorkStack.Read(db, owner, ct)).Select(x => x.Name));
     public async Task Stage(ResultEvidence r, CancellationToken ct)
     {
         try { await knowledge.StageAsync(new(r.OwnerId, r.ResultId, r.AttemptId, r.FamilyId, r.SessionId, r.ConceptIds, r.Score, r.SelfReview, r.Assisted, r.AnswerAware, r.ReceivedAt), ct); }
