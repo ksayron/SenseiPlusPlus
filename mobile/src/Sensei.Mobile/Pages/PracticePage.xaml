@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:controls="clr-namespace:Sensei.Mobile.Controls" x:Class="Sensei.Mobile.Pages.PracticePage" Title="Practice">
+ <ScrollView><VerticalStackLayout Padding="20,24" Spacing="20">
+  <Label Text="A SMALL STEP, TAKEN WELL" Style="{StaticResource Eyebrow}"/>
+  <Label Text="Put an idea&#10;into practice." Style="{StaticResource Heading}"/>
+  <Label Text="Short sessions. Thoughtful feedback. Progress you can return to." Style="{StaticResource Muted}"/>
+  <controls:StatusView/>
+  <Button Text="Sign in to practice" Clicked="SignInClicked" IsVisible="{Binding SignedIn, Converter={StaticResource Inverse}}"/>
+  <Border IsVisible="{Binding SignedIn}"><VerticalStackLayout Spacing="14" IsEnabled="{Binding Busy, Converter={StaticResource Inverse}}">
+   <Label Text="Set your pace" Style="{StaticResource Subheading}"/>
+   <Label x:Name="TopicLabel" Text="Mixed practice"/>
+   <Button Text="Use all topics" Clicked="MixedClicked" Style="{StaticResource SecondaryButton}"/>
+   <Label Text="Exercises in this session"/><Picker x:Name="CountPicker" Title="Session length" SelectedIndex="1" AutomationId="session-count"><Picker.Items><x:String>3</x:String><x:String>5</x:String><x:String>10</x:String></Picker.Items></Picker>
+   <Button Text="Start practice" Clicked="StartClicked" AutomationId="start-practice"/>
+  </VerticalStackLayout></Border>
+  <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding SignedIn}"><Label Text="Pick up where you left off" Style="{StaticResource Subheading}" VerticalOptions="Center"/><Button Grid.Column="1" Text="Refresh" Clicked="RefreshClicked" Style="{StaticResource SecondaryButton}"/></Grid>
+  <Label Text="No unfinished sessions. Start with a little practice above." Style="{StaticResource Muted}" IsVisible="{Binding EmptySessions}"/>
+  <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sessions}" Spacing="12"><BindableLayout.ItemTemplate><DataTemplate><Border><VerticalStackLayout Spacing="10">
+   <Label Text="{Binding State, StringFormat='{0} practice'}" Style="{StaticResource Subheading}"/>
+   <Label Text="{Binding ActualCount, StringFormat='{0} exercises'}" Style="{StaticResource Muted}"/>
+   <Button Text="Open session" Clicked="OpenClicked" CommandParameter="{Binding .}" Style="{StaticResource SecondaryButton}"/>
+  </VerticalStackLayout></Border></DataTemplate></BindableLayout.ItemTemplate></VerticalStackLayout>
+ </VerticalStackLayout></ScrollView>
+</ContentPage>

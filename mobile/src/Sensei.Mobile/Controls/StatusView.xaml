@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="Sensei.Mobile.Controls.StatusView">
+ <VerticalStackLayout Spacing="8">
+  <ActivityIndicator IsRunning="{Binding Busy}" IsVisible="{Binding Busy}" HorizontalOptions="Start"/>
+  <Label Text="{Binding Error}" TextColor="{DynamicResource ErrorInk}" IsVisible="{Binding Error, Converter={StaticResource NotEmpty}}" SemanticProperties.Description="Request error"/>
+  <Label Text="{Binding Message}" IsVisible="{Binding Message, Converter={StaticResource NotEmpty}}"/>
+ </VerticalStackLayout>
+</ContentView>

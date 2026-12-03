@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:controls="clr-namespace:Sensei.Mobile.Controls" x:Class="Sensei.Mobile.Pages.LearnPage" Title="Sensei++">
+ <Grid x:Name="RootGrid" Padding="20,24,20,0" RowDefinitions="Auto,*" RowSpacing="18">
+  <VerticalStackLayout Spacing="12">
+   <Label x:Name="WelcomeEyebrow" Text="A LITTLE PRACTICE. CLEAR EVIDENCE." Style="{StaticResource Eyebrow}"/>
+   <Label x:Name="WelcomeHeading" Text="Make room for&#10;understanding." Style="{StaticResource Heading}"/>
+   <Label x:Name="WelcomeTagline" Text="Explore a topic. Try an idea. Keep what you learn." Style="{StaticResource Muted}"/>
+   <Border IsVisible="{Binding SignedIn, Converter={StaticResource Inverse}}"><VerticalStackLayout Spacing="12"><Label Text="Continue your learning" Style="{StaticResource Subheading}"/><Label Text="Your topics and saved practice are waiting in your Sensei++ account."/><Button Text="Sign in" Clicked="SignInClicked" AutomationId="learn-sign-in"/></VerticalStackLayout></Border>
+   <SearchBar Placeholder="Find a topic" Text="{Binding Search}" SearchButtonPressed="SearchPressed" IsVisible="{Binding SignedIn}" TextColor="{DynamicResource Ink}" PlaceholderColor="{DynamicResource MutedInk}" BackgroundColor="{DynamicResource Card}" AutomationId="topic-search"/>
+   <controls:StatusView/>
+   <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding SignedIn}"><Label Text="Topic library" Style="{StaticResource Subheading}" VerticalOptions="Center"/><Button Grid.Column="1" Text="Refresh" Clicked="RefreshClicked" Style="{StaticResource SecondaryButton}"/></Grid>
+  </VerticalStackLayout>
+  <CollectionView Grid.Row="1" ItemsSource="{Binding Topics}" SelectionMode="None" IsVisible="{Binding SignedIn}" AutomationId="topic-library">
+   <CollectionView.EmptyView><VerticalStackLayout Padding="0,24"><Label Text="No topics to show yet."/><Label Text="Try another search or refresh the library." Style="{StaticResource Muted}"/></VerticalStackLayout></CollectionView.EmptyView>
+   <CollectionView.ItemTemplate><DataTemplate><Border Margin="0,0,0,12"><VerticalStackLayout Spacing="10">
+    <Label Text="{Binding Concept.Name}" Style="{StaticResource Subheading}"/><Label Text="{Binding Concept.Description}"/>
+    <Label Text="{Binding AvailableFamilies, StringFormat='{0} exercise families'}" Style="{StaticResource Muted}"/>
+    <Button Text="Explore topic" Clicked="TopicClicked" CommandParameter="{Binding .}" Style="{StaticResource SecondaryButton}"/>
+   </VerticalStackLayout></Border></DataTemplate></CollectionView.ItemTemplate>
+  </CollectionView>
+ </Grid>
+</ContentPage>

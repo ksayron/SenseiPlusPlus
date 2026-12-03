@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:controls="clr-namespace:Sensei.Mobile.Controls" x:Class="Sensei.Mobile.App">
+ <Application.Resources><ResourceDictionary>
+  <controls:NotEmptyConverter x:Key="NotEmpty"/><controls:InverseConverter x:Key="Inverse"/>
+  <Style TargetType="ContentPage" ApplyToDerivedTypes="True"><Setter Property="BackgroundColor" Value="{DynamicResource Canvas}"/></Style>
+  <Style x:Key="BaseLabel" TargetType="Label"><Setter Property="FontFamily" Value="Jakarta"/><Setter Property="FontSize" Value="15"/><Setter Property="TextColor" Value="{DynamicResource Ink}"/><Setter Property="LineBreakMode" Value="WordWrap"/></Style>
+  <Style TargetType="Label" BasedOn="{StaticResource BaseLabel}"/>
+  <Style x:Key="Heading" TargetType="Label" BasedOn="{StaticResource BaseLabel}"><Setter Property="FontSize" Value="30"/><Setter Property="FontAttributes" Value="Bold"/></Style>
+  <Style x:Key="Subheading" TargetType="Label" BasedOn="{StaticResource BaseLabel}"><Setter Property="FontSize" Value="20"/><Setter Property="FontAttributes" Value="Bold"/></Style>
+  <Style x:Key="Muted" TargetType="Label" BasedOn="{StaticResource BaseLabel}"><Setter Property="TextColor" Value="{DynamicResource MutedInk}"/><Setter Property="FontSize" Value="13"/></Style>
+  <Style x:Key="Eyebrow" TargetType="Label" BasedOn="{StaticResource Muted}"><Setter Property="CharacterSpacing" Value="1.6"/><Setter Property="FontSize" Value="11"/><Setter Property="FontAttributes" Value="Bold"/></Style>
+  <Style x:Key="BaseButton" TargetType="Button"><Setter Property="FontFamily" Value="Jakarta"/><Setter Property="FontSize" Value="15"/><Setter Property="MinimumHeightRequest" Value="48"/><Setter Property="Padding" Value="18,12"/><Setter Property="CornerRadius" Value="12"/><Setter Property="BackgroundColor" Value="{DynamicResource Primary}"/><Setter Property="TextColor" Value="{DynamicResource PrimaryInk}"/>
+   <Setter Property="VisualStateManager.VisualStateGroups"><VisualStateGroupList><VisualStateGroup x:Name="CommonStates"><VisualState x:Name="Normal"/><VisualState x:Name="Disabled"><VisualState.Setters><Setter Property="Opacity" Value="0.5"/></VisualState.Setters></VisualState><VisualState x:Name="Pressed"><VisualState.Setters><Setter Property="Opacity" Value="0.78"/></VisualState.Setters></VisualState></VisualStateGroup></VisualStateGroupList></Setter>
+  </Style>
+  <Style TargetType="Button" BasedOn="{StaticResource BaseButton}"/>
+  <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource BaseButton}"><Setter Property="BackgroundColor" Value="{DynamicResource Soft}"/><Setter Property="TextColor" Value="{DynamicResource Ink}"/></Style>
+  <Style TargetType="Border"><Setter Property="BackgroundColor" Value="{DynamicResource Card}"/><Setter Property="Stroke" Value="{DynamicResource Outline}"/><Setter Property="StrokeThickness" Value="1"/><Setter Property="Padding" Value="20"/><Setter Property="StrokeShape" Value="RoundRectangle 16"/></Style>
+  <Style TargetType="Entry"><Setter Property="FontFamily" Value="Jakarta"/><Setter Property="TextColor" Value="{DynamicResource Ink}"/><Setter Property="PlaceholderColor" Value="{DynamicResource MutedInk}"/><Setter Property="MinimumHeightRequest" Value="48"/></Style>
+  <Style TargetType="Editor"><Setter Property="FontFamily" Value="Jakarta"/><Setter Property="FontSize" Value="16"/><Setter Property="TextColor" Value="{DynamicResource Ink}"/><Setter Property="BackgroundColor" Value="{DynamicResource Card}"/><Setter Property="MinimumHeightRequest" Value="120"/><Setter Property="AutoSize" Value="TextChanges"/></Style>
+  <Style TargetType="Picker"><Setter Property="FontFamily" Value="Jakarta"/><Setter Property="TextColor" Value="{DynamicResource Ink}"/><Setter Property="TitleColor" Value="{DynamicResource MutedInk}"/><Setter Property="MinimumHeightRequest" Value="48"/></Style>
+  <Style TargetType="ActivityIndicator"><Setter Property="Color" Value="{DynamicResource Primary}"/></Style>
+ </ResourceDictionary></Application.Resources>
+</Application>
