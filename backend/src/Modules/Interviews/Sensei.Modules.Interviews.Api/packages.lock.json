@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0": {
+      "sensei.buildingblocks.api": {
+        "type": "Project",
+        "dependencies": {
+          "Sensei.BuildingBlocks.Application": "[1.0.0, )"
+        }
+      },
+      "sensei.buildingblocks.application": {
+        "type": "Project"
+      },
+      "sensei.modules.interviews.application": {
+        "type": "Project",
+        "dependencies": {
+          "Sensei.BuildingBlocks.Application": "[1.0.0, )",
+          "Sensei.Modules.Interviews.Domain": "[1.0.0, )"
+        }
+      },
+      "sensei.modules.interviews.domain": {
+        "type": "Project"
+      }
+    }
+  }
+}
