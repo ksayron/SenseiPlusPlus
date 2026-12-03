@@ -25,6 +25,10 @@ jobs:
         run: dotnet restore backend/Sensei.sln --locked-mode
       - name: Build
         run: dotnet build backend/Sensei.sln --configuration Release --no-restore
+      - name: Verify generated learning curriculum and review copies
+        run: python3 scripts/Build-LearningCurriculum.py --check
+      - name: Compile and run the authored beginner demo examples
+        run: python3 scripts/Test-LearningDemo.py
       - name: Verify generated OpenAPI contract
         run: git diff --exit-code -- docs/api/openapi-v1.json
       - name: Unit, architecture, and PostgreSQL integration tests
@@ -95,6 +99,7 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 12
     env:
       ConnectionStrings__Sensei: Host=localhost;Port=5432;Database=sensei;Username=sensei;Password=sensei_local_dev
+      SENSEI_OFFLINE_TEST_POSTGRES: Host=localhost;Port=5432;Database=sensei;Username=sensei;Password=sensei_local_dev
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -113,8 +118,88 @@ jobs:
         working-directory: client
       - run: npm run test:e2e
         working-directory: client
+      - run: npm run build
+        working-directory: client
+      - run: npm run test:offline
+        working-directory: client
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: learning-browser-evidence
           path: client/test-results
+
+  admin-client:
+    name: admin-client
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: admin-client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+            admin-client/package-lock.json
+      - run: npm ci --prefix ../client
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --workers=2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: admin-browser-evidence
+          path: |
+            admin-client/test-results
+            .impeccable/review/admin-*.png
+
+  mobile-core:
+    name: mobile-core
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: mobile/global.json
+          cache: true
+          cache-dependency-path: mobile/**/packages*.lock.json
+      - name: Verify mobile transport contracts
+        run: python3 mobile/tools/generate-contracts.py --check
+      - name: Restore locked recovery tests
+        run: dotnet restore mobile/tests/Sensei.Mobile.Tests --locked-mode
+      - name: Test native client core
+        run: dotnet test mobile/tests/Sensei.Mobile.Tests --configuration Release --no-restore
+
+  mobile-android:
+    name: mobile-android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: mobile/global.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Install API 36
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android --skip-manifest-update
+      - name: Restore locked Android dependencies
+        run: dotnet restore mobile/src/Sensei.Mobile --locked-mode
+      - name: Build native Android APK
+        run: dotnet build mobile/src/Sensei.Mobile --configuration Debug --no-restore -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sensei-android-debug
+          path: mobile/src/Sensei.Mobile/bin/Debug/net10.0-android/*-Signed.apk

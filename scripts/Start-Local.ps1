@@ -1,9 +1,12 @@
 #requires -Version 7.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Backend', 'Client', 'Migrate', 'Check')]
+    [ValidateSet('Backend', 'Client', 'Admin', 'Migrate', 'Check', 'DemoProfile')]
     [string]$Service = 'Backend',
-    [string]$EnvFile = (Join-Path $PSScriptRoot '../.env')
+    [string]$EnvFile = (Join-Path $PSScriptRoot '../.env'),
+    [switch]$Offline,
+    [switch]$MobileDevelopment,
+    [string[]]$BackendArguments = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,6 +33,12 @@ foreach ($line in [IO.File]::ReadAllLines([IO.Path]::GetFullPath($EnvFile))) {
     [Environment]::SetEnvironmentVariable($name, $value, 'Process')
 }
 
+if ($MobileDevelopment) {
+    $env:Authentication__External__PublicOrigin = 'http://localhost:5173/'
+    $env:AgentOAuth__AllowInsecureLoopback = 'true'
+    $env:SENSEI_BACKEND_URL = 'http://localhost:5062'
+}
+
 foreach ($provider in @('Google', 'GitHub')) {
     $enabled = [Environment]::GetEnvironmentVariable("Authentication__External__${provider}__Enabled")
     if ($enabled -and $enabled -notin @('true', 'false')) { throw "$provider Enabled must be true or false." }
@@ -50,10 +59,11 @@ $env:ASPNETCORE_ENVIRONMENT = 'Development'
 $env:DOTNET_ENVIRONMENT = 'Development'
 $env:AgentOAuth__Issuer = $senseiOrigin.AbsoluteUri
 $env:AgentOAuth__WebOrigin = $senseiOrigin.AbsoluteUri
+$env:SENSEI_ADMIN_URL = "$($senseiOrigin.Scheme)://$($senseiOrigin.DnsSafeHost):5175"
 
 Push-Location $senseiRoot
 try {
-    if ($Service -in @('Backend', 'Migrate')) {
+    if ($Service -in @('Backend', 'Migrate', 'DemoProfile')) {
         $senseiConnection = [System.Data.Common.DbConnectionStringBuilder]::new()
         $senseiConnection['Host'] = 'localhost'
         foreach ($pair in @(@('Port', 'SENSEI_POSTGRES_PORT', '5432'), @('Database', 'SENSEI_POSTGRES_DB', 'sensei'),
@@ -65,14 +75,22 @@ try {
         if ($Service -eq 'Migrate') {
             & dotnet tool run dotnet-ef database update --project backend/src/Sensei.Host --startup-project backend/src/Sensei.Host --configuration Release --no-build
         }
+        elseif ($Service -eq 'DemoProfile') {
+            # A separate output keeps the running demo server available while preparing its account.
+            $senseiDemoOutput = Join-Path $senseiRoot '.tmp/demo-profile-host'
+            & dotnet build backend/src/Sensei.Host --configuration Release --no-restore --output $senseiDemoOutput --disable-build-servers --maxcpucount:1 --property:UseAppHost=false --property:UseSharedCompilation=false --verbosity quiet
+            if ($LASTEXITCODE -ne 0) { throw 'Could not build the demo profile command.' }
+            & dotnet (Join-Path $senseiDemoOutput 'Sensei.Host.dll') --contentRoot (Join-Path $senseiRoot 'backend/src/Sensei.Host') --demo-profile=create
+        }
         else {
-            & dotnet run --project backend/src/Sensei.Host --configuration Release --no-launch-profile --urls $senseiBackendUrl
+            & dotnet run --project backend/src/Sensei.Host --configuration Release --no-launch-profile -- --urls $senseiBackendUrl @BackendArguments
         }
     }
     else {
         $senseiPinnedNode = Join-Path $senseiRoot '.tmp/node-v24.21.0-win-x64'
         if (Test-Path (Join-Path $senseiPinnedNode 'node.exe')) { $env:PATH = $senseiPinnedNode + [IO.Path]::PathSeparator + $env:PATH }
         $env:SENSEI_API_PROXY_TARGET = $senseiBackendUrl
+        $senseiClientBindHost = if ($MobileDevelopment) { '127.0.0.1' } else { $senseiOrigin.DnsSafeHost }
         if ($senseiOrigin.Scheme -eq 'https') {
             $senseiCertDir = Join-Path $env:LOCALAPPDATA 'Sensei/certs'
             New-Item -ItemType Directory -Force -Path $senseiCertDir | Out-Null
@@ -86,8 +104,16 @@ try {
         else {
             Remove-Item Env:SENSEI_WEB_HTTPS_CERT, Env:SENSEI_WEB_HTTPS_KEY -ErrorAction SilentlyContinue
         }
-        Set-Location (Join-Path $senseiRoot 'client')
-        & npm run dev -- --host $senseiOrigin.DnsSafeHost --port $senseiOrigin.Port --strictPort
+        $senseiFrontendDirectory = if ($Service -eq 'Admin') { 'admin-client' } else { 'client' }
+        $senseiFrontendPort = if ($Service -eq 'Admin') { 5175 } else { $senseiOrigin.Port }
+        if ($Service -eq 'Admin') { $env:VITE_LEARNER_URL = $senseiOrigin.AbsoluteUri.TrimEnd('/') }
+        Set-Location (Join-Path $senseiRoot $senseiFrontendDirectory)
+        if ($Offline) {
+            & npm run build
+            if ($LASTEXITCODE -ne 0) { throw 'Could not build the offline application.' }
+            & npm run preview -- --host $senseiClientBindHost --port $senseiFrontendPort --strictPort
+        }
+        else { & npm run dev -- --host $senseiClientBindHost --port $senseiFrontendPort --strictPort }
     }
     if ($LASTEXITCODE -ne 0) { throw "$Service exited with code $LASTEXITCODE." }
 }

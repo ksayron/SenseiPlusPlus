@@ -2,6 +2,12 @@
 
 **Decision date: 24 September 2026. Status: agreed Phase 1 experience, planned rather than implemented.**
 
+**Current library refinement, 3 December 2026:** the owner's later decision supersedes
+this historical plan's prohibition on displaying 0% for untouched topics. The implemented
+library shows zero when there are no results, and pure containers average immediate
+children including those zeroes. It is the primary searchable, hierarchical view of topic
+percentages; the profile links to it. See [the implementation and evidence](content/reading-library.md#topic-understanding-in-the-library--3-december-2026).
+
 This is the interaction companion to the [learning architecture](09-learning-system.md). [Delivery and verification](11-learning-delivery-plan.md) defines acceptance checks. The audience is experienced developers. C# is fixture content only; no screen, navigation item, or interaction may depend on a particular technology name.
 
 ## 1. Information architecture

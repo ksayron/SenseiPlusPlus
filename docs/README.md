@@ -1,5 +1,11 @@
 # Sensei++ architecture and implementation design
 
+The [separate administration application](37-admin-application.md) covers Editor/Admin access, authored content revisions, withdrawal and download retention, user restrictions, aggregate analytics, setup, and verification.
+
+The [demo developer profile](38-demo-developer-profile.md) prepares an isolated local account with three months of synthetic code-check history and explains how a new VS Code quiz changes its server-side knowledge estimates.
+
+The [developer profile implementation](39-developer-profile.md) covers `/profile`, topic estimates and source counts, owner-scoped snapshots, journal totals, refresh behavior, and verification boundaries.
+
 **Initial research: 17 September 2026. Learning decisions updated: 24 September 2026. Status: implemented foundations plus planned learning and expansion work.**
 
 Build an individual-first responsive web application around a C#/.NET modular monolith and PostgreSQL. **Core learning is AI-independent. The application and database run locally with no mandatory service spending before hosting.** An optional configurable AI layer may later use approved free external routes; no provider is required to run the first learning milestone. Learning, reflection and approved experience contribute different kinds of evidence to one personal profile. Neither a model verdict nor session completion constitutes acknowledgement or achievement approval.
@@ -13,6 +19,20 @@ Phase 1 is specified in [system architecture](09-learning-system.md), [learner e
 The current repository has a modular backend, PostgreSQL persistence, concept/evidence/work/experience lifecycles, a responsive React workbench, six exercise formats, durable learning sessions, goals, shared roadmaps and qualified evidence projections. Existing HTTP resources use ETags, `versionToken`, `If-Match`, cursor envelopes and Problem Details; older numeric-version transport descriptions have been superseded.
 
 ## Read the package
+
+The [C# foundations-to-distributed-systems curriculum](30-csharp-engineering-curriculum.md) contains 23 English lessons, 138 exercises, a five-step beginner demo roadmap and a [complete content/review index](content/csharp-engineering/README.md). The [26 November release record](content/csharp-engineering/publication-2026-11-26.md) records the owner's delegated AI review and local publication of the current revisions.
+
+The [code-understanding demo](33-code-understanding-demo.md) covers installed VS Code → staged feature → OpenRouter quiz → combined knowledge → recommended practice, including the live rehearsal results and current limits.
+
+The [issue-to-PR demonstration script](34-issue-to-understanding-demo.md) follows the Cinema backend task from a GitHub issue through agent implementation, personal understanding checks, corrections and a reviewed PR handoff. Hobo Adventure is the separate personal rehearsal project.
+
+The [mobile reading refinement](31-mobile-learning-reading.md) records the compact navigation and focused lesson/session headings used for the demo.
+
+The [Wednesday demo rehearsal](32-wednesday-demo.md) gives the current local checks, an eight-minute demonstration sequence and the remaining acceptance work.
+
+The [offline PWA implementation and verification record](26-offline-learning.md) documents downloaded learning, local persistence, review/profile additions and synchronization delivered on 10 November 2026. Earlier Phase 1 exclusions describe the original baseline; physical-phone offline acceptance is still open.
+
+For local encrypted copies and tested recovery, see [PostgreSQL backup and recovery](25-backup-and-recovery.md).
 
 | Document | Decisions and deliverables |
 | --- | --- |
@@ -34,11 +54,15 @@ The current repository has a modular backend, PostgreSQL persistence, concept/ev
 | [Durable optional assessment](19-durable-attempt-assessments.md) | Separate assessment of saved attempts, leased PostgreSQL jobs, fenced recovery, exploratory revisions and deferred provider activation |
 | [Local evidence agent](20-local-evidence-agent.md) | Opt-in Windows Git watcher, protected local inbox, source retention and reviewed sanitized draft export |
 | [Authenticated evidence import](21-authenticated-evidence-import.md) | Browser PKCE consent, scoped CLI credentials, encrypted manual delivery and immutable import receipts |
+| [VS Code work capture](28-vscode-work-capture.md) | Opt-in selected Git capture, protected notes, sanitized review and manual Experience imports in Windows VS Code |
+| [Experience journal search](29-experience-journal-search.md) | Owner-scoped latest-revision search, concept/status/date filters and filtered pagination |
 | [Google/GitHub sign-in](22-external-authentication.md) | Optional provider authentication, explicit linking, connected profiles, HTTPS setup and passwordless confirmation |
 | [UI design documentation](ui/README.md) | Selected Coastal/cobalt SPA guidelines, visual identity, component handoff, and working demo reference |
 | [Original learning specification](inputs/learning-system-specification.md) | Unchanged user-supplied input; the discussion refinements are recorded in the learning system decision table |
 
 ## Scope and assumptions
+
+The [curated content and first-pack workflow](24-curated-learning-content.md) records issue #8's versioned references/rubrics, draft/review/publication gate and the complete human review artifact.
 
 The initial proposal was written for an empty directory on 17 September. Source now exists; use the current code and the learning baseline inventory rather than treating that historical observation as current. The original [product brief](inputs/product-brief.md), [architecture direction](inputs/architecture-direction.md), and new learning input remain preserved sources. The core direction remains one backend/database, optional organizations, shared evidence, and future tools that can keep proprietary source away from the backend.
 
@@ -66,3 +90,14 @@ The immediate learning loop is **topic → optional material → fixed-count ses
 ## Evidence and limits
 
 Links next to factual claims point to official technical/provider documentation or primary research. Prices and version support were retrieved on the research date; they can change. Numeric workloads, token envelopes, operational targets and scheduling intervals are design estimates, not measured results. No model evaluation, dependency installation, model download, paid call, integration installation or deployment was performed during this phase. Proposed spikes explicitly identify what still needs verification. The user's follow-up budget and language instructions override provisional assumptions in the original brief.
+
+The native Android client setup, permissions, recovery model, and demonstration path are documented in [mobile/README.md](../mobile/README.md).
+
+See [native Android implementation and verification](27-native-android-client.md) for acceptance evidence.
+
+The web interface supports selectable English and Russian; see
+[interface languages](35-interface-languages.md) for behavior, translation boundaries and checks.
+
+Mock interviews: [local setup, architecture, privacy and validation](36-mock-interviews.md).
+
+- [Материалы и знания по концептам](40-materials-and-concepts.md) — отдельные состояния чтения, страницы концептов, миграция и проверка.
