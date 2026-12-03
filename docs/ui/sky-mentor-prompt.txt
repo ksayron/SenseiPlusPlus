@@ -1,0 +1,7 @@
+Generated with the built-in image_gen tool on 2026-11-26.
+Asset: client/src/assets/sensei-mentor.png
+Original output: exec-e48f66ca-91c3-4847-94bb-c52bdc9c7592.png
+Transparent background requested; generated pixels retained.
+
+Exact prompt:
+Use case: illustration-story. Asset: transparent cutout mascot illustration for Sensei++, a developer learning web app. Create one original friendly compact sky-blue robot mentor in the polished flat vector illustration language of Duolingo: bold simple rounded organic silhouette, very few large geometric shapes, expressive eyes, playful confident pose, no outlines, carefully separated saturated colors, flat two-tone shading only. Full body, large rounded square blue head, dark navy face panel with two big white eyes and small smile, small yellow antenna, rounded bright cyan body, short darker blue legs, one rounded hand waving, other hand holding a small white code card with only a dark blue pair of angle brackets. A little yellow four-point spark beside the waving hand. 3/4 view facing slightly left. Character centered and fills 85% of square canvas, clean generous transparent margins, absolutely transparent background, no ground, no text, no lettering, no logo, no owl, no green, no 3D render, no gradients, no textures. Original character, premium cheerful educational product illustration. The app's primary accent is sky blue #1CB0F6 with dark blue #0784BE and yellow #FFC800.

@@ -10,10 +10,13 @@ a { color: var(--primary); text-underline-offset: 4px; }
 button:disabled { cursor: not-allowed; opacity: .55; }
 :where(h1, h2, h3, p, strong, span) { overflow-wrap: anywhere; }
 h1, h2, h3 { color: var(--foreground); font-weight: 600; }
-.skip-link { position: fixed; top: 8px; left: 8px; z-index: 100; padding: 12px 20px; border-radius: var(--radius-control); background: var(--card); transform: translateY(-160%); }
-.skip-link:focus { transform: translateY(0); }
+.skip-link { position: fixed; top: 8px; left: 8px; z-index: 100; padding: 12px 20px; border-radius: var(--radius-control); background: var(--card); transform: translateY(-160%); opacity: 0; pointer-events: none; }
+.skip-link:focus { transform: translateY(0); opacity: 1; pointer-events: auto; }
 .app-shell { min-height: 100vh; display: grid; grid-template-columns: 230px minmax(0, 1fr); }
 .sidebar { position: sticky; top: 0; height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 32px; padding: 32px 16px 20px; background: var(--sidebar); color: var(--sidebar-foreground); }
+.sidebar-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.sidebar-navigation { display: flex; flex: 1; flex-direction: column; gap: 32px; min-height: 0; }
+.navigation-toggle { display: none; }
 .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px; color: var(--sidebar-foreground); text-decoration: none; }
 .brand-mark { width: 40px; height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--sidebar-muted); border-radius: 20px 20px 8px 8px; font-size: 20px; font-weight: 700; }
 .brand-mark span { font-size: 12px; }
@@ -217,6 +220,12 @@ h1, h2, h3 { color: var(--foreground); font-weight: 600; }
 @media (max-width: 850px) {
   .app-shell { display: block; }
   .sidebar { position: static; height: auto; overflow: visible; padding: 16px 20px; gap: 16px; }
+  .sidebar-heading { min-height: 44px; }
+  .navigation-toggle { display: inline-flex; min-height: 44px; padding: 8px 12px; border: 1px solid var(--sidebar-muted); background: transparent; color: var(--sidebar-foreground); }
+  .navigation-toggle:hover { background: color-mix(in srgb, var(--sidebar-foreground) 10%, var(--sidebar)); }
+  .navigation-toggle:focus-visible { outline-color: var(--sidebar-accent); }
+  .sidebar-navigation { gap: 16px; }
+  .sidebar-navigation:not([data-open=true]) { display: none; }
   .brand { width: fit-content; }
   .main-nav { display: flex; flex-wrap: wrap; gap: 8px; }
   .nav-item { width: auto; display: flex; flex: 1 0 auto; justify-content: center; padding: 8px 12px; }

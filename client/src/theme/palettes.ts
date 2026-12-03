@@ -1,29 +1,29 @@
 const coastal = {
-  background: '#eef3fa', foreground: '#253b59', card: '#ffffff', primary: '#315fc4',
-  'primary-foreground': '#ffffff', secondary: '#e3eaf5', 'secondary-foreground': '#355072',
-  muted: '#f0f4fa', 'muted-foreground': '#52657f', accent: '#dce7f6', destructive: '#a73229',
-  border: '#d9e2ef', input: '#9cacbf', ring: '#416da7',
-  sidebar: '#253b59', 'sidebar-foreground': '#f1f5fc', 'sidebar-muted': '#bccde1', 'sidebar-accent': '#97b8ff',
-  guidance: '#fff3de', 'guidance-foreground': '#725a33',
-  'attention-surface': '#fbefd8', 'attention-foreground': '#71521d',
-  'success-surface': '#e1eaf8', 'success-foreground': '#345682',
-  'error-surface': '#ffe7e0', 'error-foreground': '#a73229',
+  background: '#ffffff', foreground: '#33454e', card: '#ffffff', primary: '#1cb0f6',
+  'primary-foreground': '#07364d', secondary: '#f1f4f5', 'secondary-foreground': '#465c67',
+  muted: '#f7f9fa', 'muted-foreground': '#62747e', accent: '#ddf4ff', destructive: '#b52b36',
+  border: '#e2e8eb', input: '#83949d', ring: '#007dab',
+  sidebar: '#ffffff', 'sidebar-foreground': '#465c67', 'sidebar-muted': '#62747e', 'sidebar-accent': '#007dab',
+  guidance: '#fff5cf', 'guidance-foreground': '#795000',
+  'attention-surface': '#fff1dd', 'attention-foreground': '#8c4b08',
+  'success-surface': '#e7f6d4', 'success-foreground': '#38631a',
+  'error-surface': '#ffe5e6', 'error-foreground': '#b52b36',
 }
 
 const coastalNight = {
-  ...coastal, background: '#121c2d', foreground: '#e3ebf8', card: '#1c2940', primary: '#97b8ff',
-  'primary-foreground': '#162846', secondary: '#283954', 'secondary-foreground': '#d6e3f6',
-  muted: '#23324a', 'muted-foreground': '#b0c0d9', accent: '#304565', destructive: '#ffb2a7',
-  border: '#3c506d', input: '#7087a8', ring: '#8bb5f0',
-  sidebar: '#0d1524', 'sidebar-foreground': '#edf3ff', 'sidebar-muted': '#b7c8e3', 'sidebar-accent': '#97b8ff',
-  guidance: '#383229', 'guidance-foreground': '#ebd5b0',
-  'attention-surface': '#423929', 'attention-foreground': '#f0d39b',
-  'success-surface': '#263b58', 'success-foreground': '#bfd5f5',
-  'error-surface': '#482e2d', 'error-foreground': '#ffc4b9',
+  ...coastal, background: '#14252e', foreground: '#edf5f7', card: '#1b303b', primary: '#35baf6',
+  'primary-foreground': '#092f43', secondary: '#283e49', 'secondary-foreground': '#d5e7ee',
+  muted: '#203641', 'muted-foreground': '#b2c6ce', accent: '#163f53', destructive: '#ffb1b9',
+  border: '#3c535e', input: '#879fa9', ring: '#65ceff',
+  sidebar: '#14252e', 'sidebar-foreground': '#edf5f7', 'sidebar-muted': '#b2c6ce', 'sidebar-accent': '#65ceff',
+  guidance: '#463c1b', 'guidance-foreground': '#ffe18a',
+  'attention-surface': '#49351f', 'attention-foreground': '#ffd29a',
+  'success-surface': '#283e21', 'success-foreground': '#b5e582',
+  'error-surface': '#482c34', 'error-foreground': '#ffc0c6',
 }
 
 export const themes = [
-  { id: 'coastal', name: 'Coastal', description: 'Airy blue, midnight ink, and cobalt.', dark: false, primaryHover: '#274da4', tokens: coastal },
+  { id: 'coastal', name: 'Sky', description: 'Bright sky blue, cheerful learning, and a white canvas.', dark: false, primaryHover: '#40bdf7', tokens: coastal },
   { id: 'daybreak', name: 'Daybreak', description: 'Warm ivory, navy, and soft coral.', dark: false, tokens: {
     ...coastal, background: '#f7f3ee', foreground: '#303c51', primary: '#ad493a',
     secondary: '#eee7df', 'secondary-foreground': '#4b5567', muted: '#f8f5f1', 'muted-foreground': '#666477',
@@ -38,7 +38,7 @@ export const themes = [
     sidebar: '#303c50', 'sidebar-muted': '#c2cfe3', 'sidebar-accent': '#a6c3fa',
     guidance: '#edf1fa', 'guidance-foreground': '#536486',
   } },
-  { id: 'coastal-night', name: 'Coastal Night', description: 'Midnight blue with soft cobalt.', dark: true, primaryHover: '#aac5ff', tokens: coastalNight },
+  { id: 'coastal-night', name: 'Sky Night', description: 'Deep teal with bright sky blue and colorful feedback.', dark: true, primaryHover: '#65ceff', tokens: coastalNight },
   { id: 'ember-night', name: 'Ember Night', description: 'Warm charcoal with peach and coral.', dark: true, tokens: {
     ...coastalNight, background: '#242128', foreground: '#f2e8e5', card: '#302d36', primary: '#f0ac96',
     'primary-foreground': '#35251f', secondary: '#403b46', 'secondary-foreground': '#eee1dd',
@@ -82,8 +82,8 @@ export function applyTheme(id: ThemeId) {
   for (const role of ['card-foreground', 'popover-foreground', 'accent-foreground']) root.style.setProperty(`--${role}`, theme.tokens.foreground)
   root.style.setProperty('--popover', theme.tokens.card)
   root.style.setProperty('--control-border', theme.dark ? theme.tokens.input : theme.tokens.ring)
-  root.style.setProperty('--code-surface', theme.tokens.sidebar)
-  root.style.setProperty('--code-foreground', theme.tokens['sidebar-foreground'])
+  root.style.setProperty('--code-surface', '#142b3d')
+  root.style.setProperty('--code-foreground', '#edf8ff')
   root.style.setProperty('--overlay', `color-mix(in srgb, ${theme.tokens.sidebar} 65%, transparent)`)
   root.style.setProperty('--shadow-overlay', `0 24px 80px color-mix(in srgb, ${theme.tokens.sidebar} 30%, transparent)`)
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.tokens.sidebar)
