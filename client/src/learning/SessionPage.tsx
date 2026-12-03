@@ -1,3 +1,4 @@
+import { t, useLocale, intlLocale } from '../i18n'
 import { Button } from "../components/ui/button";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Progress } from "../components/ui/progress";
@@ -20,9 +21,12 @@ import { messages } from "./messages";
 import { initialAnswer } from "./answer";
 import { useLoad } from "./useLoad";
 import { EvidenceHistory } from "./EvidenceHistory";
+import { PracticeKnowledgeChanges } from "./KnowledgeChanges";
 import { OptionalAssessment } from "./OptionalAssessment";
+import { useWorkspace } from '../offline/useWorkspace';
 
 export function SessionPage({ summary = false }: { summary?: boolean }) {
+  useLocale();
   const { id } = useParams();
   const state = useLoad(() => loadSession(id!), id!);
   if (!state.data)
@@ -41,7 +45,10 @@ function SessionPlayer({
   initial: Session;
   summary: boolean;
 }) {
+  useLocale();
   const navigate = useNavigate();
+  const deviceWorkspace = useWorkspace();
+  const deviceSaved = !!deviceWorkspace?.enabled && !!deviceWorkspace.activePack;
   const [session, setSession] = useState(initial);
   const commands = useRef<SessionCommands | null>(null);
   if (!commands.current) {
@@ -227,6 +234,7 @@ function SessionPlayer({
     generation.current++;
     setDraft(value);
     setSaveStatus(messages.unsaved);
+    if (deviceSaved) void flush().catch(() => undefined);
   }
   async function action(
     action: string,
@@ -254,7 +262,7 @@ function SessionPlayer({
         (action === "advance" &&
           result.session.position >= result.session.actualCount)
       )
-        navigate(`/learn/sessions/${session.id}/summary`);
+        navigate(`/practice/sessions/${session.id}/summary`);
     } catch (e) {
       fail(e);
     } finally {
@@ -313,9 +321,10 @@ function SessionPlayer({
   const disabled = busy || conflict || !!commands.current.pending;
   return (
     <Panel>
-      <ErrorNotice error={error} />
+      {!finished && <h1 className="learning-title">{ui.practiceSession}</h1>}
+      <ErrorNotice error={t(error)} />
       <p role="status" className="save-status">
-        {saveStatus}
+        {deviceSaved && saveStatus === messages.saved ? deviceWorkspace?.operations.some(x => x.targetId === session.id) ? t("Saved on this device · waiting for server confirmation") : t("Confirmed by server") : t(saveStatus)}
       </p>
       {commands.current.pending && (
         <Button variant="secondary" disabled={busy} onClick={() => void retryPending()}>
@@ -341,7 +350,7 @@ function SessionPlayer({
           <AlertDialog.Backdrop className="confirmation-backdrop" />
           <AlertDialog.Popup className="confirmation-dialog">
           <AlertDialog.Title>{ui.unsavedWork}</AlertDialog.Title>
-          <AlertDialog.Description>{messages.disconnected}</AlertDialog.Description>
+          <AlertDialog.Description>{deviceSaved ? t("Your previously saved device data is retained. Export pending work before removing device storage.") : t(messages.disconnected)}</AlertDialog.Description>
           <div className="learning-actions">
           <Button variant="secondary" onClick={() => blocker.reset?.()}>{ui.stayAndRetry}</Button>
           <Button variant="secondary" onClick={() => blocker.proceed?.()}>
@@ -355,7 +364,7 @@ function SessionPlayer({
         <aside className="assistance-panel">
           <h3>{ui.currentServerState}</h3>
           <p>
-            {inspected.state}
+            {t(inspected.state)}
             {ui.item}
             {Math.min(inspected.position + 1, inspected.actualCount)}
             {ui.of}
@@ -389,13 +398,13 @@ function SessionPlayer({
               {ui.item2}
               {session.position + 1}
               {ui.of}
-              {session.actualCount} · {current?.type}
+              {session.actualCount} · {t(current?.type)}
             </span>
             <Link to={`/learn/topics/${current?.conceptId}`}>
               {ui.topicWorkspace}
             </Link>
           </div>
-          <Progress value={session.position} max={session.actualCount} aria-label="Activities visited" className="session-progress" />
+          <Progress value={session.position} max={session.actualCount} aria-label={t("Activities visited")} className="session-progress" />
           {session.actualCount < session.requestedCount && (
             <p>
               {ui.requested}
@@ -434,7 +443,7 @@ function SessionPlayer({
                   disabled={disabled || terminal}
                 />
                 <label>
-                  {messages.notes}
+                  {t(messages.notes)}
                   <textarea
                     value={draft.note}
                     maxLength={10000}
@@ -462,7 +471,7 @@ function SessionPlayer({
                                 )
                               }
                             >
-                              {rating}
+                              {t(rating)}
                             </Button>
                           ))}
                         </>
@@ -582,7 +591,7 @@ function SessionPlayer({
                         <div id={f.attemptId} key={f.attemptId}>
                           <h3>
                             {f.score === null
-                              ? messages.selfReview
+                              ? t(messages.selfReview)
                               : f.score === 1
                                 ? ui.correct
                                 : ui.incorrect}
@@ -602,6 +611,7 @@ function SessionPlayer({
                               {f.note}
                             </p>
                           )}
+                          <PracticeKnowledgeChanges attemptId={f.attemptId} />
                           <OptionalAssessment attemptId={f.attemptId} />
                         </div>
                       ))
@@ -649,7 +659,7 @@ function SessionPlayer({
                     >
                       {ui.endEarly}
                     </Button>
-                    <small>{messages.disconnected}</small>
+                    <small>{deviceSaved ? t("Device saves survive restart. Changes stay provisional until the server confirms them.") : t(messages.disconnected)}</small>
                   </div>
                 )}
               </>
@@ -667,6 +677,7 @@ function Cooldown({
   conceptId: string;
   revision: string;
 }) {
+  useLocale();
   const state = useLoad(
     () => read<Knowledge>(`evidence/knowledge/${conceptId}`),
     conceptId + revision,
@@ -674,20 +685,21 @@ function Cooldown({
   return state.data?.nextPositiveReviewAt ? (
     <p>
       {ui.reviewSavedAnotherPositiveSelfReviewContributionIsAvailable}
-      {new Date(state.data.nextPositiveReviewAt).toLocaleString()}.
+      {new Date(state.data.nextPositiveReviewAt).toLocaleString(intlLocale())}.
     </p>
   ) : null;
 }
 function Summary({ session }: { session: Session }) {
+  useLocale();
   const first = session.items.flatMap((i) =>
     i.feedback.filter((f) => !f.previousAttemptId),
   );
   const objective = first.filter((f) => f.score !== null);
   return (
     <>
-      <h2>
+      <h1 className="learning-title">
         {session.state === "Completed" ? ui.sessionComplete : ui.yourSavedWork}
-      </h2>
+      </h1>
       <p>
         {objective.filter((f) => f.score === 1).length}
         {ui.of}
@@ -709,19 +721,20 @@ function Summary({ session }: { session: Session }) {
       ))}
       <div className="learning-actions">
         <Link className="ink-button" to={session.returnContext}>
-          {ui.returnToLearningContext}
+          {session.returnContext.startsWith("/profile/concepts/") ? t("Return to concept") : session.returnContext.startsWith("/practice") ? t("Return to practice") : ui.returnToLearningContext}
         </Link>
-        <Link to="/learn/session-setup">{ui.startAnotherSession}</Link>
+        <Link to="/practice/session-setup">{ui.startAnotherSession}</Link>
       </div>
     </>
   );
 }
 function SavedItem({ item }: { item: Item }) {
+  useLocale();
   return (
     <details className="summary-item">
       <summary>
         {ui.item2}
-        {item.position + 1} · {item.type} · {item.outcome ?? ui.unvisited}
+        {item.position + 1} · {t(item.type)} · {t(item.outcome ?? ui.unvisited)}
       </summary>
       <Link to={`/learn/topics/${item.conceptId}?section=activity`}>
         {ui.topicActivity}
@@ -731,7 +744,7 @@ function SavedItem({ item }: { item: Item }) {
         <div id={f.attemptId} key={f.attemptId}>
           <h4>
             {f.score === null
-              ? f.selfReview
+              ? t(f.selfReview)
               : f.score === 1
                 ? ui.correct
                 : ui.incorrect}
@@ -742,10 +755,11 @@ function SavedItem({ item }: { item: Item }) {
           <p>{f.note}</p>
           <small>
             {f.assisted ? ui.assisted : ui.noProductAssistanceRecorded} ·{" "}
-            {new Date(f.receivedAt).toLocaleString()}
+            {new Date(f.receivedAt).toLocaleString(intlLocale())}
           </small>
           <EvidenceHistory conceptId={item.conceptId} attemptId={f.attemptId} />
-          <OptionalAssessment attemptId={f.attemptId} />
+          <PracticeKnowledgeChanges attemptId={f.attemptId} />
+                          <OptionalAssessment attemptId={f.attemptId} />
         </div>
       ))}
     </details>

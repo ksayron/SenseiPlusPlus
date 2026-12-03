@@ -1,3 +1,4 @@
+import { toggleNightAppearance } from './helpers/account-menu'
 import { expect, test, type Page } from '@playwright/test'
 
 const concept = {
@@ -30,6 +31,9 @@ async function fixtures(page: Page) {
     const single: Record<string, unknown> = {
       '/api/v1/auth/me': { id: 'appearance-owner', email: 'appearance@example.test', displayName: 'Appearance test' },
       '/api/v1/auth/csrf': { token: 'appearance-csrf' },
+      '/api/v1/profile': { account: { displayName: 'Appearance test', email: 'appearance@example.test', createdAt: '2026-09-03T09:00:00Z' }, focus: { specialization: '', stack: '' }, statistics: { assessedTopics: 0, totalTopics: 1, codeChecks: 0 }, topics: [], recentChanges: [], updatedAt: '2026-12-02T09:00:00Z' },
+      '/api/v1/learning/reading-materials': [],
+      '/api/v1/learning/code-checks': { focus: { specialization: '', stack: '' }, checks: [], concepts: [], recommendations: [] },
       '/api/v1/learning/topics/concept-1': topic,
       '/api/v1/evidence/knowledge/concept-1': { familyCount: 0, assistedCount: 0 },
       '/api/v1/learning/materials/material-1': { id: 'material-1', locale: 'en', blocks: [
@@ -51,17 +55,46 @@ async function fixtures(page: Page) {
 
 test.beforeEach(async ({ page }) => { await fixtures(page) })
 
+test('workspace navigation stays available through a keyboard disclosure on narrow screens', async ({ page }) => {
+  await page.goto('/learn')
+  const toggle = page.getByRole('button', { name: 'Workspace navigation', exact: true })
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' })
+  if (page.viewportSize()!.width > 850) {
+    await expect(toggle).toBeHidden()
+    await expect(navigation).toBeVisible()
+    return
+  }
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(navigation).toBeHidden()
+  await toggle.focus()
+  await page.keyboard.press('Enter')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(navigation).toBeVisible()
+  await navigation.getByRole('link', { name: /^Profile/ }).focus()
+  await page.keyboard.press('Escape')
+  await expect(toggle).toBeFocused()
+  await expect(navigation).toBeHidden()
+  await toggle.click()
+  await navigation.getByRole('link', { name: /^Profile/ }).click()
+  await expect(page).toHaveURL('/profile')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('h1')).toBeFocused()
+})
+
 test('all workspace routes reflow in both appearances', async ({ page }, info) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   for (const appearance of ['coastal', 'coastal-night']) {
     await page.goto('/')
-    if (appearance === 'coastal-night') await page.getByRole('button', { name: 'Night appearance' }).click()
-    for (const route of ['/', '/learn', '/reflect', '/evidence', '/experience']) {
+    if (appearance === 'coastal-night') await toggleNightAppearance(page)
+    for (const route of ['/', '/learn', '/learn/topics', '/profile']) {
       await page.goto(route)
       await expect(page.locator('h1')).toBeVisible()
       await expect(page.locator('html')).toHaveAttribute('data-theme', appearance)
+      const navigation = page.getByRole('button', { name: 'Workspace navigation', exact: true })
+      if (await navigation.isVisible()) await navigation.click()
       await expect(page.getByRole('navigation', { name: 'Main navigation' }).locator('[aria-current=page]')).toHaveCount(1)
+      if (await navigation.isVisible()) await navigation.click()
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
       await page.screenshot({ path: `${process.env.SPA_SCREENSHOT_DIR ?? '../docs/ui/spa-screenshots'}/${info.project.name}-${appearance}-${route.slice(1) || 'today'}.png`, fullPage: true })
     }
@@ -70,37 +103,28 @@ test('all workspace routes reflow in both appearances', async ({ page }, info) =
 })
 
 test('appearance preserves task input, route and reload preference', async ({ page }) => {
-  await page.goto('/learn')
-  const input = page.getByLabel('What would you like to work on?')
-  await input.fill('Explain retries without relying on notes.')
-  await page.getByRole('button', { name: 'Night appearance' }).click()
-  await expect(input).toHaveValue('Explain retries without relying on notes.')
-  await expect(page).toHaveURL(/\/learn$/)
+  await page.goto('/profile')
+  await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
+  const input = page.getByLabel('Display name', { exact: true })
+  await input.fill('Unsaved developer name')
+  await toggleNightAppearance(page)
+  await expect(input).toHaveValue('Unsaved developer name')
+  await expect(page).toHaveURL(/\/profile$/)
   await expect(page.locator('html')).toHaveClass('dark')
-  await expect(page.getByRole('button', { name: 'Night appearance' })).toBeFocused()
+  await expect(page.locator('.account-menu-trigger')).toBeFocused()
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'coastal-night')
 })
 
-test('dialogs contain keyboard focus, retain failed input and return focus', async ({ page }) => {
-  await page.goto('/reflect')
-  const trigger = page.getByRole('button', { name: 'Capture work', exact: true })
-  await trigger.click()
-  const dialog = page.getByRole('dialog', { name: 'Capture meaningful work' })
-  await expect(dialog).toBeVisible()
-  await page.getByLabel('Episode title').fill('Keep this draft after failure')
-  await page.getByLabel('Your role', { exact: true }).fill('Developer')
-  await page.getByLabel('What happened?', { exact: true }).fill('Investigated a retry boundary.')
-  await page.getByRole('button', { name: 'Capture episode', exact: true }).click()
-  await expect(dialog.getByRole('alert')).toHaveText('Could not save. Please retry.')
-  await expect(page.getByLabel('Episode title')).toHaveValue('Keep this draft after failure')
-  for (let i = 0; i < 12; i++) {
-    await page.keyboard.press('Tab')
-    await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'))).toBe(true)
-  }
-  await page.keyboard.press('Escape')
-  await expect(dialog).not.toBeVisible()
-  await expect(trigger).toBeFocused()
+test('failed goal saves retain input and allow recovery', async ({ page }) => {
+  await page.goto('/learn')
+  const input = page.getByLabel('Goal description')
+  await input.fill('Keep this goal after failure')
+  await page.getByLabel('Topic or learning path').selectOption('topic:concept-1')
+  await page.getByRole('button', { name: 'Add goal', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('Could not save. Please retry.')
+  await expect(input).toHaveValue('Keep this goal after failure')
+  await expect(page.getByLabel('Topic or learning path')).toHaveValue('topic:concept-1')
 })
 
 test('topic tabs support keyboard, URLs and technical content in both themes', async ({ page }, info) => {
@@ -113,7 +137,7 @@ test('topic tabs support keyboard, URLs and technical content in both themes', a
   await expect(page).toHaveURL(/section=material/)
   await expect(page.getByRole('tabpanel', { name: 'material', exact: true })).toContainText('Where retries belong')
   for (const appearance of ['coastal', 'coastal-night']) {
-    if (appearance === 'coastal-night') await page.getByRole('button', { name: 'Night appearance' }).click()
+    if (appearance === 'coastal-night') await toggleNightAppearance(page)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.screenshot({ path: `${process.env.SPA_SCREENSHOT_DIR ?? '../docs/ui/spa-screenshots'}/${info.project.name}-${appearance}-material.png`, fullPage: true })
   }
@@ -121,22 +145,20 @@ test('topic tabs support keyboard, URLs and technical content in both themes', a
   await expect(page.getByRole('tab', { name: 'material', exact: true })).toHaveAttribute('aria-selected', 'true')
 })
 
-test('enlarged text and reduced motion keep actions available', async ({ page }) => {
+test('enlarged text and reduced motion keep learning actions available', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/experience')
+  await page.goto('/learn')
   await page.addStyleTag({ content: 'html { font-size: 200%; }' })
-  await expect(page.getByRole('button', { name: 'New entry' })).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  await page.getByRole('button', { name: 'New entry' }).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.getByLabel('Goal description')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Browse topics', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
 test('action labels and identifying field boundaries meet contrast targets', async ({ page }) => {
-  await page.goto('/experience')
+  await page.goto('/learn')
   for (const appearance of ['coastal', 'coastal-night']) {
-    if (appearance === 'coastal-night') await page.getByRole('button', { name: 'Night appearance' }).click()
-    const action = page.getByRole('button', { name: 'New entry' })
+    if (appearance === 'coastal-night') await toggleNightAppearance(page)
+    const action = page.getByRole('link', { name: 'Browse topics', exact: true })
     for (const hover of [false, true]) {
       if (hover) await action.hover()
       // Measure the requested appearance after CSS transitions finish.
@@ -155,8 +177,7 @@ test('action labels and identifying field boundaries meet contrast targets', asy
       })
       expect(ratio).toBeGreaterThanOrEqual(4.5)
     }
-    await action.click()
-    const ratio = await page.getByLabel('Story title').evaluate(element => {
+    const ratio = await page.getByLabel('Goal description').evaluate(element => {
       const luminance = (color: string) => {
         const rgb = color.match(/[\d.]+/g)!.slice(0, 3).map(Number).map(value => {
           const v = value / 255

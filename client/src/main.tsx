@@ -1,30 +1,42 @@
-import { lazy, StrictMode, Suspense } from 'react'
+import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
-import { AgentConsentPage, ConnectionsPage } from './agent/AgentPages'
+import { AgentConsentPage, ConnectionsRedirect } from './agent/AgentPages'
 import { AuthGate, SignOutPage } from './auth/AuthGate'
 import { ExternalAuthenticationResult } from './auth/ExternalAuthentication'
-import '@fontsource/plus-jakarta-sans/latin-400.css'
-import '@fontsource/plus-jakarta-sans/latin-500.css'
-import '@fontsource/plus-jakarta-sans/latin-600.css'
-import '@fontsource/plus-jakarta-sans/latin-700.css'
+import { GuestInterviewPage } from './interviews/InterviewsPage'
+import '@fontsource/nunito/latin-400.css'
+import '@fontsource/nunito/latin-600.css'
+import '@fontsource/nunito/latin-700.css'
+import '@fontsource/nunito/latin-800.css'
+import '@fontsource/nunito/cyrillic-400.css'
+import '@fontsource/nunito/cyrillic-600.css'
+import '@fontsource/nunito/cyrillic-700.css'
+import '@fontsource/nunito/cyrillic-800.css'
 import '@fontsource/dm-mono/latin-400.css'
 import './theme/foundation.css'
 import './styles.css'
+import './theme/sky.css'
 import { applyTheme } from './theme/palettes'
 import { loadAppearance } from './theme/appearance'
-import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
+import { registerPwa } from './offline/pwa'
+import { startSync } from './offline/sync'
 
-const DevRoadmapPage = lazy(() => import('./roadmap/DevRoadmapPage'))
 const router = createBrowserRouter([
   { path: '/auth/result', element: <ExternalAuthenticationResult /> },
-  { path: '/dev-roadmap', element: <Suspense fallback={<p role="status">Opening the build journal…</p>}><DevRoadmapPage /></Suspense> },
+  { path: '/interview-room/:id', element: <GuestInterviewPage /> },
   { path: '/agent/authorize', element: <AuthGate><AgentConsentPage /></AuthGate> },
-  { path: '/connections', element: <AuthGate><ConnectionsPage /></AuthGate> },
+  { path: '/connections', element: <ConnectionsRedirect /> },
   { path: '/sign-out', element: <AuthGate><SignOutPage /></AuthGate> },
+  { path: '/evidence/*', element: <Navigate to="/profile" replace /> },
+  { path: '/reflect/*', element: <Navigate to="/profile" replace /> },
+  { path: '/experience/*', element: <Navigate to="/profile" replace /> },
   { path: '*', element: <AuthGate><App /></AuthGate> },
 ])
 applyTheme(loadAppearance())
+registerPwa()
+startSync()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

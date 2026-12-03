@@ -1,0 +1,28 @@
+.code-checks-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.code-checks-heading h2 { margin-bottom: 8px; }
+.code-focus { margin: 32px 0; padding-block: 24px; border-block: 1px solid var(--border); }
+.code-focus h3 { margin-top: 0; }
+.code-focus-fields { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; }
+.code-check-entry { padding-block: 20px; border-bottom: 1px solid var(--border); }
+.code-check-entry h3 { margin-top: 0; }
+.code-check-meta { display: block; color: var(--muted-foreground); font-size: .875rem; margin-block: 8px; overflow-wrap: anywhere; }
+.code-check-entry summary { cursor: pointer; padding-block: 8px; }
+.code-check-entry summary strong { font-size: 1.125rem; }
+.code-check-question { padding-block: 20px; border-top: 1px solid var(--border); }
+.code-check-question h4 { font-size: 1rem; line-height: 1.65; margin: 0 0 8px; }
+.code-check-question h5 { font-size: .875rem; margin: 24px 0 8px; }
+.code-check-question p, .code-answer { white-space: pre-wrap; max-width: 75ch; }
+.code-impact-list { list-style: none; margin: 16px 0 0; padding: 0; }
+.code-impact-list li { display: flex; gap: 12px 24px; flex-wrap: wrap; padding-block: 8px; align-items: baseline; }
+.code-impact-list li span { font-variant-numeric: tabular-nums; }
+.code-impact-list small { flex-basis: 100%; }
+.code-table-scroll { overflow-x: auto; }
+.code-knowledge table { border-collapse: collapse; width: 100%; font-size: .875rem; }
+.code-knowledge th, .code-knowledge td { text-align: left; padding: 16px 12px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.code-knowledge thead th { color: var(--muted-foreground); font-weight: 500; }
+.code-knowledge th small { display: block; font-weight: 400; color: var(--muted-foreground); margin-top: 4px; }
+.code-recommendations ul { padding-left: 20px; }
+.code-recommendations li { padding-block: 8px; }
+.code-recommendations p { margin-block: 4px; }
+.code-checks summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+@media (max-width: 650px) { .code-focus-fields { grid-template-columns: minmax(0, 1fr); gap: 0; } .code-knowledge th, .code-knowledge td { padding: 12px 8px; } }

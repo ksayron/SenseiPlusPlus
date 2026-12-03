@@ -8,6 +8,7 @@
 .learning-panel { padding: 24px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-panel); margin-bottom: var(--learning-gap); min-width: 0; }
 .learning-hero { padding: 32px; background: var(--accent); color: var(--accent-foreground); border: 1px solid var(--border); border-radius: var(--radius-panel); margin-bottom: 24px; }
 .learning h2 { margin: 0 0 16px; font-size: 1.5rem; line-height: 1.4; letter-spacing: -.02em; }
+.learning .learning-title { margin: 12px 0 16px; font-size: clamp(1.5rem, 2.2vw, 2rem); line-height: 1.3; letter-spacing: -.025em; text-wrap: balance; }
 .learning h3 { margin: 24px 0 12px; font-size: 1.25rem; line-height: 1.4; }
 .learning p { line-height: 1.75; overflow-wrap: anywhere; }
 .learning-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--learning-gap); }
@@ -44,6 +45,32 @@
 .optional-assessment .learning-check { display: flex; align-items: flex-start; gap: 10px; }
 .optional-assessment .learning-check input { margin-top: 4px; flex-shrink: 0; }
 .material-blocks { min-width: 0; }
+.reading-library, .reading-topic { min-width: 0; }
+.reading-search { max-width: 42rem; margin-block: 1.5rem; }
+.reading-search > span { display: flex; align-items: center; gap: .5rem; }
+.reading-list { list-style: none; padding: 0; margin: 1.25rem 0; }
+.reading-list > li + li { border-top: 1px solid var(--border); }
+.reading-list > li > a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem .25rem; text-decoration: none; color: var(--foreground); }
+.reading-list a > div { min-width: 0; }
+.reading-list strong { font-size: 1.125rem; }
+.reading-list p { margin-block: .4rem; color: var(--muted-foreground); }
+.reading-list span { font-size: .875rem; color: var(--muted-foreground); }
+.reading-list svg { flex: 0 0 auto; }
+.reading-breadcrumbs, .reading-breadcrumbs > span { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+.reading-breadcrumbs { margin-bottom: 1.5rem; font-size: .875rem; }
+.reading-breadcrumbs > span { min-width: 0; }
+.reading-heading h1 { font-size: clamp(1.6rem, 4vw, 2.1rem); line-height: 1.25; overflow-wrap: anywhere; }
+.reading-topic .material-blocks { max-width: 74ch; }
+.reading-topic .material-blocks > h2 { margin-top: 2rem; font-size: 1.25rem; }
+.reading-links { margin-block: 1.5rem; }
+.reading-links h2 { font-size: 1.125rem; }
+.reading-links li { margin-block: .6rem; }
+.reading-topic p, .reading-list p, .reading-topic a { overflow-wrap: anywhere; }
+.learning pre { max-width: 100%; min-width: 0; overflow-x: auto; white-space: pre; box-sizing: border-box; }
+.learning pre:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+.reading-code-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin-top: .5rem; }
+.reading-code-actions [role=status] { font-size: .875rem; }
+.learning-tabs { flex-wrap: wrap; height: auto; }
 .material-blocks img { max-width: 100%; height: auto; }
 .material-blocks p { white-space: pre-wrap; max-width: 75ch; }
 .material-blocks code { font-family: var(--font-code); }
@@ -67,10 +94,34 @@
 .learning [role=alertdialog] { padding: 24px; border: 1px solid var(--ring); border-radius: var(--radius-panel); background: var(--attention-surface); color: var(--attention-foreground); }
 @media (max-width: 1150px) { .learning-columns { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 650px) {
+  .learning-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 0; padding-bottom: 12px; }
+  .learning-nav a { min-width: 0; white-space: normal; text-align: center; justify-content: center; overflow-wrap: anywhere; padding-inline: 8px; }
   .learning-hero, .learning-panel { padding: 20px; }
   .learning .matching-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .learning input:not([type=checkbox]):not([type=radio]), .learning select, .learning textarea { font-size: 1rem; }
   .learning h2 { font-size: 1.375rem; }
   .feedback-panel, .assistance-panel { padding: 20px; }
   .learning-tabs [data-slot=tabs-trigger] { padding-inline: 12px; }
+}
+.reading-language { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-block: 1rem; }
+.reading-language select { max-width: 100%; min-width: 9rem; }
+.reading-list-copy { flex: 1 1 auto; overflow-wrap: anywhere; }
+.reading-understanding { display: grid; gap: .45rem; width: 8rem; flex: 0 0 8rem; }
+.reading-list .reading-understanding-value, .reading-understanding-value { font-size: 1.125rem; font-weight: 800; color: var(--foreground); font-variant-numeric: tabular-nums; text-align: end; }
+.reading-understanding meter, .reading-understanding-track { display: block; width: 100%; height: .625rem; padding: 0; border: 0; border-radius: var(--radius-control); background: var(--muted); }
+.reading-understanding meter::-webkit-meter-bar { border: 0; border-radius: var(--radius-control); background: var(--muted); }
+.reading-understanding meter::-webkit-meter-optimum-value { border-radius: var(--radius-control); background: var(--primary); }
+.reading-understanding meter::-moz-meter-bar { border-radius: var(--radius-control); background: var(--primary); }
+.reading-topic-title { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.reading-topic-title h1 { min-width: 0; }
+.reading-estimate-error { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
+@media (max-width: 600px) {
+  .reading-list > li > a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem 1rem; }
+  .reading-list-copy { grid-column: 1; }
+  .reading-list .reading-understanding { grid-column: 1; grid-row: 2; width: 100%; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem; }
+  .reading-list .reading-understanding meter, .reading-list .reading-understanding-track { grid-column: 1; grid-row: 1; }
+  .reading-list .reading-understanding-value { grid-column: 2; grid-row: 1; }
+  .reading-list > li > a > svg { grid-column: 2; grid-row: 1 / 3; }
+  .reading-topic-title { flex-wrap: wrap; }
+  .reading-topic-title .reading-understanding { width: 100%; flex-basis: 100%; }
 }

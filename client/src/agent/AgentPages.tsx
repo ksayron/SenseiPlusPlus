@@ -1,5 +1,7 @@
+import { LanguagePicker } from '../i18n/LanguagePicker'
+import { t, useLocale, intlLocale } from '../i18n'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ShieldCheck, ArrowRight, CloudOff, Unplug } from 'lucide-react'
 import { ApiError, request } from '../api'
 import { useAccount } from '../auth/AccountContext'
@@ -10,10 +12,15 @@ import { Button } from '../components/ui/button'
 import './agent.css'
 
 type Consent = { clientName: string; scopes: string[]; account: string }
-type Connection = { id: string; createdAt: string; expiresAt: string; revoked: boolean }
-type Imported = { title: string; context: string; role: string; actions: string; alternatives: string; outcome: string; uncertainty: string; assistance: string; eventDate: string; claimProvenance: string }
+type Connection = { id: string; createdAt: string; expiresAt: string; revoked: boolean; clientName?: string }
+
+export function ConnectionsRedirect() {
+  const { search, hash } = useLocation()
+  return <Navigate to={`/settings${search}${hash}`} replace />
+}
 
 export function AgentConsentPage() {
+  useLocale();
   const account = useAccount()
   const ticket = new URLSearchParams(window.location.search).get('request') ?? ''
   const [consent, setConsent] = useState<Consent | null>(null)
@@ -21,28 +28,30 @@ export function AgentConsentPage() {
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     let active = true
-    request<Consent>(`/api/v1/auth/cli-consent/${encodeURIComponent(ticket)}`).then(value => { if (active) setConsent(value) }).catch(() => { if (active) setError('This connection request has expired. Start sign-in again from the CLI.') })
+    request<Consent>(`/api/v1/auth/cli-consent/${encodeURIComponent(ticket)}`).then(value => { if (active) setConsent(value) }).catch(() => { if (active) setError('This connection request has expired. Start sign-in again from the app or CLI.') })
     return () => { active = false }
   }, [ticket])
+  const mobile = consent?.clientName === "Sensei++ Android"
   const decide = async (approve: boolean) => {
     setBusy(true); setError('')
     try {
       const result = await request<{ redirect: string }>(`/api/v1/auth/cli-consent/${encodeURIComponent(ticket)}`, { method: 'POST', body: JSON.stringify({ approve }) }, true)
       if (!result.redirect.startsWith('/connect/authorize?')) throw new Error('Invalid authorization response')
       window.location.assign(result.redirect)
-    } catch { setError('Could not complete this connection. Retry sign-in from the CLI.'); setBusy(false) }
+    } catch { setError('Could not complete this connection. Retry sign-in from the app or CLI.'); setBusy(false) }
   }
-  return <main className="agent-shell"><Link className="agent-back" to="/">Sensei++ / Connections</Link><section className="agent-panel">
-    <p className="eyebrow">A deliberate connection</p><ShieldCheck size={36} /><h1>Connect your local evidence agent</h1>
-    <p>Signed in as <strong>{account.email}</strong>. Connect only the CLI sign-in you just started.</p>
-    {consent && <><h2>{consent.clientName}</h2><ul className="agent-permissions">{consent.scopes.some(scope => scope === 'openid' || scope === 'profile') && <li>Identify your account and read your display name.</li>}{consent.scopes.includes('concepts:read') && <li>Read the concept catalog.</li>}{consent.scopes.includes('professional-events:write') && <li>Send contributions you explicitly review and confirm.</li>}{consent.scopes.includes('professional-events:read') && <li>Read receipts for your submissions.</li>}{consent.scopes.includes('offline_access') && <li>Stay connected until you sign out, revoke access or the connection expires.</li>}</ul>
-      <div className="agent-boundary"><CloudOff size={20} /><p>Watching stays local. Synchronization sends sanitized contribution fields. This connection cannot approve experience or change learning scores.</p></div>
-      <div className="agent-actions"><Button disabled={busy} className="primary-button" onClick={() => void decide(true)}>{busy ? 'Connecting…' : 'Allow this connection'}<ArrowRight size={17} /></Button><Button disabled={busy} variant="ghost" onClick={() => void decide(false)}>Decline</Button></div></>}
-    {error && <p role="alert">{error}</p>}
+  return <main className="agent-shell"><div className="page-language"><LanguagePicker /></div><Link className="agent-back" to="/">{t("Sensei++ / Connections")}</Link><section className="agent-panel">
+    <p className="eyebrow">{t("A deliberate connection")}</p><ShieldCheck size={36} /><h1>{mobile ? t("Connect Sensei++ on Android") : t("Connect your local evidence agent")}</h1>
+    <p>{t("Signed in as ")}<strong>{account.email}</strong>{t(". Connect only the sign-in you just started.")}</p>
+    {consent && <><h2>{consent.clientName}</h2><ul className="agent-permissions">{consent.scopes.some(scope => scope === 'openid' || scope === 'profile') && <li>{t("Identify your account and read your display name.")}</li>}{consent.scopes.includes('learning:read') && <li>{t("Browse learning material and read your saved practice.")}</li>}{consent.scopes.includes('learning:practice') && <li>{t("Save answers, use hints, and complete your practice sessions.")}</li>}{consent.scopes.includes('account:read') && <li>{t("Read your account profile.")}</li>}{consent.scopes.includes('concepts:read') && <li>{t("Read the concept catalog.")}</li>}{consent.scopes.includes('code-checks:write') && <li>{t("Sync completed code checks and update your knowledge estimates and learning recommendations.")}</li>}{consent.scopes.includes('offline_access') && <li>{t("Stay connected until you sign out, revoke access or the connection expires.")}</li>}</ul>
+      <div className="agent-boundary"><CloudOff size={20} /><p>{mobile ? t("Your practice is saved to your account. This connection cannot author content, import work, or approve experience.") : consent.scopes.includes('code-checks:write') ? t("Watching stays local. Completed code checks are sent only when you sync them and contribute to your knowledge estimates. This connection cannot approve experience.") : t("Watching stays local. Synchronization sends sanitized contribution fields. This connection cannot approve experience or change learning scores.")}</p></div>
+      <div className="agent-actions"><Button disabled={busy} className="primary-button" onClick={() => void decide(true)}>{busy ? t("Connecting…") : t("Allow this connection")}<ArrowRight size={17} /></Button><Button disabled={busy} variant="ghost" onClick={() => void decide(false)}>{t("Decline")}</Button></div></>}
+    {error && <p role="alert">{t(error)}</p>}
   </section></main>
 }
 
-export function ConnectionsPage() {
+export function ConnectionsPage({ embedded = false }: { embedded?: boolean }) {
+  useLocale();
   const navigate = useNavigate()
   const [connections, setConnections] = useState<Connection[]>([])
   const [methods, setMethods] = useState<AuthenticationMethods | null>(null)
@@ -63,7 +72,7 @@ export function ConnectionsPage() {
     if (!selected) return
     setBusy(true); setError('')
     try {
-      if (selected.kind === 'link') { await startExternal(selected.value, 'link', '/connections'); return }
+      if (selected.kind === 'link') { await startExternal(selected.value, 'link', '/settings'); return }
       const path = selected.kind === 'revoke' ? `/api/v1/auth/connections/${selected.value}/revoke` : `/api/v1/auth/external/${selected.value}/disconnect`
       await request(path, { method: 'POST' }, true)
       setSelected(null); setConfirm(false); setReload(value => value + 1)
@@ -78,39 +87,29 @@ export function ConnectionsPage() {
   }
   const refreshProfile = async (provider: string) => {
     setBusy(true); setError('')
-    try { await startExternal(provider, 'refresh', '/connections') }
+    try { await startExternal(provider, 'refresh', '/settings') }
     catch (err) { setError(err instanceof Error ? err.message : 'Could not refresh this profile.'); setBusy(false) }
   }
   const choose = (action: NonNullable<typeof selected>) => { setSelected(action); setConfirm(false); setError('') }
-  return <main className="agent-shell"><Link className="agent-back" to="/">← Workspace</Link><header><p className="eyebrow">Your account, your connections</p><h1>Connections</h1><p>Manage how you sign in and which evidence agents can access your account.</p></header>
-    {error && <p className="auth-error" role="alert">{error} <Button variant="ghost" onClick={() => setReload(value => value + 1)}>Reload connections</Button></p>}
-    {methods && <section aria-labelledby="signin-profiles-title"><h2 id="signin-profiles-title">Sign-in profiles</h2><p>{methods.hasPassword ? 'Email and password are available for this account.' : 'You sign in through a connected provider.'}</p>
-      <div className="agent-connection-list">{methods.profiles.map(profile => <article className="agent-panel" key={profile.provider}><header><ShieldCheck size={22} aria-hidden="true" /><h2>{profile.provider}</h2><span className="status-pill">{profile.enabled ? 'Connected profile' : 'Provider disabled'}</span></header>
+  const Container = embedded ? 'section' : 'main'
+  return <Container className={embedded ? 'settings-connections' : 'agent-shell'}>
+    {!embedded && <><div className="page-language"><LanguagePicker /></div><Link className="agent-back" to="/">{t("← Workspace")}</Link></>}
+    <header>{embedded ? <h2>{t("Connections")}</h2> : <h1>{t("Connections")}</h1>}<p>{t("Manage how you sign in and which evidence agents can access your account.")}</p></header>
+    {error && <p className="auth-error" role="alert">{t(error)} <Button variant="ghost" onClick={() => setReload(value => value + 1)}>{t("Reload connections")}</Button></p>}
+    {methods && <section aria-labelledby="signin-profiles-title"><h2 id="signin-profiles-title">{t("Sign-in profiles")}</h2><p>{methods.hasPassword ? t("Email and password are available for this account.") : t("You sign in through a connected provider.")}</p>
+      <div className="agent-connection-list">{methods.profiles.map(profile => <article className="agent-panel" key={profile.provider}><header><ShieldCheck size={22} aria-hidden="true" /><h2>{profile.provider}</h2><span className="status-pill">{profile.enabled ? t("Connected profile") : t("Provider disabled")}</span></header>
         <p><strong>{profile.displayName}</strong>{profile.username && <> · @{profile.username}</>}</p>
-        {safeExternalUrl(profile.profileUrl ?? undefined) && <a className="library-link" href={safeExternalUrl(profile.profileUrl ?? undefined)} target="_blank" rel="noopener noreferrer">View GitHub profile</a>}
-        <p className="connection-date">Connected {new Date(profile.connectedAt).toLocaleDateString()} · Refreshed {new Date(profile.refreshedAt).toLocaleDateString()}</p>
-        {profile.provider === 'GitHub' && <p className="connection-boundary">Profile connection only. Work import and assessment are not enabled.</p>}
-        <div className="agent-actions"><Button variant="outline" disabled={busy || !profile.enabled} onClick={() => void refreshProfile(profile.provider)}>Refresh profile</Button><Button variant="ghost" disabled={busy} onClick={() => choose({ kind: 'disconnect', value: profile.provider })}>Disconnect {profile.provider}</Button></div>
+        {safeExternalUrl(profile.profileUrl ?? undefined) && <a className="library-link" href={safeExternalUrl(profile.profileUrl ?? undefined)} target="_blank" rel="noopener noreferrer">{t("View GitHub profile")}</a>}
+        <p className="connection-date">{t("Connected ")}{new Date(profile.connectedAt).toLocaleDateString(intlLocale())} {t(" · Refreshed ")}{new Date(profile.refreshedAt).toLocaleDateString(intlLocale())}</p>
+        {profile.provider === 'GitHub' && <p className="connection-boundary">{t("Profile connection only. Work import and assessment are not enabled.")}</p>}
+        <div className="agent-actions"><Button variant="outline" disabled={busy || !profile.enabled} onClick={() => void refreshProfile(profile.provider)}>{t("Refresh profile")}</Button><Button variant="ghost" disabled={busy} onClick={() => choose({ kind: 'disconnect', value: profile.provider })}>{t("Disconnect ")}{profile.provider}</Button></div>
       </article>)}</div>
-      <div className="agent-actions">{providers.filter(provider => !methods.profiles.some(profile => profile.provider === provider.provider)).map(provider => <Button key={provider.provider} variant="outline" disabled={busy} onClick={() => choose({ kind: 'link', value: provider.provider })}>Connect {provider.displayName}</Button>)}</div>
-      {!providers.length && <p>External sign-in providers are not enabled on this installation.</p>}
+      <div className="agent-actions">{providers.filter(provider => !methods.profiles.some(profile => profile.provider === provider.provider)).map(provider => <Button key={provider.provider} variant="outline" disabled={busy} onClick={() => choose({ kind: 'link', value: provider.provider })}>{t("Connect ")}{provider.displayName}</Button>)}</div>
+      {!providers.length && <p>{t("External sign-in providers are not enabled on this installation.")}</p>}
     </section>}
-    {selected && !confirm && <section className="agent-panel"><h2>{selected.kind === 'revoke' ? 'Revoke evidence agent' : selected.kind === 'link' ? `Connect ${selected.value}` : `Disconnect ${selected.value}`}</h2><p>{selected.kind === 'link' ? 'Choose the provider account you want to connect. Your existing workspace stays attached to this account.' : 'Your saved work stays in this workspace.'}</p><div className="agent-actions"><Button disabled={busy} onClick={() => void continueAction()}>{busy ? 'Checking…' : selected.kind === 'link' ? 'Continue to provider' : 'Confirm change'}</Button><Button variant="ghost" disabled={busy} onClick={() => setSelected(null)}>Cancel</Button></div></section>}
+    {selected && !confirm && <section className="agent-panel"><h2>{selected.kind === 'revoke' ? t("Revoke connection") : selected.kind === 'link' ? t("Connect {v0}", { v0: selected.value }) : t("Disconnect {v0}", { v0: selected.value })}</h2><p>{selected.kind === 'link' ? t("Choose the provider account you want to connect. Your existing workspace stays attached to this account.") : t("Your saved work stays in this workspace.")}</p><div className="agent-actions"><Button disabled={busy} onClick={() => void continueAction()}>{busy ? t("Checking…") : selected.kind === 'link' ? t("Continue to provider") : t("Confirm change")}</Button><Button variant="ghost" disabled={busy} onClick={() => setSelected(null)}>{t("Cancel")}</Button></div></section>}
     {confirm && methods && <AccountConfirmation methods={methods} onConfirmed={perform} onCancel={() => { setSelected(null); setConfirm(false) }} />}
-    <section aria-labelledby="evidence-agents-title"><h2 id="evidence-agents-title">Evidence agents</h2><div className="agent-connection-list">{connections.map(item => <article className="agent-panel" key={item.id}><header><Unplug size={22} /><h2>Local evidence agent</h2><span className="status-pill">{item.revoked ? 'Revoked' : new Date(item.expiresAt) <= new Date() ? 'Expired' : 'Connected'}</span></header><p>Connected {new Date(item.createdAt).toLocaleDateString()} · Expires {new Date(item.expiresAt).toLocaleDateString()}</p>{!item.revoked && <Button variant="ghost" disabled={busy} onClick={() => choose({ kind: 'revoke', value: item.id })}>Revoke connection</Button>}</article>)}{connections.length === 0 && methods && <p>No CLI connections yet. Start with <code>auth login --server URL</code> in the agent.</p>}</div></section>
-    <Button variant="ghost" onClick={() => navigate('/')}>Back to workspace</Button>
-  </main>
-}
-
-export function ImportedContribution({ entryId }: { entryId: string }) {
-  const [original, setOriginal] = useState<Imported | null>(null)
-  const [error, setError] = useState('')
-  useEffect(() => {
-    let active = true
-    request<Imported>(`/api/v1/experience/entries/${entryId}/import`).then(value => { if (active) setOriginal(value) }).catch(err => { if (active && !(err instanceof ApiError && err.status === 404)) setError('Could not verify import provenance. Reconnect to inspect it.') })
-    return () => { active = false }
-  }, [entryId])
-  if (error) return <p role="alert">{error}</p>
-  if (!original) return null
-  return <details className="imported-contribution"><summary><ShieldCheck size={16} />Client reported · Not assessed<span>{original.eventDate}</span></summary><p>Original imported revision. Journal edits and approval do not establish an assessment.</p><dl>{(['title', 'context', 'role', 'actions', 'alternatives', 'outcome', 'uncertainty', 'assistance'] as const).map(field => <div key={field}><dt>{field[0].toUpperCase() + field.slice(1)}</dt><dd>{original[field] || 'Not supplied'}</dd></div>)}</dl></details>
+    <section aria-labelledby="evidence-agents-title"><h2 id="evidence-agents-title">{t("Connected applications")}</h2><div className="agent-connection-list">{connections.map(item => <article className="agent-panel" key={item.id}><header><Unplug size={22} /><h2>{item.clientName ?? t("Local evidence agent")}</h2><span className="status-pill">{item.revoked ? t("Revoked") : new Date(item.expiresAt) <= new Date() ? t("Expired") : t("Connected")}</span></header><p>{t("Connected ")}{new Date(item.createdAt).toLocaleDateString(intlLocale())} {t(" · Expires ")}{new Date(item.expiresAt).toLocaleDateString(intlLocale())}</p>{!item.revoked && <Button variant="ghost" disabled={busy} onClick={() => choose({ kind: 'revoke', value: item.id })}>{t("Revoke connection")}</Button>}</article>)}{connections.length === 0 && methods && <p>{t("No CLI connections yet. Start with ")}<code>auth login --server URL</code> {t(" in the agent.")}</p>}</div></section>
+    {!embedded && <Button variant="ghost" onClick={() => navigate('/')}>{t("Back to workspace")}</Button>}
+  </Container>
 }

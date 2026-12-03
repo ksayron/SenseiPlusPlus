@@ -4,19 +4,26 @@ React + TypeScript learning workbench for the Sensei++ modular-monolith API.
 
 ## What is implemented
 
-- A responsive dashboard organized around **learn → reflect → prove**.
-- Coastal / Coastal Night across the application, with a persistent appearance toggle, shared semantic tokens, local fonts and responsive layouts down to 320px.
+- Selectable English / Русский interface with browser-local persistence, live
+  switching without losing task input, and localized dates. Learning content retains
+  its original language; see [interface languages](../docs/35-interface-languages.md).
+
+- Opt-in offline PWA learning, durable account-scoped IndexedDB saves, profile priorities/review scheduling and push/pull synchronization. Use `../scripts/Start-Local.ps1 -Service Client -Offline` from this directory, then **Learn → Offline library**; see the [implementation and verification record](../docs/26-offline-learning.md).
+
+- A responsive dashboard organized around **learn → check code → review knowledge**.
+- Sky / Sky Night across the application, with a persistent appearance toggle, shared semantic tokens, local fonts and responsive layouts down to 320px.
 - Shared Base UI buttons, accessible form/recovery dialogs and keyboard-operated topic tabs; appearance changes preserve task input.
 - Concept library with create, edit, and deactivate flows.
-- Work reflection timeline with create, edit, and archive flows.
 - Context-preserving evidence profile with dispute and withdrawal actions.
-- Revisioned experience journal with exact-revision approval.
+- A knowledge profile with topic percentages, source counts and recent changes.
 - API health state, Problem Details messages, loading/empty states, and optimistic-concurrency versions.
 - Complete Phase 1 topic/practice/session/goal/coverage flows with all six exercise formats, durable commands, acknowledged drafts and evidence history; see the [implementation record](../docs/13-learning-implementation.md).
 - Local email/password registration and sign-in, an HttpOnly session cookie, antiforgery-protected mutations, and account-isolated workspace state.
 - Optional Google/GitHub sign-in, connected-profile management, and password/provider confirmation. See [provider setup](../docs/22-external-authentication.md); providers default to disabled.
 
 See [local authentication and recovery](../docs/16-local-authentication.md). Existing development profiles receive no default password; use the documented interactive recovery command to access their preserved data. Hosted sign-up and recovery policy remain separate work.
+
+Reflect and Experience were removed from the learner client on 2 December 2026. Their old URLs redirect to `/profile`; the app no longer loads or edits those journals. Existing backend endpoints, demo seed data and stored records remain intact pending a separate backend cleanup.
 
 ## Run locally
 

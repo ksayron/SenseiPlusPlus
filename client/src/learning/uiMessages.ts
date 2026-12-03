@@ -1,36 +1,38 @@
-// English learning UI copy. Content and protocol enum values remain separate.
-export const ui = {
+import { localized, t } from '../i18n'
+// Interface copy is localized independently of learning content and protocol values.
+export const ui = localized({
   topicRoadmaps: "Roadmaps using this topic",
   prerequisiteSuggestion: "Suggested preparation / next topic",
-  evidenceFacts: (families: number, assisted: number) => `${families} exercise families practiced · ${assisted} assisted answers`,
-  moveChoice: (text: string | undefined, direction: number) => `Move ${text} ${direction === -1 ? "up" : "down"}`,
-  movedTo: (position: number) => `Moved to position ${position}`,
-  matchChoice: (text: string) => `Match ${text}`,
+  evidenceFacts: (families: number, assisted: number) => t("{families} exercise families practiced · {assisted} assisted answers", { families, assisted }),
+  moveChoice: (text: string | undefined, direction: number) => t("Move {text} {direction}", { text: text ?? "", direction: t(direction === -1 ? "up" : "down") }),
+  movedTo: (position: number) => t("Moved to position {position}", { position }),
+  matchChoice: (text: string) => t("Match {text}", { text }),
   learning: "Learning",
-  learningHome: "Learning home",
-  exploreTopics: "Explore topics",
-  dailyPractice: "Daily practice",
+  practiceSession: "Practice session",
+  learningHome: "Learning overview",
+  exploreTopics: "Topic library",
+  dailyPractice: "Practice",
   learningPageNotFound: "Learning page not found. ",
   returnHome: "Return home",
   aLittlePracticeClearEvidence: "A little practice. Clear evidence.",
-  whatWillYouWorkOnToday: "What will you work on today?",
+  whatWillYouWorkOnToday: "Learning materials",
   exploreFreelyTestAnIdeaAndKeepARecord:
-    "Explore freely, test an idea, and keep a record of what happened.",
+    "Read C# and .NET topics or view saved code checks.",
   setUpDailyPractice: "Set up daily practice",
   browseTheLibrary: "Browse the library →",
   continueYourSession: "Continue your session",
   of: " of ",
-  resumeExisting: "Resume existing",
-  yourIntentions: "Your intentions",
+  resumeExisting: "Continue session",
+  yourIntentions: "Learning goals",
   edit: "Edit",
   archive: "Archive",
-  whatWouldYouLikeToWorkOn: "What would you like to work on?",
-  goalTarget: "Goal target",
+  whatWouldYouLikeToWorkOn: "Goal description",
+  goalTarget: "Topic or learning path",
   chooseATopicOrRoadmap: "Choose a topic or roadmap",
   saveGoal: "Save goal",
   addGoal: "Add goal",
   cancelEdit: "Cancel edit",
-  routesThroughTheLibrary: "Routes through the library",
+  routesThroughTheLibrary: "Learning paths",
   recentActivity: "Recent activity",
   searchNameOrKey: "Search name or key",
   showAllTopics: "Show all topics",
@@ -169,16 +171,16 @@ export const ui = {
   dispute: "Dispute",
   restoreActive: "Restore active",
   withdraw: "Withdraw",
-};
+});
 
-export const assessmentUi = {
+export const assessmentUi = localized({
   open: "Optional AI feedback",
   region: "Optional assessment",
   title: "Feedback on this saved attempt",
   intro: "Your answer is already saved. Optional feedback is exploratory and does not change your knowledge scores.",
   loading: "Loading saved assessment status…",
   review: "Review exactly what would be sent",
-  recipients: (provider: string, model: string) => `OpenRouter and ${provider} would receive the disclosed prompt and input. Model: ${model}.`,
+  recipients: (provider: string, model: string) => t("OpenRouter and {provider} would receive the disclosed prompt and input. Model: {model}.", { provider, model }),
   fixtureNotice: "Synthetic fixture test. This is not live model feedback.",
   routerPrivacy: "OpenRouter privacy policy",
   providerPrivacy: "Provider privacy policy",
@@ -201,4 +203,4 @@ export const assessmentUi = {
     InputOrRouteChanged: "The saved input or its recipients changed.", SourceUnavailable: "The pinned learning content is unavailable.", LeaseExpired: "Processing was interrupted.",
   } as Record<string, string>,
   unavailable: "The assessment could not be completed.",
-};
+});

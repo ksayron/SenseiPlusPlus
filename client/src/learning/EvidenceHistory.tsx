@@ -1,3 +1,4 @@
+import { t, useLocale, intlLocale } from '../i18n'
 import { Button } from "../components/ui/button";
 import { ui } from "./uiMessages";
 import { useState } from "react";
@@ -13,6 +14,7 @@ export function EvidenceHistory({
   conceptId: string;
   attemptId?: string;
 }) {
+  useLocale();
   const state = useLoad(
     () =>
       all<EvidenceObservation>(
@@ -32,19 +34,19 @@ export function EvidenceHistory({
   return (
     <section aria-label={ui.evidenceHistory}>
       <h3>{ui.evidenceHistory}</h3>
-      {(state.error || error) && <p role="alert">{state.error || error}</p>}
+      {(state.error || error) && <p role="alert">{t(state.error || error)}</p>}
       {state.data
         ?.filter((e) => !attemptId || e.sourceId === attemptId)
         .map((e) => (
           <article key={e.id} className="learning-row">
             <div>
-              <strong>{e.status}</strong> · {e.signalKind} · {e.assistance}
+              <strong>{t(e.status)}</strong> · {t(e.signalKind)} · {t(e.assistance)}
               <p>
                 {e.status === "Active"
                   ? ui.includedOnlyWhenEligibleUnderTheEvidencePolicy
                   : ui.excludedFromCurrentEstimatesAndCoverageTheOriginalAnswer}
               </p>
-              <small>{new Date(e.observedAt).toLocaleString()}</small>
+              <small>{new Date(e.observedAt).toLocaleString(intlLocale())}</small>
             </div>
             {e.status === "Active" && (
               <Button variant="secondary" onClick={() => void change(e, "Disputed")}>

@@ -3,10 +3,8 @@ import type {
   Concept,
   EvidenceObservation,
   EvidenceStatus,
-  ExperienceEntry,
   PageEnvelope,
   UserAccount,
-  WorkEpisode,
 } from './types'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
@@ -89,26 +87,8 @@ export const api = {
       request<UserAccount>('/api/v1/identity/users/', { method: 'POST', ...json(body) }),
   },
   concepts: {
-    listPage: (cursor?: string) => request<PageEnvelope<Concept>>(pagePath('/api/v1/learning/concepts/', { includeInactive: 'true' }, cursor)),
-    create: (body: Pick<Concept, 'key' | 'name' | 'description' | 'locale' | 'difficulty'>) =>
-      request<Concept>('/api/v1/learning/concepts/', { method: 'POST', ...json(body) }),
-    update: (concept: Concept, body: Pick<Concept, 'name' | 'description' | 'locale' | 'difficulty'>) =>
-      request<Concept>(`/api/v1/learning/concepts/${concept.id}`, versioned(concept.versionToken, {
-        method: 'PUT', ...json(body),
-      })),
-    deactivate: (concept: Concept) =>
-      request<void>(`/api/v1/learning/concepts/${concept.id}`, versioned(concept.versionToken, { method: 'DELETE' })),
-  },
-  episodes: {
-    listPage: (cursor?: string) => request<PageEnvelope<WorkEpisode>>(pagePath('/api/v1/work/episodes/', { includeArchived: 'true' }, cursor), undefined, true),
-    create: (body: Pick<WorkEpisode, 'title' | 'setting' | 'eventDate' | 'role' | 'summary'>) =>
-      request<WorkEpisode>('/api/v1/work/episodes/', { method: 'POST', ...json(body) }, true),
-    update: (episode: WorkEpisode, body: Pick<WorkEpisode, 'title' | 'setting' | 'eventDate' | 'role' | 'summary'>) =>
-      request<WorkEpisode>(`/api/v1/work/episodes/${episode.id}`, versioned(episode.versionToken, {
-        method: 'PUT', ...json(body),
-      }), true),
-    archive: (episode: WorkEpisode) =>
-      request<void>(`/api/v1/work/episodes/${episode.id}`, versioned(episode.versionToken, { method: 'DELETE' }), true),
+    listPage: (cursor?: string, signal?: AbortSignal) => request<PageEnvelope<Concept>>(pagePath('/api/v1/learning/concepts/', { includeInactive: 'true' }, cursor), { signal }),
+
   },
   evidence: {
     listPage: (cursor?: string) => request<PageEnvelope<EvidenceObservation>>(pagePath('/api/v1/evidence/observations/', { includeInactive: 'true' }, cursor), undefined, true),
@@ -121,19 +101,5 @@ export const api = {
     withdraw: (item: EvidenceObservation) =>
       request<void>(`/api/v1/evidence/observations/${item.id}`, versioned(item.versionToken, { method: 'DELETE' }), true),
   },
-  experience: {
-    get: (id: string) => request<ExperienceEntry>(`/api/v1/experience/entries/${id}`, undefined, true),
-    listPage: (cursor?: string) => request<PageEnvelope<ExperienceEntry>>(pagePath('/api/v1/experience/entries/', { includeArchived: 'true' }, cursor), undefined, true),
-    create: (body: Record<string, unknown>) =>
-      request<ExperienceEntry>('/api/v1/experience/entries/', { method: 'POST', ...json(body) }, true),
-    revise: (entry: ExperienceEntry, body: Record<string, unknown>) =>
-      request<ExperienceEntry>(`/api/v1/experience/entries/${entry.id}`, versioned(entry.versionToken, {
-        method: 'PUT', ...json(body),
-      }), true),
-    approve: (entry: ExperienceEntry, revisionNumber: number) =>
-      request<ExperienceEntry>(`/api/v1/experience/entries/${entry.id}/revisions/${revisionNumber}/approval`,
-        versioned(entry.versionToken, { method: 'POST' }), true),
-    archive: (entry: ExperienceEntry) =>
-      request<void>(`/api/v1/experience/entries/${entry.id}`, versioned(entry.versionToken, { method: 'DELETE' }), true),
-  },
+
 }

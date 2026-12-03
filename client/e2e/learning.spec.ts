@@ -136,7 +136,9 @@ test("draft autosave, pause, refresh and resume preserve acknowledged notes", as
     .fill("A reference is copied, not the object.");
   await expect(page.locator(".save-status")).toHaveText("Saved");
   for (const appearance of ["coastal-night", "coastal"]) {
-    await page.getByRole("button", { name: "Night appearance" }).click();
+    await page.locator('.account-menu-trigger').click();
+    await page.getByRole('switch', { name: 'Night appearance' }).click();
+    await page.keyboard.press('Escape');
     await expect(page.locator("html")).toHaveAttribute("data-theme", appearance);
     await expect(page.getByLabel("Your reasoning — saved, not automatically assessed")).toHaveValue("A reference is copied, not the object.");
     await expect(page.locator(".save-status")).toHaveText("Saved");

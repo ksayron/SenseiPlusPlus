@@ -1,0 +1,4 @@
+.settings-page { max-width: 900px; }
+.settings-accessibility { margin-top: 40px; padding-top: 32px; border-top: 2px solid var(--border); scroll-margin-top: 24px; }
+.settings-accessibility > h2 { margin: 0 0 20px; font-size: 1.25rem; line-height: 1.4; }
+.settings-accessibility .offline-library h3 { margin-top: 0; }

@@ -1,3 +1,4 @@
+import { t, useLocale, intlLocale } from '../i18n'
 import { useEffect, useRef, useState } from "react";
 import { safeExternalUrl } from "../lib/safeExternalUrl";
 import { Button } from "../components/ui/button";
@@ -18,6 +19,7 @@ type Preview = { available: boolean; reason: string; digest: string | null; disc
 const active = (j: Job) => ["Queued", "Running", "Retry"].includes(j.state);
 
 export function OptionalAssessment({ attemptId }: { attemptId: string }) {
+  useLocale();
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -76,9 +78,9 @@ export function OptionalAssessment({ attemptId }: { attemptId: string }) {
     {open && <section aria-label={ui.region} className="learning-card">
       <h4>{ui.title}</h4>
       <p>{ui.intro}</p>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{t(error)}</p>}
       {busy && <p role="status">{ui.loading}</p>}
-      {preview && <p>{preview.reason}</p>}
+      {preview && <p>{t(preview.reason)}</p>}
       {preview?.available && preview.disclosure && <>
         <h5>{ui.review}</h5>
         <p>{ui.recipients(preview.disclosure.provider, preview.disclosure.model)}</p>
@@ -94,7 +96,7 @@ export function OptionalAssessment({ attemptId }: { attemptId: string }) {
       </>}
       {jobs.map((job) => <article key={job.id}>
         <h5>{ui.status}: {ui.states[job.state] ?? ui.unavailable}</h5>
-        {job.notBefore && <p>{ui.nextCheck}: {new Date(job.notBefore).toLocaleString()}.</p>}
+        {job.notBefore && <p>{ui.nextCheck}: {new Date(job.notBefore).toLocaleString(intlLocale())}.</p>}
         {job.failureCode && <p>{ui.failures[job.failureCode] ?? ui.unavailable} {ui.failure}</p>}
         {active(job) && <><p>{ui.leave}</p><Button variant="secondary" disabled={busy} onClick={() => void cancel(job)}>{ui.cancel}</Button></>}
         {job.feedback && <>
@@ -103,7 +105,7 @@ export function OptionalAssessment({ attemptId }: { attemptId: string }) {
           {job.feedback.output.criteria.map((c) => <div key={c.id}><h5>{c.id === "reasoning" ? ui.reasoning : ui.communication}: {c.judgment.replaceAll("_", " ")}</h5><p>{c.explanation}</p>{c.answerQuote && <blockquote>{c.answerQuote}</blockquote>}</div>)}
           {job.feedback.output.missingAssumptions.length > 0 && <><h5>{ui.assumptions}</h5><ul>{job.feedback.output.missingAssumptions.map((s, i) => <li key={i}>{s}</li>)}</ul></>}
           {job.feedback.output.nextActions.length > 0 && <><h5>{ui.nextActions}</h5><ul>{job.feedback.output.nextActions.map((s, i) => <li key={i}>{s}</li>)}</ul></>}
-          <p>{ui.source}: {job.feedback.provenance.actualProvider ?? job.feedback.origin} · {job.feedback.provenance.actualModel ?? "fixture"}. {ui.template} {job.feedback.templateVersion}; {ui.contract} {job.feedback.contractVersion}.</p>
+          <p>{ui.source}: {job.feedback.provenance.actualProvider ?? job.feedback.origin} · {job.feedback.provenance.actualModel ?? t("fixture")}. {ui.template} {job.feedback.templateVersion}; {ui.contract} {job.feedback.contractVersion}.</p>
         </>}
       </article>)}
       <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>{ui.close}</Button>

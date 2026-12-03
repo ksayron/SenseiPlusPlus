@@ -1,0 +1,20 @@
+.offline-status { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; padding: 1rem 1.25rem; margin-block: 0 1rem; border: 1px solid var(--border); border-radius: var(--radius-control); color: var(--foreground); background: var(--muted); font-size: .875rem; }
+.offline-status span { flex: 1; min-width: 12rem; }
+.offline-status a { white-space: nowrap; }
+.offline-library { display: grid; gap: 1.5rem; }
+.offline-library h2 { margin-block: 0 1rem; }
+.offline-library p { max-width: 72ch; }
+.offline-library .learning-actions button { white-space: normal; max-width: 100%; height: auto; min-height: 44px; }
+.offline-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-block: 1.5rem; }
+.offline-facts dt { font-size: .8rem; color: var(--muted-foreground); }
+.offline-facts dd { margin: .35rem 0 0; overflow-wrap: anywhere; }
+.offline-preferences { margin-block: 1.25rem; }
+.offline-preference { display: grid; grid-template-columns: minmax(10rem, 1fr) auto minmax(10rem, 15rem); align-items: center; gap: 1rem; padding-block: 1rem; border-bottom: 1px solid var(--border); }
+.offline-preference small { display: block; margin-top: .35rem; color: var(--muted-foreground); }
+.offline-preference label { display: grid; gap: .4rem; font-size: .875rem; }
+.offline-preference .inline-choice { display: flex; align-items: center; }
+.offline-preference select { width: 100%; min-height: 2.75rem; color: var(--foreground); background: var(--background); border: 1px solid var(--border); border-radius: var(--radius-control); padding: .5rem; }
+.offline-conflict { padding-block: 1rem; border-bottom: 1px solid var(--border); }
+.offline-conflict pre { max-height: 18rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.offline-removal { margin-top: 1rem; }
+@media (max-width: 680px) { .offline-facts, .offline-preference { grid-template-columns: 1fr; } .offline-preference { gap: .8rem; } }

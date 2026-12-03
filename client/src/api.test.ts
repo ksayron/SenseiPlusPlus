@@ -51,7 +51,7 @@ describe('API transport', () => {
     vi.stubGlobal('fetch', fetchMock)
     setAuthenticatedOwner('7fc2c0e0-f92f-4c36-8473-0380cd0e6910')
 
-    await api.episodes.listPage()
+    await api.evidence.listPage()
 
     const headers = (fetchMock.mock.calls[0][1] as RequestInit).headers as Headers
     expect(headers.has('X-Owner-Id')).toBe(false)
@@ -63,7 +63,7 @@ describe('API transport', () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ token: 'csrf-token' }), { status: 200 })).mockResolvedValueOnce(new Response(null, { status: 204 }))
     vi.stubGlobal('fetch', fetchMock)
 
-    await api.concepts.deactivate({ id: 'concept-id', versionToken: 'opaque-token' } as never)
+    await api.evidence.withdraw({ id: 'observation-id', versionToken: 'opaque-token' } as never)
 
     const headers = (fetchMock.mock.calls[1][1] as RequestInit).headers as Headers
     expect(headers.get('X-CSRF-Token')).toBe('csrf-token')

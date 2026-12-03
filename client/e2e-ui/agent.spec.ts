@@ -60,7 +60,7 @@ test('original contribution retains assistance uncertainty and draft status', as
   await page.locator('.imported-contribution summary').click()
   await expect(page.getByText('Peer review', { exact: true })).toBeVisible()
   await expect(page.getByText('Not measured', { exact: true })).toBeVisible()
-  await expect(page.getByText('Draft', { exact: true })).toBeVisible()
+  await expect(page.getByRole('article').getByText('Draft', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Revise', exact: true }).click()
   await expect(page.getByLabel('Uncertainty', { exact: true })).toHaveValue('Not measured')
   await expect(page.getByLabel('Assistance', { exact: true })).toHaveValue('Peer review')

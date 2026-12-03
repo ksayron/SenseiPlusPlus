@@ -1,0 +1,612 @@
+{
+  "csharp": {
+    "en": {
+      "name": "C#",
+      "description": "C# language fundamentals and practical .NET reading materials."
+    },
+    "ru": {
+      "name": "C#",
+      "description": "Язык C# и прикладные механизмы .NET."
+    }
+  },
+  "csharp-01-introduction": {
+    "en": {
+      "name": "Program execution",
+      "description": "The language, .NET SDK, projects and program execution."
+    },
+    "ru": {
+      "name": "Выполнение программы",
+      "description": "Точка входа, компиляция и запуск приложения .NET."
+    }
+  },
+  "csharp-02-basics": {
+    "en": {
+      "name": "C# syntax and types",
+      "description": "Types, expressions, control flow, arrays and methods."
+    },
+    "ru": {
+      "name": "Синтаксис и типы C#",
+      "description": "Типы данных, выражения, управляющие конструкции, массивы и методы."
+    }
+  },
+  "csharp-03-types": {
+    "en": {
+      "name": "Classes, structures and namespaces",
+      "description": "Objects, member access, value/reference semantics and nullability."
+    },
+    "ru": {
+      "name": "Классы, структуры и пространства имён",
+      "description": "Устройство типов, доступ к членам, семантика значений и ссылок."
+    }
+  },
+  "csharp-04-oop": {
+    "en": {
+      "name": "Object-oriented programming",
+      "description": "Inheritance, virtual dispatch and generic types."
+    },
+    "ru": {
+      "name": "Объектно-ориентированное программирование",
+      "description": "Наследование, полиморфизм и обобщённые типы."
+    }
+  },
+  "csharp-05-exceptions": {
+    "en": {
+      "name": "Exception handling",
+      "description": "Catch, throw, finally and failure boundaries."
+    },
+    "ru": {
+      "name": "Обработка исключений",
+      "description": "Распространение и перехват исключений, освобождение ресурсов."
+    }
+  },
+  "csharp-06-delegates": {
+    "en": {
+      "name": "Delegates, events and lambdas",
+      "description": "Callable values and captured variables."
+    },
+    "ru": {
+      "name": "Делегаты, события и лямбды",
+      "description": "Передача поведения и захват переменных."
+    }
+  },
+  "csharp-07-interfaces": {
+    "en": {
+      "name": "Interfaces",
+      "description": "Contracts and interchangeable implementations."
+    },
+    "ru": {
+      "name": "Интерфейсы",
+      "description": "Контракты типов и их реализации."
+    }
+  },
+  "csharp-10-collections": {
+    "en": {
+      "name": "Collections",
+      "description": "Lists, dictionaries and enumeration."
+    },
+    "ru": {
+      "name": "Коллекции",
+      "description": "Списки, словари и перечисление элементов."
+    }
+  },
+  "csharp-14-concurrency": {
+    "en": {
+      "name": "Multithreading and TPL",
+      "description": "Shared state, synchronization and task cancellation."
+    },
+    "ru": {
+      "name": "Многопоточность и TPL",
+      "description": "Параллельные операции и синхронизация общего состояния."
+    }
+  },
+  "csharp-16-async": {
+    "en": {
+      "name": "Asynchronous programming",
+      "description": "Tasks, await, completion, errors and cancellation."
+    },
+    "ru": {
+      "name": "Асинхронное программирование",
+      "description": "Задачи, ожидание, ошибки и отмена операций."
+    }
+  },
+  "csharp-17-linq": {
+    "en": {
+      "name": "LINQ",
+      "description": "Query composition, enumeration and materialization."
+    },
+    "ru": {
+      "name": "LINQ",
+      "description": "Операторы запросов и момент их выполнения."
+    }
+  },
+  "csharp-21-resources": {
+    "en": {
+      "name": "Resource management",
+      "description": "Managed references and deterministic disposal."
+    },
+    "ru": {
+      "name": "Управление ресурсами",
+      "description": "Владение ресурсами и детерминированное освобождение."
+    }
+  },
+  "csharp-30-aspnet": {
+    "en": {
+      "name": "ASP.NET Core",
+      "description": "HTTP applications and service composition."
+    },
+    "ru": {
+      "name": "ASP.NET Core",
+      "description": "Обработка HTTP-запросов и зависимости веб-приложения."
+    }
+  },
+  "csharp-30-aspnet-01-basics": {
+    "en": {
+      "name": "HTTP request processing",
+      "description": "Requests, responses, middleware and endpoints."
+    },
+    "ru": {
+      "name": "Обработка HTTP-запросов",
+      "description": "HTTP, middleware и конечные точки."
+    }
+  },
+  "csharp-30-aspnet-03-di": {
+    "en": {
+      "name": "Dependency injection",
+      "description": "Registration, resolution and lifetimes."
+    },
+    "ru": {
+      "name": "Внедрение зависимостей",
+      "description": "Регистрация сервисов, время жизни и области видимости."
+    }
+  },
+  "csharp-40-efcore": {
+    "en": {
+      "name": "Entity Framework Core",
+      "description": "Data operations, queries and durable database rules."
+    },
+    "ru": {
+      "name": "Entity Framework Core",
+      "description": "Контекст данных, запросы и отслеживание сущностей."
+    }
+  },
+  "csharp-40-efcore-01-introduction": {
+    "en": {
+      "name": "Data context",
+      "description": "DbContext and saving changes."
+    },
+    "ru": {
+      "name": "Контекст данных",
+      "description": "Конфигурация DbContext и сохранение изменений."
+    }
+  },
+  "csharp-40-efcore-06-queries": {
+    "en": {
+      "name": "Queries and LINQ to Entities",
+      "description": "Server-side queries, projection and tracking."
+    },
+    "ru": {
+      "name": "Запросы и LINQ to Entities",
+      "description": "Проекции, выполнение запросов и отслеживание."
+    }
+  },
+  "csharp-50-data": {
+    "en": {
+      "name": "Database constraints and transactions",
+      "description": "Constraints and transaction boundaries supplement the EF Core readings."
+    },
+    "ru": {
+      "name": "Ограничения БД и транзакции",
+      "description": "Целостность данных и атомарность изменений."
+    }
+  },
+  "csharp-60-testing": {
+    "en": {
+      "name": "Unit testing",
+      "description": "Observable contracts and failure cases; supplemental reading."
+    },
+    "ru": {
+      "name": "Модульное тестирование",
+      "description": "Проверка наблюдаемого поведения и граничных случаев."
+    }
+  },
+  "csharp-01-01-program": {
+    "en": {
+      "name": "Program entry point",
+      "description": "C# source is compiled into an application."
+    },
+    "ru": {
+      "name": "Точка входа программы",
+      "description": "Выполнение консольного приложения начинается с точки входа."
+    }
+  },
+  "csharp-03-03-values": {
+    "en": {
+      "name": "Value types and reference types",
+      "description": "Assignment copies the value stored in a variable."
+    },
+    "ru": {
+      "name": "Типы значений и ссылочные типы",
+      "description": "При присваивании типа значения копируется его значение."
+    }
+  },
+  "csharp-16-01-await": {
+    "en": {
+      "name": "Async and await",
+      "description": "A Task represents completion of an operation; Task<T> also supplies a result."
+    },
+    "ru": {
+      "name": "Async и await",
+      "description": "Task представляет завершение операции, а Task<T> дополнительно предоставляет её результат."
+    }
+  },
+  "csharp-30-aspnet-03-02-lifetimes": {
+    "en": {
+      "name": "DI service lifetimes",
+      "description": "A DI registration defines how a service is created and reused."
+    },
+    "ru": {
+      "name": "Время жизни сервисов DI",
+      "description": "Transient создаёт экземпляр при разрешении сервиса, scoped переиспользует его в одной области, singleton — в контейнере."
+    }
+  },
+  "csharp-02-01-variables": {
+    "en": {
+      "name": "Variables and constants",
+      "description": "A variable has a declared type and a current value."
+    },
+    "ru": {
+      "name": "Переменные и константы",
+      "description": "Переменная связывает имя, тип и текущее значение."
+    }
+  },
+  "csharp-02-02-expressions": {
+    "en": {
+      "name": "Numeric conversions",
+      "description": "An expression produces a value with a type."
+    },
+    "ru": {
+      "name": "Числовые преобразования",
+      "description": "Типы операндов определяют способ вычисления выражения."
+    }
+  },
+  "csharp-02-03-conditions": {
+    "en": {
+      "name": "Conditional statements",
+      "description": "An if statement chooses a branch using a Boolean expression."
+    },
+    "ru": {
+      "name": "Условные конструкции",
+      "description": "Условие в C# имеет тип bool."
+    }
+  },
+  "csharp-02-04-loops": {
+    "en": {
+      "name": "Loops",
+      "description": "A for loop exposes initialization, a continuation condition and an update."
+    },
+    "ru": {
+      "name": "Циклы",
+      "description": "Цикл повторяет блок кода, пока выполняются условия продолжения."
+    }
+  },
+  "csharp-02-05-arrays": {
+    "en": {
+      "name": "Arrays",
+      "description": "An array stores a fixed number of elements of one element type."
+    },
+    "ru": {
+      "name": "Массивы",
+      "description": "Массив хранит элементы одного типа и имеет фиксированную длину."
+    }
+  },
+  "csharp-02-06-methods": {
+    "en": {
+      "name": "Methods and return values",
+      "description": "A method gives a name and contract to a block of behavior."
+    },
+    "ru": {
+      "name": "Методы и возвращаемые значения",
+      "description": "Метод задаёт именованную операцию, её параметры и тип результата."
+    }
+  },
+  "csharp-02-07-parameters": {
+    "en": {
+      "name": "Parameter passing",
+      "description": "Parameters are passed by value unless a reference-passing modifier is used."
+    },
+    "ru": {
+      "name": "Передача параметров",
+      "description": "По умолчанию аргумент передаётся по значению: метод получает копию значения переменной."
+    }
+  },
+  "csharp-03-01-classes": {
+    "en": {
+      "name": "Classes and constructors",
+      "description": "A class defines the members of a reference type; an object is one instance."
+    },
+    "ru": {
+      "name": "Классы и конструкторы",
+      "description": "Класс описывает ссылочный тип с состоянием и поведением."
+    }
+  },
+  "csharp-03-02-properties": {
+    "en": {
+      "name": "Properties and access modifiers",
+      "description": "Properties expose controlled read and write operations."
+    },
+    "ru": {
+      "name": "Свойства и модификаторы доступа",
+      "description": "Свойство предоставляет доступ к состоянию через get и set либо init."
+    }
+  },
+  "csharp-03-04-null": {
+    "en": {
+      "name": "Nullable types and null operators",
+      "description": "A nullable reference annotation such as string? expresses that null is permitted and enables compiler flow analysis."
+    },
+    "ru": {
+      "name": "Nullable-типы и операторы null",
+      "description": "null означает отсутствие ссылки или значения nullable-типа."
+    }
+  },
+  "csharp-03-05-namespaces": {
+    "en": {
+      "name": "Namespaces and assembly references",
+      "description": "A namespace organizes type names and helps avoid collisions."
+    },
+    "ru": {
+      "name": "Пространства имён и ссылки на сборки",
+      "description": "Пространство имён группирует типы и позволяет различать одинаковые короткие имена."
+    }
+  },
+  "csharp-04-01-inheritance": {
+    "en": {
+      "name": "Inheritance and virtual methods",
+      "description": "Inheritance lets a derived class extend an accessible base contract."
+    },
+    "ru": {
+      "name": "Наследование и виртуальные методы",
+      "description": "Наследование позволяет производному классу использовать и расширять поведение базового."
+    }
+  },
+  "csharp-04-02-generics": {
+    "en": {
+      "name": "Generics and type constraints",
+      "description": "A generic type or method accepts type parameters so its operations can remain type-safe across several concrete types."
+    },
+    "ru": {
+      "name": "Обобщения и ограничения типов",
+      "description": "Обобщённый тип или метод принимает параметры типов."
+    }
+  },
+  "csharp-05-01-exceptions": {
+    "en": {
+      "name": "Exception handling",
+      "description": "An exception transfers control to a compatible handler, unwinding the intervening calls."
+    },
+    "ru": {
+      "name": "Обработка исключений",
+      "description": "Исключение передаёт сведения о сбое вверх по стеку вызовов до подходящего catch."
+    }
+  },
+  "csharp-06-01-lambdas": {
+    "en": {
+      "name": "Delegates and lambda expressions",
+      "description": "A delegate is a typed reference to callable behavior."
+    },
+    "ru": {
+      "name": "Делегаты и лямбда-выражения",
+      "description": "Делегат — типизированная ссылка на вызываемый метод с определёнными параметрами и результатом."
+    }
+  },
+  "csharp-06-02-captures": {
+    "en": {
+      "name": "Closures",
+      "description": "A lambda may capture a local variable from its surrounding scope."
+    },
+    "ru": {
+      "name": "Замыкания",
+      "description": "Замыкание сохраняет доступ функции к переменным окружающей области видимости после выхода из неё."
+    }
+  },
+  "csharp-07-01-contracts": {
+    "en": {
+      "name": "Interfaces",
+      "description": "An interface describes members that an implementation provides."
+    },
+    "ru": {
+      "name": "Интерфейсы",
+      "description": "Интерфейс задаёт контракт, через который код взаимодействует с реализацией."
+    }
+  },
+  "csharp-10-01-list": {
+    "en": {
+      "name": "List<T>",
+      "description": "List<T> is a resizable indexed collection."
+    },
+    "ru": {
+      "name": "List<T>",
+      "description": "List<T> — обобщённая коллекция с доступом по индексу и изменяемым числом элементов."
+    }
+  },
+  "csharp-10-02-dictionary": {
+    "en": {
+      "name": "Dictionary<TKey, TValue>",
+      "description": "Dictionary<TKey,TValue> maps unique keys to values using a hash-based lookup."
+    },
+    "ru": {
+      "name": "Dictionary<TKey, TValue>",
+      "description": "Dictionary<TKey, TValue> хранит пары с уникальными ключами."
+    }
+  },
+  "csharp-10-03-enumeration": {
+    "en": {
+      "name": "IEnumerable<T> and enumeration",
+      "description": "IEnumerable<T> describes a source that can supply an enumerator."
+    },
+    "ru": {
+      "name": "IEnumerable<T> и перечисление",
+      "description": "IEnumerable<T> описывает источник, который можно последовательно перечислить."
+    }
+  },
+  "csharp-17-01-queries": {
+    "en": {
+      "name": "LINQ query operators",
+      "description": "LINQ composes operations over a sequence."
+    },
+    "ru": {
+      "name": "Операторы запросов LINQ",
+      "description": "LINQ задаёт операции над последовательностями единообразными методами."
+    }
+  },
+  "csharp-17-02-execution": {
+    "en": {
+      "name": "Deferred LINQ execution",
+      "description": "Many LINQ sequence operators defer work until enumeration."
+    },
+    "ru": {
+      "name": "Отложенное выполнение LINQ",
+      "description": "Многие операторы LINQ возвращают описание перечисления и выполняют работу при получении элементов."
+    }
+  },
+  "csharp-16-02-errors": {
+    "en": {
+      "name": "Task.WhenAll and task exceptions",
+      "description": "Await observes task completion and propagates an operation failure to the surrounding async method."
+    },
+    "ru": {
+      "name": "Task.WhenAll и исключения задач",
+      "description": "Исключение асинхронной операции сохраняется в завершившейся с ошибкой задаче и наблюдается при await."
+    }
+  },
+  "csharp-16-03-cancellation": {
+    "en": {
+      "name": "CancellationToken",
+      "description": "CancellationToken communicates a request to stop."
+    },
+    "ru": {
+      "name": "CancellationToken",
+      "description": "Отмена в .NET кооперативна."
+    }
+  },
+  "csharp-14-01-shared-state": {
+    "en": {
+      "name": "Interlocked and atomic operations",
+      "description": "Concurrent operations can interleave accesses to shared mutable state."
+    },
+    "ru": {
+      "name": "Interlocked и атомарные операции",
+      "description": "Несколько потоков могут одновременно читать и менять общее состояние."
+    }
+  },
+  "csharp-21-01-disposal": {
+    "en": {
+      "name": "IDisposable and using",
+      "description": "Garbage collection reclaims unreachable managed objects, but it does not provide a timely release contract for resources such as file handles."
+    },
+    "ru": {
+      "name": "IDisposable и using",
+      "description": "IDisposable задаёт явное освобождение принадлежащих объекту ресурсов."
+    }
+  },
+  "csharp-30-aspnet-01-01-http": {
+    "en": {
+      "name": "HTTP requests and responses",
+      "description": "An HTTP request has a method, target, headers and optionally a body."
+    },
+    "ru": {
+      "name": "HTTP-запросы и ответы",
+      "description": "HTTP-запрос содержит метод, адрес, заголовки и при необходимости тело."
+    }
+  },
+  "csharp-30-aspnet-01-02-middleware": {
+    "en": {
+      "name": "ASP.NET Core middleware",
+      "description": "Middleware forms an ordered request pipeline."
+    },
+    "ru": {
+      "name": "Middleware ASP.NET Core",
+      "description": "Middleware образуют конвейер обработки запроса."
+    }
+  },
+  "csharp-30-aspnet-01-03-endpoints": {
+    "en": {
+      "name": "Minimal API endpoints",
+      "description": "Routing associates a request with an endpoint."
+    },
+    "ru": {
+      "name": "Конечные точки Minimal API",
+      "description": "Конечная точка связывает HTTP-метод и шаблон маршрута с обработчиком."
+    }
+  },
+  "csharp-30-aspnet-03-01-registration": {
+    "en": {
+      "name": "DI service registration",
+      "description": "Dependency injection supplies a class with the collaborators it needs, commonly through constructor parameters."
+    },
+    "ru": {
+      "name": "Регистрация сервисов DI",
+      "description": "Контейнер внедрения зависимостей хранит регистрации сервисов и создаёт граф объектов."
+    }
+  },
+  "csharp-40-efcore-01-01-context": {
+    "en": {
+      "name": "DbContext and SaveChanges",
+      "description": "DbContext coordinates entity tracking and database operations for a unit of work."
+    },
+    "ru": {
+      "name": "DbContext и SaveChanges",
+      "description": "DbContext представляет сеанс работы с данными: предоставляет наборы сущностей, конфигурацию модели и отслеживание изменений."
+    }
+  },
+  "csharp-40-efcore-06-01-queries": {
+    "en": {
+      "name": "LINQ to Entities projections",
+      "description": "An EF Core query starts as an expression over an IQueryable<T>."
+    },
+    "ru": {
+      "name": "Проекции LINQ to Entities",
+      "description": "LINQ-запрос к DbSet строит выражение, которое провайдер EF Core переводит в запрос к базе данных."
+    }
+  },
+  "csharp-40-efcore-06-02-tracking": {
+    "en": {
+      "name": "EF Core change tracking",
+      "description": "Tracking queries associate returned entity instances with a DbContext so changes can later be saved."
+    },
+    "ru": {
+      "name": "Отслеживание изменений EF Core",
+      "description": "Контекст EF Core по умолчанию отслеживает сущности обычных запросов, чтобы обнаружить изменения при SaveChanges."
+    }
+  },
+  "csharp-50-01-constraints": {
+    "en": {
+      "name": "Relational database constraints",
+      "description": "A SELECT describes rows to return; WHERE filters them and ORDER BY specifies their order."
+    },
+    "ru": {
+      "name": "Ограничения реляционной БД",
+      "description": "Ограничения базы данных защищают целостность независимо от пути записи."
+    }
+  },
+  "csharp-50-02-transactions": {
+    "en": {
+      "name": "Database transactions",
+      "description": "A transaction groups database changes into a commit or rollback boundary."
+    },
+    "ru": {
+      "name": "Транзакции БД",
+      "description": "Транзакция объединяет изменения базы данных в одну единицу фиксации."
+    }
+  },
+  "csharp-60-01-tests": {
+    "en": {
+      "name": "Unit testing",
+      "description": "A useful test checks an observable contract under explicit inputs and conditions."
+    },
+    "ru": {
+      "name": "Модульное тестирование",
+      "description": "Модульный тест проверяет наблюдаемый контракт при заданных входах и условиях."
+    }
+  }
+}

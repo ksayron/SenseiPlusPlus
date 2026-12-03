@@ -1,4 +1,11 @@
 .agent-shell { max-width: 900px; margin: 0 auto; padding: clamp(24px, 5vw, 64px); color: var(--foreground); }
+.settings-connections { max-width: 900px; }
+.settings-connections > header { margin-bottom: 32px; }
+.settings-connections > header h2 { margin: 0; font-size: 1.25rem; line-height: 1.4; }
+.settings-connections > header p { margin: 8px 0 0; color: var(--muted-foreground); }
+.settings-connections > section { margin-top: 32px; }
+.settings-connections > section > h2 { margin: 0 0 8px; font-size: 1.125rem; line-height: 1.4; }
+.settings-connections > section > p { margin: 8px 0; }
 .agent-back { color: var(--muted-foreground); display: inline-block; margin-bottom: 32px; }
 .agent-shell h1 { font-size: clamp(28px, 4vw, 42px); letter-spacing: -.035em; line-height: 1.12; margin: 18px 0; }
 .agent-shell h2 { font-size: 20px; margin: 18px 0 12px; }

@@ -1,0 +1,10 @@
+.practice-exercises, .practice-impact { min-width: 0; }
+.practice-exercises h2, .practice-impact h2 { margin: 0 0 16px; font-size: 1.375rem; }
+.practice-exercises > ul { list-style: none; margin: 0 0 40px; padding: 0; }
+.practice-exercises li { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 0; border-bottom: 2px solid var(--border); }
+.practice-exercises li:first-child { padding-top: 8px; }
+.practice-exercises h3 { margin: 0 0 6px; font-size: 1.125rem; }
+.practice-exercises p, .practice-impact > p { max-width: 68ch; margin: 0; color: var(--muted-foreground); }
+.practice-exercises a, .practice-impact > a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 800; flex-shrink: 0; }
+.practice-impact > a { margin-top: 16px; }
+@media (max-width: 650px) { .practice-exercises li { align-items: start; flex-direction: column; gap: 8px; } }

@@ -1,15 +1,20 @@
 import { request } from "../api";
 import type { PageEnvelope } from "../types";
 import type { Mutation, Session } from "./contracts";
-export const read = <T>(path: string) =>
-  request<T>(`/api/v1/${path}`, undefined, true);
-export const send = <T>(
+import { offlineRequest } from '../offline/runtime';
+export const read = async <T>(path: string): Promise<T> => {
+  const local = await offlineRequest<T>(path);
+  return local ? local.value : request<T>(`/api/v1/${path}`, undefined, true);
+};
+export const send = async <T>(
   path: string,
   body: unknown,
   version?: string,
   method = "POST",
-) =>
-  request<T>(
+) => {
+  const local = await offlineRequest<T>(path, body, version, method);
+  if (local) return local.value;
+  return request<T>(
     `/api/v1/${path}`,
     {
       method,
@@ -18,6 +23,7 @@ export const send = <T>(
     },
     true,
   );
+};
 export async function all<T>(path: string): Promise<T[]> {
   const items: T[] = [];
   let cursor: string | null = null;
