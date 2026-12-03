@@ -15,8 +15,7 @@ public enum EvidenceSourceKind
     Declaration,
     Attempt,
     FeedbackRevision,
-    ApprovedExperienceRevision,
-    ProfessionalEventImport
+    CodeQuizAssessment
 }
 
 public enum AssistanceLevel
