@@ -12,13 +12,14 @@ public sealed class LearningSession
     public int RequestedCount { get; init; }
     public int ActualCount { get; init; }
     public string FeedbackPolicy { get; init; } = "Immediate";
-    public string SelectionPolicy { get; init; } = "selection-v1";
+    public string SelectionPolicy { get; init; } = global::Sensei.Modules.Learning.Domain.SelectionPolicy.Version;
     public SessionState State { get; set; } = SessionState.Active;
     public int Position { get; set; }
     public int Version { get; set; } = 1;
     public string ReturnContext { get; init; } = "/learn";
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset UpdatedAt { get; set; }
+    public DateTimeOffset? CompletedAt { get; set; }
 }
 public sealed class SessionItem
 {
@@ -41,6 +42,8 @@ public sealed class LearningAttempt
     public Guid SessionId { get; init; }
     public Guid ItemId { get; init; }
     public Guid ExerciseVersionId { get; init; }
+    public Guid? ScenarioVersionId { get; init; }
+    public Guid? RubricVersionId { get; init; }
     public Guid? PreviousAttemptId { get; init; }
     public string AnswerJson { get; init; } = "null";
     public string Note { get; init; } = "";

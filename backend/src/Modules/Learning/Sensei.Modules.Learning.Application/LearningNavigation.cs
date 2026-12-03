@@ -14,8 +14,9 @@ public sealed partial class LearningRuntime
         var links = await store.Read<GoalConcept>(x => ids.Contains(x.GoalId), ct);
         return goals.OrderBy(x => x.Id).Select(x => new GoalView(x, links.Where(l => l.GoalId == x.Id).Select(l => l.ConceptId).ToArray())).ToArray();
     }
-    public Task<LearningGoal> SaveGoal(Guid owner, Guid? id, int? version, GoalInput input, CancellationToken ct) => tx.RunAsync(async () =>
+    public Task<LearningGoal> SaveGoal(Guid owner, Guid? id, int? version, GoalInput input, CancellationToken ct, Guid? newId = null) => tx.RunAsync(async () =>
     {
+        await OwnerLock(owner, ct);
         if (string.IsNullOrWhiteSpace(input.Intention) || input.Intention.Length > 500 || input.ConceptIds is null || (input.ConceptIds.Length == 0) == (input.RoadmapVersionId is null)) throw new ArgumentException("Choose concepts or a roadmap and supply an intention.");
         foreach (var concept in input.ConceptIds.Distinct()) await Required<Concept>(x => x.Id == concept && x.IsActive, ct);
         if (input.RoadmapVersionId is { } roadmap) await Required<RoadmapVersion>(x => x.Id == roadmap && x.Available, ct);
@@ -25,12 +26,13 @@ public sealed partial class LearningRuntime
             goal = await Required<LearningGoal>(x => x.OwnerId == owner && x.Id == existing, ct); VersionPrecondition.RequireCurrent(goal.Version, version!.Value); if (goal.Archived) throw new InvalidOperationException("Goal is archived."); goal.Version++;
             foreach (var link in await store.Read<GoalConcept>(x => x.GoalId == existing, ct)) store.Remove(link);
         }
-        else { goal = new LearningGoal { OwnerId = owner }; store.Add(goal); }
+        else { goal = new LearningGoal { Id = newId ?? Guid.NewGuid(), OwnerId = owner }; store.Add(goal); }
         goal.Intention = input.Intention.Trim(); goal.RoadmapVersionId = input.RoadmapVersionId;
         foreach (var concept in input.ConceptIds.Distinct()) store.Add(new GoalConcept { GoalId = goal.Id, ConceptId = concept }); return goal;
     }, ct);
     public Task<LearningGoal> ArchiveGoal(Guid owner, Guid id, int version, CancellationToken ct) => tx.RunAsync(async () =>
     {
+        await OwnerLock(owner, ct);
         var goal = await Required<LearningGoal>(x => x.OwnerId == owner && x.Id == id, ct); VersionPrecondition.RequireCurrent(goal.Version, version); goal.Archived = true; goal.Version++; return goal;
     }, ct);
     public Task<CommandOutcome> Enroll(Guid owner, Guid operation, Guid roadmap, CancellationToken ct) => Operation(owner, operation, "enroll", roadmap, new { roadmap }, async () =>
@@ -73,7 +75,8 @@ public sealed partial class LearningRuntime
         var traversal = enrollment is null ? [] : await store.Read<StageTraversal>(x => x.EnrollmentId == enrollment.Id, ct);
         var knowledgeByConcept = await knowledge.Read(owner, null, ct);
         var stages = await store.Read<RoadmapStage>(x => x.RoadmapVersionId == id, ct);
-        var exercises = await store.Read<ExerciseVersion>(x => x.Available && x.Type != ExerciseType.Flashcard, ct);
+        var published = (await store.Read<LearningPackVersion>(x => x.State == PublicationState.Published, ct)).Select(x => x.Id).ToArray();
+        var exercises = await store.Read<ExerciseVersion>(x => x.Available && x.Type != ExerciseType.Flashcard && (x.PackVersionId == null || published.Contains(x.PackVersionId.Value)), ct);
         var links = await store.Read<ExerciseConcept>(_ => true, ct);
         var views = stages.OrderBy(x => x.Position).Select(stage =>
         {
@@ -87,6 +90,24 @@ public sealed partial class LearningRuntime
     }
     public Task<CommandOutcome> MaterialView(Guid owner, Guid operation, Guid material, CancellationToken ct) => Operation(owner, operation, "material-view", material, new { material }, async () =>
     {
-        await Required<MaterialVersion>(x => x.Id == material, ct); Event(owner, operation, "MaterialViewed", material: material); return new CommandOutcome(Guid.Empty, material, 1, false);
+        await PublishedMaterial(material, ct, owner); await RecordReadingOpen(owner, material, ct); Event(owner, operation, "MaterialViewed", material: material); return new CommandOutcome(Guid.Empty, material, 1, false);
     }, ct);
+
+    public async Task<MaterialLocalization> PublishedMaterial(Guid id, CancellationToken ct, Guid? owner = null)
+    {
+        var material = await Required<MaterialLocalization>(x => x.Id == id, ct);
+        var withdrawn = false;
+        if (material.PackVersionId is { } pack)
+            withdrawn = (await Required<LearningPackVersion>(x => x.Id == pack && x.State == PublicationState.Published, ct)).WithdrawnAt is not null;
+        var activeTopic = (await store.Read<Concept>(x => x.Id == material.ConceptId && x.IsActive, ct)).Any();
+        if (material.Available && activeTopic && !withdrawn) return material;
+        if (owner is { } account)
+        {
+            var versions = (await store.Read<ExerciseVersion>(x => x.MaterialVersionId == id, ct)).Select(x => x.Id).ToArray();
+            if ((await store.Read<SessionItem>(x => x.OwnerId == account && versions.Contains(x.ExerciseVersionId), ct)).Any()) return material;
+            var grants = await store.Read<OfflinePackGrant>(x => x.OwnerId == account, ct);
+            if (grants.Any(g => ContentJson.Read<OfflinePackContent>(g.ContentJson).Materials.Any(x => x.Id == id))) return material;
+        }
+        throw new ResourceNotFoundException();
+    }
 }

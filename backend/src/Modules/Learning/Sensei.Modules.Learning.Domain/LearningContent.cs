@@ -38,13 +38,21 @@ public sealed class ConceptRelation
         return new() { SourceId = source, TargetId = target, Kind = kind };
     }
 }
-public sealed class MaterialVersion
+public sealed class LearningMaterial
 {
     public Guid Id { get; init; } = Guid.NewGuid();
+    public string Key { get; init; } = "";
+}
+
+public sealed class MaterialLocalization
+{
+    public Guid MaterialId { get; set; }
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public Guid? PackVersionId { get; init; }
     public Guid ConceptId { get; init; }
     public string Locale { get; init; } = "en";
     public int SchemaVersion { get; init; } = 1;
-    public string BlocksJson { get; init; } = "[]";
+    public string BlocksJson { get; set; } = "[]";
     public bool Available { get; set; } = true;
 }
 public sealed class ExerciseFamily
@@ -55,6 +63,7 @@ public sealed class ExerciseFamily
 public sealed class ExerciseVersion
 {
     public Guid Id { get; init; } = Guid.NewGuid();
+    public Guid? PackVersionId { get; init; }
     public Guid ExerciseId { get; init; } = Guid.NewGuid();
     public int Revision { get; init; } = 1;
     public Guid FamilyId { get; init; }

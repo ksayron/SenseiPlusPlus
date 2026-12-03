@@ -7,6 +7,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Content\dotnet-background-scopes.v1.json" />
+    <EmbeddedResource Include="Content\Curriculum\*.json" />
+    <EmbeddedResource Include="Content\Reading\*.json" />
     <ProjectReference Include="..\Sensei.Modules.Learning.Domain\Sensei.Modules.Learning.Domain.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Sensei.BuildingBlocks.Application\Sensei.BuildingBlocks.Application.csproj" />
   </ItemGroup>

@@ -141,7 +141,7 @@ public sealed class PostgresAssessmentQueue(SenseiDbContext db, ITransactionRunn
         var attempt = await db.Set<LearningAttempt>().SingleOrDefaultAsync(x => x.OwnerId == job.OwnerId && x.Id == job.AttemptId, ct);
         var exercise = (await db.Set<ExerciseVersion>().FromSqlInterpolated($"SELECT * FROM learning.exercise_versions WHERE id = {job.ExerciseVersionId} FOR SHARE").ToArrayAsync(ct)).SingleOrDefault();
         if (attempt is null || exercise is not { Available: true, SchemaVersion: 1 }) return false;
-        if (exercise.MaterialVersionId is { } material && !(await db.Set<MaterialVersion>().FromSqlInterpolated($"SELECT * FROM learning.material_versions WHERE id = {material} FOR SHARE").ToArrayAsync(ct)).Any(x => x.Available)) return false;
+        if (exercise.MaterialVersionId is { } material && !(await db.Set<MaterialLocalization>().FromSqlInterpolated($"SELECT * FROM learning.material_versions WHERE id = {material} FOR SHARE").ToArrayAsync(ct)).Any(x => x.Available)) return false;
         var result = await db.Set<ExerciseResult>().SingleOrDefaultAsync(x => x.OwnerId == job.OwnerId && x.AttemptId == job.AttemptId, ct);
         if (result is null) return false;
         var current = new AssessmentInput(attempt.Id, exercise.Id, exercise.PromptJson, exercise.InteractionJson, exercise.EvaluationJson,

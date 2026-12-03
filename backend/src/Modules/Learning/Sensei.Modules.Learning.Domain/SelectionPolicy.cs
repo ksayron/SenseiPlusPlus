@@ -2,7 +2,7 @@ namespace Sensei.Modules.Learning.Domain;
 
 public static class SelectionPolicy
 {
-    public const string Version = "selection-v1";
+    public const string Version = "selection-v1-variants";
     public static double Rank(bool goal, double? estimate, bool unseen, bool currentStage, bool recent) =>
         (goal ? 4 : 0) + 3 * (estimate is { } known ? 1 - known : 0) +
         (unseen ? 2 : 0) + (currentStage ? 1 : 0) - (recent ? 3 : 0);

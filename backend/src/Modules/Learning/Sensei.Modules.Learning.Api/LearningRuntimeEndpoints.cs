@@ -27,28 +27,39 @@ public sealed record TopicResource(ConceptResource Concept, ConceptRelation[] Re
 
 public static class LearningRuntimeEndpoints
 {
-    private static Guid Owner(HttpContext c) => c.OwnerId();
-    private static SessionResource Map(SessionView v) => new(v.Session.Id, v.Session.State, v.Session.Position, v.Session.RequestedCount, v.Session.ActualCount, v.Session.ReturnContext, v.Session.CreatedAt, HttpContract.VersionToken(v.Session.Version), v.Items);
-    private static GoalResource Map(GoalView v) => new(v.Goal.Id, v.Goal.Intention, v.ConceptIds, v.Goal.RoadmapVersionId, v.Goal.Archived, HttpContract.VersionToken(v.Goal.Version));
-    private static EnrollmentResource Map(RoadmapEnrollment e) => new(e.Id, e.RoadmapVersionId, e.Paused, e.CurrentStageId, HttpContract.VersionToken(e.Version));
-    private static TopicResource Map(TopicView t) => new(new(t.Concept.Id, t.Concept.Key, t.Concept.Name, t.Concept.Description, t.Concept.Locale, t.Concept.Difficulty, t.Concept.IsActive, t.Concept.CreatedAt, HttpContract.VersionToken(t.Concept.Version)), t.Relations, t.MaterialVersions, t.AvailableFamilies);
+    internal static Guid Owner(HttpContext c) => c.OwnerId();
+    internal static SessionResource Map(SessionView v) => new(v.Session.Id, v.Session.State, v.Session.Position, v.Session.RequestedCount, v.Session.ActualCount, v.Session.ReturnContext, v.Session.CreatedAt, HttpContract.VersionToken(v.Session.Version), v.Items);
+    internal static GoalResource Map(GoalView v) => new(v.Goal.Id, v.Goal.Intention, v.ConceptIds, v.Goal.RoadmapVersionId, v.Goal.Archived, HttpContract.VersionToken(v.Goal.Version));
+    internal static EnrollmentResource Map(RoadmapEnrollment e) => new(e.Id, e.RoadmapVersionId, e.Paused, e.CurrentStageId, HttpContract.VersionToken(e.Version));
+    internal static TopicResource Map(TopicView t) => new(new(t.Concept.Id, t.Concept.Key, t.Concept.Name, t.Concept.Description, t.Concept.Locale, t.Concept.Difficulty, t.Concept.IsActive, t.Concept.CreatedAt, HttpContract.VersionToken(t.Concept.Version)), t.Relations, t.MaterialVersions, t.AvailableFamilies);
     public static KnowledgeResource Map(KnowledgeSnapshot k) => new(k.ConceptId, k.FamilyCount, k.AssistedCount, k.SelfReviewCount, k.QualifyingFamilies, k.QualifyingSessions, k.Correctness, k.ObservationIds, k.NextPositiveReviewAt);
-    private static async Task<IResult> Outcome(HttpContext c, LearningRuntime r, CommandOutcome outcome, CancellationToken ct, bool created = false)
+    internal static async Task<IResult> Outcome(HttpContext c, LearningRuntime r, CommandOutcome outcome, CancellationToken ct, bool created = false)
     {
         var view = await r.Session(Owner(c), outcome.SessionId, ct);
         var resource = new MutationResource(outcome.OutcomeId, HttpContract.VersionToken(outcome.ReceiptVersion), outcome.Replayed, Map(view));
         return created ? HttpContract.CreatedVersioned(c.Response, $"/api/v1/learning/sessions/{view.Session.Id}", resource, view.Session.Version) : HttpContract.OkVersioned(c.Response, resource, view.Session.Version);
     }
-    private static PageEnvelope<T> Page<T>(T[] values, int? limit, string? cursor, string scope, Func<T, Guid> id) => HttpContract.Page(values.OrderBy(id).ToArray(), limit, cursor, scope, x => id(x).ToString(), id);
-    public static IEndpointRouteBuilder MapLearningRuntime(this IEndpointRouteBuilder endpoints)
+    internal static PageEnvelope<T> Page<T>(T[] values, int? limit, string? cursor, string scope, Func<T, Guid> id) => HttpContract.Page(values.OrderBy(id).ToArray(), limit, cursor, scope, x => id(x).ToString(), id);
+    public static IEndpointRouteBuilder MapLearningRuntime(this IEndpointRouteBuilder endpoints, Action<EndpointBuilder>? configure = null)
     {
         var g = endpoints.MapGroup("/api/v1/learning").WithTags("Learning runtime").RequireAuthorization();
+        g.MapGet("/retired-concepts", async (HttpContext c, LearningRuntime runtime, CancellationToken ct) =>
+        {
+            c.Response.Headers.CacheControl = "no-store";
+            var keys = ReadingLibrary.RetiredKeys();
+            var retired = await runtime.List<Concept>(x => !x.IsActive && keys.Contains(x.Key), ct);
+            return Results.Ok(new { conceptIds = retired.Select(x => x.Id).ToArray() });
+        }).WithName("GetRetiredLearningConcepts");
+        if (configure is not null) ((IEndpointConventionBuilder)g).Finally(configure);
+        g.MapGet("/packs", async (int? limit, string? cursor, LearningPublication p, CancellationToken ct) => Results.Ok(Page(await p.Published(ct), limit, cursor, "published-learning-packs", x => x.Id))).WithName("ListPublishedLearningPacks").Produces<PageEnvelope<PublishedPack>>();
+        g.MapGet("/packs/{id:guid}", async (Guid id, LearningPublication p, CancellationToken ct) => Results.Ok(await p.Detail(id, ct))).WithName("GetPublishedLearningPack").Produces<PublishedPackDetail>();
+        g.MapGet("/attempts/{id:guid}/rubric", async (Guid id, HttpContext c, LearningPublication p, CancellationToken ct) => Results.Ok(await p.ForAttempt(Owner(c), id, ct))).WithName("GetPinnedAttemptRubric").Produces<PinnedRubric>();
         g.MapGet("/topics", async (string? search, Guid? parent, int? limit, string? cursor, LearningRuntime r, CancellationToken ct) => Results.Ok(Page((await r.Topics(search, parent, ct)).Select(Map).ToArray(), limit, cursor, $"topics:{search}:{parent}", x => x.Concept.Id))).WithName("BrowseLearningTopics").Produces<PageEnvelope<TopicResource>>();
         g.MapGet("/topics/{id:guid}", async (Guid id, LearningRuntime r, CancellationToken ct) => Results.Ok(Map((await r.Topics(null, null, ct)).SingleOrDefault(x => x.Concept.Id == id) ?? throw new Sensei.BuildingBlocks.Application.ResourceNotFoundException()))).WithName("GetLearningTopic").Produces<TopicResource>();
-        g.MapPost("/concept-relations", async (RelationRequest body, LearningRuntime r, CancellationToken ct) => Results.Ok(await r.AddRelation(body.SourceId, body.TargetId, body.Kind, ct))).WithName("CreateConceptRelation").Produces<ConceptRelation>();
-        g.MapGet("/materials/{id:guid}", async (Guid id, LearningRuntime r, CancellationToken ct) =>
+        g.MapPost("/concept-relations", async (RelationRequest body, LearningRuntime r, CancellationToken ct) => Results.Ok(await r.AddRelation(body.SourceId, body.TargetId, body.Kind, ct))).RequireAuthorization(StaffPolicies.Content).AddEndpointFilter<StaffContentMutationFilter>().WithName("CreateConceptRelation").Produces<ConceptRelation>();
+        g.MapGet("/materials/{id:guid}", async (Guid id, HttpContext c, LearningRuntime r, CancellationToken ct) =>
         {
-            var m = await r.Required<MaterialVersion>(x => x.Id == id, ct); if (m.SchemaVersion != 1) throw new ArgumentException("Unsupported material schema."); var blocks = ContentJson.Read<ContentBlock[]>(m.BlocksJson); ContentValidation.Blocks(blocks); return Results.Ok(new MaterialResource(m.Id, m.ConceptId, m.Locale, m.SchemaVersion, blocks));
+            var m = await r.PublishedMaterial(id, ct, Owner(c)); if (m.SchemaVersion != 1) throw new ArgumentException("Unsupported material schema."); var blocks = ContentJson.Read<ContentBlock[]>(m.BlocksJson); ContentValidation.Blocks(blocks); return Results.Ok(new MaterialResource(m.Id, m.ConceptId, m.Locale, m.SchemaVersion, blocks));
         }).WithName("GetLearningMaterial").Produces<MaterialResource>();
         g.MapPost("/material-views", async (MaterialViewRequest body, HttpContext c, LearningRuntime r, CancellationToken ct) =>
         {
@@ -91,7 +102,7 @@ public static class LearningRuntimeEndpoints
             if (conceptId is { } concept)
             {
                 var versions = (await r.List<ExerciseConcept>(x => x.ConceptId == concept, ct)).Select(x => x.ExerciseVersionId).ToHashSet();
-                var materials = (await r.List<MaterialVersion>(x => x.ConceptId == concept, ct)).Select(x => x.Id).ToHashSet();
+                var materials = (await r.List<MaterialLocalization>(x => x.ConceptId == concept, ct)).Select(x => x.Id).ToHashSet();
                 events = events.Where(x => (x.ExerciseVersionId is { } e && versions.Contains(e)) || (x.MaterialVersionId is { } m && materials.Contains(m))).ToArray();
             }
             return Results.Ok(HttpContract.Page(events.OrderByDescending(x => x.ReceivedAt).ThenBy(x => x.Id).ToArray(), limit, cursor, $"activity:{owner}:{conceptId}:{kind}", x => x.ReceivedAt.ToString("O"), x => x.Id));

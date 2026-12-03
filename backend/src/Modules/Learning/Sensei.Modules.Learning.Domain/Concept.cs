@@ -67,6 +67,13 @@ public sealed class Concept
         Version++;
     }
 
+    public void Restore(int expectedVersion)
+    {
+        EnsureVersion(expectedVersion);
+        IsActive = true;
+        Version++;
+    }
+
     private void EnsureVersion(int expectedVersion)
     {
         if (Version != expectedVersion)

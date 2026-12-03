@@ -15,7 +15,7 @@ public sealed class AssessmentService(ILearningStore store, ITransactionRunner t
         var attempt = await Required<LearningAttempt>(x => x.OwnerId == owner && x.Id == attemptId, ct);
         var exercise = await Required<ExerciseVersion>(x => x.Id == attempt.ExerciseVersionId, ct);
         if (!exercise.Available || exercise.SchemaVersion != 1) throw new InvalidOperationException("The pinned exercise is unavailable.");
-        if (exercise.MaterialVersionId is { } material && !(await Required<MaterialVersion>(x => x.Id == material, ct)).Available)
+        if (exercise.MaterialVersionId is { } material && !(await Required<MaterialLocalization>(x => x.Id == material, ct)).Available)
             throw new InvalidOperationException("The pinned material is unavailable.");
         var result = await Required<ExerciseResult>(x => x.OwnerId == owner && x.AttemptId == attemptId, ct);
         return new(attempt.Id, exercise.Id, exercise.PromptJson, exercise.InteractionJson, exercise.EvaluationJson,

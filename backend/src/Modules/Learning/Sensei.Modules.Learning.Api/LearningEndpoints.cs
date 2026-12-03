@@ -28,6 +28,7 @@ public static class LearningEndpoints
                 request.Key, request.Name, request.Description, request.Locale, request.Difficulty), cancellationToken);
             return HttpContract.CreatedVersioned(context.Response, $"/api/v1/learning/concepts/{concept.Id}", Map(concept), concept.Version);
         })
+        .RequireAuthorization(StaffPolicies.Content).AddEndpointFilter<StaffContentMutationFilter>()
         .WithName("CreateConcept")
         .Produces<ConceptResource>(StatusCodes.Status201Created)
         .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -63,6 +64,7 @@ public static class LearningEndpoints
                 HttpContract.RequireVersion(ifMatch)), cancellationToken);
             return concept is null ? HttpContract.NotFound(context) : HttpContract.OkVersioned(context.Response, Map(concept), concept.Version);
         })
+        .RequireAuthorization(StaffPolicies.Content).AddEndpointFilter<StaffContentMutationFilter>()
         .WithName("UpdateConcept")
         .Produces<ConceptResource>()
         .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -76,6 +78,7 @@ public static class LearningEndpoints
             await service.DeactivateAsync(id, HttpContract.RequireVersion(ifMatch), cancellationToken)
                 ? Results.NoContent()
                 : HttpContract.NotFound(context))
+        .RequireAuthorization(StaffPolicies.Content).AddEndpointFilter<StaffContentMutationFilter>()
         .WithName("DeactivateConcept")
         .Produces(StatusCodes.Status204NoContent)
         .ProducesProblem(StatusCodes.Status400BadRequest)

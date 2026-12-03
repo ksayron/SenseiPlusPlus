@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Sensei.BuildingBlocks.Persistence;
 using Sensei.Modules.Learning.Application;
 using Sensei.Modules.Learning.Domain;
@@ -12,6 +13,10 @@ public static class LearningInfrastructure
     public static IServiceCollection AddLearningModule(this IServiceCollection services) => services
         .AddScoped<ILearningStore, LearningStore>()
         .AddScoped<LearningRuntime>()
+        .AddSingleton(provider => new OfflinePolicy(provider.GetRequiredService<IConfiguration>().GetSection("Learning:Offline:ReviewIntervals").Get<int[]>(), provider.GetRequiredService<IConfiguration>().GetSection("Learning:Offline:Assets").Get<OfflineAssetSource[]>()))
+        .AddScoped<LearningPublication>()
+        .AddScoped<ReadingLibraryInstaller>()
+        .AddScoped<LearningCurriculum>()
         .AddScoped<AssessmentService>()
         .AddScoped<IAssessmentQueue, PostgresAssessmentQueue>()
         .AddSingleton<IAssessmentRoutePolicy, DeferredAssessmentRoutePolicy>()
