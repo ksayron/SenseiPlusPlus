@@ -7,10 +7,39 @@
 !.env.example
 **/TestResults/
 **/coverage/
+**/__pycache__/
+*.pyc
 *.user
 *.suo
 client/test-results/
 client/playwright-report/
 
+# Root browser reports and temporary Microsoft Office files.
+/test-results/
+~$*
+~WRL*.tmp
+
 # Local Obsidian knowledge base, personal planning, and manual QA evidence.
 KnowledgeBase_Sensei/
+
+# Backup payloads, recovery identities and operational reports must never be committed.
+**/SenseiBackups/
+*.age
+*.agekey
+*.dump
+**/backup-local/
+
+# Native Android build and verification artifacts.
+mobile/artifacts/
+
+# Local interview model weights, runtime binaries, audio measurements and virtualenv.
+/.local/interviews/
+
+# Separate administration app and local administrator credentials.
+admin-client/node_modules/
+admin-client/dist/
+admin-client/*.tsbuildinfo
+admin-client/test-results/
+admin-client/playwright-report/
+/.local/admin/
+/.local/admin-credentials.txt
