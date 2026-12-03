@@ -1,0 +1,267 @@
+[
+  {
+    "conceptKey": "ado-dapper-mapping",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "ado-dapper-buffering",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "dotnet-libraries-fluentvalidation",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "dotnet-libraries-hangfire-storage",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "dotnet-libraries-hangfire-recurring",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "dotnet-libraries-hangfire-retries",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "dotnet-libraries-hangfire-overlap",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "cicd-pipelines-jenkins",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "k8s-operations-accounts",
+    "locale": "ru",
+    "reason": "HTTP 404: source request failed"
+  },
+  {
+    "conceptKey": "k8s-operations-configmaps",
+    "locale": "ru",
+    "reason": "HTTP 404: source request failed"
+  },
+  {
+    "conceptKey": "k8s-workloads-deployments",
+    "locale": "ru",
+    "reason": "HTTP 404: source request failed"
+  },
+  {
+    "conceptKey": "k8s-workloads-rolling",
+    "locale": "ru",
+    "reason": "HTTP 404: source request failed"
+  },
+  {
+    "conceptKey": "k8s-workloads-rollback",
+    "locale": "ru",
+    "reason": "HTTP 404: source request failed"
+  },
+  {
+    "conceptKey": "cicd-pipelines-rollback",
+    "locale": "ru",
+    "reason": "HTTP 404: source request failed"
+  },
+  {
+    "conceptKey": "k8s-operations-dns",
+    "locale": "ru",
+    "reason": "HTTP 404: source request failed"
+  },
+  {
+    "conceptKey": "k8s-operations-hpa",
+    "locale": "ru",
+    "reason": "HTTP 404: source request failed"
+  },
+  {
+    "conceptKey": "k8s-operations-ingress",
+    "locale": "ru",
+    "reason": "HTTP 404: source request failed"
+  },
+  {
+    "conceptKey": "k8s-workloads-jobs",
+    "locale": "ru",
+    "reason": "HTTP 404: source request failed"
+  },
+  {
+    "conceptKey": "k8s-operations-rbac",
+    "locale": "ru",
+    "reason": "HTTP 404: source request failed"
+  },
+  {
+    "conceptKey": "k8s-workloads-replicasets",
+    "locale": "ru",
+    "reason": "HTTP 404: source request failed"
+  },
+  {
+    "conceptKey": "k8s-operations-resources",
+    "locale": "ru",
+    "reason": "HTTP 404: source request failed"
+  },
+  {
+    "conceptKey": "k8s-operations-secrets",
+    "locale": "ru",
+    "reason": "HTTP 404: source request failed"
+  },
+  {
+    "conceptKey": "k8s-operations-services",
+    "locale": "ru",
+    "reason": "HTTP 404: source request failed"
+  },
+  {
+    "conceptKey": "k8s-workloads-statefulsets",
+    "locale": "ru",
+    "reason": "HTTP 404: source request failed"
+  },
+  {
+    "conceptKey": "k8s-operations-volumes",
+    "locale": "ru",
+    "reason": "HTTP 404: source request failed"
+  },
+  {
+    "conceptKey": "kafka-compaction",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "kafka-idempotency",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "kafka-transactions",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "architecture-resilience-locks",
+    "locale": "ru",
+    "reason": "Russian URL did not supply a Russian article."
+  },
+  {
+    "conceptKey": "architecture-resilience-leases",
+    "locale": "ru",
+    "reason": "Russian URL did not supply a Russian article."
+  },
+  {
+    "conceptKey": "architecture-resilience-clock-skew",
+    "locale": "ru",
+    "reason": "Russian URL did not supply a Russian article."
+  },
+  {
+    "conceptKey": "dotnet-libraries-mediatr",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "messaging-mechanisms-dead-letters",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "rabbitmq-dlx",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "rabbitmq-amqp",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "rabbitmq-exchanges",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "rabbitmq-bindings",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "rabbitmq-routing",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "rabbitmq-exchange-types",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "rabbitmq-ttl",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "messaging-mechanisms-acknowledgements",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "messaging-mechanisms-redelivery",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "rabbitmq-channels",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "rabbitmq-durability",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "rabbitmq-persistence",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "rabbitmq-acks",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "rabbitmq-confirms",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "rabbitmq-prefetch",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "redis-structures",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "redis-atomicity",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "redis-eviction",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "redis-persistence",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  },
+  {
+    "conceptKey": "redis-locks",
+    "locale": "ru",
+    "reason": "No native-language source identified."
+  }
+]

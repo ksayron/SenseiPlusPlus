@@ -1,13 +1,17 @@
 # Curated learning content and publication
 
-## Current reading catalogue — 2 December 2026
+## Current reading catalogue — 3 December 2026
 
 The authored replacement is a reference library for practising developers, not an
 introductory course or examination syllabus. See [the reading-library notes](content/reading-library.md)
 for the structure, language policy and verification. Historical first-pack and fixture
 records below describe earlier deliveries; they do not prescribe English-only content.
 
-Every technical concept has Russian and English readings sharing one concept identity.
+The backend expansion contains 447 concepts and 472 material localizations across
+18 subjects. See [backend coverage and sources](content/backend-library.md) for
+the current inventory and explicit language gaps. Each available language uses
+the same concept identity; missing Russian sources are reported, not generated.
+The following language notes describe the preserved original 80 readings.
 Russian readings use the Russian Metanit source, with concise original explanations
 and attribution rather than full article reproduction. English readings are companion
 adaptations. Russian Microsoft references supplement the topics without a Metanit
@@ -20,7 +24,7 @@ English series uses revision 2; new Russian series use revision 1. Each language
 retains its own digest and review/publication lifecycle. Actual release state is recorded
 in the reading-library notes, separately from these authored definitions.
 
-The 80 language revisions are now Published in the main database with Codex AI review
+The original 80 language revisions were Published in the main database with Codex AI review
 attribution. Use `--reading-library=validate|install|publish` through `Start-Local.ps1`
 for this catalogue. Publishing requires `--reviewer` and `--notes` for the exact contents;
 validation and installation do not constitute review. The historical first-pack CLI

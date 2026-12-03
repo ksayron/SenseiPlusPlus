@@ -107,7 +107,7 @@
     "key": "csharp-30-aspnet",
     "name": "ASP.NET Core",
     "description": "HTTP applications and service composition.",
-    "parent": "csharp",
+    "parent": null,
     "prerequisites": [],
     "kind": "section"
   },
@@ -123,7 +123,7 @@
     "key": "csharp-30-aspnet-03-di",
     "name": "Dependency injection",
     "description": "Registration, resolution and lifetimes.",
-    "parent": "csharp-30-aspnet",
+    "parent": "dotnet-libraries",
     "prerequisites": [],
     "kind": "section"
   },
@@ -131,7 +131,7 @@
     "key": "csharp-40-efcore",
     "name": "Entity Framework Core",
     "description": "Data operations, queries and durable database rules.",
-    "parent": "csharp",
+    "parent": "data-access",
     "prerequisites": [],
     "kind": "section"
   },
@@ -153,9 +153,9 @@
   },
   {
     "key": "csharp-50-data",
-    "name": "Database constraints and transactions",
-    "description": "Constraints and transaction boundaries supplement the EF Core readings.",
-    "parent": "csharp",
+    "name": "Data integrity",
+    "description": "Relational database constraints.",
+    "parent": "sql",
     "prerequisites": [],
     "kind": "section"
   },
@@ -163,7 +163,7 @@
     "key": "csharp-60-testing",
     "name": "Unit testing",
     "description": "Observable contracts and failure cases; supplemental reading.",
-    "parent": "csharp",
+    "parent": "testing",
     "prerequisites": [],
     "kind": "section"
   },
@@ -479,7 +479,7 @@
     "key": "csharp-30-aspnet-01-01-http",
     "name": "HTTP requests and responses",
     "description": "An HTTP request has a method, target, headers and optionally a body.",
-    "parent": "csharp-30-aspnet-01-basics",
+    "parent": "http-semantics",
     "prerequisites": [],
     "kind": "concept"
   },
@@ -560,7 +560,7 @@
     "key": "csharp-50-02-transactions",
     "name": "Database transactions",
     "description": "A transaction groups database changes into a commit or rollback boundary.",
-    "parent": "csharp-50-data",
+    "parent": "sql-transactions",
     "prerequisites": [
       "csharp-50-01-constraints",
       "csharp-05-01-exceptions"
@@ -576,6 +576,3699 @@
       "csharp-02-06-methods",
       "csharp-05-01-exceptions"
     ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-language-additions",
+    "name": "Additional language mechanisms",
+    "description": "Additional language mechanisms",
+    "parent": "csharp",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "dotnet",
+    "name": ".NET",
+    "description": ".NET",
+    "parent": null,
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "dotnet-runtime",
+    "name": "Runtime and synchronization",
+    "description": "Runtime and synchronization",
+    "parent": "dotnet",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "dotnet-libraries",
+    "name": "Application libraries",
+    "description": "Application libraries",
+    "parent": "dotnet",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "aspnet-requests",
+    "name": "Request processing",
+    "description": "Request processing",
+    "parent": "csharp-30-aspnet",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "sql",
+    "name": "SQL and relational databases",
+    "description": "SQL and relational databases",
+    "parent": null,
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "sql-modeling",
+    "name": "Relational modeling",
+    "description": "Relational modeling",
+    "parent": "sql",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "sql-queries",
+    "name": "Queries and indexes",
+    "description": "Queries and indexes",
+    "parent": "sql",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "sql-transactions",
+    "name": "Concurrency and database programming",
+    "description": "Concurrency and database programming",
+    "parent": "sql",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "databases",
+    "name": "Database engines",
+    "description": "Database engines",
+    "parent": null,
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "postgresql",
+    "name": "PostgreSQL",
+    "description": "PostgreSQL",
+    "parent": "databases",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "sqlserver",
+    "name": "SQL Server",
+    "description": "SQL Server",
+    "parent": "databases",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "sqlite",
+    "name": "SQLite",
+    "description": "SQLite",
+    "parent": "databases",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "mongodb",
+    "name": "MongoDB",
+    "description": "MongoDB",
+    "parent": "databases",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "data-access",
+    "name": ".NET data access",
+    "description": ".NET data access",
+    "parent": null,
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "efcore-additions",
+    "name": "Modeling, queries and persistence",
+    "description": "Modeling, queries and persistence",
+    "parent": "csharp-40-efcore",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "ado",
+    "name": "ADO.NET and Dapper",
+    "description": "ADO.NET and Dapper",
+    "parent": "data-access",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "networking",
+    "name": "Networking",
+    "description": "Networking",
+    "parent": null,
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "network-foundations",
+    "name": "Network foundations",
+    "description": "Network foundations",
+    "parent": "networking",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "http",
+    "name": "HTTP and APIs",
+    "description": "HTTP and APIs",
+    "parent": null,
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "http-semantics",
+    "name": "HTTP semantics",
+    "description": "HTTP semantics",
+    "parent": "http",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "api-design",
+    "name": "API design",
+    "description": "API design",
+    "parent": "http",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "network-realtime",
+    "name": "Real-time communication and RPC",
+    "description": "Real-time communication and RPC",
+    "parent": "networking",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "security",
+    "name": "Application security",
+    "description": "Application security",
+    "parent": null,
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "security-identity",
+    "name": "Identity and permissions",
+    "description": "Identity and permissions",
+    "parent": "security",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "security-protection",
+    "name": "Application protection",
+    "description": "Application protection",
+    "parent": "security",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "messaging",
+    "name": "Messaging",
+    "description": "Messaging",
+    "parent": null,
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "messaging-mechanisms",
+    "name": "Delivery and processing",
+    "description": "Delivery and processing",
+    "parent": "messaging",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "rabbitmq",
+    "name": "RabbitMQ",
+    "description": "RabbitMQ",
+    "parent": "messaging",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "kafka",
+    "name": "Apache Kafka",
+    "description": "Apache Kafka",
+    "parent": "messaging",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "architecture",
+    "name": "Architecture and distributed systems",
+    "description": "Architecture and distributed systems",
+    "parent": null,
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "architecture-boundaries",
+    "name": "Application boundaries",
+    "description": "Application boundaries",
+    "parent": "architecture",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "architecture-resilience",
+    "name": "Consistency and resilience",
+    "description": "Consistency and resilience",
+    "parent": "architecture",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "caching",
+    "name": "Caching and Redis",
+    "description": "Caching and Redis",
+    "parent": null,
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "cache-mechanisms",
+    "name": "Cache behavior",
+    "description": "Cache behavior",
+    "parent": "caching",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "redis",
+    "name": "Redis",
+    "description": "Redis",
+    "parent": "caching",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "docker",
+    "name": "Docker",
+    "description": "Docker",
+    "parent": null,
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "docker-build",
+    "name": "Images and builds",
+    "description": "Images and builds",
+    "parent": "docker",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "docker-runtime",
+    "name": "Runtime and Compose",
+    "description": "Runtime and Compose",
+    "parent": "docker",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "kubernetes",
+    "name": "Kubernetes",
+    "description": "Kubernetes",
+    "parent": null,
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "k8s-workloads",
+    "name": "Cluster objects and workloads",
+    "description": "Cluster objects and workloads",
+    "parent": "kubernetes",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "k8s-operations",
+    "name": "Networking, configuration and operations",
+    "description": "Networking, configuration and operations",
+    "parent": "kubernetes",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "observability",
+    "name": "Observability",
+    "description": "Observability",
+    "parent": null,
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "telemetry",
+    "name": "Logs, metrics and traces",
+    "description": "Logs, metrics and traces",
+    "parent": "observability",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "performance",
+    "name": "Performance and reliability",
+    "description": "Performance and reliability",
+    "parent": "observability",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "testing",
+    "name": "Testing",
+    "description": "Testing",
+    "parent": null,
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "testing-backend",
+    "name": "Backend verification",
+    "description": "Backend verification",
+    "parent": "testing",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "git",
+    "name": "Git",
+    "description": "Git",
+    "parent": null,
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "git-workflow",
+    "name": "History and changes",
+    "description": "History and changes",
+    "parent": "git",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "cicd",
+    "name": "CI/CD",
+    "description": "CI/CD",
+    "parent": null,
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "cicd-pipelines",
+    "name": "Build and delivery pipelines",
+    "description": "Build and delivery pipelines",
+    "parent": "cicd",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-language-additions-records",
+    "name": "Records",
+    "description": "You can also create records with mutable properties and fields:",
+    "parent": "csharp-language-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-language-additions-enums",
+    "name": "Enumerations",
+    "description": "An enumeration type (or enum type ) is a value type defined by a set of named constants of the underlying integral numeric type.",
+    "parent": "csharp-language-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-language-additions-patterns",
+    "name": "Pattern matching",
+    "description": "The following C# expressions and statements support pattern matching:",
+    "parent": "csharp-language-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-language-additions-extensions",
+    "name": "Extension methods",
+    "description": "Extension members enable you to \"add\" methods to existing types without creating a new derived type, recompiling, or otherwise modifying the original type.",
+    "parent": "csharp-language-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-language-additions-attributes",
+    "name": "Attributes",
+    "description": "Attributes provide a powerful way to associate metadata, or declarative information, with code (assemblies, types, methods, properties, and so on).",
+    "parent": "csharp-language-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-language-additions-equality",
+    "name": "Equality semantics",
+    "description": "Types can define equality semantics that differ from the default behavior.",
+    "parent": "csharp-language-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-language-additions-immutability",
+    "name": "Immutable data",
+    "description": "While records can be mutable, they're primarily intended for supporting immutable data models.",
+    "parent": "csharp-language-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-language-additions-tuples",
+    "name": "Value tuples",
+    "description": "Tuple types are value types ; tuple elements are public fields.",
+    "parent": "csharp-language-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-language-additions-iterators",
+    "name": "Iterator methods and yield",
+    "description": "This article teaches synchronous iterators for developers who know methods, loops, and collections.",
+    "parent": "csharp-language-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-language-additions-async-enumeration",
+    "name": "Asynchronous enumeration",
+    "description": "Async streams model a streaming source of data.",
+    "parent": "csharp-language-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-runtime-assemblies",
+    "name": ".NET assemblies",
+    "description": "Assemblies are the fundamental units of deployment, version control, reuse, activation scoping, and security permissions for .NET-based applications.",
+    "parent": "dotnet-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-runtime-gc",
+    "name": "Garbage collection",
+    "description": "This article describes the core concepts of garbage collection.",
+    "parent": "dotnet-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-runtime-resources",
+    "name": "Managed and unmanaged resources",
+    "description": "For a majority of the objects that your app creates, you can rely on the .NET garbage collector to handle memory management.",
+    "parent": "dotnet-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-runtime-async-disposal",
+    "name": "Asynchronous resource disposal",
+    "description": "The System.IAsyncDisposable interface was introduced as part of C# 8.0.",
+    "parent": "dotnet-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-runtime-reflection",
+    "name": "Reflection",
+    "description": "The classes in the System.Reflection namespace, together with System.Type , enable you to obtain information about loaded assemblies and the types defined within them, such as classes , interfaces , and value types (that is, structures and enumerations ).",
+    "parent": "dotnet-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-runtime-pool",
+    "name": "Managed thread pool",
+    "description": "The System.Threading.ThreadPool class provides your application with a pool of worker threads that are managed by the system, allowing you to concentrate on application tasks rather than thread management.",
+    "parent": "dotnet-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-runtime-tasks-threads",
+    "name": "Tasks and threads",
+    "description": "The Task Parallel Library (TPL) is a set of public types and APIs in the System.Threading and System.Threading.Tasks namespaces.",
+    "parent": "dotnet-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-runtime-races",
+    "name": "Race conditions",
+    "description": ".NET provides a range of types that you can use to synchronize access to a shared resource or coordinate thread interaction.",
+    "parent": "dotnet-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-runtime-monitor",
+    "name": "Monitor and lock",
+    "description": "The System.Threading.Monitor class grants mutually exclusive access to a shared resource by acquiring or releasing a lock on the object that identifies the resource.",
+    "parent": "dotnet-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-runtime-semaphore",
+    "name": "SemaphoreSlim",
+    "description": "Some of those types are alternatives to the types derived from WaitHandle .",
+    "parent": "dotnet-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-runtime-concurrent",
+    "name": "Concurrent collections",
+    "description": "The System.Collections.Concurrent namespace includes several collection classes that are both thread-safe and scalable.",
+    "parent": "dotnet-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-runtime-channels",
+    "name": "Channels and bounded queues",
+    "description": "The preceding code creates a channel that has a maximum capacity of 7 items.",
+    "parent": "dotnet-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-runtime-shutdown",
+    "name": "Graceful application shutdown",
+    "description": "Inject the IHostApplicationLifetime service into any class to handle post-startup and graceful shutdown tasks.",
+    "parent": "dotnet-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-libraries-json",
+    "name": "JSON serialization",
+    "description": "The System.Text.Json namespace provides functionality for serializing to and deserializing from (or marshalling and unmarshalling) JavaScript Object Notation (JSON).",
+    "parent": "dotnet-libraries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-libraries-converters",
+    "name": "Custom JSON converters",
+    "description": "This article shows how to create custom converters for the JSON serialization classes that are provided in the System.Text.Json namespace.",
+    "parent": "dotnet-libraries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-libraries-streams",
+    "name": "Streams",
+    "description": "File and stream I/O (input/output) refers to the transfer of data either to or from a storage medium.",
+    "parent": "dotnet-libraries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-libraries-files",
+    "name": "File I/O",
+    "description": "File and stream I/O (input/output) refers to the transfer of data either to or from a storage medium.",
+    "parent": "dotnet-libraries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-libraries-encoding",
+    "name": "UTF-8 and character encoding",
+    "description": "This article provides an introduction to character encoding systems that are used by .NET.",
+    "parent": "dotnet-libraries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-libraries-datetime",
+    "name": "DateTime and DateTimeOffset",
+    "description": ".NET includes the DateTime , DateOnly , DateTimeOffset , TimeSpan , TimeOnly , and TimeZoneInfo types, all of which can be used to build applications that work with dates and times.",
+    "parent": "dotnet-libraries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-libraries-decimal",
+    "name": "Decimal precision and rounding",
+    "description": "The decimal type is appropriate when the required degree of precision is determined by the number of digits to the right of the decimal point.",
+    "parent": "dotnet-libraries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-libraries-configuration",
+    "name": "Configuration providers",
+    "description": "Configuration in .NET is performed using one or more configuration providers .",
+    "parent": "dotnet-libraries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-libraries-options",
+    "name": "Options and configuration validation",
+    "description": "Options also provide a mechanism to validate configuration data.",
+    "parent": "dotnet-libraries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-libraries-hosted",
+    "name": "Hosted services and background workers",
+    "description": "In ASP.NET Core, background tasks can be implemented as hosted services .",
+    "parent": "dotnet-libraries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-libraries-mediatr",
+    "name": "MediatR notifications",
+    "description": "MediatR notifications",
+    "parent": "dotnet-libraries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-libraries-fluentvalidation",
+    "name": "FluentValidation rules",
+    "description": "FluentValidation rules",
+    "parent": "dotnet-libraries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-libraries-hangfire-storage",
+    "name": "Hangfire persistent jobs",
+    "description": "Hangfire persistent jobs",
+    "parent": "dotnet-libraries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-libraries-hangfire-recurring",
+    "name": "Hangfire recurring jobs",
+    "description": "Hangfire recurring jobs",
+    "parent": "dotnet-libraries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-libraries-hangfire-retries",
+    "name": "Hangfire retries",
+    "description": "Hangfire retries",
+    "parent": "dotnet-libraries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "dotnet-libraries-hangfire-overlap",
+    "name": "Overlapping background jobs",
+    "description": "Overlapping background jobs",
+    "parent": "dotnet-libraries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "aspnet-requests-hosting",
+    "name": "ASP.NET Core hosting",
+    "description": "The ASP.NET Core templates create instances of WebApplicationBuilder and WebApplication .",
+    "parent": "aspnet-requests",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "aspnet-requests-kestrel",
+    "name": "Kestrel web server",
+    "description": "Kestrel is a cross-platform web server for ASP.NET Core .",
+    "parent": "aspnet-requests",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "aspnet-requests-pipeline-order",
+    "name": "Middleware ordering",
+    "description": "This isn't the latest version of this article.",
+    "parent": "aspnet-requests",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "aspnet-requests-routing",
+    "name": "Endpoint routing",
+    "description": "Routing is responsible for matching incoming HTTP requests and dispatching those requests to the app's executable endpoints.",
+    "parent": "aspnet-requests",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "aspnet-requests-groups",
+    "name": "Route groups",
+    "description": "If the preceding example didn't include a call to UseRouting , the custom middleware would run after the route matching middleware.",
+    "parent": "aspnet-requests",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "aspnet-requests-controllers",
+    "name": "API controllers",
+    "description": "ASP.NET Core supports creating web APIs using controllers or using Minimal APIs.",
+    "parent": "aspnet-requests",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "aspnet-requests-binding",
+    "name": "Model binding",
+    "description": "This article explains what model binding is, how it works, and how to customize its behavior.",
+    "parent": "aspnet-requests",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "aspnet-requests-validation",
+    "name": "Request validation",
+    "description": "Model state represents errors that come from two subsystems: model binding and model validation.",
+    "parent": "aspnet-requests",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "aspnet-requests-filters",
+    "name": "Endpoint filters",
+    "description": "Filters are registered by providing a Delegate that takes a EndpointFilterInvocationContext and returns a EndpointFilterDelegate .",
+    "parent": "aspnet-requests",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "aspnet-requests-exceptions",
+    "name": "HTTP exception handling",
+    "description": "The exception handling middleware re-executes the request using the original HTTP method.",
+    "parent": "aspnet-requests",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "aspnet-requests-problems",
+    "name": "Problem Details",
+    "description": "The IExceptionHandler implementations still run first in all of these cases.",
+    "parent": "aspnet-requests",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "aspnet-requests-request-cancellation",
+    "name": "Request cancellation",
+    "description": "In this article, you learn how to make HTTP requests and handle responses with the HttpClient class.",
+    "parent": "aspnet-requests",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "aspnet-requests-uploads",
+    "name": "File uploads",
+    "description": "The disk and memory used by file uploads depend on the number and size of concurrent file uploads.",
+    "parent": "aspnet-requests",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "aspnet-requests-body-limits",
+    "name": "Request body limits",
+    "description": "Temporary files for larger requests are written to the location named in the ASPNETCORE_TEMP environment variable.",
+    "parent": "aspnet-requests",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "aspnet-requests-health",
+    "name": "Application health checks",
+    "description": "ASP.NET Core offers health checks middleware and libraries for reporting the health of app infrastructure components.",
+    "parent": "aspnet-requests",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "aspnet-requests-rate-limit",
+    "name": "HTTP rate limiting",
+    "description": "The Microsoft.AspNetCore.RateLimiting middleware provides rate limiting middleware.",
+    "parent": "aspnet-requests",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "aspnet-requests-httpclient-factory",
+    "name": "IHttpClientFactory",
+    "description": "This article explains how to use the IHttpClientFactory interface to create HttpClient types with .NET fundamentals such as dependency injection (DI), logging, and configuration.",
+    "parent": "aspnet-requests",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-modeling-tables",
+    "name": "Relational tables",
+    "description": "Although the main purpose of a foreign key constraint is to control the data that can be stored in the foreign key table, it also controls changes to data in the primary key table.",
+    "parent": "sql-modeling",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-modeling-keys",
+    "name": "Primary and foreign keys",
+    "description": "Primary keys and foreign keys are two types of constraints that can be used to enforce data integrity in SQL Server tables.",
+    "parent": "sql-modeling",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-modeling-relationships",
+    "name": "Relational cardinality",
+    "description": "Although the main purpose of a foreign key constraint is to control the data that can be stored in the foreign key table, it also controls changes to data in the primary key table.",
+    "parent": "sql-modeling",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-modeling-normalization",
+    "name": "Database normalization",
+    "description": "This article explains database normalization terminology for beginners.",
+    "parent": "sql-modeling",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-modeling-null",
+    "name": "NULL and three-valued logic",
+    "description": "When null values are present in data, logical and comparison operators can potentially return a third result of UNKNOWN instead of just TRUE or FALSE .",
+    "parent": "sql-modeling",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-select",
+    "name": "SELECT and filtering",
+    "description": "Use the SELECT statement to retrieve rows from the database.",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-insert",
+    "name": "INSERT",
+    "description": "WITH <common_table_expression> Specifies the temporary named result set, also known as common table expression, defined within the scope of the INSERT statement.",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-update",
+    "name": "UPDATE",
+    "description": "WITH <common_table_expression> Specifies the temporary named result set or view, also known as common table expression (CTE), defined within the scope of the UPDATE statement.",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-delete",
+    "name": "DELETE",
+    "description": "WITH <common_table_expression> Specifies the temporary named result set, also known as common table expression, defined within the scope of the DELETE statement.",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-joins",
+    "name": "SQL joins",
+    "description": "SQL Server uses joins to retrieve data from multiple tables based on logical relationships between them.",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-aggregation",
+    "name": "Aggregate functions",
+    "description": "Specifies a column or a nonaggregate calculation on a column.",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-grouping",
+    "name": "GROUP BY and HAVING",
+    "description": "A SELECT statement clause that divides the query result into groups of rows, usually by performing one or more aggregations on each group.",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-subqueries",
+    "name": "Subqueries",
+    "description": "Many Transact-SQL statements that include subqueries can be alternatively formulated as joins.",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-exists",
+    "name": "EXISTS predicates",
+    "description": "The following example returns a result set with NULL specified in the subquery and still evaluates to TRUE by using EXISTS .",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-cte",
+    "name": "Common table expressions",
+    "description": "For more information, see Recursive queries using common table expressions .",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-windows",
+    "name": "Window functions",
+    "description": "The OVER clause determines the partitioning and ordering of a rowset before the associated window function is applied.",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-sets",
+    "name": "SQL set operations",
+    "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance Azure Synapse Analytics SQL analytics endpoint in Microsoft Fabric Warehouse in Microsoft Fabric SQL database in Microsoft Fabric",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-sorting",
+    "name": "ORDER BY",
+    "description": "ORDER BY isn't supported in SELECT / INTO or CREATE TABLE AS SELECT (CTAS) statements in Azure Synapse Analytics.",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-pagination",
+    "name": "SQL pagination",
+    "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance Azure Synapse Analytics SQL analytics endpoint in Microsoft Fabric Warehouse in Microsoft Fabric SQL database in Microsoft Fabric",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-views",
+    "name": "Database views",
+    "description": "A view acts as a filter on the underlying tables referenced in the view.",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-indexes",
+    "name": "Database indexes",
+    "description": "Designing efficient indexes is key to achieving good database and application performance.",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-plans",
+    "name": "Query execution plans",
+    "description": "To be able to execute queries, the SQL Server Database Engine must analyze the statement to determine an efficient way to access the required data and process it.",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-queries-parameters",
+    "name": "Parameterized SQL",
+    "description": "Parameterized commands can also improve query execution performance, because they help the database server accurately match the incoming command with a proper cached query plan.",
+    "parent": "sql-queries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-transactions-acid",
+    "name": "ACID properties",
+    "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance Warehouse in Microsoft Fabric SQL database in Microsoft Fabric",
+    "parent": "sql-transactions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-transactions-commit",
+    "name": "Commit and rollback",
+    "description": "A transaction is a single unit of work.",
+    "parent": "sql-transactions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-transactions-savepoints",
+    "name": "Transaction savepoints",
+    "description": "You can set a savepoint within a transaction.",
+    "parent": "sql-transactions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-transactions-isolation",
+    "name": "Transaction isolation levels",
+    "description": "Transactions running at the READ UNCOMMITTED level don't issue shared locks to prevent other transactions from modifying data read by the current transaction.",
+    "parent": "sql-transactions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-transactions-anomalies",
+    "name": "Transaction read anomalies",
+    "description": "Azure Synapse Analytics implements ACID transactions.",
+    "parent": "sql-transactions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-transactions-lost-updates",
+    "name": "Lost updates",
+    "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance Azure Synapse Analytics SQL database in Microsoft Fabric",
+    "parent": "sql-transactions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-transactions-optimistic",
+    "name": "Optimistic concurrency",
+    "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance Azure Synapse Analytics SQL database in Microsoft Fabric",
+    "parent": "sql-transactions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-transactions-pessimistic",
+    "name": "Pessimistic concurrency",
+    "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance Azure Synapse Analytics SQL database in Microsoft Fabric",
+    "parent": "sql-transactions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-transactions-row-locks",
+    "name": "Row-level locks",
+    "description": "Optimized locking is a Database Engine feature introduced in 2023 that drastically reduces lock memory, and the number of locks required for concurrent writes.",
+    "parent": "sql-transactions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-transactions-deadlocks",
+    "name": "Database deadlocks",
+    "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance Azure Synapse Analytics SQL database in Microsoft Fabric",
+    "parent": "sql-transactions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-transactions-retries",
+    "name": "Transaction retry boundaries",
+    "description": "First, if your database implementation uses locking to implement the isolation level, then other transactions attempting to modify the same row must block for the entirety of the transaction.",
+    "parent": "sql-transactions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-transactions-procedures",
+    "name": "Stored procedures",
+    "description": "A stored procedure in SQL Server is a group of one or more Transact-SQL statements, or a reference to a Microsoft .NET Framework common runtime language (CLR) method.",
+    "parent": "sql-transactions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-transactions-functions",
+    "name": "Database functions",
+    "description": "User-defined scalar functions return a single data value of the type defined in the RETURNS clause.",
+    "parent": "sql-transactions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-transactions-triggers",
+    "name": "Database triggers",
+    "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance SQL database in Microsoft Fabric",
+    "parent": "sql-transactions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sql-transactions-permissions",
+    "name": "Database permissions",
+    "description": "Every SQL Server securable has associated permissions that can be granted to a principal.",
+    "parent": "sql-transactions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-mvcc",
+    "name": "PostgreSQL MVCC",
+    "description": "PostgreSQL MVCC",
+    "parent": "postgresql",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-isolation",
+    "name": "PostgreSQL transaction isolation",
+    "description": "PostgreSQL transaction isolation",
+    "parent": "postgresql",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-for-update",
+    "name": "PostgreSQL SELECT FOR UPDATE",
+    "description": "PostgreSQL SELECT FOR UPDATE",
+    "parent": "postgresql",
+    "prerequisites": [
+      "sql-transactions-row-locks"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-skip-locked",
+    "name": "PostgreSQL SKIP LOCKED",
+    "description": "PostgreSQL SKIP LOCKED",
+    "parent": "postgresql",
+    "prerequisites": [
+      "postgresql-for-update"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-advisory",
+    "name": "PostgreSQL advisory locks",
+    "description": "PostgreSQL advisory locks",
+    "parent": "postgresql",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-upsert",
+    "name": "PostgreSQL ON CONFLICT",
+    "description": "PostgreSQL ON CONFLICT",
+    "parent": "postgresql",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-jsonb",
+    "name": "PostgreSQL JSONB",
+    "description": "PostgreSQL JSONB",
+    "parent": "postgresql",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-partial-indexes",
+    "name": "PostgreSQL partial indexes",
+    "description": "PostgreSQL partial indexes",
+    "parent": "postgresql",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-composite-indexes",
+    "name": "PostgreSQL composite indexes",
+    "description": "PostgreSQL composite indexes",
+    "parent": "postgresql",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-explain",
+    "name": "PostgreSQL EXPLAIN ANALYZE",
+    "description": "PostgreSQL EXPLAIN ANALYZE",
+    "parent": "postgresql",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-vacuum",
+    "name": "PostgreSQL vacuum",
+    "description": "PostgreSQL vacuum",
+    "parent": "postgresql",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-connections",
+    "name": "PostgreSQL connection management",
+    "description": "PostgreSQL connection management",
+    "parent": "postgresql",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-wal",
+    "name": "PostgreSQL write-ahead log",
+    "description": "PostgreSQL write-ahead log",
+    "parent": "postgresql",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-streaming",
+    "name": "PostgreSQL streaming replication",
+    "description": "PostgreSQL streaming replication",
+    "parent": "postgresql",
+    "prerequisites": [
+      "postgresql-wal"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-lag",
+    "name": "PostgreSQL replication lag",
+    "description": "PostgreSQL replication lag",
+    "parent": "postgresql",
+    "prerequisites": [
+      "postgresql-streaming"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-replicas",
+    "name": "PostgreSQL read replicas",
+    "description": "PostgreSQL read replicas",
+    "parent": "postgresql",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-failover",
+    "name": "PostgreSQL failover",
+    "description": "PostgreSQL failover",
+    "parent": "postgresql",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-fencing",
+    "name": "PostgreSQL writer fencing",
+    "description": "PostgreSQL writer fencing",
+    "parent": "postgresql",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "postgresql-backup",
+    "name": "PostgreSQL backup and restore",
+    "description": "PostgreSQL backup and restore",
+    "parent": "postgresql",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlserver-batches",
+    "name": "T-SQL batches",
+    "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance Azure Synapse Analytics SQL analytics endpoint in Microsoft Fabric Warehouse in Microsoft Fabric SQL database in Microsoft Fabric",
+    "parent": "sqlserver",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlserver-identity",
+    "name": "SQL Server IDENTITY",
+    "description": "Azure Synapse Analytics doesn't support PRIMARY KEY or UNIQUE constraint or UNIQUE index.",
+    "parent": "sqlserver",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlserver-sequences",
+    "name": "SQL Server sequences",
+    "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance SQL database in Microsoft Fabric",
+    "parent": "sqlserver",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlserver-clustered",
+    "name": "Clustered and nonclustered indexes",
+    "description": "By default, indexes are stored in the same filegroup as the base table (clustered index or heap) on which the index is created.",
+    "parent": "sqlserver",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlserver-included",
+    "name": "Included index columns",
+    "description": "An index is an on-disk or in-memory structure associated with a table or view that speeds retrieval of rows from the table or view.",
+    "parent": "sqlserver",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlserver-plans",
+    "name": "SQL Server execution plans",
+    "description": "To be able to execute queries, the SQL Server Database Engine must analyze the statement to determine an efficient way to access the required data and process it.",
+    "parent": "sqlserver",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlserver-procedures",
+    "name": "T-SQL stored procedures",
+    "description": "A stored procedure in SQL Server is a group of one or more Transact-SQL statements, or a reference to a Microsoft .NET Framework common runtime language (CLR) method.",
+    "parent": "sqlserver",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlserver-errors",
+    "name": "T-SQL transaction error handling",
+    "description": "Implements error handling for Transact-SQL that is similar to the exception handling in the C# and Visual C++ languages.",
+    "parent": "sqlserver",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlserver-snapshot",
+    "name": "SQL Server snapshot isolation",
+    "description": "Azure Synapse Analytics implements ACID transactions.",
+    "parent": "sqlserver",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlserver-rowversion",
+    "name": "SQL Server rowversion",
+    "description": "If you do not specify a column name, the SQL Server Database Engine generates the timestamp column name; however, the rowversion synonym does not follow this behavior.",
+    "parent": "sqlserver",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlite-embedded",
+    "name": "Embedded database lifecycle",
+    "description": "Microsoft.Data.Sqlite is a lightweight ADO.NET provider for SQLite.",
+    "parent": "sqlite",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlite-connections",
+    "name": "SQLite connection ownership",
+    "description": "Microsoft.Data.Sqlite is a lightweight ADO.NET provider for SQLite.",
+    "parent": "sqlite",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlite-writers",
+    "name": "SQLite write serialization",
+    "description": "Starting with Microsoft.Data.Sqlite version 5.0, transactions can be deferred.",
+    "parent": "sqlite",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlite-locking",
+    "name": "SQLite locking",
+    "description": "Transactions let you group multiple SQL statements into a single unit of work that is committed to the database as one atomic unit.",
+    "parent": "sqlite",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlite-wal",
+    "name": "SQLite WAL mode",
+    "description": "Transactions let you group multiple SQL statements into a single unit of work that is committed to the database as one atomic unit.",
+    "parent": "sqlite",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlite-busy",
+    "name": "SQLite busy handling",
+    "description": "SQLite is aggressive when it comes to locking tables and database files.",
+    "parent": "sqlite",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlite-foreign-keys",
+    "name": "SQLite foreign-key enforcement",
+    "description": "Microsoft.Data.Sqlite is a lightweight ADO.NET provider for SQLite.",
+    "parent": "sqlite",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "sqlite-files",
+    "name": "SQLite database-file persistence",
+    "description": "Microsoft.Data.Sqlite is a lightweight ADO.NET provider for SQLite.",
+    "parent": "sqlite",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "mongodb-documents",
+    "name": "MongoDB documents and BSON",
+    "description": "MongoDB documents and BSON",
+    "parent": "mongodb",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "mongodb-collections",
+    "name": "MongoDB collections",
+    "description": "MongoDB collections",
+    "parent": "mongodb",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "mongodb-modeling",
+    "name": "Embedded and referenced MongoDB data",
+    "description": "Embedded and referenced MongoDB data",
+    "parent": "mongodb",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "mongodb-crud",
+    "name": "MongoDB CRUD",
+    "description": "MongoDB CRUD",
+    "parent": "mongodb",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "mongodb-aggregation",
+    "name": "MongoDB aggregation pipelines",
+    "description": "MongoDB aggregation pipelines",
+    "parent": "mongodb",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "mongodb-indexes",
+    "name": "MongoDB indexes",
+    "description": "MongoDB indexes",
+    "parent": "mongodb",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "mongodb-validation",
+    "name": "MongoDB schema validation",
+    "description": "MongoDB schema validation",
+    "parent": "mongodb",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "mongodb-atomicity",
+    "name": "MongoDB single-document atomicity",
+    "description": "MongoDB single-document atomicity",
+    "parent": "mongodb",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "mongodb-transactions",
+    "name": "MongoDB multi-document transactions",
+    "description": "MongoDB multi-document transactions",
+    "parent": "mongodb",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "mongodb-replicas",
+    "name": "MongoDB replica sets",
+    "description": "MongoDB replica sets",
+    "parent": "mongodb",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "mongodb-sharding",
+    "name": "MongoDB sharding",
+    "description": "MongoDB sharding",
+    "parent": "mongodb",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "efcore-additions-model",
+    "name": "EF Core model configuration",
+    "description": "EF Core uses a metadata model to describe how the application's entity types are mapped to the underlying database.",
+    "parent": "efcore-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "efcore-additions-relationships",
+    "name": "EF Core relationships",
+    "description": "This document provides a simple introduction to the representation of relationships in object models and relational databases, including how EF Core maps between the two.",
+    "parent": "efcore-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "efcore-additions-cascade",
+    "name": "EF Core cascade deletion",
+    "description": "This document describes cascade deletes (and deleting orphans) from the perspective of updating the database.",
+    "parent": "efcore-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "efcore-additions-migrations",
+    "name": "EF Core migrations",
+    "description": "In real world projects, data models change as features get implemented: new entities or properties are added and removed, and database schemas need to be changed accordingly to be kept in sync with the application.",
+    "parent": "efcore-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "efcore-additions-seeding",
+    "name": "EF Core data seeding",
+    "description": "Using UseSeeding and UseAsyncSeeding is the recommended way of seeding the database with initial data when working with EF Core.",
+    "parent": "efcore-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "efcore-additions-translation",
+    "name": "EF Core query translation",
+    "description": "Since query translation and compilation are expensive, EF Core caches the compiled query plan.",
+    "parent": "efcore-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "efcore-additions-loading",
+    "name": "EF Core loading strategies",
+    "description": "Entity Framework Core allows you to use the navigation properties in your model to load related entities.",
+    "parent": "efcore-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "efcore-additions-n-plus-one",
+    "name": "EF Core N+1 queries",
+    "description": "This will make EF Core fetch all the Blogs - along with their Posts - in a single query.",
+    "parent": "efcore-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "efcore-additions-split",
+    "name": "EF Core split queries",
+    "description": "To work around the performance issues described above, EF allows you to specify that a given LINQ query should be split into multiple SQL queries.",
+    "parent": "efcore-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "efcore-additions-concurrency",
+    "name": "EF Core concurrency tokens",
+    "description": "EF Core implements optimistic concurrency , which assumes that concurrency conflicts are relatively rare.",
+    "parent": "efcore-additions",
+    "prerequisites": [
+      "sql-transactions-optimistic"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "efcore-additions-transactions",
+    "name": "EF Core explicit transactions",
+    "description": "Transactions allow several database operations to be processed in an atomic manner.",
+    "parent": "efcore-additions",
+    "prerequisites": [
+      "csharp-50-02-transactions"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "efcore-additions-raw-sql",
+    "name": "EF Core raw SQL",
+    "description": "Entity Framework Core allows you to drop down to SQL queries when working with a relational database.",
+    "parent": "efcore-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "efcore-additions-lifetime",
+    "name": "DbContext lifetime",
+    "description": "The lifetime of a DbContext begins when the instance is created and ends when the instance is disposed .",
+    "parent": "efcore-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "efcore-additions-factory",
+    "name": "IDbContextFactory",
+    "description": "This article shows basic patterns for initialization and configuration of a DbContext instance.",
+    "parent": "efcore-additions",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "ado-connections",
+    "name": "ADO.NET connections",
+    "description": "ADO.NET provides consistent access to data sources such as SQL Server and XML, and to data sources exposed through OLE DB and ODBC.",
+    "parent": "ado",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "ado-commands",
+    "name": "ADO.NET commands",
+    "description": "ADO.NET separates data access from data manipulation into discrete components that can be used separately or in tandem.",
+    "parent": "ado",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "ado-parameters",
+    "name": "ADO.NET parameters",
+    "description": "Command objects use parameters to pass values to SQL statements or stored procedures, providing type checking and validation.",
+    "parent": "ado",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "ado-readers",
+    "name": "ADO.NET data readers",
+    "description": "Retrieving and Modifying Data in ADO.NET Describes how to connect to a data source, retrieve data, and modify data.",
+    "parent": "ado",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "ado-transactions",
+    "name": "ADO.NET transactions",
+    "description": "ADO.NET provides consistent access to data sources such as SQL Server and XML, and to data sources exposed through OLE DB and ODBC.",
+    "parent": "ado",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "ado-pooling",
+    "name": "ADO.NET connection pooling",
+    "description": "In practice, most applications use only one or a few different configurations for connections.",
+    "parent": "ado",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "ado-cancellation",
+    "name": "Data-access cancellation",
+    "description": "ADO.NET provides consistent access to data sources such as SQL Server and XML, and to data sources exposed through OLE DB and ODBC.",
+    "parent": "ado",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "ado-dapper-mapping",
+    "name": "Dapper object mapping",
+    "description": "Dapper object mapping",
+    "parent": "ado",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "ado-dapper-buffering",
+    "name": "Dapper query buffering",
+    "description": "Dapper query buffering",
+    "parent": "ado",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-foundations-ip",
+    "name": "IP addresses",
+    "description": ".NET provides a layered, extensible, and managed implementation of Internet services that can be quickly and easily integrated into your apps.",
+    "parent": "network-foundations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-foundations-ports",
+    "name": "Network ports",
+    "description": ".NET provides a layered, extensible, and managed implementation of Internet services that can be quickly and easily integrated into your apps.",
+    "parent": "network-foundations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-foundations-dns",
+    "name": "DNS resolution",
+    "description": ".NET provides a layered, extensible, and managed implementation of Internet services that can be quickly and easily integrated into your apps.",
+    "parent": "network-foundations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-foundations-tcp-udp",
+    "name": "TCP and UDP",
+    "description": "Before you can use a socket to communicate with remote devices, the socket must be initialized with protocol and network address information.",
+    "parent": "network-foundations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-foundations-sockets",
+    "name": "Network sockets",
+    "description": "When working with System.Net.Sockets , you represent a network endpoint as an IPEndPoint object.",
+    "parent": "network-foundations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-foundations-streams",
+    "name": "TCP byte streams",
+    "description": "Before you can use a socket to communicate with remote devices, the socket must be initialized with protocol and network address information.",
+    "parent": "network-foundations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-foundations-framing",
+    "name": "Message framing",
+    "description": "The client application sends a message to the server, and the server will respond with an acknowledgment.",
+    "parent": "network-foundations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-foundations-connections",
+    "name": "Connection lifecycle",
+    "description": "Before you can use a socket to communicate with remote devices, the socket must be initialized with protocol and network address information.",
+    "parent": "network-foundations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-foundations-tls",
+    "name": "TLS",
+    "description": "TLS (Transport Layer Security) is a cryptographic protocol designed to secure communication between two computers over the internet.",
+    "parent": "network-foundations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-foundations-certificates",
+    "name": "TLS certificates",
+    "description": "When an intermediate certificate authority issues the local certificate, the peer might not be able to build the full certificate chain unless the handshake includes the intermediate certificates.",
+    "parent": "network-foundations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-foundations-proxies",
+    "name": "Forward proxies",
+    "description": "The forwarded headers middleware , ForwardedHeadersMiddleware , reads these headers and fills in the associated fields on HttpContext .",
+    "parent": "network-foundations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-foundations-reverse-proxies",
+    "name": "Reverse proxies",
+    "description": "X-Forwarded-For is added automatically.",
+    "parent": "network-foundations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-foundations-load-balancing",
+    "name": "Load balancing",
+    "description": "In the recommended configuration for ASP.NET Core, the app is hosted using ASP.NET Core Module (ANCM) for IIS , Nginx, or Apache.",
+    "parent": "network-foundations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "http-semantics-methods",
+    "name": "HTTP methods",
+    "description": "HTTP endpoints commonly return JavaScript Object Notation (JSON) data, but not always.",
+    "parent": "http-semantics",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "http-semantics-safety",
+    "name": "Safe HTTP operations",
+    "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service.",
+    "parent": "http-semantics",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "http-semantics-idempotency",
+    "name": "HTTP method idempotency",
+    "description": "RESTful web API methods align with the request methods and media types defined by the HTTP protocol.",
+    "parent": "http-semantics",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "http-semantics-status",
+    "name": "HTTP status codes",
+    "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service.",
+    "parent": "http-semantics",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "http-semantics-headers",
+    "name": "HTTP headers",
+    "description": "The HttpContent type is used to represent an HTTP entity body and corresponding content headers.",
+    "parent": "http-semantics",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "http-semantics-media-types",
+    "name": "HTTP media types",
+    "description": "RESTful web API methods align with the request methods and media types defined by the HTTP protocol.",
+    "parent": "http-semantics",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "http-semantics-cookies",
+    "name": "HTTP cookies",
+    "description": "The preceding sample includes builder.Services.AddHttpContextAccessor() because its Razor Pages ( Index.cshtml and _LoginPartial.cshtml ) inject IHttpContextAccessor .",
+    "parent": "http-semantics",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "http-semantics-caching",
+    "name": "HTTP caching",
+    "description": "The ResponseCache attribute sets response caching headers.",
+    "parent": "http-semantics",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "http-semantics-conditions",
+    "name": "Conditional HTTP requests",
+    "description": "It might not be possible to map every operation implemented by a web API to a specific resource.",
+    "parent": "http-semantics",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "http-semantics-etag",
+    "name": "ETag and If-Match",
+    "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service.",
+    "parent": "http-semantics",
+    "prerequisites": [
+      "http-semantics-conditions"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "api-design-rest",
+    "name": "REST constraints",
+    "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service.",
+    "parent": "api-design",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "api-design-resources",
+    "name": "Resource modeling",
+    "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service.",
+    "parent": "api-design",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "api-design-contracts",
+    "name": "JSON API contracts",
+    "description": "After the client retrieves the collection, it can make a GET request to the URI of each item.",
+    "parent": "api-design",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "api-design-pagination",
+    "name": "API pagination",
+    "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service.",
+    "parent": "api-design",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "api-design-filtering",
+    "name": "API filtering and sorting",
+    "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service.",
+    "parent": "api-design",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "api-design-versioning",
+    "name": "API versioning",
+    "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service.",
+    "parent": "api-design",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "api-design-openapi",
+    "name": "OpenAPI descriptions",
+    "description": "ASP.NET Core supports the generation of OpenAPI documents in controller-based and Minimal API apps.",
+    "parent": "api-design",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "api-design-keys",
+    "name": "Idempotency keys",
+    "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service.",
+    "parent": "api-design",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "api-design-timeouts",
+    "name": "HTTP timeouts",
+    "description": "In this article, you learn how to make HTTP requests and handle responses with the HttpClient class.",
+    "parent": "api-design",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "api-design-webhooks",
+    "name": "Webhooks",
+    "description": "Broadcast events asynchronously to multiple interested consumers through an intermediary, without coupling the senders to the receivers.",
+    "parent": "api-design",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-realtime-websockets",
+    "name": "WebSockets",
+    "description": "This article explains how to get started with WebSockets in ASP.NET Core.",
+    "parent": "network-realtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-realtime-sse",
+    "name": "Server-sent events",
+    "description": "ASP.NET Core SignalR is an open-source library that simplifies adding real-time web functionality to apps.",
+    "parent": "network-realtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-realtime-polling",
+    "name": "Long polling",
+    "description": "ASP.NET Core SignalR is an open-source library that simplifies adding real-time web functionality to apps.",
+    "parent": "network-realtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-realtime-hubs",
+    "name": "SignalR hubs",
+    "description": "SignalR uses hubs to communicate between clients and servers.",
+    "parent": "network-realtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-realtime-groups",
+    "name": "SignalR groups",
+    "description": "SignalR allows messages to be sent to all connections associated with a specific user and to named groups of connections.",
+    "parent": "network-realtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-realtime-authentication",
+    "name": "SignalR connection authentication",
+    "description": "SignalR can be used with ASP.NET Core authentication to associate a user with each connection.",
+    "parent": "network-realtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-realtime-reconnect",
+    "name": "SignalR reconnect behavior",
+    "description": "ASP.NET Core SignalR is an open-source library that simplifies adding real-time web functionality to apps.",
+    "parent": "network-realtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-realtime-rpc",
+    "name": "Remote procedure calls",
+    "description": "gRPC is a language agnostic, high-performance Remote Procedure Call (RPC) framework.",
+    "parent": "network-realtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-realtime-grpc",
+    "name": "gRPC services",
+    "description": "gRPC uses a contract-first approach to API development.",
+    "parent": "network-realtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-realtime-protobuf",
+    "name": "Protocol Buffers contracts",
+    "description": "This isn't the latest version of this article.",
+    "parent": "network-realtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-realtime-streaming",
+    "name": "gRPC unary and streaming calls",
+    "description": "Unary calls are the most similar to actions on web API controllers .",
+    "parent": "network-realtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-realtime-deadlines",
+    "name": "gRPC deadlines and cancellation",
+    "description": "Deadlines and cancellation are features used by gRPC clients to abort in-progress calls.",
+    "parent": "network-realtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "network-realtime-compatibility",
+    "name": "gRPC contract compatibility",
+    "description": "The following changes are non-breaking at a gRPC protocol level, but the client needs to be updated if it upgrades to the latest .proto contract or client .NET assembly.",
+    "parent": "network-realtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-identity-authentication",
+    "name": "Authentication",
+    "description": "Authentication is the process of determining a user's identity.",
+    "parent": "security-identity",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-identity-authorization",
+    "name": "Authorization",
+    "description": "Authorization refers to the process that determines what a user is able to do.",
+    "parent": "security-identity",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-identity-sessions",
+    "name": "Authentication sessions",
+    "description": "ASP.NET Core Identity is a complete, full-featured authentication provider for creating and maintaining logins.",
+    "parent": "security-identity",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-identity-passwords",
+    "name": "Password hashing and salts",
+    "description": "This article shows how to call the KeyDerivation.Pbkdf2 method, which allows hashing a password with the PBKDF2 algorithm, as described in RFC 2898, Section 5.2 .",
+    "parent": "security-identity",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-identity-jwt",
+    "name": "JWT validation",
+    "description": "The OAuth specifications provide detailed guidelines on the required claims and their validation.",
+    "parent": "security-identity",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-identity-claims",
+    "name": "Identity claims",
+    "description": "Role-based authorization and claims-based authorization use a requirement, a requirement handler, and a preconfigured authorization policy.",
+    "parent": "security-identity",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-identity-roles",
+    "name": "Role-based authorization",
+    "description": "ASP.NET Core authorization provides a simple declarative role and a rich policy-based model.",
+    "parent": "security-identity",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-identity-policies",
+    "name": "Policy-based authorization",
+    "description": "Role-based authorization and claims-based authorization use a requirement, a requirement handler, and a preconfigured authorization policy.",
+    "parent": "security-identity",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-identity-resources",
+    "name": "Resource-based authorization",
+    "description": "Resource-based authorization requires special attention in ASP.NET Core apps.",
+    "parent": "security-identity",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-identity-oauth",
+    "name": "OAuth 2.0",
+    "description": "OpenID Connect can be used to implement authentication in ASP.NET Core applications.",
+    "parent": "security-identity",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-identity-oidc",
+    "name": "OpenID Connect",
+    "description": "OpenID Connect can be used to implement authentication in ASP.NET Core applications.",
+    "parent": "security-identity",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-identity-pkce",
+    "name": "Authorization code and PKCE",
+    "description": "OpenID Connect can be used to implement authentication in ASP.NET Core applications.",
+    "parent": "security-identity",
+    "prerequisites": [
+      "security-identity-oauth"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "security-identity-scopes",
+    "name": "OAuth scopes",
+    "description": "OpenID Connect can be used to implement authentication in ASP.NET Core applications.",
+    "parent": "security-identity",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-identity-token-lifecycle",
+    "name": "Token refresh and revocation",
+    "description": "The Scope option can be used to request different claims or a refresh token which is sent as information to the OpenID Connect server.",
+    "parent": "security-identity",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-protection-csrf",
+    "name": "CSRF protection",
+    "description": "Therefore, combining SameSite cookies with ASP.NET Core antiforgery tokens or automatic CSRF protection provides the most comprehensive protection.",
+    "parent": "security-protection",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-protection-cors",
+    "name": "CORS policy",
+    "description": "Browser security prevents a web page from making requests to a different domain than the one that served the web page.",
+    "parent": "security-protection",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-protection-cookies",
+    "name": "Secure cookie settings",
+    "description": "The cookie policy middleware setting for MinimumSameSitePolicy can affect the setting of Cookie.SameSite in CookieAuthenticationOptions settings according to the matrix below.",
+    "parent": "security-protection",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-protection-injection",
+    "name": "SQL injection prevention",
+    "description": "Command objects use parameters to pass values to SQL statements or stored procedures, providing type checking and validation.",
+    "parent": "security-protection",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-protection-secrets",
+    "name": "Secret management",
+    "description": "This article explains how to manage sensitive data for an ASP.NET Core app on a development machine.",
+    "parent": "security-protection",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-protection-data-protection",
+    "name": "ASP.NET Core Data Protection",
+    "description": "ASP.NET Core data protection is an easy to use data protection stack based on the following principles:",
+    "parent": "security-protection",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "security-protection-logging",
+    "name": "Sensitive-data redaction",
+    "description": "Redaction helps you sanitize or mask sensitive information in logs, error messages, or other outputs.",
+    "parent": "security-protection",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-commands-events",
+    "name": "Commands and events",
+    "description": "As described earlier, when you use event-based communication , a microservice publishes an event when something notable happens, such as when it updates a business entity.",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-in-process",
+    "name": "In-process and broker communication",
+    "description": "As described earlier, when you use event-based communication , a microservice publishes an event when something notable happens, such as when it updates a business entity.",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-queues",
+    "name": "Message queues",
+    "description": "Azure provides Service Bus queues and Azure Functions queue triggers that together directly implement this cloud design pattern.",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-pubsub",
+    "name": "Publish and subscribe",
+    "description": "The diagram shows a publisher on the left.",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-consumers",
+    "name": "Competing consumers",
+    "description": "Multiple consumers receive these messages, but the Competing Consumers pattern differs from the Publisher-Subscriber pattern .",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-guarantees",
+    "name": "Message delivery guarantees",
+    "description": "Enable multiple concurrent consumers to process messages received on the same messaging channel.",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-acknowledgements",
+    "name": "Message acknowledgements",
+    "description": "Message acknowledgements",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-redelivery",
+    "name": "Message redelivery",
+    "description": "Message redelivery",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-ordering",
+    "name": "Message ordering",
+    "description": "Some messaging systems support sessions that let a producer group messages together and ensure that the same consumer handles all messages in the group.",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-idempotency",
+    "name": "Idempotent consumers",
+    "description": "The integration events can be defined at the application level of each microservice, so they are decoupled from other microservices, in a way comparable to how ViewModels are defined in the server and client.",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-deduplication",
+    "name": "Message deduplication",
+    "description": "The integration events can be defined at the application level of each microservice, so they are decoupled from other microservices, in a way comparable to how ViewModels are defined in the server and client.",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-outbox",
+    "name": "Transactional outbox",
+    "description": "Implementing reliable messaging in distributed systems can be challenging.",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [
+      "csharp-50-02-transactions",
+      "messaging-mechanisms-idempotency"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-inbox",
+    "name": "Transactional inbox",
+    "description": "Implementing reliable messaging in distributed systems can be challenging.",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [
+      "csharp-50-02-transactions",
+      "messaging-mechanisms-deduplication"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-retries",
+    "name": "Delayed message retries",
+    "description": "The retry policy should be tuned to match the business requirements of the application and the nature of the failure.",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-poison",
+    "name": "Poison messages",
+    "description": "Enable multiple concurrent consumers to process messages received on the same messaging channel.",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-dead-letters",
+    "name": "Dead-letter processing",
+    "description": "Dead-letter processing",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-backpressure",
+    "name": "Messaging backpressure",
+    "description": "The System.Threading.Channels namespace provides a set of synchronization data structures for passing data between producers and consumers asynchronously.",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-correlation",
+    "name": "Message correlation identifiers",
+    "description": "Each time a new request is received by an application, it can be associated with a trace.",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "messaging-mechanisms-schemas",
+    "name": "Message-schema evolution",
+    "description": "The integration events can be defined at the application level of each microservice, so they are decoupled from other microservices, in a way comparable to how ViewModels are defined in the server and client.",
+    "parent": "messaging-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "rabbitmq-amqp",
+    "name": "AMQP",
+    "description": "AMQP",
+    "parent": "rabbitmq",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "rabbitmq-channels",
+    "name": "RabbitMQ connections and channels",
+    "description": "RabbitMQ connections and channels",
+    "parent": "rabbitmq",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "rabbitmq-exchanges",
+    "name": "RabbitMQ exchanges",
+    "description": "RabbitMQ exchanges",
+    "parent": "rabbitmq",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "rabbitmq-bindings",
+    "name": "RabbitMQ bindings",
+    "description": "RabbitMQ bindings",
+    "parent": "rabbitmq",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "rabbitmq-routing",
+    "name": "RabbitMQ routing keys",
+    "description": "RabbitMQ routing keys",
+    "parent": "rabbitmq",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "rabbitmq-exchange-types",
+    "name": "Direct, topic and fanout exchanges",
+    "description": "Direct, topic and fanout exchanges",
+    "parent": "rabbitmq",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "rabbitmq-durability",
+    "name": "RabbitMQ queue durability",
+    "description": "RabbitMQ queue durability",
+    "parent": "rabbitmq",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "rabbitmq-persistence",
+    "name": "RabbitMQ persistent messages",
+    "description": "RabbitMQ persistent messages",
+    "parent": "rabbitmq",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "rabbitmq-acks",
+    "name": "RabbitMQ consumer acknowledgements",
+    "description": "RabbitMQ consumer acknowledgements",
+    "parent": "rabbitmq",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "rabbitmq-confirms",
+    "name": "RabbitMQ publisher confirms",
+    "description": "RabbitMQ publisher confirms",
+    "parent": "rabbitmq",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "rabbitmq-prefetch",
+    "name": "RabbitMQ prefetch",
+    "description": "RabbitMQ prefetch",
+    "parent": "rabbitmq",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "rabbitmq-dlx",
+    "name": "RabbitMQ dead-letter exchanges",
+    "description": "RabbitMQ dead-letter exchanges",
+    "parent": "rabbitmq",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "rabbitmq-ttl",
+    "name": "RabbitMQ message TTL",
+    "description": "RabbitMQ message TTL",
+    "parent": "rabbitmq",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "kafka-topics",
+    "name": "Kafka topics",
+    "description": "Kafka topics",
+    "parent": "kafka",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "kafka-partitions",
+    "name": "Kafka partitions",
+    "description": "Kafka partitions",
+    "parent": "kafka",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "kafka-keys",
+    "name": "Kafka message keys",
+    "description": "Kafka message keys",
+    "parent": "kafka",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "kafka-offsets",
+    "name": "Kafka offsets",
+    "description": "Kafka offsets",
+    "parent": "kafka",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "kafka-groups",
+    "name": "Kafka consumer groups",
+    "description": "Kafka consumer groups",
+    "parent": "kafka",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "kafka-assignment",
+    "name": "Kafka partition assignment",
+    "description": "Kafka partition assignment",
+    "parent": "kafka",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "kafka-commits",
+    "name": "Kafka offset commits",
+    "description": "Kafka offset commits",
+    "parent": "kafka",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "kafka-replay",
+    "name": "Kafka replay",
+    "description": "Kafka replay",
+    "parent": "kafka",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "kafka-retention",
+    "name": "Kafka retention",
+    "description": "Kafka retention",
+    "parent": "kafka",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "kafka-compaction",
+    "name": "Kafka log compaction",
+    "description": "Kafka log compaction",
+    "parent": "kafka",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "kafka-ordering",
+    "name": "Kafka ordering boundaries",
+    "description": "Kafka ordering boundaries",
+    "parent": "kafka",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "kafka-lag",
+    "name": "Kafka consumer lag",
+    "description": "Kafka consumer lag",
+    "parent": "kafka",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "kafka-idempotency",
+    "name": "Kafka idempotent producers",
+    "description": "Kafka idempotent producers",
+    "parent": "kafka",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "kafka-transactions",
+    "name": "Kafka transaction boundaries",
+    "description": "Kafka transaction boundaries",
+    "parent": "kafka",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-boundaries-layers",
+    "name": "Layered architecture",
+    "description": "As applications grow in complexity, one way to manage that complexity is to break up the application according to its responsibilities or concerns.",
+    "parent": "architecture-boundaries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-boundaries-modular",
+    "name": "Modular monolith",
+    "description": "A monolithic application is one that is entirely self-contained, in terms of its behavior.",
+    "parent": "architecture-boundaries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-boundaries-microservices",
+    "name": "Microservice boundaries",
+    "description": "The goal when identifying model boundaries and size for each microservice isn't to get to the most granular separation possible, although you should tend toward small microservices if possible.",
+    "parent": "architecture-boundaries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-boundaries-inversion",
+    "name": "Dependency inversion",
+    "description": "One disadvantage of this traditional layering approach is that compile-time dependencies run from the top to the bottom.",
+    "parent": "architecture-boundaries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-boundaries-repositories",
+    "name": "Repository pattern",
+    "description": "Data persistence components provide access to the data hosted within the boundaries of a microservice (that is, a microservice's database).",
+    "parent": "architecture-boundaries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-boundaries-unit-of-work",
+    "name": "Unit of work",
+    "description": "Data persistence components provide access to the data hosted within the boundaries of a microservice (that is, a microservice's database).",
+    "parent": "architecture-boundaries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-boundaries-events",
+    "name": "Domain events",
+    "description": "Use domain events to explicitly implement side effects of changes within your domain.",
+    "parent": "architecture-boundaries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-boundaries-cqrs",
+    "name": "CQRS",
+    "description": "Use the CQRS pattern to separate write operations, or commands , from read operations, or queries .",
+    "parent": "architecture-boundaries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-boundaries-state-machines",
+    "name": "Application state machines",
+    "description": "A transaction represents a unit of work, which can include multiple operations.",
+    "parent": "architecture-boundaries",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-resilience-sagas",
+    "name": "Sagas and compensation",
+    "description": "Data anomalies are inconsistencies that can occur when sagas operate across multiple services.",
+    "parent": "architecture-resilience",
+    "prerequisites": [
+      "csharp-50-02-transactions",
+      "messaging-mechanisms-commands-events"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-resilience-eventual",
+    "name": "Eventual consistency",
+    "description": "Embrace eventual consistency.",
+    "parent": "architecture-resilience",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-resilience-partial-failure",
+    "name": "Partial failures",
+    "description": "Transient failures, such as momentary network interruptions, brief service unavailability, and connection timeouts, are common reliability risks.",
+    "parent": "architecture-resilience",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-resilience-retry",
+    "name": "Retry policies",
+    "description": "The application should wrap all attempts to access a remote service in code that implements a retry policy matching one of the strategies listed above.",
+    "parent": "architecture-resilience",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-resilience-backoff",
+    "name": "Exponential backoff and jitter",
+    "description": "If the request still fails, the application can wait and make another attempt.",
+    "parent": "architecture-resilience",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-resilience-circuits",
+    "name": "Circuit breaker",
+    "description": "The Circuit Breaker pattern helps prevent an application from repeatedly trying to run an operation that's likely to fail.",
+    "parent": "architecture-resilience",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-resilience-bulkheads",
+    "name": "Bulkhead isolation",
+    "description": "This pattern is named after the sectioned partitions (bulkheads) of a ship's hull.",
+    "parent": "architecture-resilience",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-resilience-locks",
+    "name": "Distributed locks",
+    "description": "Coordinate collaborating instances in a distributed application by electing one instance as the leader.",
+    "parent": "architecture-resilience",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-resilience-leases",
+    "name": "Distributed leases",
+    "description": "The Leader Election sample on GitHub uses an Azure Storage blob lease as a shared, distributed mutex.",
+    "parent": "architecture-resilience",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-resilience-clock-skew",
+    "name": "Clock skew",
+    "description": "Coordinate collaborating instances in a distributed application by electing one instance as the leader.",
+    "parent": "architecture-resilience",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-resilience-scaling",
+    "name": "Horizontal scaling",
+    "description": "Many cloud-based systems, including Microsoft Azure, support automatic horizontal scaling.",
+    "parent": "architecture-resilience",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "architecture-resilience-stateless",
+    "name": "Stateless services",
+    "description": "This article focuses on horizontal scaling of compute resources.",
+    "parent": "architecture-resilience",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cache-mechanisms-local-distributed",
+    "name": "Local and distributed caching",
+    "description": "A distributed cache has several advantages over other caching scenarios where cached data is stored on individual app servers.",
+    "parent": "cache-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cache-mechanisms-aside",
+    "name": "Cache-aside",
+    "description": "An application can emulate the functionality of read-through caching by implementing the Cache-Aside pattern.",
+    "parent": "cache-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cache-mechanisms-expiration",
+    "name": "Cache expiration",
+    "description": "In the preceding code, the cache entry is configured with a sliding expiration of 3 seconds.",
+    "parent": "cache-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cache-mechanisms-invalidation",
+    "name": "Cache invalidation",
+    "description": "Load data on demand into a cache from a data store.",
+    "parent": "cache-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cache-mechanisms-stampedes",
+    "name": "Cache stampedes",
+    "description": "Load data on demand into a cache from a data store.",
+    "parent": "cache-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cache-mechanisms-stale",
+    "name": "Stale cached data",
+    "description": "Applications use a cache to improve performance for repeated access to information in a data store.",
+    "parent": "cache-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cache-mechanisms-negative",
+    "name": "Negative caching",
+    "description": "Many commercial caching systems provide read-through and write-through or write-behind operations.",
+    "parent": "cache-mechanisms",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "redis-structures",
+    "name": "Redis data structures",
+    "description": "Redis data structures",
+    "parent": "redis",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "redis-atomicity",
+    "name": "Redis atomic operations",
+    "description": "Redis atomic operations",
+    "parent": "redis",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "redis-eviction",
+    "name": "Redis eviction",
+    "description": "Redis eviction",
+    "parent": "redis",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "redis-persistence",
+    "name": "Redis persistence",
+    "description": "Redis persistence",
+    "parent": "redis",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "redis-locks",
+    "name": "Redis lock limitations",
+    "description": "Redis lock limitations",
+    "parent": "redis",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "redis-integration",
+    "name": "Redis IDistributedCache integration",
+    "description": "Distributed cache configuration is implementation specific.",
+    "parent": "redis",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "docker-build-images",
+    "name": "Container images",
+    "description": "Developers should store images in a registry, which acts as a library of images and is needed when deploying to production orchestrators.",
+    "parent": "docker-build",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "docker-build-containers",
+    "name": "Containers",
+    "description": "Just as shipping containers allow goods to be transported by ship, train, or truck regardless of the cargo inside, software containers act as a standard unit of software deployment that can contain different code and dependencies.",
+    "parent": "docker-build",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "docker-build-dockerfile",
+    "name": "Dockerfile instructions",
+    "description": "You explore the Docker container build and deploy tasks for a .NET application.",
+    "parent": "docker-build",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "docker-build-layers",
+    "name": "Image layers and build cache",
+    "description": "You explore the Docker container build and deploy tasks for a .NET application.",
+    "parent": "docker-build",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "docker-build-multistage",
+    "name": "Multi-stage Docker builds",
+    "description": "This Dockerfile uses multi-stage builds, which optimize the final size of the image by layering the build and leaving only required artifacts.",
+    "parent": "docker-build",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "docker-build-context",
+    "name": "Docker build context",
+    "description": "Docker processes each line in the Dockerfile .",
+    "parent": "docker-build",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "docker-build-ignore",
+    "name": ".dockerignore",
+    "description": "In this tutorial, you learn how to containerize a .NET application with Docker.",
+    "parent": "docker-build",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "docker-build-digests",
+    "name": "Image tags and digests",
+    "description": "When using Docker, a developer creates an app or service and packages it and its dependencies into a container image.",
+    "parent": "docker-build",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "docker-build-registries",
+    "name": "Container registries",
+    "description": "Developers should store images in a registry, which acts as a library of images and is needed when deploying to production orchestrators.",
+    "parent": "docker-build",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "docker-runtime-environment",
+    "name": "Container environment variables",
+    "description": "You can combine multiple docker-compose*.yml files to handle different environments.",
+    "parent": "docker-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "docker-runtime-ports",
+    "name": "Container port publishing",
+    "description": "This content is an excerpt from the eBook, .NET Microservices Architecture for Containerized .NET Applications, available on .NET Docs or as a free downloadable PDF that can be read offline.",
+    "parent": "docker-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "docker-runtime-networks",
+    "name": "Docker networks and DNS",
+    "description": "In this guide, the docker-compose.yml file was introduced in the section Step 4.",
+    "parent": "docker-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "docker-runtime-volumes",
+    "name": "Docker volumes and bind mounts",
+    "description": "In this guide, the docker-compose.yml file was introduced in the section Step 4.",
+    "parent": "docker-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "docker-runtime-health",
+    "name": "Container health checks",
+    "description": "This content is an excerpt from the eBook, .NET Microservices Architecture for Containerized .NET Applications, available on .NET Docs or as a free downloadable PDF that can be read offline.",
+    "parent": "docker-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "docker-runtime-restart",
+    "name": "Container restart policies",
+    "description": "This content is an excerpt from the eBook, .NET Microservices Architecture for Containerized .NET Applications, available on .NET Docs or as a free downloadable PDF that can be read offline.",
+    "parent": "docker-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "docker-runtime-dependencies",
+    "name": "Compose dependency readiness",
+    "description": "The docker-compose.yml file allows you to configure and document all your application's service dependencies (other services, cache, databases, queues, etc.).",
+    "parent": "docker-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "docker-runtime-termination",
+    "name": "Container graceful termination",
+    "description": "In this tutorial, you learn how to containerize a .NET application with Docker.",
+    "parent": "docker-runtime",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-workloads-components",
+    "name": "Kubernetes cluster components",
+    "description": "This page provides a high-level overview of the essential components that make up a Kubernetes cluster.",
+    "parent": "k8s-workloads",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-workloads-namespaces",
+    "name": "Kubernetes namespaces",
+    "description": "In Kubernetes, namespaces provide a mechanism for isolating groups of resources within a single cluster.",
+    "parent": "k8s-workloads",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-workloads-labels",
+    "name": "Kubernetes labels and selectors",
+    "description": "For list and watch operations, you can specify label selectors to filter the sets of objects returned; you specify the filter using a query parameter.",
+    "parent": "k8s-workloads",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-workloads-pods",
+    "name": "Kubernetes Pods",
+    "description": "Pods are the smallest deployable units of computing that you can create and manage in Kubernetes.",
+    "parent": "k8s-workloads",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-workloads-deployments",
+    "name": "Kubernetes Deployments",
+    "description": "Do not overlap labels or selectors with other controllers (including other Deployments and StatefulSets).",
+    "parent": "k8s-workloads",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-workloads-replicasets",
+    "name": "Kubernetes ReplicaSets",
+    "description": "As with all other Kubernetes API objects, a ReplicaSet needs the apiVersion , kind , and metadata fields.",
+    "parent": "k8s-workloads",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-workloads-statefulsets",
+    "name": "Kubernetes StatefulSets",
+    "description": "StatefulSets are valuable for applications that require one or more of the following:",
+    "parent": "k8s-workloads",
+    "prerequisites": [
+      "k8s-operations-volumes"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-workloads-jobs",
+    "name": "Kubernetes Jobs",
+    "description": "As with all other Kubernetes config, a Job needs apiVersion , kind , and metadata fields.",
+    "parent": "k8s-workloads",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-workloads-cronjobs",
+    "name": "Kubernetes CronJobs",
+    "description": "Starting with Kubernetes v1.32, CronJobs apply an annotation batch.kubernetes.io/cronjob-scheduled-timestamp to their created Jobs.",
+    "parent": "k8s-workloads",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-workloads-rolling",
+    "name": "Kubernetes rolling updates",
+    "description": "A Deployment provides declarative updates for Pods and ReplicaSets .",
+    "parent": "k8s-workloads",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-workloads-rollback",
+    "name": "Kubernetes rollout rollback",
+    "description": "Sometimes, you may want to rollback a Deployment; for example, when the Deployment is not stable, such as crash looping.",
+    "parent": "k8s-workloads",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-operations-services",
+    "name": "Kubernetes Services",
+    "description": "A key aim of Services in Kubernetes is that you don't need to modify your existing application to use an unfamiliar service discovery mechanism.",
+    "parent": "k8s-operations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-operations-ingress",
+    "name": "Kubernetes Ingress",
+    "description": "Feature state: Stable since Kubernetes v1.19 An API object that manages external access to the services in a cluster, typically HTTP.",
+    "parent": "k8s-operations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-operations-configmaps",
+    "name": "Kubernetes ConfigMaps",
+    "description": "The Kubernetes feature Immutable Secrets and ConfigMaps provides an option to set individual Secrets and ConfigMaps as immutable.",
+    "parent": "k8s-operations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-operations-secrets",
+    "name": "Kubernetes Secrets",
+    "description": "Because Secrets can be created independently of the Pods that use them, there is less risk of the Secret (and its data) being exposed during the workflow of creating, viewing, and editing Pods.",
+    "parent": "k8s-operations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-operations-dns",
+    "name": "Kubernetes service discovery",
+    "description": "The following sections detail the supported DNS record types and layout that is supported.",
+    "parent": "k8s-operations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-operations-startup",
+    "name": "Kubernetes startup probes",
+    "description": "If your application implements the gRPC Health Checking Protocol , this example shows how to configure Kubernetes to use it for application liveness checks.",
+    "parent": "k8s-operations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-operations-readiness",
+    "name": "Kubernetes readiness probes",
+    "description": "If your application implements the gRPC Health Checking Protocol , this example shows how to configure Kubernetes to use it for application liveness checks.",
+    "parent": "k8s-operations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-operations-liveness",
+    "name": "Kubernetes liveness probes",
+    "description": "Many applications running for long periods of time eventually transition to broken states, and cannot recover except by being restarted.",
+    "parent": "k8s-operations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-operations-resources",
+    "name": "Kubernetes requests and limits",
+    "description": "You can specify resource requests and limits at the Pod level.",
+    "parent": "k8s-operations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-operations-hpa",
+    "name": "Kubernetes HorizontalPodAutoscaler",
+    "description": "In Kubernetes, a HorizontalPodAutoscaler automatically updates a workload resource (such as a Deployment or StatefulSet ), with the aim of automatically scaling capacity to match demand.",
+    "parent": "k8s-operations",
+    "prerequisites": [
+      "k8s-operations-resources"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-operations-volumes",
+    "name": "Kubernetes PV and PVC",
+    "description": "This document describes persistent volumes in Kubernetes.",
+    "parent": "k8s-operations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-operations-accounts",
+    "name": "Kubernetes service accounts",
+    "description": "This page introduces the ServiceAccount object in Kubernetes, providing information about how service accounts work, use cases, limitations, alternatives, and links to resources for additional guidance.",
+    "parent": "k8s-operations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "k8s-operations-rbac",
+    "name": "Kubernetes RBAC",
+    "description": "RBAC authorization uses the rbac.authorization.k8s.io API group to drive authorization decisions, allowing you to dynamically configure policies through the Kubernetes API.",
+    "parent": "k8s-operations",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "telemetry-logging",
+    "name": "Structured logging",
+    "description": ".NET supports high performance, structured logging via the ILogger API to help monitor application behavior and diagnose issues.",
+    "parent": "telemetry",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "telemetry-levels",
+    "name": "Log levels",
+    "description": "The Logging property can have LogLevel and log provider properties.",
+    "parent": "telemetry",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "telemetry-correlation",
+    "name": "Request correlation identifiers",
+    "description": "Each time a new request is received by an application, it can be associated with a trace.",
+    "parent": "telemetry",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "telemetry-metrics",
+    "name": "Application metrics",
+    "description": "Metrics are numerical measurements reported over time.",
+    "parent": "telemetry",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "telemetry-instruments",
+    "name": "Counters, gauges and histograms",
+    "description": "Metrics are numerical measurements reported over time.",
+    "parent": "telemetry",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "telemetry-percentiles",
+    "name": "Latency percentiles",
+    "description": "Define acceptance criteria with clear pass and fail thresholds .",
+    "parent": "telemetry",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "telemetry-tracing",
+    "name": "Distributed tracing",
+    "description": "Distributed tracing is a diagnostic technique that helps engineers localize failures and performance issues within applications, especially those that may be distributed across multiple machines or processes.",
+    "parent": "telemetry",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "telemetry-spans",
+    "name": "Spans and trace propagation",
+    "description": "Another common industry name for units of work in a distributed trace are 'Spans'.",
+    "parent": "telemetry",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "telemetry-otel",
+    "name": "OpenTelemetry and OTLP",
+    "description": "OpenTelemetry (OTel) is a cross-platform, open standard for collecting and emitting telemetry data.",
+    "parent": "telemetry",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "telemetry-prometheus",
+    "name": "Prometheus metrics collection",
+    "description": "When you run an application, you want to know how well the app is performing and to detect potential problems before they become larger.",
+    "parent": "telemetry",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "telemetry-grafana",
+    "name": "Grafana dashboards",
+    "description": "Using OTel enables the use of a wide variety of APM systems including open-source systems such as Prometheus and Grafana , Azure Monitor - Microsoft's APM product in Azure, or from the many APM vendors that partner with OpenTelemetry.",
+    "parent": "telemetry",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "telemetry-readiness",
+    "name": "Health versus readiness",
+    "description": "ASP.NET Core offers health checks middleware and libraries for reporting the health of app infrastructure components.",
+    "parent": "telemetry",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "performance-throughput",
+    "name": "Throughput and latency",
+    "description": "Define acceptance criteria with clear pass and fail thresholds .",
+    "parent": "performance",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "performance-saturation",
+    "name": "Resource saturation",
+    "description": "When you measure response times, throughput, resource usage, and stability, you gather evidence that your workload consistently meets defined targets and delivers the level of performance your business requires.",
+    "parent": "performance",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "performance-profiling",
+    "name": "Runtime profiling",
+    "description": "Diagnostic port is a runtime feature that allows you to start monitoring or collecting counters from app startup.",
+    "parent": "performance",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "performance-load",
+    "name": "Load testing",
+    "description": "Performance testing is a nonfunctional testing practice used to evaluate how a workload behaves under various conditions.",
+    "parent": "performance",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "performance-sli",
+    "name": "Service-level indicators",
+    "description": "Understand the scenarios and tolerances for your workload on Azure.",
+    "parent": "performance",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "performance-slo",
+    "name": "Service-level objectives",
+    "description": "Workload owners use financial goals to determine objectives.",
+    "parent": "performance",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "performance-budgets",
+    "name": "Error budgets",
+    "description": "For example, to calculate the SLO for a flow that uses a response and request API, measure server latency and request-processing time.",
+    "parent": "performance",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "testing-backend-integration",
+    "name": "Integration testing",
+    "description": "Don't write integration tests for every permutation of data and file access with databases and file systems.",
+    "parent": "testing-backend",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "testing-backend-contracts",
+    "name": "Contract testing",
+    "description": "This article assumes a basic understanding of unit tests.",
+    "parent": "testing-backend",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "testing-backend-doubles",
+    "name": "Test doubles",
+    "description": "There are numerous benefits of writing unit tests.",
+    "parent": "testing-backend",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "testing-backend-database",
+    "name": "Database test isolation",
+    "description": "As discussed in the Overview , a basic decision you need to make is whether your tests will involve your production database system - just as your application does - or whether your tests will run against a test double , which replaces your production database system.",
+    "parent": "testing-backend",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "testing-backend-containers",
+    "name": "Container-based test dependencies",
+    "description": "As discussed in the Overview , a basic decision you need to make is whether your tests will involve your production database system - just as your application does - or whether your tests will run against a test double , which replaces your production database system.",
+    "parent": "testing-backend",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "testing-backend-time",
+    "name": "Deterministic time in tests",
+    "description": "You might be inclined to write the previous code with DateTime or DateTimeOffset to get the current date and time, instead of TimeProvider .",
+    "parent": "testing-backend",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "testing-backend-cancellation",
+    "name": "Cancellation testing",
+    "description": "The code examples use the xUnit.net test framework, which provides the [Fact] and [Theory] attributes and the Assert class.",
+    "parent": "testing-backend",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "testing-backend-concurrency",
+    "name": "Concurrent-operation testing",
+    "description": "You strengthen your workload’s reliability when you test for security risks that affect availability, performance issues that make the system unusable, and operational gaps that limit your incident response.",
+    "parent": "testing-backend",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "testing-backend-idempotency",
+    "name": "Idempotency testing",
+    "description": "Reliability testing catches architectural weaknesses before they cause outages.",
+    "parent": "testing-backend",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "testing-backend-failures",
+    "name": "Failure injection",
+    "description": "Fault injection and chaos engineering help you build confidence in your workload's resiliency by deliberately introducing failures and observing the response.",
+    "parent": "testing-backend",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "testing-backend-migrations",
+    "name": "Migration compatibility testing",
+    "description": "In real world projects, data models change as features get implemented: new entities or properties are added and removed, and database schemas need to be changed accordingly to be kept in sync with the application.",
+    "parent": "testing-backend",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "git-workflow-tree",
+    "name": "Working tree and index",
+    "description": "Working tree and index",
+    "parent": "git-workflow",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "git-workflow-commits",
+    "name": "Git commits",
+    "description": "Git commits",
+    "parent": "git-workflow",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "git-workflow-staged",
+    "name": "Staged diffs",
+    "description": "Staged diffs",
+    "parent": "git-workflow",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "git-workflow-branches",
+    "name": "Git branches",
+    "description": "Git branches",
+    "parent": "git-workflow",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "git-workflow-merge",
+    "name": "Git merge",
+    "description": "Git merge",
+    "parent": "git-workflow",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "git-workflow-rebase",
+    "name": "Git rebase",
+    "description": "Git rebase",
+    "parent": "git-workflow",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "git-workflow-conflicts",
+    "name": "Merge conflicts",
+    "description": "Merge conflicts",
+    "parent": "git-workflow",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "git-workflow-cherry-pick",
+    "name": "Git cherry-pick",
+    "description": "Git cherry-pick",
+    "parent": "git-workflow",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "git-workflow-undo",
+    "name": "Git revert and reset",
+    "description": "Git revert and reset",
+    "parent": "git-workflow",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "git-workflow-tags",
+    "name": "Git tags",
+    "description": "Git tags",
+    "parent": "git-workflow",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "git-workflow-remotes",
+    "name": "Git remotes",
+    "description": "Git remotes",
+    "parent": "git-workflow",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "git-workflow-ignore",
+    "name": "Git ignore rules",
+    "description": "Git ignore rules",
+    "parent": "git-workflow",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "git-workflow-line-endings",
+    "name": "Git line endings",
+    "description": "Git line endings",
+    "parent": "git-workflow",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cicd-pipelines-stages",
+    "name": "CI/CD pipeline stages",
+    "description": "A job represents an execution boundary of a set of steps that run sequentially on the same agent .",
+    "parent": "cicd-pipelines",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cicd-pipelines-artifacts",
+    "name": "Build artifacts",
+    "description": "The following example demonstrates how to download pipeline artifacts from a specific build version produced by a particular run:",
+    "parent": "cicd-pipelines",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cicd-pipelines-cache",
+    "name": "Pipeline dependency caching",
+    "description": "Pipeline caching can help reduce build time by reusing downloaded dependencies from previous runs, avoiding the need to recreate or redownload the same files.",
+    "parent": "cicd-pipelines",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cicd-pipelines-secrets",
+    "name": "Pipeline secrets",
+    "description": "Why secret variables matter: Protecting sensitive credentials in your CI/CD pipelines is critical.",
+    "parent": "cicd-pipelines",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cicd-pipelines-images",
+    "name": "Pipeline image publication",
+    "description": "When using Docker, a developer creates an app or service and packages it and its dependencies into a container image.",
+    "parent": "cicd-pipelines",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cicd-pipelines-environments",
+    "name": "Deployment environments",
+    "description": "Approvals and checks define a set of validations required before a pipeline or stage runs.",
+    "parent": "cicd-pipelines",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cicd-pipelines-credentials",
+    "name": "Deployment credentials",
+    "description": "Why secret variables matter: Protecting sensitive credentials in your CI/CD pipelines is critical.",
+    "parent": "cicd-pipelines",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cicd-pipelines-smoke",
+    "name": "Deployment smoke checks",
+    "description": "This article uses the AngleSharp parser to handle the antiforgery checks by loading pages and parsing the HTML.",
+    "parent": "cicd-pipelines",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cicd-pipelines-rollback",
+    "name": "Deployment rollback",
+    "description": "Sometimes, you may want to rollback a Deployment; for example, when the Deployment is not stable, such as crash looping.",
+    "parent": "cicd-pipelines",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cicd-pipelines-github",
+    "name": "GitHub Actions workflows",
+    "description": "GitHub Actions workflows",
+    "parent": "cicd-pipelines",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "cicd-pipelines-jenkins",
+    "name": "Jenkins pipelines",
+    "description": "Jenkins pipelines",
+    "parent": "cicd-pipelines",
+    "prerequisites": [],
     "kind": "concept"
   }
 ]

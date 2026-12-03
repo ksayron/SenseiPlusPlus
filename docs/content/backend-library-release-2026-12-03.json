@@ -1,0 +1,37 @@
+{
+  "verifiedAt": "2026-12-03T15:12:33.112099+00:00",
+  "database": "sensei",
+  "counts": {
+    "activeConcepts": 519,
+    "commonMaterials": 249,
+    "localizations": 472,
+    "technicalConcepts": 447,
+    "navigationSections": 72,
+    "topLevelSubjects": 18
+  },
+  "protectedTablesUnchanged": 19,
+  "existingMaterialsUnchanged": 80,
+  "existingConceptIdsPreserved": 93,
+  "review": "Codex AI source-import review; no human approval claimed",
+  "backup": "sensei-before-backend-library-20261203T151140Z.dump",
+  "resetPerformed": false,
+  "migrationAdded": false,
+  "publishedDefinitionsMatched": 472,
+  "comparison": "JSON semantic comparison; serializer default null fields and empty ContentBlock.text omitted",
+  "materialLanguages": {
+    "en": 249,
+    "ru": 223
+  },
+  "verification": {
+    "backendUnitTests": 99,
+    "architectureTests": 4,
+    "targetedCatalogueReadingPublicationTests": 17,
+    "finalCatalogueRecheckTests": 4,
+    "clientTests": 68,
+    "browserTests": 20,
+    "browserMode": "Real generated content with explicit account/API fixtures",
+    "existingCSharpExamples": 38,
+    "remoteCiRun": false,
+    "agentModelChecksRun": false
+  }
+}

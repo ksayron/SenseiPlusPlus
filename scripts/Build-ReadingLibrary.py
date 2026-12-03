@@ -447,15 +447,29 @@ for pack in PACKS:
     LOCALIZED_PACKS.extend([pack, ru])
 PACKS = LOCALIZED_PACKS
 
+# Add independent backend subjects without regenerating any existing prose,
+# pack keys, revisions or content identities.
+from BackendLibrary import extend, report
+ASSOCIATIONS, SOURCE_GAPS, SOURCE_REGISTER = extend(NODES, PACKS, LABELS)
+
 def write():
     OUT.mkdir(parents=True,exist_ok=True)
     outputs = [(OUT/'catalog.json',NODES),(OUT/'packs.json',PACKS),(OUT/'examples.json',EXAMPLES),
-               (ROOT/'client/src/learning/readingLabels.json',LABELS)]
+               (ROOT/'client/src/learning/readingLabels.json',LABELS),
+               (OUT/'associations.json',ASSOCIATIONS),(OUT/'source-gaps.json',SOURCE_GAPS),
+               (ROOT/'docs/content/backend-source-register.json',SOURCE_REGISTER)]
     for target,value in outputs:
         text=json.dumps(value,ensure_ascii=False,indent=2)+'\n'
         if '--check' in sys.argv:
             if not target.exists() or target.read_text(encoding='utf-8')!=text: raise SystemExit('Outdated generated reading file: '+str(target))
         else: target.write_text(text,encoding='utf-8')
-    print(f'{len(READINGS)} concepts, {len(GROUPS)} navigation sections, {len(PACKS)} RU/EN readings, zero exercises')
+    report_path = ROOT/'docs/content/backend-source-register.md'
+    report_text = report(SOURCE_REGISTER, NODES, PACKS)
+    if '--check' in sys.argv:
+        if not report_path.exists() or report_path.read_text(encoding='utf-8') != report_text:
+            raise SystemExit('Outdated generated source register')
+    else:
+        report_path.write_text(report_text, encoding='utf-8')
+    print(f"{sum(n['kind']=='concept' for n in NODES)} concepts, {sum(n['kind']=='section' for n in NODES)} navigation sections, {len(PACKS)} RU/EN readings, zero exercises; {len(SOURCE_GAPS)} explicit localization gaps")
 
 if __name__=='__main__': write()

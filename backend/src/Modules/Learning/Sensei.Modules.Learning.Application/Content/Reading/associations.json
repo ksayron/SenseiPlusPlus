@@ -1,0 +1,2723 @@
+[
+  {
+    "packKey": "backend-reading-ado-en",
+    "conceptKeys": [
+      "ado-connections",
+      "ado-commands",
+      "ado-readers",
+      "ado-transactions",
+      "ado-cancellation"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ado-ru",
+    "conceptKeys": [
+      "ado-connections",
+      "ado-commands",
+      "ado-readers",
+      "ado-transactions",
+      "ado-cancellation"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ado-pooling-en",
+    "conceptKeys": [
+      "ado-pooling"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ado-pooling-ru",
+    "conceptKeys": [
+      "ado-pooling"
+    ]
+  },
+  {
+    "packKey": "backend-reading-architecture-en",
+    "conceptKeys": [
+      "architecture-boundaries-layers",
+      "architecture-boundaries-modular",
+      "architecture-boundaries-inversion"
+    ]
+  },
+  {
+    "packKey": "backend-reading-architecture-ru",
+    "conceptKeys": [
+      "architecture-boundaries-layers",
+      "architecture-boundaries-modular",
+      "architecture-boundaries-inversion"
+    ]
+  },
+  {
+    "packKey": "backend-reading-assemblies-en",
+    "conceptKeys": [
+      "dotnet-runtime-assemblies"
+    ]
+  },
+  {
+    "packKey": "backend-reading-assemblies-ru",
+    "conceptKeys": [
+      "dotnet-runtime-assemblies"
+    ]
+  },
+  {
+    "packKey": "backend-reading-async-disposal-en",
+    "conceptKeys": [
+      "dotnet-runtime-async-disposal"
+    ]
+  },
+  {
+    "packKey": "backend-reading-async-disposal-ru",
+    "conceptKeys": [
+      "dotnet-runtime-async-disposal"
+    ]
+  },
+  {
+    "packKey": "backend-reading-async-streams-en",
+    "conceptKeys": [
+      "csharp-language-additions-async-enumeration"
+    ]
+  },
+  {
+    "packKey": "backend-reading-async-streams-ru",
+    "conceptKeys": [
+      "csharp-language-additions-async-enumeration"
+    ]
+  },
+  {
+    "packKey": "backend-reading-attributes-en",
+    "conceptKeys": [
+      "csharp-language-additions-attributes"
+    ]
+  },
+  {
+    "packKey": "backend-reading-attributes-ru",
+    "conceptKeys": [
+      "csharp-language-additions-attributes"
+    ]
+  },
+  {
+    "packKey": "backend-reading-auth-en",
+    "conceptKeys": [
+      "security-identity-authentication"
+    ]
+  },
+  {
+    "packKey": "backend-reading-auth-ru",
+    "conceptKeys": [
+      "security-identity-authentication"
+    ]
+  },
+  {
+    "packKey": "backend-reading-authz-en",
+    "conceptKeys": [
+      "security-identity-authorization",
+      "security-identity-roles"
+    ]
+  },
+  {
+    "packKey": "backend-reading-authz-ru",
+    "conceptKeys": [
+      "security-identity-authorization",
+      "security-identity-roles"
+    ]
+  },
+  {
+    "packKey": "backend-reading-binding-en",
+    "conceptKeys": [
+      "aspnet-requests-binding"
+    ]
+  },
+  {
+    "packKey": "backend-reading-binding-ru",
+    "conceptKeys": [
+      "aspnet-requests-binding"
+    ]
+  },
+  {
+    "packKey": "backend-reading-boundaries-en",
+    "conceptKeys": [
+      "architecture-boundaries-microservices"
+    ]
+  },
+  {
+    "packKey": "backend-reading-boundaries-ru",
+    "conceptKeys": [
+      "architecture-boundaries-microservices"
+    ]
+  },
+  {
+    "packKey": "backend-reading-bulkhead-en",
+    "conceptKeys": [
+      "architecture-resilience-bulkheads"
+    ]
+  },
+  {
+    "packKey": "backend-reading-bulkhead-ru",
+    "conceptKeys": [
+      "architecture-resilience-bulkheads"
+    ]
+  },
+  {
+    "packKey": "backend-reading-cache-en",
+    "conceptKeys": [
+      "cache-mechanisms-aside",
+      "cache-mechanisms-invalidation",
+      "cache-mechanisms-stampedes",
+      "cache-mechanisms-stale",
+      "cache-mechanisms-negative"
+    ]
+  },
+  {
+    "packKey": "backend-reading-cache-ru",
+    "conceptKeys": [
+      "cache-mechanisms-aside",
+      "cache-mechanisms-invalidation",
+      "cache-mechanisms-stampedes",
+      "cache-mechanisms-stale",
+      "cache-mechanisms-negative"
+    ]
+  },
+  {
+    "packKey": "backend-reading-channels-en",
+    "conceptKeys": [
+      "dotnet-runtime-channels",
+      "messaging-mechanisms-backpressure"
+    ]
+  },
+  {
+    "packKey": "backend-reading-channels-ru",
+    "conceptKeys": [
+      "dotnet-runtime-channels",
+      "messaging-mechanisms-backpressure"
+    ]
+  },
+  {
+    "packKey": "backend-reading-cicd-en",
+    "conceptKeys": [
+      "cicd-pipelines-stages",
+      "cicd-pipelines-environments"
+    ]
+  },
+  {
+    "packKey": "backend-reading-cicd-ru",
+    "conceptKeys": [
+      "cicd-pipelines-stages",
+      "cicd-pipelines-environments"
+    ]
+  },
+  {
+    "packKey": "backend-reading-circuit-en",
+    "conceptKeys": [
+      "architecture-resilience-circuits"
+    ]
+  },
+  {
+    "packKey": "backend-reading-circuit-ru",
+    "conceptKeys": [
+      "architecture-resilience-circuits"
+    ]
+  },
+  {
+    "packKey": "backend-reading-competing-en",
+    "conceptKeys": [
+      "messaging-mechanisms-queues",
+      "messaging-mechanisms-consumers",
+      "messaging-mechanisms-guarantees",
+      "messaging-mechanisms-ordering",
+      "messaging-mechanisms-poison"
+    ]
+  },
+  {
+    "packKey": "backend-reading-competing-ru",
+    "conceptKeys": [
+      "messaging-mechanisms-queues",
+      "messaging-mechanisms-consumers",
+      "messaging-mechanisms-guarantees",
+      "messaging-mechanisms-ordering",
+      "messaging-mechanisms-poison"
+    ]
+  },
+  {
+    "packKey": "backend-reading-concurrent-en",
+    "conceptKeys": [
+      "dotnet-runtime-concurrent"
+    ]
+  },
+  {
+    "packKey": "backend-reading-concurrent-ru",
+    "conceptKeys": [
+      "dotnet-runtime-concurrent"
+    ]
+  },
+  {
+    "packKey": "backend-reading-configuration-en",
+    "conceptKeys": [
+      "dotnet-libraries-configuration"
+    ]
+  },
+  {
+    "packKey": "backend-reading-configuration-ru",
+    "conceptKeys": [
+      "dotnet-libraries-configuration"
+    ]
+  },
+  {
+    "packKey": "backend-reading-consistency-en",
+    "conceptKeys": [
+      "architecture-resilience-eventual"
+    ]
+  },
+  {
+    "packKey": "backend-reading-consistency-ru",
+    "conceptKeys": [
+      "architecture-resilience-eventual"
+    ]
+  },
+  {
+    "packKey": "backend-reading-controllers-en",
+    "conceptKeys": [
+      "aspnet-requests-controllers"
+    ]
+  },
+  {
+    "packKey": "backend-reading-controllers-ru",
+    "conceptKeys": [
+      "aspnet-requests-controllers"
+    ]
+  },
+  {
+    "packKey": "backend-reading-cookies-en",
+    "conceptKeys": [
+      "http-semantics-cookies",
+      "security-identity-sessions",
+      "security-protection-cookies"
+    ]
+  },
+  {
+    "packKey": "backend-reading-cookies-ru",
+    "conceptKeys": [
+      "http-semantics-cookies",
+      "security-identity-sessions",
+      "security-protection-cookies"
+    ]
+  },
+  {
+    "packKey": "backend-reading-cors-en",
+    "conceptKeys": [
+      "security-protection-cors"
+    ]
+  },
+  {
+    "packKey": "backend-reading-cors-ru",
+    "conceptKeys": [
+      "security-protection-cors"
+    ]
+  },
+  {
+    "packKey": "backend-reading-cqrs-en",
+    "conceptKeys": [
+      "architecture-boundaries-cqrs"
+    ]
+  },
+  {
+    "packKey": "backend-reading-cqrs-ru",
+    "conceptKeys": [
+      "architecture-boundaries-cqrs"
+    ]
+  },
+  {
+    "packKey": "backend-reading-csrf-en",
+    "conceptKeys": [
+      "security-protection-csrf"
+    ]
+  },
+  {
+    "packKey": "backend-reading-csrf-ru",
+    "conceptKeys": [
+      "security-protection-csrf"
+    ]
+  },
+  {
+    "packKey": "backend-reading-dapper-en",
+    "conceptKeys": [
+      "ado-dapper-mapping",
+      "ado-dapper-buffering"
+    ]
+  },
+  {
+    "packKey": "backend-reading-dates-en",
+    "conceptKeys": [
+      "dotnet-libraries-datetime"
+    ]
+  },
+  {
+    "packKey": "backend-reading-dates-ru",
+    "conceptKeys": [
+      "dotnet-libraries-datetime"
+    ]
+  },
+  {
+    "packKey": "backend-reading-db-tests-en",
+    "conceptKeys": [
+      "testing-backend-database",
+      "testing-backend-containers"
+    ]
+  },
+  {
+    "packKey": "backend-reading-db-tests-ru",
+    "conceptKeys": [
+      "testing-backend-database",
+      "testing-backend-containers"
+    ]
+  },
+  {
+    "packKey": "backend-reading-decimal-en",
+    "conceptKeys": [
+      "dotnet-libraries-decimal"
+    ]
+  },
+  {
+    "packKey": "backend-reading-decimal-ru",
+    "conceptKeys": [
+      "dotnet-libraries-decimal"
+    ]
+  },
+  {
+    "packKey": "backend-reading-docker-en",
+    "conceptKeys": [
+      "docker-build-containers"
+    ]
+  },
+  {
+    "packKey": "backend-reading-docker-ru",
+    "conceptKeys": [
+      "docker-build-containers"
+    ]
+  },
+  {
+    "packKey": "backend-reading-docker-build-en",
+    "conceptKeys": [
+      "docker-build-dockerfile",
+      "docker-build-layers",
+      "docker-build-multistage",
+      "docker-build-context",
+      "docker-build-ignore",
+      "docker-runtime-termination"
+    ]
+  },
+  {
+    "packKey": "backend-reading-docker-build-ru",
+    "conceptKeys": [
+      "docker-build-dockerfile",
+      "docker-build-layers",
+      "docker-build-multistage",
+      "docker-build-context",
+      "docker-build-ignore",
+      "docker-runtime-termination"
+    ]
+  },
+  {
+    "packKey": "backend-reading-docker-compose-en",
+    "conceptKeys": [
+      "docker-runtime-environment",
+      "docker-runtime-ports",
+      "docker-runtime-networks",
+      "docker-runtime-volumes",
+      "docker-runtime-health",
+      "docker-runtime-restart",
+      "docker-runtime-dependencies"
+    ]
+  },
+  {
+    "packKey": "backend-reading-docker-compose-ru",
+    "conceptKeys": [
+      "docker-runtime-environment",
+      "docker-runtime-ports",
+      "docker-runtime-networks",
+      "docker-runtime-volumes",
+      "docker-runtime-health",
+      "docker-runtime-restart",
+      "docker-runtime-dependencies"
+    ]
+  },
+  {
+    "packKey": "backend-reading-docker-images-en",
+    "conceptKeys": [
+      "docker-build-images",
+      "docker-build-digests",
+      "docker-build-registries",
+      "cicd-pipelines-images"
+    ]
+  },
+  {
+    "packKey": "backend-reading-docker-images-ru",
+    "conceptKeys": [
+      "docker-build-images",
+      "docker-build-digests",
+      "docker-build-registries",
+      "cicd-pipelines-images"
+    ]
+  },
+  {
+    "packKey": "backend-reading-domain-events-en",
+    "conceptKeys": [
+      "architecture-boundaries-events"
+    ]
+  },
+  {
+    "packKey": "backend-reading-domain-events-ru",
+    "conceptKeys": [
+      "architecture-boundaries-events"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-cascade-en",
+    "conceptKeys": [
+      "efcore-additions-cascade"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-cascade-ru",
+    "conceptKeys": [
+      "efcore-additions-cascade"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-concurrency-en",
+    "conceptKeys": [
+      "sql-transactions-retries",
+      "efcore-additions-concurrency"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-concurrency-ru",
+    "conceptKeys": [
+      "sql-transactions-retries",
+      "efcore-additions-concurrency"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-lifetime-en",
+    "conceptKeys": [
+      "efcore-additions-lifetime",
+      "efcore-additions-factory"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-lifetime-ru",
+    "conceptKeys": [
+      "efcore-additions-lifetime",
+      "efcore-additions-factory"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-loading-en",
+    "conceptKeys": [
+      "efcore-additions-loading"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-loading-ru",
+    "conceptKeys": [
+      "efcore-additions-loading"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-migrations-en",
+    "conceptKeys": [
+      "efcore-additions-migrations",
+      "testing-backend-migrations"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-migrations-ru",
+    "conceptKeys": [
+      "efcore-additions-migrations",
+      "testing-backend-migrations"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-model-en",
+    "conceptKeys": [
+      "efcore-additions-model"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-model-ru",
+    "conceptKeys": [
+      "efcore-additions-model"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-performance-en",
+    "conceptKeys": [
+      "efcore-additions-n-plus-one"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-performance-ru",
+    "conceptKeys": [
+      "efcore-additions-n-plus-one"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-query-en",
+    "conceptKeys": [
+      "efcore-additions-translation"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-query-ru",
+    "conceptKeys": [
+      "efcore-additions-translation"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-relations-en",
+    "conceptKeys": [
+      "efcore-additions-relationships"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-relations-ru",
+    "conceptKeys": [
+      "efcore-additions-relationships"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-seeding-en",
+    "conceptKeys": [
+      "efcore-additions-seeding"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-seeding-ru",
+    "conceptKeys": [
+      "efcore-additions-seeding"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-split-en",
+    "conceptKeys": [
+      "efcore-additions-split"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-split-ru",
+    "conceptKeys": [
+      "efcore-additions-split"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-sql-en",
+    "conceptKeys": [
+      "efcore-additions-raw-sql"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-sql-ru",
+    "conceptKeys": [
+      "efcore-additions-raw-sql"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-transactions-en",
+    "conceptKeys": [
+      "efcore-additions-transactions"
+    ]
+  },
+  {
+    "packKey": "backend-reading-ef-transactions-ru",
+    "conceptKeys": [
+      "efcore-additions-transactions"
+    ]
+  },
+  {
+    "packKey": "backend-reading-encoding-en",
+    "conceptKeys": [
+      "dotnet-libraries-encoding"
+    ]
+  },
+  {
+    "packKey": "backend-reading-encoding-ru",
+    "conceptKeys": [
+      "dotnet-libraries-encoding"
+    ]
+  },
+  {
+    "packKey": "backend-reading-enums-en",
+    "conceptKeys": [
+      "csharp-language-additions-enums"
+    ]
+  },
+  {
+    "packKey": "backend-reading-enums-ru",
+    "conceptKeys": [
+      "csharp-language-additions-enums"
+    ]
+  },
+  {
+    "packKey": "backend-reading-equality-en",
+    "conceptKeys": [
+      "csharp-language-additions-equality"
+    ]
+  },
+  {
+    "packKey": "backend-reading-equality-ru",
+    "conceptKeys": [
+      "csharp-language-additions-equality"
+    ]
+  },
+  {
+    "packKey": "backend-reading-errors-en",
+    "conceptKeys": [
+      "aspnet-requests-exceptions",
+      "aspnet-requests-problems"
+    ]
+  },
+  {
+    "packKey": "backend-reading-errors-ru",
+    "conceptKeys": [
+      "aspnet-requests-exceptions",
+      "aspnet-requests-problems"
+    ]
+  },
+  {
+    "packKey": "backend-reading-extensions-en",
+    "conceptKeys": [
+      "csharp-language-additions-extensions"
+    ]
+  },
+  {
+    "packKey": "backend-reading-extensions-ru",
+    "conceptKeys": [
+      "csharp-language-additions-extensions"
+    ]
+  },
+  {
+    "packKey": "backend-reading-faults-en",
+    "conceptKeys": [
+      "architecture-resilience-partial-failure",
+      "testing-backend-concurrency",
+      "testing-backend-idempotency",
+      "testing-backend-failures"
+    ]
+  },
+  {
+    "packKey": "backend-reading-faults-ru",
+    "conceptKeys": [
+      "architecture-resilience-partial-failure",
+      "testing-backend-concurrency",
+      "testing-backend-idempotency",
+      "testing-backend-failures"
+    ]
+  },
+  {
+    "packKey": "backend-reading-filters-en",
+    "conceptKeys": [
+      "aspnet-requests-filters"
+    ]
+  },
+  {
+    "packKey": "backend-reading-filters-ru",
+    "conceptKeys": [
+      "aspnet-requests-filters"
+    ]
+  },
+  {
+    "packKey": "backend-reading-fluentvalidation-en",
+    "conceptKeys": [
+      "dotnet-libraries-fluentvalidation"
+    ]
+  },
+  {
+    "packKey": "backend-reading-gc-en",
+    "conceptKeys": [
+      "dotnet-runtime-gc"
+    ]
+  },
+  {
+    "packKey": "backend-reading-gc-ru",
+    "conceptKeys": [
+      "dotnet-runtime-gc"
+    ]
+  },
+  {
+    "packKey": "backend-reading-git-en",
+    "conceptKeys": [
+      "git-workflow-tree",
+      "git-workflow-commits",
+      "git-workflow-staged",
+      "git-workflow-branches",
+      "git-workflow-merge",
+      "git-workflow-rebase",
+      "git-workflow-conflicts",
+      "git-workflow-cherry-pick",
+      "git-workflow-undo",
+      "git-workflow-tags",
+      "git-workflow-remotes",
+      "git-workflow-ignore",
+      "git-workflow-line-endings"
+    ]
+  },
+  {
+    "packKey": "backend-reading-git-ru",
+    "conceptKeys": [
+      "git-workflow-tree",
+      "git-workflow-commits",
+      "git-workflow-staged",
+      "git-workflow-branches",
+      "git-workflow-merge",
+      "git-workflow-rebase",
+      "git-workflow-conflicts",
+      "git-workflow-cherry-pick",
+      "git-workflow-undo",
+      "git-workflow-tags",
+      "git-workflow-remotes",
+      "git-workflow-ignore",
+      "git-workflow-line-endings"
+    ]
+  },
+  {
+    "packKey": "backend-reading-github-actions-en",
+    "conceptKeys": [
+      "cicd-pipelines-github"
+    ]
+  },
+  {
+    "packKey": "backend-reading-github-actions-ru",
+    "conceptKeys": [
+      "cicd-pipelines-github"
+    ]
+  },
+  {
+    "packKey": "backend-reading-grpc-en",
+    "conceptKeys": [
+      "network-realtime-rpc",
+      "network-realtime-grpc",
+      "network-realtime-protobuf"
+    ]
+  },
+  {
+    "packKey": "backend-reading-grpc-ru",
+    "conceptKeys": [
+      "network-realtime-rpc",
+      "network-realtime-grpc",
+      "network-realtime-protobuf"
+    ]
+  },
+  {
+    "packKey": "backend-reading-grpc-deadline-en",
+    "conceptKeys": [
+      "network-realtime-deadlines"
+    ]
+  },
+  {
+    "packKey": "backend-reading-grpc-deadline-ru",
+    "conceptKeys": [
+      "network-realtime-deadlines"
+    ]
+  },
+  {
+    "packKey": "backend-reading-grpc-stream-en",
+    "conceptKeys": [
+      "network-realtime-streaming"
+    ]
+  },
+  {
+    "packKey": "backend-reading-grpc-stream-ru",
+    "conceptKeys": [
+      "network-realtime-streaming"
+    ]
+  },
+  {
+    "packKey": "backend-reading-grpc-version-en",
+    "conceptKeys": [
+      "network-realtime-compatibility"
+    ]
+  },
+  {
+    "packKey": "backend-reading-grpc-version-ru",
+    "conceptKeys": [
+      "network-realtime-compatibility"
+    ]
+  },
+  {
+    "packKey": "backend-reading-hangfire-en",
+    "conceptKeys": [
+      "dotnet-libraries-hangfire-storage",
+      "dotnet-libraries-hangfire-recurring",
+      "dotnet-libraries-hangfire-retries",
+      "dotnet-libraries-hangfire-overlap"
+    ]
+  },
+  {
+    "packKey": "backend-reading-health-en",
+    "conceptKeys": [
+      "aspnet-requests-health",
+      "telemetry-readiness"
+    ]
+  },
+  {
+    "packKey": "backend-reading-health-ru",
+    "conceptKeys": [
+      "aspnet-requests-health",
+      "telemetry-readiness"
+    ]
+  },
+  {
+    "packKey": "backend-reading-hosted-en",
+    "conceptKeys": [
+      "dotnet-libraries-hosted"
+    ]
+  },
+  {
+    "packKey": "backend-reading-hosted-ru",
+    "conceptKeys": [
+      "dotnet-libraries-hosted"
+    ]
+  },
+  {
+    "packKey": "backend-reading-hosting-en",
+    "conceptKeys": [
+      "aspnet-requests-hosting",
+      "aspnet-requests-pipeline-order"
+    ]
+  },
+  {
+    "packKey": "backend-reading-hosting-ru",
+    "conceptKeys": [
+      "aspnet-requests-hosting",
+      "aspnet-requests-pipeline-order"
+    ]
+  },
+  {
+    "packKey": "backend-reading-http-en",
+    "conceptKeys": [
+      "aspnet-requests-request-cancellation",
+      "http-semantics-methods",
+      "http-semantics-headers",
+      "api-design-timeouts"
+    ]
+  },
+  {
+    "packKey": "backend-reading-http-ru",
+    "conceptKeys": [
+      "aspnet-requests-request-cancellation",
+      "http-semantics-methods",
+      "http-semantics-headers",
+      "api-design-timeouts"
+    ]
+  },
+  {
+    "packKey": "backend-reading-http-cache-en",
+    "conceptKeys": [
+      "http-semantics-caching"
+    ]
+  },
+  {
+    "packKey": "backend-reading-http-cache-ru",
+    "conceptKeys": [
+      "http-semantics-caching"
+    ]
+  },
+  {
+    "packKey": "backend-reading-http-clients-en",
+    "conceptKeys": [
+      "aspnet-requests-httpclient-factory"
+    ]
+  },
+  {
+    "packKey": "backend-reading-http-clients-ru",
+    "conceptKeys": [
+      "aspnet-requests-httpclient-factory"
+    ]
+  },
+  {
+    "packKey": "backend-reading-integration-tests-en",
+    "conceptKeys": [
+      "testing-backend-integration",
+      "testing-backend-contracts",
+      "cicd-pipelines-smoke"
+    ]
+  },
+  {
+    "packKey": "backend-reading-integration-tests-ru",
+    "conceptKeys": [
+      "testing-backend-integration",
+      "testing-backend-contracts",
+      "cicd-pipelines-smoke"
+    ]
+  },
+  {
+    "packKey": "backend-reading-io-en",
+    "conceptKeys": [
+      "dotnet-libraries-streams",
+      "dotnet-libraries-files"
+    ]
+  },
+  {
+    "packKey": "backend-reading-io-ru",
+    "conceptKeys": [
+      "dotnet-libraries-streams",
+      "dotnet-libraries-files"
+    ]
+  },
+  {
+    "packKey": "backend-reading-iterators-en",
+    "conceptKeys": [
+      "csharp-language-additions-iterators"
+    ]
+  },
+  {
+    "packKey": "backend-reading-iterators-ru",
+    "conceptKeys": [
+      "csharp-language-additions-iterators"
+    ]
+  },
+  {
+    "packKey": "backend-reading-jenkins-en",
+    "conceptKeys": [
+      "cicd-pipelines-jenkins"
+    ]
+  },
+  {
+    "packKey": "backend-reading-json-en",
+    "conceptKeys": [
+      "dotnet-libraries-json"
+    ]
+  },
+  {
+    "packKey": "backend-reading-json-ru",
+    "conceptKeys": [
+      "dotnet-libraries-json"
+    ]
+  },
+  {
+    "packKey": "backend-reading-json-converters-en",
+    "conceptKeys": [
+      "dotnet-libraries-converters"
+    ]
+  },
+  {
+    "packKey": "backend-reading-json-converters-ru",
+    "conceptKeys": [
+      "dotnet-libraries-converters"
+    ]
+  },
+  {
+    "packKey": "backend-reading-jwt-en",
+    "conceptKeys": [
+      "security-identity-jwt"
+    ]
+  },
+  {
+    "packKey": "backend-reading-jwt-ru",
+    "conceptKeys": [
+      "security-identity-jwt"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-accounts-en",
+    "conceptKeys": [
+      "k8s-operations-accounts"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-components-en",
+    "conceptKeys": [
+      "k8s-workloads-components"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-components-ru",
+    "conceptKeys": [
+      "k8s-workloads-components"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-config-en",
+    "conceptKeys": [
+      "k8s-operations-configmaps"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-cron-en",
+    "conceptKeys": [
+      "k8s-workloads-cronjobs"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-cron-ru",
+    "conceptKeys": [
+      "k8s-workloads-cronjobs"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-deploy-en",
+    "conceptKeys": [
+      "k8s-workloads-deployments",
+      "k8s-workloads-rolling",
+      "k8s-workloads-rollback",
+      "cicd-pipelines-rollback"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-dns-en",
+    "conceptKeys": [
+      "k8s-operations-dns"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-hpa-en",
+    "conceptKeys": [
+      "k8s-operations-hpa"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-ingress-en",
+    "conceptKeys": [
+      "k8s-operations-ingress"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-jobs-en",
+    "conceptKeys": [
+      "k8s-workloads-jobs"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-labels-en",
+    "conceptKeys": [
+      "k8s-workloads-labels"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-labels-ru",
+    "conceptKeys": [
+      "k8s-workloads-labels"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-namespaces-en",
+    "conceptKeys": [
+      "k8s-workloads-namespaces"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-namespaces-ru",
+    "conceptKeys": [
+      "k8s-workloads-namespaces"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-pods-en",
+    "conceptKeys": [
+      "k8s-workloads-pods"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-pods-ru",
+    "conceptKeys": [
+      "k8s-workloads-pods"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-probes-en",
+    "conceptKeys": [
+      "k8s-operations-startup",
+      "k8s-operations-readiness",
+      "k8s-operations-liveness"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-probes-ru",
+    "conceptKeys": [
+      "k8s-operations-startup",
+      "k8s-operations-readiness",
+      "k8s-operations-liveness"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-rbac-en",
+    "conceptKeys": [
+      "k8s-operations-rbac"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-replicas-en",
+    "conceptKeys": [
+      "k8s-workloads-replicasets"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-resources-en",
+    "conceptKeys": [
+      "k8s-operations-resources"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-secrets-en",
+    "conceptKeys": [
+      "k8s-operations-secrets"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-services-en",
+    "conceptKeys": [
+      "k8s-operations-services"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-stateful-en",
+    "conceptKeys": [
+      "k8s-workloads-statefulsets"
+    ]
+  },
+  {
+    "packKey": "backend-reading-k8s-volumes-en",
+    "conceptKeys": [
+      "k8s-operations-volumes"
+    ]
+  },
+  {
+    "packKey": "backend-reading-kafka-consumers-en",
+    "conceptKeys": [
+      "kafka-offsets",
+      "kafka-groups",
+      "kafka-assignment",
+      "kafka-commits",
+      "kafka-replay",
+      "kafka-lag"
+    ]
+  },
+  {
+    "packKey": "backend-reading-kafka-consumers-ru",
+    "conceptKeys": [
+      "kafka-offsets",
+      "kafka-groups",
+      "kafka-assignment",
+      "kafka-commits",
+      "kafka-replay",
+      "kafka-lag"
+    ]
+  },
+  {
+    "packKey": "backend-reading-kafka-delivery-en",
+    "conceptKeys": [
+      "kafka-compaction",
+      "kafka-idempotency",
+      "kafka-transactions"
+    ]
+  },
+  {
+    "packKey": "backend-reading-kafka-topics-en",
+    "conceptKeys": [
+      "kafka-topics",
+      "kafka-partitions",
+      "kafka-keys",
+      "kafka-retention",
+      "kafka-ordering"
+    ]
+  },
+  {
+    "packKey": "backend-reading-kafka-topics-ru",
+    "conceptKeys": [
+      "kafka-topics",
+      "kafka-partitions",
+      "kafka-keys",
+      "kafka-retention",
+      "kafka-ordering"
+    ]
+  },
+  {
+    "packKey": "backend-reading-kestrel-en",
+    "conceptKeys": [
+      "aspnet-requests-kestrel"
+    ]
+  },
+  {
+    "packKey": "backend-reading-kestrel-ru",
+    "conceptKeys": [
+      "aspnet-requests-kestrel"
+    ]
+  },
+  {
+    "packKey": "backend-reading-load-testing-en",
+    "conceptKeys": [
+      "telemetry-percentiles",
+      "performance-throughput",
+      "performance-saturation",
+      "performance-load"
+    ]
+  },
+  {
+    "packKey": "backend-reading-load-testing-ru",
+    "conceptKeys": [
+      "telemetry-percentiles",
+      "performance-throughput",
+      "performance-saturation",
+      "performance-load"
+    ]
+  },
+  {
+    "packKey": "backend-reading-locks-en",
+    "conceptKeys": [
+      "architecture-resilience-locks",
+      "architecture-resilience-leases",
+      "architecture-resilience-clock-skew"
+    ]
+  },
+  {
+    "packKey": "backend-reading-logging-en",
+    "conceptKeys": [
+      "telemetry-logging",
+      "telemetry-levels"
+    ]
+  },
+  {
+    "packKey": "backend-reading-logging-ru",
+    "conceptKeys": [
+      "telemetry-logging",
+      "telemetry-levels"
+    ]
+  },
+  {
+    "packKey": "backend-reading-logging-redaction-en",
+    "conceptKeys": [
+      "security-protection-logging"
+    ]
+  },
+  {
+    "packKey": "backend-reading-logging-redaction-ru",
+    "conceptKeys": [
+      "security-protection-logging"
+    ]
+  },
+  {
+    "packKey": "backend-reading-mediatr-en",
+    "conceptKeys": [
+      "dotnet-libraries-mediatr"
+    ]
+  },
+  {
+    "packKey": "backend-reading-memory-cache-en",
+    "conceptKeys": [
+      "cache-mechanisms-expiration"
+    ]
+  },
+  {
+    "packKey": "backend-reading-memory-cache-ru",
+    "conceptKeys": [
+      "cache-mechanisms-expiration"
+    ]
+  },
+  {
+    "packKey": "backend-reading-messaging-en",
+    "conceptKeys": [
+      "messaging-mechanisms-commands-events",
+      "messaging-mechanisms-in-process",
+      "messaging-mechanisms-idempotency",
+      "messaging-mechanisms-deduplication",
+      "messaging-mechanisms-schemas"
+    ]
+  },
+  {
+    "packKey": "backend-reading-messaging-ru",
+    "conceptKeys": [
+      "messaging-mechanisms-commands-events",
+      "messaging-mechanisms-in-process",
+      "messaging-mechanisms-idempotency",
+      "messaging-mechanisms-deduplication",
+      "messaging-mechanisms-schemas"
+    ]
+  },
+  {
+    "packKey": "backend-reading-metrics-en",
+    "conceptKeys": [
+      "telemetry-metrics",
+      "telemetry-instruments"
+    ]
+  },
+  {
+    "packKey": "backend-reading-metrics-ru",
+    "conceptKeys": [
+      "telemetry-metrics",
+      "telemetry-instruments"
+    ]
+  },
+  {
+    "packKey": "backend-reading-mongodb-en",
+    "conceptKeys": [
+      "mongodb-documents",
+      "mongodb-collections",
+      "mongodb-modeling",
+      "mongodb-crud",
+      "mongodb-aggregation",
+      "mongodb-indexes",
+      "mongodb-validation",
+      "mongodb-atomicity",
+      "mongodb-transactions",
+      "mongodb-replicas",
+      "mongodb-sharding"
+    ]
+  },
+  {
+    "packKey": "backend-reading-mongodb-ru",
+    "conceptKeys": [
+      "mongodb-documents",
+      "mongodb-collections",
+      "mongodb-modeling",
+      "mongodb-crud",
+      "mongodb-aggregation",
+      "mongodb-indexes",
+      "mongodb-validation",
+      "mongodb-atomicity",
+      "mongodb-transactions",
+      "mongodb-replicas",
+      "mongodb-sharding"
+    ]
+  },
+  {
+    "packKey": "backend-reading-networking-en",
+    "conceptKeys": [
+      "network-foundations-ip",
+      "network-foundations-ports",
+      "network-foundations-dns"
+    ]
+  },
+  {
+    "packKey": "backend-reading-networking-ru",
+    "conceptKeys": [
+      "network-foundations-ip",
+      "network-foundations-ports",
+      "network-foundations-dns"
+    ]
+  },
+  {
+    "packKey": "backend-reading-normalization-en",
+    "conceptKeys": [
+      "sql-modeling-normalization"
+    ]
+  },
+  {
+    "packKey": "backend-reading-normalization-ru",
+    "conceptKeys": [
+      "sql-modeling-normalization"
+    ]
+  },
+  {
+    "packKey": "backend-reading-oidc-en",
+    "conceptKeys": [
+      "security-identity-oauth",
+      "security-identity-oidc",
+      "security-identity-pkce",
+      "security-identity-scopes",
+      "security-identity-token-lifecycle"
+    ]
+  },
+  {
+    "packKey": "backend-reading-oidc-ru",
+    "conceptKeys": [
+      "security-identity-oauth",
+      "security-identity-oidc",
+      "security-identity-pkce",
+      "security-identity-scopes",
+      "security-identity-token-lifecycle"
+    ]
+  },
+  {
+    "packKey": "backend-reading-openapi-en",
+    "conceptKeys": [
+      "api-design-openapi"
+    ]
+  },
+  {
+    "packKey": "backend-reading-openapi-ru",
+    "conceptKeys": [
+      "api-design-openapi"
+    ]
+  },
+  {
+    "packKey": "backend-reading-options-en",
+    "conceptKeys": [
+      "dotnet-libraries-options"
+    ]
+  },
+  {
+    "packKey": "backend-reading-options-ru",
+    "conceptKeys": [
+      "dotnet-libraries-options"
+    ]
+  },
+  {
+    "packKey": "backend-reading-otel-en",
+    "conceptKeys": [
+      "telemetry-otel",
+      "telemetry-prometheus",
+      "telemetry-grafana"
+    ]
+  },
+  {
+    "packKey": "backend-reading-otel-ru",
+    "conceptKeys": [
+      "telemetry-otel",
+      "telemetry-prometheus",
+      "telemetry-grafana"
+    ]
+  },
+  {
+    "packKey": "backend-reading-outbox-en",
+    "conceptKeys": [
+      "messaging-mechanisms-outbox",
+      "messaging-mechanisms-inbox"
+    ]
+  },
+  {
+    "packKey": "backend-reading-outbox-ru",
+    "conceptKeys": [
+      "messaging-mechanisms-outbox",
+      "messaging-mechanisms-inbox"
+    ]
+  },
+  {
+    "packKey": "backend-reading-passwords-en",
+    "conceptKeys": [
+      "security-identity-passwords"
+    ]
+  },
+  {
+    "packKey": "backend-reading-passwords-ru",
+    "conceptKeys": [
+      "security-identity-passwords"
+    ]
+  },
+  {
+    "packKey": "backend-reading-patterns-en",
+    "conceptKeys": [
+      "csharp-language-additions-patterns"
+    ]
+  },
+  {
+    "packKey": "backend-reading-patterns-ru",
+    "conceptKeys": [
+      "csharp-language-additions-patterns"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-backup-en",
+    "conceptKeys": [
+      "postgresql-backup"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-backup-ru",
+    "conceptKeys": [
+      "postgresql-backup"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-explain-en",
+    "conceptKeys": [
+      "postgresql-explain"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-explain-ru",
+    "conceptKeys": [
+      "postgresql-explain"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-indexes-en",
+    "conceptKeys": [
+      "postgresql-partial-indexes",
+      "postgresql-composite-indexes"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-indexes-ru",
+    "conceptKeys": [
+      "postgresql-partial-indexes",
+      "postgresql-composite-indexes"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-isolation-en",
+    "conceptKeys": [
+      "postgresql-isolation"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-isolation-ru",
+    "conceptKeys": [
+      "postgresql-isolation"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-json-en",
+    "conceptKeys": [
+      "postgresql-jsonb"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-json-ru",
+    "conceptKeys": [
+      "postgresql-jsonb"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-locks-en",
+    "conceptKeys": [
+      "postgresql-for-update",
+      "postgresql-skip-locked",
+      "postgresql-advisory"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-locks-ru",
+    "conceptKeys": [
+      "postgresql-for-update",
+      "postgresql-skip-locked",
+      "postgresql-advisory"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-monitoring-en",
+    "conceptKeys": [
+      "postgresql-lag"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-monitoring-ru",
+    "conceptKeys": [
+      "postgresql-lag"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-mvcc-en",
+    "conceptKeys": [
+      "postgresql-mvcc"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-mvcc-ru",
+    "conceptKeys": [
+      "postgresql-mvcc"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-pooling-en",
+    "conceptKeys": [
+      "postgresql-connections"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-pooling-ru",
+    "conceptKeys": [
+      "postgresql-connections"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-replication-en",
+    "conceptKeys": [
+      "postgresql-streaming",
+      "postgresql-replicas",
+      "postgresql-failover",
+      "postgresql-fencing"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-replication-ru",
+    "conceptKeys": [
+      "postgresql-streaming",
+      "postgresql-replicas",
+      "postgresql-failover",
+      "postgresql-fencing"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-upsert-en",
+    "conceptKeys": [
+      "postgresql-upsert"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-upsert-ru",
+    "conceptKeys": [
+      "postgresql-upsert"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-vacuum-en",
+    "conceptKeys": [
+      "postgresql-vacuum"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-vacuum-ru",
+    "conceptKeys": [
+      "postgresql-vacuum"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-wal-en",
+    "conceptKeys": [
+      "postgresql-wal"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pg-wal-ru",
+    "conceptKeys": [
+      "postgresql-wal"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pipeline-artifacts-en",
+    "conceptKeys": [
+      "cicd-pipelines-artifacts"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pipeline-artifacts-ru",
+    "conceptKeys": [
+      "cicd-pipelines-artifacts"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pipeline-cache-en",
+    "conceptKeys": [
+      "cicd-pipelines-cache"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pipeline-cache-ru",
+    "conceptKeys": [
+      "cicd-pipelines-cache"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pipeline-secrets-en",
+    "conceptKeys": [
+      "cicd-pipelines-secrets",
+      "cicd-pipelines-credentials"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pipeline-secrets-ru",
+    "conceptKeys": [
+      "cicd-pipelines-secrets",
+      "cicd-pipelines-credentials"
+    ]
+  },
+  {
+    "packKey": "backend-reading-policies-en",
+    "conceptKeys": [
+      "security-identity-claims",
+      "security-identity-policies"
+    ]
+  },
+  {
+    "packKey": "backend-reading-policies-ru",
+    "conceptKeys": [
+      "security-identity-claims",
+      "security-identity-policies"
+    ]
+  },
+  {
+    "packKey": "backend-reading-profiling-en",
+    "conceptKeys": [
+      "performance-profiling"
+    ]
+  },
+  {
+    "packKey": "backend-reading-profiling-ru",
+    "conceptKeys": [
+      "performance-profiling"
+    ]
+  },
+  {
+    "packKey": "backend-reading-protection-en",
+    "conceptKeys": [
+      "security-protection-data-protection"
+    ]
+  },
+  {
+    "packKey": "backend-reading-protection-ru",
+    "conceptKeys": [
+      "security-protection-data-protection"
+    ]
+  },
+  {
+    "packKey": "backend-reading-proxy-en",
+    "conceptKeys": [
+      "network-foundations-proxies",
+      "network-foundations-reverse-proxies",
+      "network-foundations-load-balancing"
+    ]
+  },
+  {
+    "packKey": "backend-reading-proxy-ru",
+    "conceptKeys": [
+      "network-foundations-proxies",
+      "network-foundations-reverse-proxies",
+      "network-foundations-load-balancing"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pubsub-en",
+    "conceptKeys": [
+      "messaging-mechanisms-pubsub"
+    ]
+  },
+  {
+    "packKey": "backend-reading-pubsub-ru",
+    "conceptKeys": [
+      "messaging-mechanisms-pubsub"
+    ]
+  },
+  {
+    "packKey": "backend-reading-rabbit-dlx-en",
+    "conceptKeys": [
+      "messaging-mechanisms-dead-letters",
+      "rabbitmq-dlx"
+    ]
+  },
+  {
+    "packKey": "backend-reading-rabbit-topology-en",
+    "conceptKeys": [
+      "rabbitmq-amqp",
+      "rabbitmq-exchanges",
+      "rabbitmq-bindings",
+      "rabbitmq-routing",
+      "rabbitmq-exchange-types"
+    ]
+  },
+  {
+    "packKey": "backend-reading-rabbit-ttl-en",
+    "conceptKeys": [
+      "rabbitmq-ttl"
+    ]
+  },
+  {
+    "packKey": "backend-reading-rabbitmq-en",
+    "conceptKeys": [
+      "messaging-mechanisms-acknowledgements",
+      "messaging-mechanisms-redelivery",
+      "rabbitmq-channels",
+      "rabbitmq-durability",
+      "rabbitmq-persistence",
+      "rabbitmq-acks",
+      "rabbitmq-confirms",
+      "rabbitmq-prefetch"
+    ]
+  },
+  {
+    "packKey": "backend-reading-rate-limiting-en",
+    "conceptKeys": [
+      "aspnet-requests-rate-limit"
+    ]
+  },
+  {
+    "packKey": "backend-reading-rate-limiting-ru",
+    "conceptKeys": [
+      "aspnet-requests-rate-limit"
+    ]
+  },
+  {
+    "packKey": "backend-reading-records-en",
+    "conceptKeys": [
+      "csharp-language-additions-records",
+      "csharp-language-additions-immutability"
+    ]
+  },
+  {
+    "packKey": "backend-reading-records-ru",
+    "conceptKeys": [
+      "csharp-language-additions-records",
+      "csharp-language-additions-immutability"
+    ]
+  },
+  {
+    "packKey": "backend-reading-redis-en",
+    "conceptKeys": [
+      "cache-mechanisms-local-distributed",
+      "redis-integration"
+    ]
+  },
+  {
+    "packKey": "backend-reading-redis-ru",
+    "conceptKeys": [
+      "cache-mechanisms-local-distributed",
+      "redis-integration"
+    ]
+  },
+  {
+    "packKey": "backend-reading-redis-details-en",
+    "conceptKeys": [
+      "redis-structures",
+      "redis-atomicity",
+      "redis-eviction",
+      "redis-persistence",
+      "redis-locks"
+    ]
+  },
+  {
+    "packKey": "backend-reading-reflection-en",
+    "conceptKeys": [
+      "dotnet-runtime-reflection"
+    ]
+  },
+  {
+    "packKey": "backend-reading-reflection-ru",
+    "conceptKeys": [
+      "dotnet-runtime-reflection"
+    ]
+  },
+  {
+    "packKey": "backend-reading-repository-en",
+    "conceptKeys": [
+      "architecture-boundaries-repositories",
+      "architecture-boundaries-unit-of-work"
+    ]
+  },
+  {
+    "packKey": "backend-reading-repository-ru",
+    "conceptKeys": [
+      "architecture-boundaries-repositories",
+      "architecture-boundaries-unit-of-work"
+    ]
+  },
+  {
+    "packKey": "backend-reading-resource-auth-en",
+    "conceptKeys": [
+      "security-identity-resources"
+    ]
+  },
+  {
+    "packKey": "backend-reading-resource-auth-ru",
+    "conceptKeys": [
+      "security-identity-resources"
+    ]
+  },
+  {
+    "packKey": "backend-reading-resources-en",
+    "conceptKeys": [
+      "dotnet-runtime-resources"
+    ]
+  },
+  {
+    "packKey": "backend-reading-resources-ru",
+    "conceptKeys": [
+      "dotnet-runtime-resources"
+    ]
+  },
+  {
+    "packKey": "backend-reading-rest-en",
+    "conceptKeys": [
+      "http-semantics-safety",
+      "http-semantics-idempotency",
+      "http-semantics-status",
+      "http-semantics-media-types",
+      "http-semantics-conditions",
+      "http-semantics-etag",
+      "api-design-rest",
+      "api-design-resources",
+      "api-design-contracts",
+      "api-design-pagination",
+      "api-design-filtering",
+      "api-design-versioning",
+      "api-design-keys"
+    ]
+  },
+  {
+    "packKey": "backend-reading-rest-ru",
+    "conceptKeys": [
+      "http-semantics-safety",
+      "http-semantics-idempotency",
+      "http-semantics-status",
+      "http-semantics-media-types",
+      "http-semantics-conditions",
+      "http-semantics-etag",
+      "api-design-rest",
+      "api-design-resources",
+      "api-design-contracts",
+      "api-design-pagination",
+      "api-design-filtering",
+      "api-design-versioning",
+      "api-design-keys"
+    ]
+  },
+  {
+    "packKey": "backend-reading-retry-en",
+    "conceptKeys": [
+      "messaging-mechanisms-retries",
+      "architecture-resilience-retry",
+      "architecture-resilience-backoff"
+    ]
+  },
+  {
+    "packKey": "backend-reading-retry-ru",
+    "conceptKeys": [
+      "messaging-mechanisms-retries",
+      "architecture-resilience-retry",
+      "architecture-resilience-backoff"
+    ]
+  },
+  {
+    "packKey": "backend-reading-routing-en",
+    "conceptKeys": [
+      "aspnet-requests-routing",
+      "aspnet-requests-groups"
+    ]
+  },
+  {
+    "packKey": "backend-reading-routing-ru",
+    "conceptKeys": [
+      "aspnet-requests-routing",
+      "aspnet-requests-groups"
+    ]
+  },
+  {
+    "packKey": "backend-reading-saga-en",
+    "conceptKeys": [
+      "architecture-boundaries-state-machines",
+      "architecture-resilience-sagas"
+    ]
+  },
+  {
+    "packKey": "backend-reading-saga-ru",
+    "conceptKeys": [
+      "architecture-boundaries-state-machines",
+      "architecture-resilience-sagas"
+    ]
+  },
+  {
+    "packKey": "backend-reading-scaling-en",
+    "conceptKeys": [
+      "architecture-resilience-scaling",
+      "architecture-resilience-stateless"
+    ]
+  },
+  {
+    "packKey": "backend-reading-scaling-ru",
+    "conceptKeys": [
+      "architecture-resilience-scaling",
+      "architecture-resilience-stateless"
+    ]
+  },
+  {
+    "packKey": "backend-reading-secrets-en",
+    "conceptKeys": [
+      "security-protection-secrets"
+    ]
+  },
+  {
+    "packKey": "backend-reading-secrets-ru",
+    "conceptKeys": [
+      "security-protection-secrets"
+    ]
+  },
+  {
+    "packKey": "backend-reading-shutdown-en",
+    "conceptKeys": [
+      "dotnet-runtime-shutdown"
+    ]
+  },
+  {
+    "packKey": "backend-reading-shutdown-ru",
+    "conceptKeys": [
+      "dotnet-runtime-shutdown"
+    ]
+  },
+  {
+    "packKey": "backend-reading-signalr-en",
+    "conceptKeys": [
+      "network-realtime-sse",
+      "network-realtime-polling",
+      "network-realtime-hubs",
+      "network-realtime-reconnect"
+    ]
+  },
+  {
+    "packKey": "backend-reading-signalr-ru",
+    "conceptKeys": [
+      "network-realtime-sse",
+      "network-realtime-polling",
+      "network-realtime-hubs",
+      "network-realtime-reconnect"
+    ]
+  },
+  {
+    "packKey": "backend-reading-signalr-auth-en",
+    "conceptKeys": [
+      "network-realtime-authentication"
+    ]
+  },
+  {
+    "packKey": "backend-reading-signalr-auth-ru",
+    "conceptKeys": [
+      "network-realtime-authentication"
+    ]
+  },
+  {
+    "packKey": "backend-reading-signalr-groups-en",
+    "conceptKeys": [
+      "network-realtime-groups"
+    ]
+  },
+  {
+    "packKey": "backend-reading-signalr-groups-ru",
+    "conceptKeys": [
+      "network-realtime-groups"
+    ]
+  },
+  {
+    "packKey": "backend-reading-slo-en",
+    "conceptKeys": [
+      "performance-sli",
+      "performance-slo",
+      "performance-budgets"
+    ]
+  },
+  {
+    "packKey": "backend-reading-slo-ru",
+    "conceptKeys": [
+      "performance-sli",
+      "performance-slo",
+      "performance-budgets"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sockets-en",
+    "conceptKeys": [
+      "network-foundations-tcp-udp",
+      "network-foundations-sockets",
+      "network-foundations-streams",
+      "network-foundations-framing",
+      "network-foundations-connections"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sockets-ru",
+    "conceptKeys": [
+      "network-foundations-tcp-udp",
+      "network-foundations-sockets",
+      "network-foundations-streams",
+      "network-foundations-framing",
+      "network-foundations-connections"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-crud-en",
+    "conceptKeys": [
+      "sql-queries-insert"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-crud-ru",
+    "conceptKeys": [
+      "sql-queries-insert"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-cte-en",
+    "conceptKeys": [
+      "sql-queries-cte"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-cte-ru",
+    "conceptKeys": [
+      "sql-queries-cte"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-delete-en",
+    "conceptKeys": [
+      "sql-queries-delete"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-delete-ru",
+    "conceptKeys": [
+      "sql-queries-delete"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-exists-en",
+    "conceptKeys": [
+      "sql-queries-exists"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-exists-ru",
+    "conceptKeys": [
+      "sql-queries-exists"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-functions-en",
+    "conceptKeys": [
+      "sql-transactions-functions"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-functions-ru",
+    "conceptKeys": [
+      "sql-transactions-functions"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-group-en",
+    "conceptKeys": [
+      "sql-queries-aggregation",
+      "sql-queries-grouping"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-group-ru",
+    "conceptKeys": [
+      "sql-queries-aggregation",
+      "sql-queries-grouping"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-identity-en",
+    "conceptKeys": [
+      "sqlserver-identity"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-identity-ru",
+    "conceptKeys": [
+      "sqlserver-identity"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-indexes-en",
+    "conceptKeys": [
+      "sql-queries-indexes",
+      "sqlserver-clustered",
+      "sqlserver-included"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-indexes-ru",
+    "conceptKeys": [
+      "sql-queries-indexes",
+      "sqlserver-clustered",
+      "sqlserver-included"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-isolation-en",
+    "conceptKeys": [
+      "sql-transactions-isolation",
+      "sql-transactions-anomalies",
+      "sqlserver-snapshot"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-isolation-ru",
+    "conceptKeys": [
+      "sql-transactions-isolation",
+      "sql-transactions-anomalies",
+      "sqlserver-snapshot"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-joins-en",
+    "conceptKeys": [
+      "sql-queries-joins"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-joins-ru",
+    "conceptKeys": [
+      "sql-queries-joins"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-locking-en",
+    "conceptKeys": [
+      "sql-transactions-lost-updates",
+      "sql-transactions-optimistic",
+      "sql-transactions-pessimistic",
+      "sql-transactions-row-locks",
+      "sql-transactions-deadlocks"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-locking-ru",
+    "conceptKeys": [
+      "sql-transactions-lost-updates",
+      "sql-transactions-optimistic",
+      "sql-transactions-pessimistic",
+      "sql-transactions-row-locks",
+      "sql-transactions-deadlocks"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-model-en",
+    "conceptKeys": [
+      "sql-modeling-tables",
+      "sql-modeling-keys",
+      "sql-modeling-relationships"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-model-ru",
+    "conceptKeys": [
+      "sql-modeling-tables",
+      "sql-modeling-keys",
+      "sql-modeling-relationships"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-null-en",
+    "conceptKeys": [
+      "sql-modeling-null"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-null-ru",
+    "conceptKeys": [
+      "sql-modeling-null"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-parameters-en",
+    "conceptKeys": [
+      "sql-queries-parameters",
+      "ado-parameters",
+      "security-protection-injection"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-parameters-ru",
+    "conceptKeys": [
+      "sql-queries-parameters",
+      "ado-parameters",
+      "security-protection-injection"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-permissions-en",
+    "conceptKeys": [
+      "sql-transactions-permissions"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-permissions-ru",
+    "conceptKeys": [
+      "sql-transactions-permissions"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-plans-en",
+    "conceptKeys": [
+      "sql-queries-plans",
+      "sqlserver-plans"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-plans-ru",
+    "conceptKeys": [
+      "sql-queries-plans",
+      "sqlserver-plans"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-procedures-en",
+    "conceptKeys": [
+      "sql-transactions-procedures",
+      "sqlserver-procedures"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-procedures-ru",
+    "conceptKeys": [
+      "sql-transactions-procedures",
+      "sqlserver-procedures"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-rowversion-en",
+    "conceptKeys": [
+      "sqlserver-rowversion"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-rowversion-ru",
+    "conceptKeys": [
+      "sqlserver-rowversion"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-savepoints-en",
+    "conceptKeys": [
+      "sql-transactions-savepoints"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-savepoints-ru",
+    "conceptKeys": [
+      "sql-transactions-savepoints"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-select-en",
+    "conceptKeys": [
+      "sql-queries-select"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-select-ru",
+    "conceptKeys": [
+      "sql-queries-select"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-sequence-en",
+    "conceptKeys": [
+      "sqlserver-sequences"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-sequence-ru",
+    "conceptKeys": [
+      "sqlserver-sequences"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-sort-en",
+    "conceptKeys": [
+      "sql-queries-sorting",
+      "sql-queries-pagination"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-sort-ru",
+    "conceptKeys": [
+      "sql-queries-sorting",
+      "sql-queries-pagination"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-subqueries-en",
+    "conceptKeys": [
+      "sql-queries-subqueries"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-subqueries-ru",
+    "conceptKeys": [
+      "sql-queries-subqueries"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-transactions-en",
+    "conceptKeys": [
+      "sql-transactions-acid",
+      "sql-transactions-commit"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-transactions-ru",
+    "conceptKeys": [
+      "sql-transactions-acid",
+      "sql-transactions-commit"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-triggers-en",
+    "conceptKeys": [
+      "sql-transactions-triggers"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-triggers-ru",
+    "conceptKeys": [
+      "sql-transactions-triggers"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-trycatch-en",
+    "conceptKeys": [
+      "sqlserver-errors"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-trycatch-ru",
+    "conceptKeys": [
+      "sqlserver-errors"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-union-en",
+    "conceptKeys": [
+      "sql-queries-sets"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-union-ru",
+    "conceptKeys": [
+      "sql-queries-sets"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-update-en",
+    "conceptKeys": [
+      "sql-queries-update"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-update-ru",
+    "conceptKeys": [
+      "sql-queries-update"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-views-en",
+    "conceptKeys": [
+      "sql-queries-views"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-views-ru",
+    "conceptKeys": [
+      "sql-queries-views"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-window-en",
+    "conceptKeys": [
+      "sql-queries-windows"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sql-window-ru",
+    "conceptKeys": [
+      "sql-queries-windows"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sqlite-en",
+    "conceptKeys": [
+      "sqlite-embedded",
+      "sqlite-connections",
+      "sqlite-foreign-keys",
+      "sqlite-files"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sqlite-ru",
+    "conceptKeys": [
+      "sqlite-embedded",
+      "sqlite-connections",
+      "sqlite-foreign-keys",
+      "sqlite-files"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sqlite-errors-en",
+    "conceptKeys": [
+      "sqlite-busy"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sqlite-errors-ru",
+    "conceptKeys": [
+      "sqlite-busy"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sqlite-transactions-en",
+    "conceptKeys": [
+      "sqlite-writers",
+      "sqlite-locking",
+      "sqlite-wal"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sqlite-transactions-ru",
+    "conceptKeys": [
+      "sqlite-writers",
+      "sqlite-locking",
+      "sqlite-wal"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sync-en",
+    "conceptKeys": [
+      "dotnet-runtime-races",
+      "dotnet-runtime-monitor",
+      "dotnet-runtime-semaphore"
+    ]
+  },
+  {
+    "packKey": "backend-reading-sync-ru",
+    "conceptKeys": [
+      "dotnet-runtime-races",
+      "dotnet-runtime-monitor",
+      "dotnet-runtime-semaphore"
+    ]
+  },
+  {
+    "packKey": "backend-reading-testing-en",
+    "conceptKeys": [
+      "testing-backend-doubles",
+      "testing-backend-cancellation"
+    ]
+  },
+  {
+    "packKey": "backend-reading-testing-ru",
+    "conceptKeys": [
+      "testing-backend-doubles",
+      "testing-backend-cancellation"
+    ]
+  },
+  {
+    "packKey": "backend-reading-thread-pool-en",
+    "conceptKeys": [
+      "dotnet-runtime-pool"
+    ]
+  },
+  {
+    "packKey": "backend-reading-thread-pool-ru",
+    "conceptKeys": [
+      "dotnet-runtime-pool"
+    ]
+  },
+  {
+    "packKey": "backend-reading-time-tests-en",
+    "conceptKeys": [
+      "testing-backend-time"
+    ]
+  },
+  {
+    "packKey": "backend-reading-time-tests-ru",
+    "conceptKeys": [
+      "testing-backend-time"
+    ]
+  },
+  {
+    "packKey": "backend-reading-tls-en",
+    "conceptKeys": [
+      "network-foundations-tls",
+      "network-foundations-certificates"
+    ]
+  },
+  {
+    "packKey": "backend-reading-tls-ru",
+    "conceptKeys": [
+      "network-foundations-tls",
+      "network-foundations-certificates"
+    ]
+  },
+  {
+    "packKey": "backend-reading-tpl-en",
+    "conceptKeys": [
+      "dotnet-runtime-tasks-threads"
+    ]
+  },
+  {
+    "packKey": "backend-reading-tpl-ru",
+    "conceptKeys": [
+      "dotnet-runtime-tasks-threads"
+    ]
+  },
+  {
+    "packKey": "backend-reading-tracing-en",
+    "conceptKeys": [
+      "messaging-mechanisms-correlation",
+      "telemetry-correlation",
+      "telemetry-tracing",
+      "telemetry-spans"
+    ]
+  },
+  {
+    "packKey": "backend-reading-tracing-ru",
+    "conceptKeys": [
+      "messaging-mechanisms-correlation",
+      "telemetry-correlation",
+      "telemetry-tracing",
+      "telemetry-spans"
+    ]
+  },
+  {
+    "packKey": "backend-reading-tsql-en",
+    "conceptKeys": [
+      "sqlserver-batches"
+    ]
+  },
+  {
+    "packKey": "backend-reading-tsql-ru",
+    "conceptKeys": [
+      "sqlserver-batches"
+    ]
+  },
+  {
+    "packKey": "backend-reading-tuples-en",
+    "conceptKeys": [
+      "csharp-language-additions-tuples"
+    ]
+  },
+  {
+    "packKey": "backend-reading-tuples-ru",
+    "conceptKeys": [
+      "csharp-language-additions-tuples"
+    ]
+  },
+  {
+    "packKey": "backend-reading-uploads-en",
+    "conceptKeys": [
+      "aspnet-requests-uploads",
+      "aspnet-requests-body-limits"
+    ]
+  },
+  {
+    "packKey": "backend-reading-uploads-ru",
+    "conceptKeys": [
+      "aspnet-requests-uploads",
+      "aspnet-requests-body-limits"
+    ]
+  },
+  {
+    "packKey": "backend-reading-validation-en",
+    "conceptKeys": [
+      "aspnet-requests-validation"
+    ]
+  },
+  {
+    "packKey": "backend-reading-validation-ru",
+    "conceptKeys": [
+      "aspnet-requests-validation"
+    ]
+  },
+  {
+    "packKey": "backend-reading-webhooks-en",
+    "conceptKeys": [
+      "api-design-webhooks"
+    ]
+  },
+  {
+    "packKey": "backend-reading-webhooks-ru",
+    "conceptKeys": [
+      "api-design-webhooks"
+    ]
+  },
+  {
+    "packKey": "backend-reading-websockets-en",
+    "conceptKeys": [
+      "network-realtime-websockets"
+    ]
+  },
+  {
+    "packKey": "backend-reading-websockets-ru",
+    "conceptKeys": [
+      "network-realtime-websockets"
+    ]
+  }
+]

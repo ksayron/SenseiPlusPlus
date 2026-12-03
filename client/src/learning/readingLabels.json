@@ -191,12 +191,12 @@
   },
   "csharp-50-data": {
     "en": {
-      "name": "Database constraints and transactions",
-      "description": "Constraints and transaction boundaries supplement the EF Core readings."
+      "name": "Data integrity",
+      "description": "Relational database constraints."
     },
     "ru": {
-      "name": "Ограничения БД и транзакции",
-      "description": "Целостность данных и атомарность изменений."
+      "name": "Целостность данных",
+      "description": "Ограничения реляционной базы данных."
     }
   },
   "csharp-60-testing": {
@@ -607,6 +607,4586 @@
     "ru": {
       "name": "Модульное тестирование",
       "description": "Модульный тест проверяет наблюдаемый контракт при заданных входах и условиях."
+    }
+  },
+  "csharp-language-additions": {
+    "en": {
+      "name": "Additional language mechanisms",
+      "description": "Additional language mechanisms"
+    },
+    "ru": {
+      "name": "Дополнительные механизмы языка",
+      "description": "Дополнительные механизмы языка"
+    }
+  },
+  "dotnet": {
+    "en": {
+      "name": ".NET",
+      "description": ".NET"
+    },
+    "ru": {
+      "name": ".NET",
+      "description": ".NET"
+    }
+  },
+  "dotnet-runtime": {
+    "en": {
+      "name": "Runtime and synchronization",
+      "description": "Runtime and synchronization"
+    },
+    "ru": {
+      "name": "Среда выполнения и синхронизация",
+      "description": "Среда выполнения и синхронизация"
+    }
+  },
+  "dotnet-libraries": {
+    "en": {
+      "name": "Application libraries",
+      "description": "Application libraries"
+    },
+    "ru": {
+      "name": "Прикладные библиотеки",
+      "description": "Прикладные библиотеки"
+    }
+  },
+  "aspnet-requests": {
+    "en": {
+      "name": "Request processing",
+      "description": "Request processing"
+    },
+    "ru": {
+      "name": "Обработка запросов",
+      "description": "Обработка запросов"
+    }
+  },
+  "sql": {
+    "en": {
+      "name": "SQL and relational databases",
+      "description": "SQL and relational databases"
+    },
+    "ru": {
+      "name": "SQL и реляционные базы данных",
+      "description": "SQL и реляционные базы данных"
+    }
+  },
+  "sql-modeling": {
+    "en": {
+      "name": "Relational modeling",
+      "description": "Relational modeling"
+    },
+    "ru": {
+      "name": "Реляционная модель",
+      "description": "Реляционная модель"
+    }
+  },
+  "sql-queries": {
+    "en": {
+      "name": "Queries and indexes",
+      "description": "Queries and indexes"
+    },
+    "ru": {
+      "name": "Запросы и индексы",
+      "description": "Запросы и индексы"
+    }
+  },
+  "sql-transactions": {
+    "en": {
+      "name": "Concurrency and database programming",
+      "description": "Concurrency and database programming"
+    },
+    "ru": {
+      "name": "Конкурентный доступ и программирование БД",
+      "description": "Конкурентный доступ и программирование БД"
+    }
+  },
+  "databases": {
+    "en": {
+      "name": "Database engines",
+      "description": "Database engines"
+    },
+    "ru": {
+      "name": "СУБД",
+      "description": "СУБД"
+    }
+  },
+  "postgresql": {
+    "en": {
+      "name": "PostgreSQL",
+      "description": "PostgreSQL"
+    },
+    "ru": {
+      "name": "PostgreSQL",
+      "description": "PostgreSQL"
+    }
+  },
+  "sqlserver": {
+    "en": {
+      "name": "SQL Server",
+      "description": "SQL Server"
+    },
+    "ru": {
+      "name": "SQL Server",
+      "description": "SQL Server"
+    }
+  },
+  "sqlite": {
+    "en": {
+      "name": "SQLite",
+      "description": "SQLite"
+    },
+    "ru": {
+      "name": "SQLite",
+      "description": "SQLite"
+    }
+  },
+  "mongodb": {
+    "en": {
+      "name": "MongoDB",
+      "description": "MongoDB"
+    },
+    "ru": {
+      "name": "MongoDB",
+      "description": "MongoDB"
+    }
+  },
+  "data-access": {
+    "en": {
+      "name": ".NET data access",
+      "description": ".NET data access"
+    },
+    "ru": {
+      "name": "Доступ к данным в .NET",
+      "description": "Доступ к данным в .NET"
+    }
+  },
+  "efcore-additions": {
+    "en": {
+      "name": "Modeling, queries and persistence",
+      "description": "Modeling, queries and persistence"
+    },
+    "ru": {
+      "name": "Модели, запросы и сохранение",
+      "description": "Модели, запросы и сохранение"
+    }
+  },
+  "ado": {
+    "en": {
+      "name": "ADO.NET and Dapper",
+      "description": "ADO.NET and Dapper"
+    },
+    "ru": {
+      "name": "ADO.NET и Dapper",
+      "description": "ADO.NET и Dapper"
+    }
+  },
+  "networking": {
+    "en": {
+      "name": "Networking",
+      "description": "Networking"
+    },
+    "ru": {
+      "name": "Сети",
+      "description": "Сети"
+    }
+  },
+  "network-foundations": {
+    "en": {
+      "name": "Network foundations",
+      "description": "Network foundations"
+    },
+    "ru": {
+      "name": "Основы сетевого взаимодействия",
+      "description": "Основы сетевого взаимодействия"
+    }
+  },
+  "http": {
+    "en": {
+      "name": "HTTP and APIs",
+      "description": "HTTP and APIs"
+    },
+    "ru": {
+      "name": "HTTP и API",
+      "description": "HTTP и API"
+    }
+  },
+  "http-semantics": {
+    "en": {
+      "name": "HTTP semantics",
+      "description": "HTTP semantics"
+    },
+    "ru": {
+      "name": "Семантика HTTP",
+      "description": "Семантика HTTP"
+    }
+  },
+  "api-design": {
+    "en": {
+      "name": "API design",
+      "description": "API design"
+    },
+    "ru": {
+      "name": "Проектирование API",
+      "description": "Проектирование API"
+    }
+  },
+  "network-realtime": {
+    "en": {
+      "name": "Real-time communication and RPC",
+      "description": "Real-time communication and RPC"
+    },
+    "ru": {
+      "name": "Обмен в реальном времени и RPC",
+      "description": "Обмен в реальном времени и RPC"
+    }
+  },
+  "security": {
+    "en": {
+      "name": "Application security",
+      "description": "Application security"
+    },
+    "ru": {
+      "name": "Безопасность приложений",
+      "description": "Безопасность приложений"
+    }
+  },
+  "security-identity": {
+    "en": {
+      "name": "Identity and permissions",
+      "description": "Identity and permissions"
+    },
+    "ru": {
+      "name": "Идентификация и права доступа",
+      "description": "Идентификация и права доступа"
+    }
+  },
+  "security-protection": {
+    "en": {
+      "name": "Application protection",
+      "description": "Application protection"
+    },
+    "ru": {
+      "name": "Защита приложения",
+      "description": "Защита приложения"
+    }
+  },
+  "messaging": {
+    "en": {
+      "name": "Messaging",
+      "description": "Messaging"
+    },
+    "ru": {
+      "name": "Обмен сообщениями",
+      "description": "Обмен сообщениями"
+    }
+  },
+  "messaging-mechanisms": {
+    "en": {
+      "name": "Delivery and processing",
+      "description": "Delivery and processing"
+    },
+    "ru": {
+      "name": "Доставка и обработка",
+      "description": "Доставка и обработка"
+    }
+  },
+  "rabbitmq": {
+    "en": {
+      "name": "RabbitMQ",
+      "description": "RabbitMQ"
+    },
+    "ru": {
+      "name": "RabbitMQ",
+      "description": "RabbitMQ"
+    }
+  },
+  "kafka": {
+    "en": {
+      "name": "Apache Kafka",
+      "description": "Apache Kafka"
+    },
+    "ru": {
+      "name": "Apache Kafka",
+      "description": "Apache Kafka"
+    }
+  },
+  "architecture": {
+    "en": {
+      "name": "Architecture and distributed systems",
+      "description": "Architecture and distributed systems"
+    },
+    "ru": {
+      "name": "Архитектура и распределённые системы",
+      "description": "Архитектура и распределённые системы"
+    }
+  },
+  "architecture-boundaries": {
+    "en": {
+      "name": "Application boundaries",
+      "description": "Application boundaries"
+    },
+    "ru": {
+      "name": "Границы приложения",
+      "description": "Границы приложения"
+    }
+  },
+  "architecture-resilience": {
+    "en": {
+      "name": "Consistency and resilience",
+      "description": "Consistency and resilience"
+    },
+    "ru": {
+      "name": "Согласованность и устойчивость",
+      "description": "Согласованность и устойчивость"
+    }
+  },
+  "caching": {
+    "en": {
+      "name": "Caching and Redis",
+      "description": "Caching and Redis"
+    },
+    "ru": {
+      "name": "Кэширование и Redis",
+      "description": "Кэширование и Redis"
+    }
+  },
+  "cache-mechanisms": {
+    "en": {
+      "name": "Cache behavior",
+      "description": "Cache behavior"
+    },
+    "ru": {
+      "name": "Поведение кэша",
+      "description": "Поведение кэша"
+    }
+  },
+  "redis": {
+    "en": {
+      "name": "Redis",
+      "description": "Redis"
+    },
+    "ru": {
+      "name": "Redis",
+      "description": "Redis"
+    }
+  },
+  "docker": {
+    "en": {
+      "name": "Docker",
+      "description": "Docker"
+    },
+    "ru": {
+      "name": "Docker",
+      "description": "Docker"
+    }
+  },
+  "docker-build": {
+    "en": {
+      "name": "Images and builds",
+      "description": "Images and builds"
+    },
+    "ru": {
+      "name": "Образы и сборка",
+      "description": "Образы и сборка"
+    }
+  },
+  "docker-runtime": {
+    "en": {
+      "name": "Runtime and Compose",
+      "description": "Runtime and Compose"
+    },
+    "ru": {
+      "name": "Выполнение и Compose",
+      "description": "Выполнение и Compose"
+    }
+  },
+  "kubernetes": {
+    "en": {
+      "name": "Kubernetes",
+      "description": "Kubernetes"
+    },
+    "ru": {
+      "name": "Kubernetes",
+      "description": "Kubernetes"
+    }
+  },
+  "k8s-workloads": {
+    "en": {
+      "name": "Cluster objects and workloads",
+      "description": "Cluster objects and workloads"
+    },
+    "ru": {
+      "name": "Объекты кластера и рабочие нагрузки",
+      "description": "Объекты кластера и рабочие нагрузки"
+    }
+  },
+  "k8s-operations": {
+    "en": {
+      "name": "Networking, configuration and operations",
+      "description": "Networking, configuration and operations"
+    },
+    "ru": {
+      "name": "Сети, конфигурация и эксплуатация",
+      "description": "Сети, конфигурация и эксплуатация"
+    }
+  },
+  "observability": {
+    "en": {
+      "name": "Observability",
+      "description": "Observability"
+    },
+    "ru": {
+      "name": "Наблюдаемость",
+      "description": "Наблюдаемость"
+    }
+  },
+  "telemetry": {
+    "en": {
+      "name": "Logs, metrics and traces",
+      "description": "Logs, metrics and traces"
+    },
+    "ru": {
+      "name": "Журналы, метрики и трассировки",
+      "description": "Журналы, метрики и трассировки"
+    }
+  },
+  "performance": {
+    "en": {
+      "name": "Performance and reliability",
+      "description": "Performance and reliability"
+    },
+    "ru": {
+      "name": "Производительность и надёжность",
+      "description": "Производительность и надёжность"
+    }
+  },
+  "testing": {
+    "en": {
+      "name": "Testing",
+      "description": "Testing"
+    },
+    "ru": {
+      "name": "Тестирование",
+      "description": "Тестирование"
+    }
+  },
+  "testing-backend": {
+    "en": {
+      "name": "Backend verification",
+      "description": "Backend verification"
+    },
+    "ru": {
+      "name": "Проверка серверного приложения",
+      "description": "Проверка серверного приложения"
+    }
+  },
+  "git": {
+    "en": {
+      "name": "Git",
+      "description": "Git"
+    },
+    "ru": {
+      "name": "Git",
+      "description": "Git"
+    }
+  },
+  "git-workflow": {
+    "en": {
+      "name": "History and changes",
+      "description": "History and changes"
+    },
+    "ru": {
+      "name": "История и изменения",
+      "description": "История и изменения"
+    }
+  },
+  "cicd": {
+    "en": {
+      "name": "CI/CD",
+      "description": "CI/CD"
+    },
+    "ru": {
+      "name": "CI/CD",
+      "description": "CI/CD"
+    }
+  },
+  "cicd-pipelines": {
+    "en": {
+      "name": "Build and delivery pipelines",
+      "description": "Build and delivery pipelines"
+    },
+    "ru": {
+      "name": "Конвейеры сборки и доставки",
+      "description": "Конвейеры сборки и доставки"
+    }
+  },
+  "csharp-language-additions-records": {
+    "en": {
+      "name": "Records",
+      "description": "You can also create records with mutable properties and fields:"
+    },
+    "ru": {
+      "name": "Записи record",
+      "description": "При объявлении первичного конструктора в записи компилятор создает общедоступные свойства для параметров первичного конструктора."
+    }
+  },
+  "csharp-language-additions-enums": {
+    "en": {
+      "name": "Enumerations",
+      "description": "An enumeration type (or enum type ) is a value type defined by a set of named constants of the underlying integral numeric type."
+    },
+    "ru": {
+      "name": "Перечисления enum",
+      "description": "Тип перечисления (или тип перечисления ) — это тип значения , определенный набором именованных констант базового целочисленного числового типа."
+    }
+  },
+  "csharp-language-additions-patterns": {
+    "en": {
+      "name": "Pattern matching",
+      "description": "The following C# expressions and statements support pattern matching:"
+    },
+    "ru": {
+      "name": "Сопоставление с образцом",
+      "description": "Сопоставление шаблонов поддерживают следующие выражения и операторы C#:"
+    }
+  },
+  "csharp-language-additions-extensions": {
+    "en": {
+      "name": "Extension methods",
+      "description": "Extension members enable you to \"add\" methods to existing types without creating a new derived type, recompiling, or otherwise modifying the original type."
+    },
+    "ru": {
+      "name": "Методы расширения",
+      "description": "Члены расширения позволяют добавлять методы в существующие типы без создания нового производного типа, перекомпиляции или изменения исходного типа."
+    }
+  },
+  "csharp-language-additions-attributes": {
+    "en": {
+      "name": "Attributes",
+      "description": "Attributes provide a powerful way to associate metadata, or declarative information, with code (assemblies, types, methods, properties, and so on)."
+    },
+    "ru": {
+      "name": "Атрибуты",
+      "description": "Атрибуты предоставляют эффективный способ связывания метаданных или декларативной информации с кодом (сборки, типы, методы, свойства и т."
+    }
+  },
+  "csharp-language-additions-equality": {
+    "en": {
+      "name": "Equality semantics",
+      "description": "Types can define equality semantics that differ from the default behavior."
+    },
+    "ru": {
+      "name": "Семантика равенства",
+      "description": "Для равенства записей используется собственная семантика равенства членов."
+    }
+  },
+  "csharp-language-additions-immutability": {
+    "en": {
+      "name": "Immutable data",
+      "description": "While records can be mutable, they're primarily intended for supporting immutable data models."
+    },
+    "ru": {
+      "name": "Неизменяемые данные",
+      "description": "Неизменяемость может оказаться полезной, если требуется тип, ориентированный на данные, для обеспечения безопасности потока или при зависимости от хэш-кода, оставшегося неизменным в хэш-таблице."
+    }
+  },
+  "csharp-language-additions-tuples": {
+    "en": {
+      "name": "Value tuples",
+      "description": "Tuple types are value types ; tuple elements are public fields."
+    },
+    "ru": {
+      "name": "Кортежи значений",
+      "description": "Типы кортежей являются типами значений , а элементы кортежа — общедоступными полями."
+    }
+  },
+  "csharp-language-additions-iterators": {
+    "en": {
+      "name": "Iterator methods and yield",
+      "description": "This article teaches synchronous iterators for developers who know methods, loops, and collections."
+    },
+    "ru": {
+      "name": "Итераторы и yield",
+      "description": "В этой статье описаны синхронные итераторы для разработчиков, которые знают методы, циклы и коллекции."
+    }
+  },
+  "csharp-language-additions-async-enumeration": {
+    "en": {
+      "name": "Asynchronous enumeration",
+      "description": "Async streams model a streaming source of data."
+    },
+    "ru": {
+      "name": "Асинхронное перечисление",
+      "description": "Асинхронные потоки моделируют потоковый источник данных."
+    }
+  },
+  "dotnet-runtime-assemblies": {
+    "en": {
+      "name": ".NET assemblies",
+      "description": "Assemblies are the fundamental units of deployment, version control, reuse, activation scoping, and security permissions for .NET-based applications."
+    },
+    "ru": {
+      "name": "Сборки .NET",
+      "description": "Сборки — это основные единицы развертывания, управления версиями, повторного использования, области активации и разрешений безопасности для приложений на основе .NET."
+    }
+  },
+  "dotnet-runtime-gc": {
+    "en": {
+      "name": "Garbage collection",
+      "description": "This article describes the core concepts of garbage collection."
+    },
+    "ru": {
+      "name": "Сборка мусора",
+      "description": "Сборка мусора возникает при выполнении одного из следующих условий:"
+    }
+  },
+  "dotnet-runtime-resources": {
+    "en": {
+      "name": "Managed and unmanaged resources",
+      "description": "For a majority of the objects that your app creates, you can rely on the .NET garbage collector to handle memory management."
+    },
+    "ru": {
+      "name": "Управляемые и неуправляемые ресурсы",
+      "description": "Для большинства создаваемых приложеним объектов можно использовать сборщик мусора .NET для обработки управления памятью."
+    }
+  },
+  "dotnet-runtime-async-disposal": {
+    "en": {
+      "name": "Asynchronous resource disposal",
+      "description": "The System.IAsyncDisposable interface was introduced as part of C# 8.0."
+    },
+    "ru": {
+      "name": "Асинхронное освобождение ресурсов",
+      "description": "Если вы реализуете IAsyncDisposable IDisposable интерфейс, но не интерфейс, приложение может потенциально утечки ресурсов."
+    }
+  },
+  "dotnet-runtime-reflection": {
+    "en": {
+      "name": "Reflection",
+      "description": "The classes in the System.Reflection namespace, together with System.Type , enable you to obtain information about loaded assemblies and the types defined within them, such as classes , interfaces , and value types (that is, structures and enumerations )."
+    },
+    "ru": {
+      "name": "Рефлексия",
+      "description": "Сборки содержат модули, модули содержат типы, а типы содержат элементы."
+    }
+  },
+  "dotnet-runtime-pool": {
+    "en": {
+      "name": "Managed thread pool",
+      "description": "The System.Threading.ThreadPool class provides your application with a pool of worker threads that are managed by the system, allowing you to concentrate on application tasks rather than thread management."
+    },
+    "ru": {
+      "name": "Управляемый пул потоков",
+      "description": "Класс System.Threading.ThreadPool предоставляет приложению пул рабочих потоков, управляемых системой, что позволяет сосредоточиться на задачах приложений, а не на управлении потоками."
+    }
+  },
+  "dotnet-runtime-tasks-threads": {
+    "en": {
+      "name": "Tasks and threads",
+      "description": "The Task Parallel Library (TPL) is a set of public types and APIs in the System.Threading and System.Threading.Tasks namespaces."
+    },
+    "ru": {
+      "name": "Задачи и потоки",
+      "description": "Библиотека параллельных задач (TPL) — это набор общедоступных типов и API в пространствах имен System.Threading и System.Threading.Tasks ."
+    }
+  },
+  "dotnet-runtime-races": {
+    "en": {
+      "name": "Race conditions",
+      "description": ".NET provides a range of types that you can use to synchronize access to a shared resource or coordinate thread interaction."
+    },
+    "ru": {
+      "name": "Состояния гонки",
+      "description": ".NET предоставляет ряд типов, которые можно использовать для синхронизации доступа к общему ресурсу или координации взаимодействия потока."
+    }
+  },
+  "dotnet-runtime-monitor": {
+    "en": {
+      "name": "Monitor and lock",
+      "description": "The System.Threading.Monitor class grants mutually exclusive access to a shared resource by acquiring or releasing a lock on the object that identifies the resource."
+    },
+    "ru": {
+      "name": "Monitor и lock",
+      "description": "Чтобы синхронизировать доступ к общему ресурсу, используйте инструкцию блокировки в C# и инструкцию SyncLock в Visual Basic вместо непосредственного Monitor использования класса."
+    }
+  },
+  "dotnet-runtime-semaphore": {
+    "en": {
+      "name": "SemaphoreSlim",
+      "description": "Some of those types are alternatives to the types derived from WaitHandle ."
+    },
+    "ru": {
+      "name": "SemaphoreSlim",
+      "description": "Некоторые из этих типов являются альтернативами типам, производным от WaitHandle ."
+    }
+  },
+  "dotnet-runtime-concurrent": {
+    "en": {
+      "name": "Concurrent collections",
+      "description": "The System.Collections.Concurrent namespace includes several collection classes that are both thread-safe and scalable."
+    },
+    "ru": {
+      "name": "Потокобезопасные коллекции",
+      "description": "Пространство System.Collections.Concurrent имен включает несколько классов коллекций, которые являются потокобезопасными и масштабируемыми."
+    }
+  },
+  "dotnet-runtime-channels": {
+    "en": {
+      "name": "Channels and bounded queues",
+      "description": "The preceding code creates a channel that has a maximum capacity of 7 items."
+    },
+    "ru": {
+      "name": "Каналы и ограниченные очереди",
+      "description": "Предыдущий код создает канал с максимальной емкостью 7 элементов."
+    }
+  },
+  "dotnet-runtime-shutdown": {
+    "en": {
+      "name": "Graceful application shutdown",
+      "description": "Inject the IHostApplicationLifetime service into any class to handle post-startup and graceful shutdown tasks."
+    },
+    "ru": {
+      "name": "Корректное завершение приложения",
+      "description": "В этой статье вы узнаете о различных шаблонах настройки и создания универсального узла .NET, доступного в пакете NuGet Microsoft.Extensions.Hosting ."
+    }
+  },
+  "dotnet-libraries-json": {
+    "en": {
+      "name": "JSON serialization",
+      "description": "The System.Text.Json namespace provides functionality for serializing to and deserializing from (or marshalling and unmarshalling) JavaScript Object Notation (JSON)."
+    },
+    "ru": {
+      "name": "Сериализация JSON",
+      "description": "Пространство имен System.Text.Json предоставляет функциональные возможности для сериализации и десериализации (или маршаллинга и демаршаллинга) нотации объектов JavaScript (JSON)."
+    }
+  },
+  "dotnet-libraries-converters": {
+    "en": {
+      "name": "Custom JSON converters",
+      "description": "This article shows how to create custom converters for the JSON serialization classes that are provided in the System.Text.Json namespace."
+    },
+    "ru": {
+      "name": "Пользовательские конвертеры JSON",
+      "description": "Преобразователь — это класс, который преобразует объект или значение в формат JSON и обратно."
+    }
+  },
+  "dotnet-libraries-streams": {
+    "en": {
+      "name": "Streams",
+      "description": "File and stream I/O (input/output) refers to the transfer of data either to or from a storage medium."
+    },
+    "ru": {
+      "name": "Потоки ввода-вывода",
+      "description": "Пространство System.IO имен также предоставляет типы для чтения закодированных символов из потоков и их записи в потоки."
+    }
+  },
+  "dotnet-libraries-files": {
+    "en": {
+      "name": "File I/O",
+      "description": "File and stream I/O (input/output) refers to the transfer of data either to or from a storage medium."
+    },
+    "ru": {
+      "name": "Работа с файлами",
+      "description": "Файл — это упорядоченная и именованной коллекция байтов с постоянным хранилищем."
+    }
+  },
+  "dotnet-libraries-encoding": {
+    "en": {
+      "name": "UTF-8 and character encoding",
+      "description": "This article provides an introduction to character encoding systems that are used by .NET."
+    },
+    "ru": {
+      "name": "UTF-8 и кодировки символов",
+      "description": "В этой статье содержатся общие сведения о системах кодирования символов, которые используются в .NET."
+    }
+  },
+  "dotnet-libraries-datetime": {
+    "en": {
+      "name": "DateTime and DateTimeOffset",
+      "description": ".NET includes the DateTime , DateOnly , DateTimeOffset , TimeSpan , TimeOnly , and TimeZoneInfo types, all of which can be used to build applications that work with dates and times."
+    },
+    "ru": {
+      "name": "DateTime и DateTimeOffset",
+      "description": ".NET включает DateTime , DateOnly , DateTimeOffset , TimeSpan , TimeOnly и типы TimeZoneInfo , все из которых можно использовать для создания приложений, работающих с датами и временем."
+    }
+  },
+  "dotnet-libraries-decimal": {
+    "en": {
+      "name": "Decimal precision and rounding",
+      "description": "The decimal type is appropriate when the required degree of precision is determined by the number of digits to the right of the decimal point."
+    },
+    "ru": {
+      "name": "Точность decimal и округление",
+      "description": "Тип decimal подходит, если требуемая степень точности определяется числом цифр справа от десятичной запятой."
+    }
+  },
+  "dotnet-libraries-configuration": {
+    "en": {
+      "name": "Configuration providers",
+      "description": "Configuration in .NET is performed using one or more configuration providers ."
+    },
+    "ru": {
+      "name": "Поставщики конфигурации",
+      "description": "Настройка в .NET выполняется с помощью одного или нескольких поставщиков конфигурации ."
+    }
+  },
+  "dotnet-libraries-options": {
+    "en": {
+      "name": "Options and configuration validation",
+      "description": "Options also provide a mechanism to validate configuration data."
+    },
+    "ru": {
+      "name": "Options и проверка конфигурации",
+      "description": "В параметрах также предусмотрен механизм для проверки данных конфигурации."
+    }
+  },
+  "dotnet-libraries-hosted": {
+    "en": {
+      "name": "Hosted services and background workers",
+      "description": "In ASP.NET Core, background tasks can be implemented as hosted services ."
+    },
+    "ru": {
+      "name": "Размещаемые службы и фоновые обработчики",
+      "description": "В ASP.NET Core фоновые задачи реализуются как размещенные службы ."
+    }
+  },
+  "dotnet-libraries-mediatr": {
+    "en": {
+      "name": "MediatR notifications",
+      "description": "MediatR notifications"
+    },
+    "ru": {
+      "name": "Уведомления MediatR",
+      "description": "Уведомления MediatR"
+    }
+  },
+  "dotnet-libraries-fluentvalidation": {
+    "en": {
+      "name": "FluentValidation rules",
+      "description": "FluentValidation rules"
+    },
+    "ru": {
+      "name": "Правила FluentValidation",
+      "description": "Правила FluentValidation"
+    }
+  },
+  "dotnet-libraries-hangfire-storage": {
+    "en": {
+      "name": "Hangfire persistent jobs",
+      "description": "Hangfire persistent jobs"
+    },
+    "ru": {
+      "name": "Сохраняемые задания Hangfire",
+      "description": "Сохраняемые задания Hangfire"
+    }
+  },
+  "dotnet-libraries-hangfire-recurring": {
+    "en": {
+      "name": "Hangfire recurring jobs",
+      "description": "Hangfire recurring jobs"
+    },
+    "ru": {
+      "name": "Повторяющиеся задания Hangfire",
+      "description": "Повторяющиеся задания Hangfire"
+    }
+  },
+  "dotnet-libraries-hangfire-retries": {
+    "en": {
+      "name": "Hangfire retries",
+      "description": "Hangfire retries"
+    },
+    "ru": {
+      "name": "Повторные попытки Hangfire",
+      "description": "Повторные попытки Hangfire"
+    }
+  },
+  "dotnet-libraries-hangfire-overlap": {
+    "en": {
+      "name": "Overlapping background jobs",
+      "description": "Overlapping background jobs"
+    },
+    "ru": {
+      "name": "Пересечение фоновых заданий",
+      "description": "Пересечение фоновых заданий"
+    }
+  },
+  "aspnet-requests-hosting": {
+    "en": {
+      "name": "ASP.NET Core hosting",
+      "description": "The ASP.NET Core templates create instances of WebApplicationBuilder and WebApplication ."
+    },
+    "ru": {
+      "name": "Размещение ASP.NET Core",
+      "description": "Эта версия ASP.NET Core больше не поддерживается."
+    }
+  },
+  "aspnet-requests-kestrel": {
+    "en": {
+      "name": "Kestrel web server",
+      "description": "Kestrel is a cross-platform web server for ASP.NET Core ."
+    },
+    "ru": {
+      "name": "Веб-сервер Kestrel",
+      "description": "Kestrel— это кроссплатформенный веб-сервер для ASP.NET Core ."
+    }
+  },
+  "aspnet-requests-pipeline-order": {
+    "en": {
+      "name": "Middleware ordering",
+      "description": "This isn't the latest version of this article."
+    },
+    "ru": {
+      "name": "Порядок middleware",
+      "description": "Это не последняя версия этой статьи."
+    }
+  },
+  "aspnet-requests-routing": {
+    "en": {
+      "name": "Endpoint routing",
+      "description": "Routing is responsible for matching incoming HTTP requests and dispatching those requests to the app's executable endpoints."
+    },
+    "ru": {
+      "name": "Маршрутизация конечных точек",
+      "description": "Маршрутизация обеспечивает сопоставление входящих HTTP-запросов и их распределение по исполняемым конечным точкам приложения."
+    }
+  },
+  "aspnet-requests-groups": {
+    "en": {
+      "name": "Route groups",
+      "description": "If the preceding example didn't include a call to UseRouting , the custom middleware would run after the route matching middleware."
+    },
+    "ru": {
+      "name": "Группы маршрутов",
+      "description": "Если предыдущий пример не включал вызов к UseRouting , пользовательское ПО промежуточного слоя будет выполняться после ПО промежуточного слоя сопоставления маршрутов."
+    }
+  },
+  "aspnet-requests-controllers": {
+    "en": {
+      "name": "API controllers",
+      "description": "ASP.NET Core supports creating web APIs using controllers or using Minimal APIs."
+    },
+    "ru": {
+      "name": "Контроллеры API",
+      "description": "ASP.NET Core поддерживает создание веб-API с помощью контроллеров или использования минимальных API."
+    }
+  },
+  "aspnet-requests-binding": {
+    "en": {
+      "name": "Model binding",
+      "description": "This article explains what model binding is, how it works, and how to customize its behavior."
+    },
+    "ru": {
+      "name": "Привязка модели",
+      "description": "В этой статье объясняется, что такое привязка модели, как это работает и как настроить ее поведение."
+    }
+  },
+  "aspnet-requests-validation": {
+    "en": {
+      "name": "Request validation",
+      "description": "Model state represents errors that come from two subsystems: model binding and model validation."
+    },
+    "ru": {
+      "name": "Проверка входных данных",
+      "description": "Состояние модели представляет ошибки, создаваемые двумя подсистемами: привязкой модели и проверкой модели."
+    }
+  },
+  "aspnet-requests-filters": {
+    "en": {
+      "name": "Endpoint filters",
+      "description": "Filters are registered by providing a Delegate that takes a EndpointFilterInvocationContext and returns a EndpointFilterDelegate ."
+    },
+    "ru": {
+      "name": "Фильтры конечных точек",
+      "description": "Фильтры конечных точек могут срабатывать при возникновении сбоя проверки параметров, таких как ошибка разбора маршрута, запроса или заголовка, или при отсутствии обязательного параметра."
+    }
+  },
+  "aspnet-requests-exceptions": {
+    "en": {
+      "name": "HTTP exception handling",
+      "description": "The exception handling middleware re-executes the request using the original HTTP method."
+    },
+    "ru": {
+      "name": "Обработка исключений HTTP",
+      "description": "Страница исключений для разработчика содержит подробные сведения о необработанных исключениях запросов."
+    }
+  },
+  "aspnet-requests-problems": {
+    "en": {
+      "name": "Problem Details",
+      "description": "The IExceptionHandler implementations still run first in all of these cases."
+    },
+    "ru": {
+      "name": "Problem Details",
+      "description": "IExceptionHandler , который возвращает true , должен записывать полный ответ, включая код состояния."
+    }
+  },
+  "aspnet-requests-request-cancellation": {
+    "en": {
+      "name": "Request cancellation",
+      "description": "In this article, you learn how to make HTTP requests and handle responses with the HttpClient class."
+    },
+    "ru": {
+      "name": "Отмена HTTP-запроса",
+      "description": "Тип HttpContent используется для представления текста сущности HTTP и соответствующих заголовков содержимого."
+    }
+  },
+  "aspnet-requests-uploads": {
+    "en": {
+      "name": "File uploads",
+      "description": "The disk and memory used by file uploads depend on the number and size of concurrent file uploads."
+    },
+    "ru": {
+      "name": "Загрузка файлов",
+      "description": "ASP.NET Core поддерживает загрузку одного или нескольких файлов с использованием буферизации модели для небольших файлов и потоковую передачу без использования буферизации для более крупных файлов."
+    }
+  },
+  "aspnet-requests-body-limits": {
+    "en": {
+      "name": "Request body limits",
+      "description": "Temporary files for larger requests are written to the location named in the ASPNETCORE_TEMP environment variable."
+    },
+    "ru": {
+      "name": "Ограничения тела запроса",
+      "description": "Файл можно получить с помощью составного запроса."
+    }
+  },
+  "aspnet-requests-health": {
+    "en": {
+      "name": "Application health checks",
+      "description": "ASP.NET Core offers health checks middleware and libraries for reporting the health of app infrastructure components."
+    },
+    "ru": {
+      "name": "Проверки состояния приложения",
+      "description": "Проверки здоровья обычно используются во внешней службе мониторинга или оркестраторе контейнеров для проверки состояния приложения."
+    }
+  },
+  "aspnet-requests-rate-limit": {
+    "en": {
+      "name": "HTTP rate limiting",
+      "description": "The Microsoft.AspNetCore.RateLimiting middleware provides rate limiting middleware."
+    },
+    "ru": {
+      "name": "Ограничение частоты HTTP-запросов",
+      "description": "В этом разделе в примере политика описывается как действующая \"глобально\", но ограничение скорости применяется только к экземпляру приложения."
+    }
+  },
+  "aspnet-requests-httpclient-factory": {
+    "en": {
+      "name": "IHttpClientFactory",
+      "description": "This article explains how to use the IHttpClientFactory interface to create HttpClient types with .NET fundamentals such as dependency injection (DI), logging, and configuration."
+    },
+    "ru": {
+      "name": "IHttpClientFactory",
+      "description": "В этой статье объясняется, как использовать IHttpClientFactory интерфейс для создания HttpClient типов с .NET основами, такими как внедрение зависимостей (DI), ведение журнала и конфигурация."
+    }
+  },
+  "sql-modeling-tables": {
+    "en": {
+      "name": "Relational tables",
+      "description": "Although the main purpose of a foreign key constraint is to control the data that can be stored in the foreign key table, it also controls changes to data in the primary key table."
+    },
+    "ru": {
+      "name": "Реляционные таблицы",
+      "description": "Обычно в таблице есть столбец или сочетание столбцов, содержащих значения, уникально определяющие каждую строку таблицы."
+    }
+  },
+  "sql-modeling-keys": {
+    "en": {
+      "name": "Primary and foreign keys",
+      "description": "Primary keys and foreign keys are two types of constraints that can be used to enforce data integrity in SQL Server tables."
+    },
+    "ru": {
+      "name": "Первичные и внешние ключи",
+      "description": "Первичные ключи и внешние ключи — это два типа ограничений, которые можно использовать для обеспечения целостности данных в таблицах SQL Server."
+    }
+  },
+  "sql-modeling-relationships": {
+    "en": {
+      "name": "Relational cardinality",
+      "description": "Although the main purpose of a foreign key constraint is to control the data that can be stored in the foreign key table, it also controls changes to data in the primary key table."
+    },
+    "ru": {
+      "name": "Кардинальность связей",
+      "description": "CASCADE , SET NULL , SET DEFAULT и NO ACTION может объединяться в таблицах, имеющих ссылочных связей друг с другом."
+    }
+  },
+  "sql-modeling-normalization": {
+    "en": {
+      "name": "Database normalization",
+      "description": "This article explains database normalization terminology for beginners."
+    },
+    "ru": {
+      "name": "Нормализация базы данных",
+      "description": "Нормализация — это процесс организации данных в базе данных."
+    }
+  },
+  "sql-modeling-null": {
+    "en": {
+      "name": "NULL and three-valued logic",
+      "description": "When null values are present in data, logical and comparison operators can potentially return a third result of UNKNOWN instead of just TRUE or FALSE ."
+    },
+    "ru": {
+      "name": "NULL и трёхзначная логика",
+      "description": "Если значения NULL присутствуют в данных, логические операторы и операторы сравнения могут потенциально возвращать третий результат UNKNOWN , а не просто TRUE или FALSE ."
+    }
+  },
+  "sql-queries-select": {
+    "en": {
+      "name": "SELECT and filtering",
+      "description": "Use the SELECT statement to retrieve rows from the database."
+    },
+    "ru": {
+      "name": "SELECT и фильтрация",
+      "description": "Используйте инструкцию SELECT для получения строк из базы данных."
+    }
+  },
+  "sql-queries-insert": {
+    "en": {
+      "name": "INSERT",
+      "description": "WITH <common_table_expression> Specifies the temporary named result set, also known as common table expression, defined within the scope of the INSERT statement."
+    },
+    "ru": {
+      "name": "INSERT",
+      "description": "С common_table_expression <> Задаёт временное названное множество результатов, также известное как выражение INSERT общей таблицы, определённое в рамках этого оператора."
+    }
+  },
+  "sql-queries-update": {
+    "en": {
+      "name": "UPDATE",
+      "description": "WITH <common_table_expression> Specifies the temporary named result set or view, also known as common table expression (CTE), defined within the scope of the UPDATE statement."
+    },
+    "ru": {
+      "name": "UPDATE",
+      "description": "С common_table_expression <> Задаёт временное названное множество результатов или представление, также известное как выражение общей таблицы (CTE), определённое в рамках этого UPDATE оператора."
+    }
+  },
+  "sql-queries-delete": {
+    "en": {
+      "name": "DELETE",
+      "description": "WITH <common_table_expression> Specifies the temporary named result set, also known as common table expression, defined within the scope of the DELETE statement."
+    },
+    "ru": {
+      "name": "DELETE",
+      "description": "С common_table_expression <> Задаёт временное названное множество результатов, также известное как выражение DELETE общей таблицы, определённое в рамках этого оператора."
+    }
+  },
+  "sql-queries-joins": {
+    "en": {
+      "name": "SQL joins",
+      "description": "SQL Server uses joins to retrieve data from multiple tables based on logical relationships between them."
+    },
+    "ru": {
+      "name": "Соединения SQL",
+      "description": "SQL Server использует соединения для получения данных из нескольких таблиц на основе логических связей между ними."
+    }
+  },
+  "sql-queries-aggregation": {
+    "en": {
+      "name": "Aggregate functions",
+      "description": "Specifies a column or a nonaggregate calculation on a column."
+    },
+    "ru": {
+      "name": "Агрегатные функции",
+      "description": "Предложение GROUP BY поддерживает все GROUP BY функции, включенные в стандарт SQL-2006 со следующими исключениями синтаксиса:"
+    }
+  },
+  "sql-queries-grouping": {
+    "en": {
+      "name": "GROUP BY and HAVING",
+      "description": "A SELECT statement clause that divides the query result into groups of rows, usually by performing one or more aggregations on each group."
+    },
+    "ru": {
+      "name": "GROUP BY и HAVING",
+      "description": "Столбец должен отображаться в FROM предложении инструкции SELECT , но не требуется отображаться в списке SELECT ."
+    }
+  },
+  "sql-queries-subqueries": {
+    "en": {
+      "name": "Subqueries",
+      "description": "Many Transact-SQL statements that include subqueries can be alternatively formulated as joins."
+    },
+    "ru": {
+      "name": "Подзапросы",
+      "description": "В некоторых инструкциях Transact-SQL вложенный запрос можно оценить как если бы это был независимый запрос."
+    }
+  },
+  "sql-queries-exists": {
+    "en": {
+      "name": "EXISTS predicates",
+      "description": "The following example returns a result set with NULL specified in the subquery and still evaluates to TRUE by using EXISTS ."
+    },
+    "ru": {
+      "name": "Предикаты EXISTS",
+      "description": "В следующем примере возвращается результирующий набор, указанный NULL в вложенном запросе, который по-прежнему вычисляется TRUE с помощью EXISTS ."
+    }
+  },
+  "sql-queries-cte": {
+    "en": {
+      "name": "Common table expressions",
+      "description": "For more information, see Recursive queries using common table expressions ."
+    },
+    "ru": {
+      "name": "Общие табличные выражения CTE",
+      "description": "Обобщенные табличные выражения (ОТВ) могут иметь ссылки на самих себя, а также на ОТВ, определенные до этого в том же предложении WITH ."
+    }
+  },
+  "sql-queries-windows": {
+    "en": {
+      "name": "Window functions",
+      "description": "The OVER clause determines the partitioning and ordering of a rowset before the associated window function is applied."
+    },
+    "ru": {
+      "name": "Оконные функции",
+      "description": "Предложение OVER определяет секционирование и порядок набора строк перед применением связанной функции окна."
+    }
+  },
+  "sql-queries-sets": {
+    "en": {
+      "name": "SQL set operations",
+      "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance Azure Synapse Analytics SQL analytics endpoint in Microsoft Fabric Warehouse in Microsoft Fabric SQL database in Microsoft Fabric"
+    },
+    "ru": {
+      "name": "Операции над множествами SQL",
+      "description": "Ниже приведены основные правила объединения результирующих наборов двух запросов с помощью операции UNION :"
+    }
+  },
+  "sql-queries-sorting": {
+    "en": {
+      "name": "ORDER BY",
+      "description": "ORDER BY isn't supported in SELECT / INTO or CREATE TABLE AS SELECT (CTAS) statements in Azure Synapse Analytics."
+    },
+    "ru": {
+      "name": "ORDER BY",
+      "description": "ORDER BY не поддерживается в SELECT / INTO операторах или CREATE TABLE AS SELECT (CTAS) в Azure Synapse Analytics."
+    }
+  },
+  "sql-queries-pagination": {
+    "en": {
+      "name": "SQL pagination",
+      "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance Azure Synapse Analytics SQL analytics endpoint in Microsoft Fabric Warehouse in Microsoft Fabric SQL database in Microsoft Fabric"
+    },
+    "ru": {
+      "name": "Пагинация SQL",
+      "description": "Относится к: SQL Server База данных SQL Azure Управляемый экземпляр SQL Azure Azure Synapse Analytics SQL аналитическая конечная точка в Microsoft Fabric Хранилище в Microsoft Fabric SQL база данных в Microsoft Fabric"
+    }
+  },
+  "sql-queries-views": {
+    "en": {
+      "name": "Database views",
+      "description": "A view acts as a filter on the underlying tables referenced in the view."
+    },
+    "ru": {
+      "name": "Представления базы данных",
+      "description": "Представления обычно используются для направления, упрощения и настройки восприятия каждым пользователем информации базы данных."
+    }
+  },
+  "sql-queries-indexes": {
+    "en": {
+      "name": "Database indexes",
+      "description": "Designing efficient indexes is key to achieving good database and application performance."
+    },
+    "ru": {
+      "name": "Индексы базы данных",
+      "description": "Проектирование эффективных индексов является ключом к достижению хорошей производительности базы данных и приложений."
+    }
+  },
+  "sql-queries-plans": {
+    "en": {
+      "name": "Query execution plans",
+      "description": "To be able to execute queries, the SQL Server Database Engine must analyze the statement to determine an efficient way to access the required data and process it."
+    },
+    "ru": {
+      "name": "Планы выполнения запросов",
+      "description": "Чтобы иметь возможность выполнять запросы, ядро базы данных SQL Server должно проанализировать выражение, чтобы определить эффективный способ доступа к необходимым данным и обработать их."
+    }
+  },
+  "sql-queries-parameters": {
+    "en": {
+      "name": "Parameterized SQL",
+      "description": "Parameterized commands can also improve query execution performance, because they help the database server accurately match the incoming command with a proper cached query plan."
+    },
+    "ru": {
+      "name": "Параметризованные SQL-запросы",
+      "description": "Параметризованные команды также позволяют повысить производительность при выполнении запроса, поскольку при их использовании сервер баз данных может точно сопоставить входящей команде правильный кэшированных план запроса."
+    }
+  },
+  "sql-transactions-acid": {
+    "en": {
+      "name": "ACID properties",
+      "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance Warehouse in Microsoft Fabric SQL database in Microsoft Fabric"
+    },
+    "ru": {
+      "name": "Свойства ACID",
+      "description": "Относится к: SQL Server База данных SQL Azure Управляемый экземпляр SQL Azure Warehouse в Microsoft Fabric SQL база данных в Microsoft Fabric"
+    }
+  },
+  "sql-transactions-commit": {
+    "en": {
+      "name": "Commit and rollback",
+      "description": "A transaction is a single unit of work."
+    },
+    "ru": {
+      "name": "Фиксация и откат",
+      "description": "Транзакция является единственной единицей работы."
+    }
+  },
+  "sql-transactions-savepoints": {
+    "en": {
+      "name": "Transaction savepoints",
+      "description": "You can set a savepoint within a transaction."
+    },
+    "ru": {
+      "name": "Точки сохранения транзакции",
+      "description": "Повторяющиеся имена точек сохранения разрешены в транзакции, но ROLLBACK TRANSACTION инструкция, указывающая имя точки сохранения, возвращает транзакцию только к последнему SAVE TRANSACTION с помощью этого имени."
+    }
+  },
+  "sql-transactions-isolation": {
+    "en": {
+      "name": "Transaction isolation levels",
+      "description": "Transactions running at the READ UNCOMMITTED level don't issue shared locks to prevent other transactions from modifying data read by the current transaction."
+    },
+    "ru": {
+      "name": "Уровни изоляции транзакций",
+      "description": "Выбор уровня изоляции транзакций не влияет на блокировки, приобретенные для защиты изменений данных."
+    }
+  },
+  "sql-transactions-anomalies": {
+    "en": {
+      "name": "Transaction read anomalies",
+      "description": "Azure Synapse Analytics implements ACID transactions."
+    },
+    "ru": {
+      "name": "Аномалии чтения в транзакциях",
+      "description": "Транзакции, выполняемые на уровне, READ UNCOMMITTED не выдают общие блокировки, чтобы другие транзакции не изменяли данные, считываемые текущей транзакцией."
+    }
+  },
+  "sql-transactions-lost-updates": {
+    "en": {
+      "name": "Lost updates",
+      "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance Azure Synapse Analytics SQL database in Microsoft Fabric"
+    },
+    "ru": {
+      "name": "Потерянные обновления",
+      "description": "Область применения: SQL Server База данных SQL Azure Управляемый экземпляр SQL Azure Azure Synapse Analytics База данных SQL в Microsoft Fabric"
+    }
+  },
+  "sql-transactions-optimistic": {
+    "en": {
+      "name": "Optimistic concurrency",
+      "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance Azure Synapse Analytics SQL database in Microsoft Fabric"
+    },
+    "ru": {
+      "name": "Оптимистический конкурентный доступ",
+      "description": "Область применения: SQL Server База данных SQL Azure Управляемый экземпляр SQL Azure Azure Synapse Analytics База данных SQL в Microsoft Fabric"
+    }
+  },
+  "sql-transactions-pessimistic": {
+    "en": {
+      "name": "Pessimistic concurrency",
+      "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance Azure Synapse Analytics SQL database in Microsoft Fabric"
+    },
+    "ru": {
+      "name": "Пессимистический конкурентный доступ",
+      "description": "Область применения: SQL Server База данных SQL Azure Управляемый экземпляр SQL Azure Azure Synapse Analytics База данных SQL в Microsoft Fabric"
+    }
+  },
+  "sql-transactions-row-locks": {
+    "en": {
+      "name": "Row-level locks",
+      "description": "Optimized locking is a Database Engine feature introduced in 2023 that drastically reduces lock memory, and the number of locks required for concurrent writes."
+    },
+    "ru": {
+      "name": "Блокировки строк",
+      "description": "В любой базе данных неправильная работа с транзакциями часто приводит к проблемам производительности и конфликтам в системах со многими пользователями."
+    }
+  },
+  "sql-transactions-deadlocks": {
+    "en": {
+      "name": "Database deadlocks",
+      "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance Azure Synapse Analytics SQL database in Microsoft Fabric"
+    },
+    "ru": {
+      "name": "Взаимоблокировки БД",
+      "description": "Область применения: SQL Server База данных SQL Azure Управляемый экземпляр SQL Azure Azure Synapse Analytics База данных SQL в Microsoft Fabric"
+    }
+  },
+  "sql-transactions-retries": {
+    "en": {
+      "name": "Transaction retry boundaries",
+      "description": "First, if your database implementation uses locking to implement the isolation level, then other transactions attempting to modify the same row must block for the entirety of the transaction."
+    },
+    "ru": {
+      "name": "Границы повторения транзакций",
+      "description": "Одним из механизмов обеспечения согласованности является уровень изоляции транзакций для повторяющихся операций чтения ."
+    }
+  },
+  "sql-transactions-procedures": {
+    "en": {
+      "name": "Stored procedures",
+      "description": "A stored procedure in SQL Server is a group of one or more Transact-SQL statements, or a reference to a Microsoft .NET Framework common runtime language (CLR) method."
+    },
+    "ru": {
+      "name": "Хранимые процедуры",
+      "description": "Системные процедуры включены в ядро СУБД."
+    }
+  },
+  "sql-transactions-functions": {
+    "en": {
+      "name": "Database functions",
+      "description": "User-defined scalar functions return a single data value of the type defined in the RETURNS clause."
+    },
+    "ru": {
+      "name": "Функции базы данных",
+      "description": "SQL Server предоставляет множество системных функций, которые можно использовать для выполнения различных операций."
+    }
+  },
+  "sql-transactions-triggers": {
+    "en": {
+      "name": "Database triggers",
+      "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance SQL database in Microsoft Fabric"
+    },
+    "ru": {
+      "name": "Триггеры базы данных",
+      "description": "Триггер DML — это особый тип хранимой процедуры, которая автоматически вступает в силу при возникновении события языка обработки данных (DML), влияющего на таблицу или представление, определенное в триггере."
+    }
+  },
+  "sql-transactions-permissions": {
+    "en": {
+      "name": "Database permissions",
+      "description": "Every SQL Server securable has associated permissions that can be granted to a principal."
+    },
+    "ru": {
+      "name": "Права доступа к базе данных",
+      "description": "В базе данных SQL в Microsoft Fabric поддерживаются только пользователи и роли уровня базы данных."
+    }
+  },
+  "postgresql-mvcc": {
+    "en": {
+      "name": "PostgreSQL MVCC",
+      "description": "PostgreSQL MVCC"
+    },
+    "ru": {
+      "name": "MVCC в PostgreSQL",
+      "description": "MVCC в PostgreSQL"
+    }
+  },
+  "postgresql-isolation": {
+    "en": {
+      "name": "PostgreSQL transaction isolation",
+      "description": "PostgreSQL transaction isolation"
+    },
+    "ru": {
+      "name": "Изоляция транзакций PostgreSQL",
+      "description": "Изоляция транзакций PostgreSQL"
+    }
+  },
+  "postgresql-for-update": {
+    "en": {
+      "name": "PostgreSQL SELECT FOR UPDATE",
+      "description": "PostgreSQL SELECT FOR UPDATE"
+    },
+    "ru": {
+      "name": "SELECT FOR UPDATE в PostgreSQL",
+      "description": "SELECT FOR UPDATE в PostgreSQL"
+    }
+  },
+  "postgresql-skip-locked": {
+    "en": {
+      "name": "PostgreSQL SKIP LOCKED",
+      "description": "PostgreSQL SKIP LOCKED"
+    },
+    "ru": {
+      "name": "SKIP LOCKED в PostgreSQL",
+      "description": "SKIP LOCKED в PostgreSQL"
+    }
+  },
+  "postgresql-advisory": {
+    "en": {
+      "name": "PostgreSQL advisory locks",
+      "description": "PostgreSQL advisory locks"
+    },
+    "ru": {
+      "name": "Рекомендательные блокировки PostgreSQL",
+      "description": "Рекомендательные блокировки PostgreSQL"
+    }
+  },
+  "postgresql-upsert": {
+    "en": {
+      "name": "PostgreSQL ON CONFLICT",
+      "description": "PostgreSQL ON CONFLICT"
+    },
+    "ru": {
+      "name": "ON CONFLICT в PostgreSQL",
+      "description": "ON CONFLICT в PostgreSQL"
+    }
+  },
+  "postgresql-jsonb": {
+    "en": {
+      "name": "PostgreSQL JSONB",
+      "description": "PostgreSQL JSONB"
+    },
+    "ru": {
+      "name": "JSONB в PostgreSQL",
+      "description": "JSONB в PostgreSQL"
+    }
+  },
+  "postgresql-partial-indexes": {
+    "en": {
+      "name": "PostgreSQL partial indexes",
+      "description": "PostgreSQL partial indexes"
+    },
+    "ru": {
+      "name": "Частичные индексы PostgreSQL",
+      "description": "Частичные индексы PostgreSQL"
+    }
+  },
+  "postgresql-composite-indexes": {
+    "en": {
+      "name": "PostgreSQL composite indexes",
+      "description": "PostgreSQL composite indexes"
+    },
+    "ru": {
+      "name": "Составные индексы PostgreSQL",
+      "description": "Составные индексы PostgreSQL"
+    }
+  },
+  "postgresql-explain": {
+    "en": {
+      "name": "PostgreSQL EXPLAIN ANALYZE",
+      "description": "PostgreSQL EXPLAIN ANALYZE"
+    },
+    "ru": {
+      "name": "EXPLAIN ANALYZE в PostgreSQL",
+      "description": "EXPLAIN ANALYZE в PostgreSQL"
+    }
+  },
+  "postgresql-vacuum": {
+    "en": {
+      "name": "PostgreSQL vacuum",
+      "description": "PostgreSQL vacuum"
+    },
+    "ru": {
+      "name": "Vacuum в PostgreSQL",
+      "description": "Vacuum в PostgreSQL"
+    }
+  },
+  "postgresql-connections": {
+    "en": {
+      "name": "PostgreSQL connection management",
+      "description": "PostgreSQL connection management"
+    },
+    "ru": {
+      "name": "Управление подключениями PostgreSQL",
+      "description": "Управление подключениями PostgreSQL"
+    }
+  },
+  "postgresql-wal": {
+    "en": {
+      "name": "PostgreSQL write-ahead log",
+      "description": "PostgreSQL write-ahead log"
+    },
+    "ru": {
+      "name": "Журнал WAL PostgreSQL",
+      "description": "Журнал WAL PostgreSQL"
+    }
+  },
+  "postgresql-streaming": {
+    "en": {
+      "name": "PostgreSQL streaming replication",
+      "description": "PostgreSQL streaming replication"
+    },
+    "ru": {
+      "name": "Потоковая репликация PostgreSQL",
+      "description": "Потоковая репликация PostgreSQL"
+    }
+  },
+  "postgresql-lag": {
+    "en": {
+      "name": "PostgreSQL replication lag",
+      "description": "PostgreSQL replication lag"
+    },
+    "ru": {
+      "name": "Задержка репликации PostgreSQL",
+      "description": "Задержка репликации PostgreSQL"
+    }
+  },
+  "postgresql-replicas": {
+    "en": {
+      "name": "PostgreSQL read replicas",
+      "description": "PostgreSQL read replicas"
+    },
+    "ru": {
+      "name": "Реплики PostgreSQL для чтения",
+      "description": "Реплики PostgreSQL для чтения"
+    }
+  },
+  "postgresql-failover": {
+    "en": {
+      "name": "PostgreSQL failover",
+      "description": "PostgreSQL failover"
+    },
+    "ru": {
+      "name": "Переключение PostgreSQL при отказе",
+      "description": "Переключение PostgreSQL при отказе"
+    }
+  },
+  "postgresql-fencing": {
+    "en": {
+      "name": "PostgreSQL writer fencing",
+      "description": "PostgreSQL writer fencing"
+    },
+    "ru": {
+      "name": "Изоляция прежнего primary PostgreSQL",
+      "description": "Изоляция прежнего primary PostgreSQL"
+    }
+  },
+  "postgresql-backup": {
+    "en": {
+      "name": "PostgreSQL backup and restore",
+      "description": "PostgreSQL backup and restore"
+    },
+    "ru": {
+      "name": "Резервное копирование и восстановление PostgreSQL",
+      "description": "Резервное копирование и восстановление PostgreSQL"
+    }
+  },
+  "sqlserver-batches": {
+    "en": {
+      "name": "T-SQL batches",
+      "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance Azure Synapse Analytics SQL analytics endpoint in Microsoft Fabric Warehouse in Microsoft Fabric SQL database in Microsoft Fabric"
+    },
+    "ru": {
+      "name": "Пакеты T-SQL",
+      "description": "Относится к: SQL Server База данных SQL Azure Управляемый экземпляр SQL Azure Azure Synapse Analytics SQL аналитическая конечная точка в Microsoft Fabric Хранилище в Microsoft Fabric SQL база данных в Microsoft Fabric"
+    }
+  },
+  "sqlserver-identity": {
+    "en": {
+      "name": "SQL Server IDENTITY",
+      "description": "Azure Synapse Analytics doesn't support PRIMARY KEY or UNIQUE constraint or UNIQUE index."
+    },
+    "ru": {
+      "name": "IDENTITY в SQL Server",
+      "description": "Относится к: SQL Server База данных SQL Azure Управляемый экземпляр SQL Azure Azure Synapse Analytics Warehouse в Microsoft Fabric SQL база данных в Microsoft Fabric"
+    }
+  },
+  "sqlserver-sequences": {
+    "en": {
+      "name": "SQL Server sequences",
+      "description": "Applies to: SQL Server Azure SQL Database Azure SQL Managed Instance SQL database in Microsoft Fabric"
+    },
+    "ru": {
+      "name": "Последовательности SQL Server",
+      "description": "Применимо к: SQL Server База данных SQL Azure Управляемый экземпляр SQL Azure База данных SQL в Microsoft Fabric"
+    }
+  },
+  "sqlserver-clustered": {
+    "en": {
+      "name": "Clustered and nonclustered indexes",
+      "description": "By default, indexes are stored in the same filegroup as the base table (clustered index or heap) on which the index is created."
+    },
+    "ru": {
+      "name": "Кластерные и некластерные индексы",
+      "description": "Проектирование эффективных индексов является ключом к достижению хорошей производительности базы данных и приложений."
+    }
+  },
+  "sqlserver-included": {
+    "en": {
+      "name": "Included index columns",
+      "description": "An index is an on-disk or in-memory structure associated with a table or view that speeds retrieval of rows from the table or view."
+    },
+    "ru": {
+      "name": "Включённые столбцы индекса",
+      "description": "В этом руководстве описана архитектура и основы индекса, а также рекомендации по проектированию эффективных индексов в соответствии с потребностями приложений."
+    }
+  },
+  "sqlserver-plans": {
+    "en": {
+      "name": "SQL Server execution plans",
+      "description": "To be able to execute queries, the SQL Server Database Engine must analyze the statement to determine an efficient way to access the required data and process it."
+    },
+    "ru": {
+      "name": "Планы выполнения SQL Server",
+      "description": "Чтобы иметь возможность выполнять запросы, ядро базы данных SQL Server должно проанализировать выражение, чтобы определить эффективный способ доступа к необходимым данным и обработать их."
+    }
+  },
+  "sqlserver-procedures": {
+    "en": {
+      "name": "T-SQL stored procedures",
+      "description": "A stored procedure in SQL Server is a group of one or more Transact-SQL statements, or a reference to a Microsoft .NET Framework common runtime language (CLR) method."
+    },
+    "ru": {
+      "name": "Хранимые процедуры T-SQL",
+      "description": "Системные процедуры включены в ядро СУБД."
+    }
+  },
+  "sqlserver-errors": {
+    "en": {
+      "name": "T-SQL transaction error handling",
+      "description": "Implements error handling for Transact-SQL that is similar to the exception handling in the C# and Visual C++ languages."
+    },
+    "ru": {
+      "name": "Обработка ошибок транзакций T-SQL",
+      "description": "Реализует обработку ошибок для Transact-SQL, аналогичную обработке исключений на языках C# и Visual C++."
+    }
+  },
+  "sqlserver-snapshot": {
+    "en": {
+      "name": "SQL Server snapshot isolation",
+      "description": "Azure Synapse Analytics implements ACID transactions."
+    },
+    "ru": {
+      "name": "Изоляция снимков SQL Server",
+      "description": "Изоляция моментальных снимков поддерживает данные FILESTREAM."
+    }
+  },
+  "sqlserver-rowversion": {
+    "en": {
+      "name": "SQL Server rowversion",
+      "description": "If you do not specify a column name, the SQL Server Database Engine generates the timestamp column name; however, the rowversion synonym does not follow this behavior."
+    },
+    "ru": {
+      "name": "rowversion в SQL Server",
+      "description": "Если имя столбца не указать, ядро СУБД SQL Server создаст имя столбца типа timestamp ."
+    }
+  },
+  "sqlite-embedded": {
+    "en": {
+      "name": "Embedded database lifecycle",
+      "description": "Microsoft.Data.Sqlite is a lightweight ADO.NET provider for SQLite."
+    },
+    "ru": {
+      "name": "Жизненный цикл встроенной БД",
+      "description": "Microsoft.Data.Sqlite — это упрощенный поставщик ADO.NET для SQLite."
+    }
+  },
+  "sqlite-connections": {
+    "en": {
+      "name": "SQLite connection ownership",
+      "description": "Microsoft.Data.Sqlite is a lightweight ADO.NET provider for SQLite."
+    },
+    "ru": {
+      "name": "Владение подключением SQLite",
+      "description": "Microsoft.Data.Sqlite — это упрощенный поставщик ADO.NET для SQLite."
+    }
+  },
+  "sqlite-writers": {
+    "en": {
+      "name": "SQLite write serialization",
+      "description": "Starting with Microsoft.Data.Sqlite version 5.0, transactions can be deferred."
+    },
+    "ru": {
+      "name": "Последовательное выполнение записей SQLite",
+      "description": "В SQLite только одна транзакция может быть изменена в базе данных одновременно."
+    }
+  },
+  "sqlite-locking": {
+    "en": {
+      "name": "SQLite locking",
+      "description": "Transactions let you group multiple SQL statements into a single unit of work that is committed to the database as one atomic unit."
+    },
+    "ru": {
+      "name": "Блокировки SQLite",
+      "description": "Транзакции позволяют сгруппировать несколько инструкций SQL в одну единицу работы, которая фиксируется в базе данных в виде одной атомарной единицы."
+    }
+  },
+  "sqlite-wal": {
+    "en": {
+      "name": "SQLite WAL mode",
+      "description": "Transactions let you group multiple SQL statements into a single unit of work that is committed to the database as one atomic unit."
+    },
+    "ru": {
+      "name": "Режим WAL SQLite",
+      "description": "Транзакции позволяют сгруппировать несколько инструкций SQL в одну единицу работы, которая фиксируется в базе данных в виде одной атомарной единицы."
+    }
+  },
+  "sqlite-busy": {
+    "en": {
+      "name": "SQLite busy handling",
+      "description": "SQLite is aggressive when it comes to locking tables and database files."
+    },
+    "ru": {
+      "name": "Обработка занятости SQLite",
+      "description": "Когда Microsoft.Data.Sqlite сталкивается с ошибкой занятости или блокировки, он автоматически повторяет попытки до тех пор, пока не завершится успешно или не будет достигнуто время ожидания команды."
+    }
+  },
+  "sqlite-foreign-keys": {
+    "en": {
+      "name": "SQLite foreign-key enforcement",
+      "description": "Microsoft.Data.Sqlite is a lightweight ADO.NET provider for SQLite."
+    },
+    "ru": {
+      "name": "Контроль внешних ключей SQLite",
+      "description": "Microsoft.Data.Sqlite — это упрощенный поставщик ADO.NET для SQLite."
+    }
+  },
+  "sqlite-files": {
+    "en": {
+      "name": "SQLite database-file persistence",
+      "description": "Microsoft.Data.Sqlite is a lightweight ADO.NET provider for SQLite."
+    },
+    "ru": {
+      "name": "Сохранение файлов базы SQLite",
+      "description": "Microsoft.Data.Sqlite — это упрощенный поставщик ADO.NET для SQLite."
+    }
+  },
+  "mongodb-documents": {
+    "en": {
+      "name": "MongoDB documents and BSON",
+      "description": "MongoDB documents and BSON"
+    },
+    "ru": {
+      "name": "Документы MongoDB и BSON",
+      "description": "Документы MongoDB и BSON"
+    }
+  },
+  "mongodb-collections": {
+    "en": {
+      "name": "MongoDB collections",
+      "description": "MongoDB collections"
+    },
+    "ru": {
+      "name": "Коллекции MongoDB",
+      "description": "Коллекции MongoDB"
+    }
+  },
+  "mongodb-modeling": {
+    "en": {
+      "name": "Embedded and referenced MongoDB data",
+      "description": "Embedded and referenced MongoDB data"
+    },
+    "ru": {
+      "name": "Вложенные данные и ссылки MongoDB",
+      "description": "Вложенные данные и ссылки MongoDB"
+    }
+  },
+  "mongodb-crud": {
+    "en": {
+      "name": "MongoDB CRUD",
+      "description": "MongoDB CRUD"
+    },
+    "ru": {
+      "name": "CRUD в MongoDB",
+      "description": "CRUD в MongoDB"
+    }
+  },
+  "mongodb-aggregation": {
+    "en": {
+      "name": "MongoDB aggregation pipelines",
+      "description": "MongoDB aggregation pipelines"
+    },
+    "ru": {
+      "name": "Конвейеры агрегации MongoDB",
+      "description": "Конвейеры агрегации MongoDB"
+    }
+  },
+  "mongodb-indexes": {
+    "en": {
+      "name": "MongoDB indexes",
+      "description": "MongoDB indexes"
+    },
+    "ru": {
+      "name": "Индексы MongoDB",
+      "description": "Индексы MongoDB"
+    }
+  },
+  "mongodb-validation": {
+    "en": {
+      "name": "MongoDB schema validation",
+      "description": "MongoDB schema validation"
+    },
+    "ru": {
+      "name": "Проверка схемы MongoDB",
+      "description": "Проверка схемы MongoDB"
+    }
+  },
+  "mongodb-atomicity": {
+    "en": {
+      "name": "MongoDB single-document atomicity",
+      "description": "MongoDB single-document atomicity"
+    },
+    "ru": {
+      "name": "Атомарность одного документа MongoDB",
+      "description": "Атомарность одного документа MongoDB"
+    }
+  },
+  "mongodb-transactions": {
+    "en": {
+      "name": "MongoDB multi-document transactions",
+      "description": "MongoDB multi-document transactions"
+    },
+    "ru": {
+      "name": "Многодокументные транзакции MongoDB",
+      "description": "Многодокументные транзакции MongoDB"
+    }
+  },
+  "mongodb-replicas": {
+    "en": {
+      "name": "MongoDB replica sets",
+      "description": "MongoDB replica sets"
+    },
+    "ru": {
+      "name": "Наборы реплик MongoDB",
+      "description": "Наборы реплик MongoDB"
+    }
+  },
+  "mongodb-sharding": {
+    "en": {
+      "name": "MongoDB sharding",
+      "description": "MongoDB sharding"
+    },
+    "ru": {
+      "name": "Шардирование MongoDB",
+      "description": "Шардирование MongoDB"
+    }
+  },
+  "efcore-additions-model": {
+    "en": {
+      "name": "EF Core model configuration",
+      "description": "EF Core uses a metadata model to describe how the application's entity types are mapped to the underlying database."
+    },
+    "ru": {
+      "name": "Настройка модели EF Core",
+      "description": "EF Core использует модель метаданных для описания того, как типы сущностей приложения сопоставляются с базовой базой данных."
+    }
+  },
+  "efcore-additions-relationships": {
+    "en": {
+      "name": "EF Core relationships",
+      "description": "This document provides a simple introduction to the representation of relationships in object models and relational databases, including how EF Core maps between the two."
+    },
+    "ru": {
+      "name": "Связи EF Core",
+      "description": "В этом документе представлено простое введение в представление связей в объектных моделях и реляционных базах данных, включая то, как EF Core осуществляет сопоставление между ними."
+    }
+  },
+  "efcore-additions-cascade": {
+    "en": {
+      "name": "EF Core cascade deletion",
+      "description": "This document describes cascade deletes (and deleting orphans) from the perspective of updating the database."
+    },
+    "ru": {
+      "name": "Каскадное удаление EF Core",
+      "description": "В этом документе описывается каскадное удаление (и удаление осиротевших записей) с точки зрения обновления базы данных."
+    }
+  },
+  "efcore-additions-migrations": {
+    "en": {
+      "name": "EF Core migrations",
+      "description": "In real world projects, data models change as features get implemented: new entities or properties are added and removed, and database schemas need to be changed accordingly to be kept in sync with the application."
+    },
+    "ru": {
+      "name": "Миграции EF Core",
+      "description": "В реальных проектах модели данных изменяются по мере реализации функций: новые сущности или свойства добавляются и удаляются, а схемы баз данных должны быть изменены соответствующим образом для синхронизации с приложением."
+    }
+  },
+  "efcore-additions-seeding": {
+    "en": {
+      "name": "EF Core data seeding",
+      "description": "Using UseSeeding and UseAsyncSeeding is the recommended way of seeding the database with initial data when working with EF Core."
+    },
+    "ru": {
+      "name": "Начальные данные EF Core",
+      "description": "Для автоматического развертывания, которое должно выполняться UseSeeding , используйте пакет миграции или выделенный процесс инициализации."
+    }
+  },
+  "efcore-additions-translation": {
+    "en": {
+      "name": "EF Core query translation",
+      "description": "Since query translation and compilation are expensive, EF Core caches the compiled query plan."
+    },
+    "ru": {
+      "name": "Трансляция запросов EF Core",
+      "description": "Так как перевод запросов и компиляция являются дорогостоящими, EF Core кэширует скомпилированный план запроса."
+    }
+  },
+  "efcore-additions-loading": {
+    "en": {
+      "name": "EF Core loading strategies",
+      "description": "Entity Framework Core allows you to use the navigation properties in your model to load related entities."
+    },
+    "ru": {
+      "name": "Стратегии загрузки EF Core",
+      "description": "Entity Framework Core позволяет использовать свойства навигации в модели для загрузки связанных сущностей."
+    }
+  },
+  "efcore-additions-n-plus-one": {
+    "en": {
+      "name": "EF Core N+1 queries",
+      "description": "This will make EF Core fetch all the Blogs - along with their Posts - in a single query."
+    },
+    "ru": {
+      "name": "Проблема N+1 в EF Core",
+      "description": "EF Core позволяет легко запрашивать экземпляры сущностей, а затем использовать эти экземпляры в коде."
+    }
+  },
+  "efcore-additions-split": {
+    "en": {
+      "name": "EF Core split queries",
+      "description": "To work around the performance issues described above, EF allows you to specify that a given LINQ query should be split into multiple SQL queries."
+    },
+    "ru": {
+      "name": "Разделённые запросы EF Core",
+      "description": "Чтобы обойти описанные выше проблемы с производительностью, EF позволяет указать, что заданный запрос LINQ должен быть разделен на несколько запросов SQL."
+    }
+  },
+  "efcore-additions-concurrency": {
+    "en": {
+      "name": "EF Core concurrency tokens",
+      "description": "EF Core implements optimistic concurrency , which assumes that concurrency conflicts are relatively rare."
+    },
+    "ru": {
+      "name": "Токены конкурентного доступа EF Core",
+      "description": "EF Core реализует оптимистическую параллельность , которая предполагает, что конфликты параллелизма относительно редки."
+    }
+  },
+  "efcore-additions-transactions": {
+    "en": {
+      "name": "EF Core explicit transactions",
+      "description": "Transactions allow several database operations to be processed in an atomic manner."
+    },
+    "ru": {
+      "name": "Явные транзакции EF Core",
+      "description": "В следующем примере показано, как выполнить операцию sqlClient ADO.NET и операцию Entity Framework Core в той же транзакции."
+    }
+  },
+  "efcore-additions-raw-sql": {
+    "en": {
+      "name": "EF Core raw SQL",
+      "description": "Entity Framework Core allows you to drop down to SQL queries when working with a relational database."
+    },
+    "ru": {
+      "name": "SQL-запросы в EF Core",
+      "description": "Entity Framework Core позволяет опускаться до использования SQL-запросов при работе с реляционной базой данных."
+    }
+  },
+  "efcore-additions-lifetime": {
+    "en": {
+      "name": "DbContext lifetime",
+      "description": "The lifetime of a DbContext begins when the instance is created and ends when the instance is disposed ."
+    },
+    "ru": {
+      "name": "Время жизни DbContext",
+      "description": "Время существования DbContext начинается, когда создается экземпляр, и заканчивается, когда экземпляр удаляется ."
+    }
+  },
+  "efcore-additions-factory": {
+    "en": {
+      "name": "IDbContextFactory",
+      "description": "This article shows basic patterns for initialization and configuration of a DbContext instance."
+    },
+    "ru": {
+      "name": "IDbContextFactory",
+      "description": "В этой статье описаны основные шаблоны для инициализации и настройки экземпляра DbContext ."
+    }
+  },
+  "ado-connections": {
+    "en": {
+      "name": "ADO.NET connections",
+      "description": "ADO.NET provides consistent access to data sources such as SQL Server and XML, and to data sources exposed through OLE DB and ODBC."
+    },
+    "ru": {
+      "name": "Подключения ADO.NET",
+      "description": "ADO.NET обеспечивает согласованный доступ к источникам данных, таким как SQL Server и XML, а также к источникам данных, предоставляемым с помощью OLE DB и ODBC."
+    }
+  },
+  "ado-commands": {
+    "en": {
+      "name": "ADO.NET commands",
+      "description": "ADO.NET separates data access from data manipulation into discrete components that can be used separately or in tandem."
+    },
+    "ru": {
+      "name": "Команды ADO.NET",
+      "description": "ADO.NET обеспечивает согласованный доступ к источникам данных, таким как SQL Server и XML, а также к источникам данных, предоставляемым с помощью OLE DB и ODBC."
+    }
+  },
+  "ado-parameters": {
+    "en": {
+      "name": "ADO.NET parameters",
+      "description": "Command objects use parameters to pass values to SQL statements or stored procedures, providing type checking and validation."
+    },
+    "ru": {
+      "name": "Параметры ADO.NET",
+      "description": "Объекты команды используют параметры для передачи значений в выражения SQL или хранимые процедуры, обеспечивая проверку типов и правильности."
+    }
+  },
+  "ado-readers": {
+    "en": {
+      "name": "ADO.NET data readers",
+      "description": "Retrieving and Modifying Data in ADO.NET Describes how to connect to a data source, retrieve data, and modify data."
+    },
+    "ru": {
+      "name": "Чтение данных ADO.NET",
+      "description": "ADO.NET обеспечивает согласованный доступ к источникам данных, таким как SQL Server и XML, а также к источникам данных, предоставляемым с помощью OLE DB и ODBC."
+    }
+  },
+  "ado-transactions": {
+    "en": {
+      "name": "ADO.NET transactions",
+      "description": "ADO.NET provides consistent access to data sources such as SQL Server and XML, and to data sources exposed through OLE DB and ODBC."
+    },
+    "ru": {
+      "name": "Транзакции ADO.NET",
+      "description": "ADO.NET обеспечивает согласованный доступ к источникам данных, таким как SQL Server и XML, а также к источникам данных, предоставляемым с помощью OLE DB и ODBC."
+    }
+  },
+  "ado-pooling": {
+    "en": {
+      "name": "ADO.NET connection pooling",
+      "description": "In practice, most applications use only one or a few different configurations for connections."
+    },
+    "ru": {
+      "name": "Пул подключений ADO.NET",
+      "description": "На практике большинство приложений использует только одно или несколько различных конфигураций соединений."
+    }
+  },
+  "ado-cancellation": {
+    "en": {
+      "name": "Data-access cancellation",
+      "description": "ADO.NET provides consistent access to data sources such as SQL Server and XML, and to data sources exposed through OLE DB and ODBC."
+    },
+    "ru": {
+      "name": "Отмена операций доступа к данным",
+      "description": "ADO.NET отделяет доступ к данным от манипуляции данными на дискретные компоненты, которые можно использовать отдельно или в тандеме."
+    }
+  },
+  "ado-dapper-mapping": {
+    "en": {
+      "name": "Dapper object mapping",
+      "description": "Dapper object mapping"
+    },
+    "ru": {
+      "name": "Сопоставление объектов Dapper",
+      "description": "Сопоставление объектов Dapper"
+    }
+  },
+  "ado-dapper-buffering": {
+    "en": {
+      "name": "Dapper query buffering",
+      "description": "Dapper query buffering"
+    },
+    "ru": {
+      "name": "Буферизация запросов Dapper",
+      "description": "Буферизация запросов Dapper"
+    }
+  },
+  "network-foundations-ip": {
+    "en": {
+      "name": "IP addresses",
+      "description": ".NET provides a layered, extensible, and managed implementation of Internet services that can be quickly and easily integrated into your apps."
+    },
+    "ru": {
+      "name": "IP-адреса",
+      "description": ".NET использует универсальный идентификатор ресурса (URI) для идентификации запрошенного интернет-ресурса и протокола связи."
+    }
+  },
+  "network-foundations-ports": {
+    "en": {
+      "name": "Network ports",
+      "description": ".NET provides a layered, extensible, and managed implementation of Internet services that can be quickly and easily integrated into your apps."
+    },
+    "ru": {
+      "name": "Сетевые порты",
+      "description": ".NET предоставляет многоуровневую, расширяемую и управляемую реализацию интернет-служб, которые можно быстро и легко интегрировать в приложения."
+    }
+  },
+  "network-foundations-dns": {
+    "en": {
+      "name": "DNS resolution",
+      "description": ".NET provides a layered, extensible, and managed implementation of Internet services that can be quickly and easily integrated into your apps."
+    },
+    "ru": {
+      "name": "Разрешение имён DNS",
+      "description": ".NET предоставляет многоуровневую, расширяемую и управляемую реализацию интернет-служб, которые можно быстро и легко интегрировать в приложения."
+    }
+  },
+  "network-foundations-tcp-udp": {
+    "en": {
+      "name": "TCP and UDP",
+      "description": "Before you can use a socket to communicate with remote devices, the socket must be initialized with protocol and network address information."
+    },
+    "ru": {
+      "name": "TCP и UDP",
+      "description": "Прежде чем использовать сокет для взаимодействия с удаленными устройствами, необходимо инициализировать сокет с помощью сведений о протоколе и сетевом адресе."
+    }
+  },
+  "network-foundations-sockets": {
+    "en": {
+      "name": "Network sockets",
+      "description": "When working with System.Net.Sockets , you represent a network endpoint as an IPEndPoint object."
+    },
+    "ru": {
+      "name": "Сетевые сокеты",
+      "description": "Прежде чем использовать сокет для взаимодействия с удаленными устройствами, необходимо инициализировать сокет с помощью сведений о протоколе и сетевом адресе."
+    }
+  },
+  "network-foundations-streams": {
+    "en": {
+      "name": "TCP byte streams",
+      "description": "Before you can use a socket to communicate with remote devices, the socket must be initialized with protocol and network address information."
+    },
+    "ru": {
+      "name": "Поток байтов TCP",
+      "description": "Прежде чем использовать сокет для взаимодействия с удаленными устройствами, необходимо инициализировать сокет с помощью сведений о протоколе и сетевом адресе."
+    }
+  },
+  "network-foundations-framing": {
+    "en": {
+      "name": "Message framing",
+      "description": "The client application sends a message to the server, and the server will respond with an acknowledgment."
+    },
+    "ru": {
+      "name": "Границы сообщений",
+      "description": "Прежде чем использовать сокет для взаимодействия с удаленными устройствами, необходимо инициализировать сокет с помощью сведений о протоколе и сетевом адресе."
+    }
+  },
+  "network-foundations-connections": {
+    "en": {
+      "name": "Connection lifecycle",
+      "description": "Before you can use a socket to communicate with remote devices, the socket must be initialized with protocol and network address information."
+    },
+    "ru": {
+      "name": "Жизненный цикл соединения",
+      "description": "Прежде чем использовать сокет для взаимодействия с удаленными устройствами, необходимо инициализировать сокет с помощью сведений о протоколе и сетевом адресе."
+    }
+  },
+  "network-foundations-tls": {
+    "en": {
+      "name": "TLS",
+      "description": "TLS (Transport Layer Security) is a cryptographic protocol designed to secure communication between two computers over the internet."
+    },
+    "ru": {
+      "name": "TLS",
+      "description": "TLS (транспортный уровень безопасности) — это криптографический протокол, предназначенный для защиты связи между двумя компьютерами через Интернет."
+    }
+  },
+  "network-foundations-certificates": {
+    "en": {
+      "name": "TLS certificates",
+      "description": "When an intermediate certificate authority issues the local certificate, the peer might not be able to build the full certificate chain unless the handshake includes the intermediate certificates."
+    },
+    "ru": {
+      "name": "Сертификаты TLS",
+      "description": "Когда промежуточный центр сертификации выдает локальный сертификат, одноранговый узел может не создавать полную цепочку сертификатов, если подтверждение не включает промежуточные сертификаты."
+    }
+  },
+  "network-foundations-proxies": {
+    "en": {
+      "name": "Forward proxies",
+      "description": "The forwarded headers middleware , ForwardedHeadersMiddleware , reads these headers and fills in the associated fields on HttpContext ."
+    },
+    "ru": {
+      "name": "Прямые прокси",
+      "description": "В рекомендуемой конфигурации для ASP.NET Core приложение размещается с использованием модуля ASP.NET Core (ANCM) для IIS , Nginx или Apache."
+    }
+  },
+  "network-foundations-reverse-proxies": {
+    "en": {
+      "name": "Reverse proxies",
+      "description": "X-Forwarded-For is added automatically."
+    },
+    "ru": {
+      "name": "Обратные прокси",
+      "description": "В рекомендуемой конфигурации для ASP.NET Core приложение размещается с использованием модуля ASP.NET Core (ANCM) для IIS , Nginx или Apache."
+    }
+  },
+  "network-foundations-load-balancing": {
+    "en": {
+      "name": "Load balancing",
+      "description": "In the recommended configuration for ASP.NET Core, the app is hosted using ASP.NET Core Module (ANCM) for IIS , Nginx, or Apache."
+    },
+    "ru": {
+      "name": "Балансировка нагрузки",
+      "description": "В рекомендуемой конфигурации для ASP.NET Core приложение размещается с использованием модуля ASP.NET Core (ANCM) для IIS , Nginx или Apache."
+    }
+  },
+  "http-semantics-methods": {
+    "en": {
+      "name": "HTTP methods",
+      "description": "HTTP endpoints commonly return JavaScript Object Notation (JSON) data, but not always."
+    },
+    "ru": {
+      "name": "Методы HTTP",
+      "description": "Для автоматической сериализации аргументов запроса и десериализации ответов в строго типизированные POST объекты C# используйте PostAsJsonAsync ReadFromJsonAsync методы расширения соответственно, которые являются частью пакета NuGet System.Net.Http.Json ."
+    }
+  },
+  "http-semantics-safety": {
+    "en": {
+      "name": "Safe HTTP operations",
+      "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service."
+    },
+    "ru": {
+      "name": "Безопасные HTTP-операции",
+      "description": "Реализация веб-API RESTful — это веб-API, который использует принципы архитектуры REST для достижения без отслеживания состояния, слабо зависимого интерфейса между клиентом и службой."
+    }
+  },
+  "http-semantics-idempotency": {
+    "en": {
+      "name": "HTTP method idempotency",
+      "description": "RESTful web API methods align with the request methods and media types defined by the HTTP protocol."
+    },
+    "ru": {
+      "name": "Идемпотентность HTTP-методов",
+      "description": "Протокол HTTP определяет множество методов запроса, указывающих действие, которое требуется выполнить в ресурсе."
+    }
+  },
+  "http-semantics-status": {
+    "en": {
+      "name": "HTTP status codes",
+      "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service."
+    },
+    "ru": {
+      "name": "Коды состояния HTTP",
+      "description": "Реализация веб-API RESTful — это веб-API, который использует принципы архитектуры REST для достижения без отслеживания состояния, слабо зависимого интерфейса между клиентом и службой."
+    }
+  },
+  "http-semantics-headers": {
+    "en": {
+      "name": "HTTP headers",
+      "description": "The HttpContent type is used to represent an HTTP entity body and corresponding content headers."
+    },
+    "ru": {
+      "name": "Заголовки HTTP",
+      "description": "В этой статье вы узнаете, как выполнять HTTP-запросы и обрабатывать ответы с помощью класса HttpClient ."
+    }
+  },
+  "http-semantics-media-types": {
+    "en": {
+      "name": "HTTP media types",
+      "description": "RESTful web API methods align with the request methods and media types defined by the HTTP protocol."
+    },
+    "ru": {
+      "name": "Типы содержимого HTTP",
+      "description": "Методы веб-API RESTful соответствуют методам запроса и типам носителей, определенным протоколом HTTP."
+    }
+  },
+  "http-semantics-cookies": {
+    "en": {
+      "name": "HTTP cookies",
+      "description": "The preceding sample includes builder.Services.AddHttpContextAccessor() because its Razor Pages ( Index.cshtml and _LoginPartial.cshtml ) inject IHttpContextAccessor ."
+    },
+    "ru": {
+      "name": "Куки HTTP",
+      "description": "Предыдущий пример включает builder.Services.AddHttpContextAccessor() , потому что его страницы Razor ( Index.cshtml и _LoginPartial.cshtml ) внедряют IHttpContextAccessor ."
+    }
+  },
+  "http-semantics-caching": {
+    "en": {
+      "name": "HTTP caching",
+      "description": "The ResponseCache attribute sets response caching headers."
+    },
+    "ru": {
+      "name": "Кэширование HTTP",
+      "description": "Промежуточное программное обеспечение для кэширования ответов включает кэширование ответов сервера на основе заголовков HTTP Cache-Control."
+    }
+  },
+  "http-semantics-conditions": {
+    "en": {
+      "name": "Conditional HTTP requests",
+      "description": "It might not be possible to map every operation implemented by a web API to a specific resource."
+    },
+    "ru": {
+      "name": "Условные HTTP-запросы",
+      "description": "Реализация веб-API RESTful — это веб-API, который использует принципы архитектуры REST для достижения без отслеживания состояния, слабо зависимого интерфейса между клиентом и службой."
+    }
+  },
+  "http-semantics-etag": {
+    "en": {
+      "name": "ETag and If-Match",
+      "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service."
+    },
+    "ru": {
+      "name": "ETag и If-Match",
+      "description": "Реализация веб-API RESTful — это веб-API, который использует принципы архитектуры REST для достижения без отслеживания состояния, слабо зависимого интерфейса между клиентом и службой."
+    }
+  },
+  "api-design-rest": {
+    "en": {
+      "name": "REST constraints",
+      "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service."
+    },
+    "ru": {
+      "name": "Ограничения REST",
+      "description": "Реализация веб-API RESTful — это веб-API, который использует принципы архитектуры REST для достижения без отслеживания состояния, слабо зависимого интерфейса между клиентом и службой."
+    }
+  },
+  "api-design-resources": {
+    "en": {
+      "name": "Resource modeling",
+      "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service."
+    },
+    "ru": {
+      "name": "Моделирование ресурсов",
+      "description": "Реализация веб-API RESTful — это веб-API, который использует принципы архитектуры REST для достижения без отслеживания состояния, слабо зависимого интерфейса между клиентом и службой."
+    }
+  },
+  "api-design-contracts": {
+    "en": {
+      "name": "JSON API contracts",
+      "description": "After the client retrieves the collection, it can make a GET request to the URI of each item."
+    },
+    "ru": {
+      "name": "Контракты JSON API",
+      "description": "После получения коллекции клиент может выполнить запрос GET к URI каждого элемента."
+    }
+  },
+  "api-design-pagination": {
+    "en": {
+      "name": "API pagination",
+      "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service."
+    },
+    "ru": {
+      "name": "Пагинация API",
+      "description": "Реализация веб-API RESTful — это веб-API, который использует принципы архитектуры REST для достижения без отслеживания состояния, слабо зависимого интерфейса между клиентом и службой."
+    }
+  },
+  "api-design-filtering": {
+    "en": {
+      "name": "API filtering and sorting",
+      "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service."
+    },
+    "ru": {
+      "name": "Фильтрация и сортировка API",
+      "description": "Реализация веб-API RESTful — это веб-API, который использует принципы архитектуры REST для достижения без отслеживания состояния, слабо зависимого интерфейса между клиентом и службой."
+    }
+  },
+  "api-design-versioning": {
+    "en": {
+      "name": "API versioning",
+      "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service."
+    },
+    "ru": {
+      "name": "Версионирование API",
+      "description": "Реализация веб-API RESTful — это веб-API, который использует принципы архитектуры REST для достижения без отслеживания состояния, слабо зависимого интерфейса между клиентом и службой."
+    }
+  },
+  "api-design-openapi": {
+    "en": {
+      "name": "OpenAPI descriptions",
+      "description": "ASP.NET Core supports the generation of OpenAPI documents in controller-based and Minimal API apps."
+    },
+    "ru": {
+      "name": "Описания OpenAPI",
+      "description": "ASP.NET Core поддерживает создание документов OpenAPI в приложениях на основе контроллера и минимальных API."
+    }
+  },
+  "api-design-keys": {
+    "en": {
+      "name": "Idempotency keys",
+      "description": "A RESTful web API implementation is a web API that employs Representational State Transfer (REST) architectural principles to achieve a stateless, loosely coupled interface between a client and service."
+    },
+    "ru": {
+      "name": "Ключи идемпотентности",
+      "description": "Реализация веб-API RESTful — это веб-API, который использует принципы архитектуры REST для достижения без отслеживания состояния, слабо зависимого интерфейса между клиентом и службой."
+    }
+  },
+  "api-design-timeouts": {
+    "en": {
+      "name": "HTTP timeouts",
+      "description": "In this article, you learn how to make HTTP requests and handle responses with the HttpClient class."
+    },
+    "ru": {
+      "name": "Тайм-ауты HTTP",
+      "description": "В этой статье вы узнаете, как выполнять HTTP-запросы и обрабатывать ответы с помощью класса HttpClient ."
+    }
+  },
+  "api-design-webhooks": {
+    "en": {
+      "name": "Webhooks",
+      "description": "Broadcast events asynchronously to multiple interested consumers through an intermediary, without coupling the senders to the receivers."
+    },
+    "ru": {
+      "name": "Вебхуки",
+      "description": "Трансляция событий асинхронно нескольким заинтересованным потребителям через посредника, не связывая отправителей с получателями."
+    }
+  },
+  "network-realtime-websockets": {
+    "en": {
+      "name": "WebSockets",
+      "description": "This article explains how to get started with WebSockets in ASP.NET Core."
+    },
+    "ru": {
+      "name": "WebSockets",
+      "description": "В .NET 7 появилась поддержка WebSockets через HTTP/2 для Kestrel, клиента JavaScript SignalR и SignalR с Blazor WebAssembly."
+    }
+  },
+  "network-realtime-sse": {
+    "en": {
+      "name": "Server-sent events",
+      "description": "ASP.NET Core SignalR is an open-source library that simplifies adding real-time web functionality to apps."
+    },
+    "ru": {
+      "name": "События сервера SSE",
+      "description": "SignalR предоставляет API для создания вызовов удаленных процедур с сервера на клиент (RPC)."
+    }
+  },
+  "network-realtime-polling": {
+    "en": {
+      "name": "Long polling",
+      "description": "ASP.NET Core SignalR is an open-source library that simplifies adding real-time web functionality to apps."
+    },
+    "ru": {
+      "name": "Длительный опрос",
+      "description": "ASP.NET Core SignalR — это библиотека с открытым кодом, которая упрощает добавление веб-функций в приложения в режиме реального времени."
+    }
+  },
+  "network-realtime-hubs": {
+    "en": {
+      "name": "SignalR hubs",
+      "description": "SignalR uses hubs to communicate between clients and servers."
+    },
+    "ru": {
+      "name": "Хабы SignalR",
+      "description": "ASP.NET Core SignalR — это библиотека с открытым кодом, которая упрощает добавление веб-функций в приложения в режиме реального времени."
+    }
+  },
+  "network-realtime-groups": {
+    "en": {
+      "name": "SignalR groups",
+      "description": "SignalR allows messages to be sent to all connections associated with a specific user and to named groups of connections."
+    },
+    "ru": {
+      "name": "Группы SignalR",
+      "description": "Группы хранятся в памяти, поэтому они не будут сохраняться после перезапуска сервера."
+    }
+  },
+  "network-realtime-authentication": {
+    "en": {
+      "name": "SignalR connection authentication",
+      "description": "SignalR can be used with ASP.NET Core authentication to associate a user with each connection."
+    },
+    "ru": {
+      "name": "Аутентификация соединений SignalR",
+      "description": "SignalR можно использовать с аутентификацией ASP.NET Core для связывания пользователя с каждым подключением."
+    }
+  },
+  "network-realtime-reconnect": {
+    "en": {
+      "name": "SignalR reconnect behavior",
+      "description": "ASP.NET Core SignalR is an open-source library that simplifies adding real-time web functionality to apps."
+    },
+    "ru": {
+      "name": "Переподключение SignalR",
+      "description": "ASP.NET Core SignalR — это библиотека с открытым кодом, которая упрощает добавление веб-функций в приложения в режиме реального времени."
+    }
+  },
+  "network-realtime-rpc": {
+    "en": {
+      "name": "Remote procedure calls",
+      "description": "gRPC is a language agnostic, high-performance Remote Procedure Call (RPC) framework."
+    },
+    "ru": {
+      "name": "Удалённые вызовы процедур",
+      "description": "gRPC — это высокопроизводительный фреймворк удалённого вызова процедур (RPC), не зависящий от языка программирования."
+    }
+  },
+  "network-realtime-grpc": {
+    "en": {
+      "name": "gRPC services",
+      "description": "gRPC uses a contract-first approach to API development."
+    },
+    "ru": {
+      "name": "Сервисы gRPC",
+      "description": "gRPC — это высокопроизводительный фреймворк удалённого вызова процедур (RPC), не зависящий от языка программирования."
+    }
+  },
+  "network-realtime-protobuf": {
+    "en": {
+      "name": "Protocol Buffers contracts",
+      "description": "This isn't the latest version of this article."
+    },
+    "ru": {
+      "name": "Контракты Protocol Buffers",
+      "description": "Это не последняя версия этой статьи."
+    }
+  },
+  "network-realtime-streaming": {
+    "en": {
+      "name": "gRPC unary and streaming calls",
+      "description": "Unary calls are the most similar to actions on web API controllers ."
+    },
+    "ru": {
+      "name": "Унарные и потоковые вызовы gRPC",
+      "description": "Унарные вызовы больше всего похожи на действия на контроллерах веб-API ."
+    }
+  },
+  "network-realtime-deadlines": {
+    "en": {
+      "name": "gRPC deadlines and cancellation",
+      "description": "Deadlines and cancellation are features used by gRPC clients to abort in-progress calls."
+    },
+    "ru": {
+      "name": "Сроки выполнения и отмена gRPC",
+      "description": "Дедлайны и отмена — это функции, используемые клиентами gRPC для прерывания выполняющихся вызовов."
+    }
+  },
+  "network-realtime-compatibility": {
+    "en": {
+      "name": "gRPC contract compatibility",
+      "description": "The following changes are non-breaking at a gRPC protocol level, but the client needs to be updated if it upgrades to the latest .proto contract or client .NET assembly."
+    },
+    "ru": {
+      "name": "Совместимость контрактов gRPC",
+      "description": "Новые функции, добавленные в приложение, могут требовать изменения служб gRPC, используемых клиентами, иногда неожиданным и нарушающим совместимость образом."
+    }
+  },
+  "security-identity-authentication": {
+    "en": {
+      "name": "Authentication",
+      "description": "Authentication is the process of determining a user's identity."
+    },
+    "ru": {
+      "name": "Аутентификация",
+      "description": "Проверка подлинности — это процесс определения удостоверения пользователя."
+    }
+  },
+  "security-identity-authorization": {
+    "en": {
+      "name": "Authorization",
+      "description": "Authorization refers to the process that determines what a user is able to do."
+    },
+    "ru": {
+      "name": "Авторизация",
+      "description": "Авторизация относится к процессу, который определяет, что может сделать пользователь."
+    }
+  },
+  "security-identity-sessions": {
+    "en": {
+      "name": "Authentication sessions",
+      "description": "ASP.NET Core Identity is a complete, full-featured authentication provider for creating and maintaining logins."
+    },
+    "ru": {
+      "name": "Сеансы аутентификации",
+      "description": "Начиная с ASP.NET Core 10, известные точки доступа API больше не перенаправляются на страницы входа при использовании cookie аутентификации."
+    }
+  },
+  "security-identity-passwords": {
+    "en": {
+      "name": "Password hashing and salts",
+      "description": "This article shows how to call the KeyDerivation.Pbkdf2 method, which allows hashing a password with the PBKDF2 algorithm, as described in RFC 2898, Section 5.2 ."
+    },
+    "ru": {
+      "name": "Хеширование паролей и соль",
+      "description": "KeyDerivation.Pbkdf2 не следует использовать в новых приложениях, поддерживающих вход на основе паролей и которые должны хранить хэшированные пароли в хранилище данных."
+    }
+  },
+  "security-identity-jwt": {
+    "en": {
+      "name": "JWT validation",
+      "description": "The OAuth specifications provide detailed guidelines on the required claims and their validation."
+    },
+    "ru": {
+      "name": "Проверка JWT",
+      "description": "Небезопасная обработка маркеров доступа, таких как слабая проверка подлинности или хранение маркеров в уязвимом клиентском хранилище, может привести к значительным уязвимостям безопасности."
+    }
+  },
+  "security-identity-claims": {
+    "en": {
+      "name": "Identity claims",
+      "description": "Role-based authorization and claims-based authorization use a requirement, a requirement handler, and a preconfigured authorization policy."
+    },
+    "ru": {
+      "name": "Утверждения claims",
+      "description": "Политика авторизации ASP.NET Core — это набор одного или нескольких требований авторизации, которые платформа оценивает, чтобы решить, разрешен ли пользователю доступ к ресурсу."
+    }
+  },
+  "security-identity-roles": {
+    "en": {
+      "name": "Role-based authorization",
+      "description": "ASP.NET Core authorization provides a simple declarative role and a rich policy-based model."
+    },
+    "ru": {
+      "name": "Авторизация по ролям",
+      "description": "Авторизация относится к процессу, который определяет, что может сделать пользователь."
+    }
+  },
+  "security-identity-policies": {
+    "en": {
+      "name": "Policy-based authorization",
+      "description": "Role-based authorization and claims-based authorization use a requirement, a requirement handler, and a preconfigured authorization policy."
+    },
+    "ru": {
+      "name": "Авторизация по политикам",
+      "description": "Авторизация на основе ролей и авторизация на основе утверждений используют требование, обработчик требований и предварительно настроенную политику авторизации."
+    }
+  },
+  "security-identity-resources": {
+    "en": {
+      "name": "Resource-based authorization",
+      "description": "Resource-based authorization requires special attention in ASP.NET Core apps."
+    },
+    "ru": {
+      "name": "Авторизация доступа к ресурсу",
+      "description": "В этой статье описывается, как авторизовать пользователей для доступа к ресурсам приложения."
+    }
+  },
+  "security-identity-oauth": {
+    "en": {
+      "name": "OAuth 2.0",
+      "description": "OpenID Connect can be used to implement authentication in ASP.NET Core applications."
+    },
+    "ru": {
+      "name": "OAuth 2.0",
+      "description": "OpenID Connect можно использовать для реализации проверки подлинности в ASP.NET Core приложениях."
+    }
+  },
+  "security-identity-oidc": {
+    "en": {
+      "name": "OpenID Connect",
+      "description": "OpenID Connect can be used to implement authentication in ASP.NET Core applications."
+    },
+    "ru": {
+      "name": "OpenID Connect",
+      "description": "OpenID Connect можно использовать для реализации проверки подлинности в ASP.NET Core приложениях."
+    }
+  },
+  "security-identity-pkce": {
+    "en": {
+      "name": "Authorization code and PKCE",
+      "description": "OpenID Connect can be used to implement authentication in ASP.NET Core applications."
+    },
+    "ru": {
+      "name": "Код авторизации и PKCE",
+      "description": "OpenID Connect можно использовать для реализации проверки подлинности в ASP.NET Core приложениях."
+    }
+  },
+  "security-identity-scopes": {
+    "en": {
+      "name": "OAuth scopes",
+      "description": "OpenID Connect can be used to implement authentication in ASP.NET Core applications."
+    },
+    "ru": {
+      "name": "Области доступа OAuth",
+      "description": "OpenID Connect можно использовать для реализации проверки подлинности в ASP.NET Core приложениях."
+    }
+  },
+  "security-identity-token-lifecycle": {
+    "en": {
+      "name": "Token refresh and revocation",
+      "description": "The Scope option can be used to request different claims or a refresh token which is sent as information to the OpenID Connect server."
+    },
+    "ru": {
+      "name": "Обновление и отзыв токенов",
+      "description": "Параметры OpenID Connect можно использовать для отображения утверждений, реализации обработчиков или даже сохранения токенов в сессии для их последующего использования."
+    }
+  },
+  "security-protection-csrf": {
+    "en": {
+      "name": "CSRF protection",
+      "description": "Therefore, combining SameSite cookies with ASP.NET Core antiforgery tokens or automatic CSRF protection provides the most comprehensive protection."
+    },
+    "ru": {
+      "name": "Защита от CSRF",
+      "description": "Sec-Fetch-Site и Origin запрещены заголовки запросов : браузер задает их, и JavaScript, работающий на странице, не может переопределить или подделать их."
+    }
+  },
+  "security-protection-cors": {
+    "en": {
+      "name": "CORS policy",
+      "description": "Browser security prevents a web page from making requests to a different domain than the one that served the web page."
+    },
+    "ru": {
+      "name": "Политика CORS",
+      "description": "Система безопасности браузера предотвращает запросы веб-страницы к другому домену, отличному от того, который обслуживает веб-страницу."
+    }
+  },
+  "security-protection-cookies": {
+    "en": {
+      "name": "Secure cookie settings",
+      "description": "The cookie policy middleware setting for MinimumSameSitePolicy can affect the setting of Cookie.SameSite in CookieAuthenticationOptions settings according to the matrix below."
+    },
+    "ru": {
+      "name": "Параметры безопасных куки",
+      "description": "ASP.NET Core Identity — это полный полнофункциональный поставщик проверки подлинности для создания и обслуживания имен входа."
+    }
+  },
+  "security-protection-injection": {
+    "en": {
+      "name": "SQL injection prevention",
+      "description": "Command objects use parameters to pass values to SQL statements or stored procedures, providing type checking and validation."
+    },
+    "ru": {
+      "name": "Защита от SQL-инъекций",
+      "description": "Объекты команды используют параметры для передачи значений в выражения SQL или хранимые процедуры, обеспечивая проверку типов и правильности."
+    }
+  },
+  "security-protection-secrets": {
+    "en": {
+      "name": "Secret management",
+      "description": "This article explains how to manage sensitive data for an ASP.NET Core app on a development machine."
+    },
+    "ru": {
+      "name": "Управление секретами",
+      "description": "В Visual Studio щелкните проект правой кнопкой мыши в Обозреватель решений и выберите пункт \"Управление секретами пользователей\" в контекстном меню."
+    }
+  },
+  "security-protection-data-protection": {
+    "en": {
+      "name": "ASP.NET Core Data Protection",
+      "description": "ASP.NET Core data protection is an easy to use data protection stack based on the following principles:"
+    },
+    "ru": {
+      "name": "ASP.NET Core Data Protection",
+      "description": "ASP.NET Core предоставляет криптографический API для защиты данных, включая управление ключами и смену ключей."
+    }
+  },
+  "security-protection-logging": {
+    "en": {
+      "name": "Sensitive-data redaction",
+      "description": "Redaction helps you sanitize or mask sensitive information in logs, error messages, or other outputs."
+    },
+    "ru": {
+      "name": "Удаление чувствительных данных из журналов",
+      "description": "Redaction помогает удалять или маскировать конфиденциальную информацию в журналах, сообщениях об ошибках или других выходных данных."
+    }
+  },
+  "messaging-mechanisms-commands-events": {
+    "en": {
+      "name": "Commands and events",
+      "description": "As described earlier, when you use event-based communication , a microservice publishes an event when something notable happens, such as when it updates a business entity."
+    },
+    "ru": {
+      "name": "Команды и события",
+      "description": "Как описано ранее, при использовании взаимодействия на основе событий микрослужба публикует событие, когда происходит что-то заметное, например при обновлении бизнес-сущности."
+    }
+  },
+  "messaging-mechanisms-in-process": {
+    "en": {
+      "name": "In-process and broker communication",
+      "description": "As described earlier, when you use event-based communication , a microservice publishes an event when something notable happens, such as when it updates a business entity."
+    },
+    "ru": {
+      "name": "Внутрипроцессный обмен и брокеры",
+      "description": "Как описано ранее, при использовании взаимодействия на основе событий микрослужба публикует событие, когда происходит что-то заметное, например при обновлении бизнес-сущности."
+    }
+  },
+  "messaging-mechanisms-queues": {
+    "en": {
+      "name": "Message queues",
+      "description": "Azure provides Service Bus queues and Azure Functions queue triggers that together directly implement this cloud design pattern."
+    },
+    "ru": {
+      "name": "Очереди сообщений",
+      "description": "Используйте очередь сообщений для реализации канала связи между приложением и экземплярами службы потребителей."
+    }
+  },
+  "messaging-mechanisms-pubsub": {
+    "en": {
+      "name": "Publish and subscribe",
+      "description": "The diagram shows a publisher on the left."
+    },
+    "ru": {
+      "name": "Публикация и подписка",
+      "description": "Трансляция событий асинхронно нескольким заинтересованным потребителям через посредника, не связывая отправителей с получателями."
+    }
+  },
+  "messaging-mechanisms-consumers": {
+    "en": {
+      "name": "Competing consumers",
+      "description": "Multiple consumers receive these messages, but the Competing Consumers pattern differs from the Publisher-Subscriber pattern ."
+    },
+    "ru": {
+      "name": "Конкурирующие потребители",
+      "description": "Для обработки этой изменяющейся рабочей нагрузки система может запускать несколько экземпляров службы потребителей."
+    }
+  },
+  "messaging-mechanisms-guarantees": {
+    "en": {
+      "name": "Message delivery guarantees",
+      "description": "Enable multiple concurrent consumers to process messages received on the same messaging channel."
+    },
+    "ru": {
+      "name": "Гарантии доставки сообщений",
+      "description": "Некоторые системы обмена сообщениями поддерживают сеансы, которые позволяют продюсеру группировать сообщения вместе и гарантировать, что один и тот же потребитель обрабатывает все сообщения в группе."
+    }
+  },
+  "messaging-mechanisms-acknowledgements": {
+    "en": {
+      "name": "Message acknowledgements",
+      "description": "Message acknowledgements"
+    },
+    "ru": {
+      "name": "Подтверждение сообщений",
+      "description": "Подтверждение сообщений"
+    }
+  },
+  "messaging-mechanisms-redelivery": {
+    "en": {
+      "name": "Message redelivery",
+      "description": "Message redelivery"
+    },
+    "ru": {
+      "name": "Повторная доставка сообщений",
+      "description": "Повторная доставка сообщений"
+    }
+  },
+  "messaging-mechanisms-ordering": {
+    "en": {
+      "name": "Message ordering",
+      "description": "Some messaging systems support sessions that let a producer group messages together and ensure that the same consumer handles all messages in the group."
+    },
+    "ru": {
+      "name": "Порядок сообщений",
+      "description": "Включите возможность нескольким параллельным потребителям обрабатывать сообщения, полученные по одному и тому же каналу обмена сообщениями."
+    }
+  },
+  "messaging-mechanisms-idempotency": {
+    "en": {
+      "name": "Idempotent consumers",
+      "description": "The integration events can be defined at the application level of each microservice, so they are decoupled from other microservices, in a way comparable to how ViewModels are defined in the server and client."
+    },
+    "ru": {
+      "name": "Идемпотентные потребители",
+      "description": "Это фрагмент из электронной книги «Архитектура микрослужб .NET для контейнеризованных приложений .NET», доступной в документации .NET или в виде бесплатного скачиваемого PDF-файла, который можно прочитать в автономном режиме."
+    }
+  },
+  "messaging-mechanisms-deduplication": {
+    "en": {
+      "name": "Message deduplication",
+      "description": "The integration events can be defined at the application level of each microservice, so they are decoupled from other microservices, in a way comparable to how ViewModels are defined in the server and client."
+    },
+    "ru": {
+      "name": "Дедупликация сообщений",
+      "description": "Как отмечалось в разделе архитектуры, можно выбрать несколько технологий обмена сообщениями для реализации абстрактной шины событий."
+    }
+  },
+  "messaging-mechanisms-outbox": {
+    "en": {
+      "name": "Transactional outbox",
+      "description": "Implementing reliable messaging in distributed systems can be challenging."
+    },
+    "ru": {
+      "name": "Транзакционный outbox",
+      "description": "Используйте паттерн Transactional Outbox , чтобы избежать этих ситуаций."
+    }
+  },
+  "messaging-mechanisms-inbox": {
+    "en": {
+      "name": "Transactional inbox",
+      "description": "Implementing reliable messaging in distributed systems can be challenging."
+    },
+    "ru": {
+      "name": "Транзакционный inbox",
+      "description": "Реализация надежного обмена сообщениями в распределенных системах может быть сложной задачей."
+    }
+  },
+  "messaging-mechanisms-retries": {
+    "en": {
+      "name": "Delayed message retries",
+      "description": "The retry policy should be tuned to match the business requirements of the application and the nature of the failure."
+    },
+    "ru": {
+      "name": "Отложенные повторные попытки",
+      "description": "Приложение должно записывать в журнал подробные сведения об ошибках и невыполненных операциях."
+    }
+  },
+  "messaging-mechanisms-poison": {
+    "en": {
+      "name": "Poison messages",
+      "description": "Enable multiple concurrent consumers to process messages received on the same messaging channel."
+    },
+    "ru": {
+      "name": "Необрабатываемые сообщения",
+      "description": "Включите возможность нескольким параллельным потребителям обрабатывать сообщения, полученные по одному и тому же каналу обмена сообщениями."
+    }
+  },
+  "messaging-mechanisms-dead-letters": {
+    "en": {
+      "name": "Dead-letter processing",
+      "description": "Dead-letter processing"
+    },
+    "ru": {
+      "name": "Обработка недоставленных сообщений",
+      "description": "Обработка недоставленных сообщений"
+    }
+  },
+  "messaging-mechanisms-backpressure": {
+    "en": {
+      "name": "Messaging backpressure",
+      "description": "The System.Threading.Channels namespace provides a set of synchronization data structures for passing data between producers and consumers asynchronously."
+    },
+    "ru": {
+      "name": "Обратное давление при обмене",
+      "description": "Когда Channel<TWrite,TRead>.Writer производит быстрее, чем Channel<TWrite,TRead>.Reader может потребить, отправитель каналов испытывает обратное давление."
+    }
+  },
+  "messaging-mechanisms-correlation": {
+    "en": {
+      "name": "Message correlation identifiers",
+      "description": "Each time a new request is received by an application, it can be associated with a trace."
+    },
+    "ru": {
+      "name": "Идентификаторы корреляции сообщений",
+      "description": "Чтобы отслеживать работу по границам процесса, родительские идентификаторы действий необходимо передавать по сети, чтобы принимающий процесс мог создавать Действия, ссылающиеся на них."
+    }
+  },
+  "messaging-mechanisms-schemas": {
+    "en": {
+      "name": "Message-schema evolution",
+      "description": "The integration events can be defined at the application level of each microservice, so they are decoupled from other microservices, in a way comparable to how ViewModels are defined in the server and client."
+    },
+    "ru": {
+      "name": "Эволюция схем сообщений",
+      "description": "Как отмечалось в разделе архитектуры, можно выбрать несколько технологий обмена сообщениями для реализации абстрактной шины событий."
+    }
+  },
+  "rabbitmq-amqp": {
+    "en": {
+      "name": "AMQP",
+      "description": "AMQP"
+    },
+    "ru": {
+      "name": "AMQP",
+      "description": "AMQP"
+    }
+  },
+  "rabbitmq-channels": {
+    "en": {
+      "name": "RabbitMQ connections and channels",
+      "description": "RabbitMQ connections and channels"
+    },
+    "ru": {
+      "name": "Подключения и каналы RabbitMQ",
+      "description": "Подключения и каналы RabbitMQ"
+    }
+  },
+  "rabbitmq-exchanges": {
+    "en": {
+      "name": "RabbitMQ exchanges",
+      "description": "RabbitMQ exchanges"
+    },
+    "ru": {
+      "name": "Обменники RabbitMQ",
+      "description": "Обменники RabbitMQ"
+    }
+  },
+  "rabbitmq-bindings": {
+    "en": {
+      "name": "RabbitMQ bindings",
+      "description": "RabbitMQ bindings"
+    },
+    "ru": {
+      "name": "Привязки RabbitMQ",
+      "description": "Привязки RabbitMQ"
+    }
+  },
+  "rabbitmq-routing": {
+    "en": {
+      "name": "RabbitMQ routing keys",
+      "description": "RabbitMQ routing keys"
+    },
+    "ru": {
+      "name": "Ключи маршрутизации RabbitMQ",
+      "description": "Ключи маршрутизации RabbitMQ"
+    }
+  },
+  "rabbitmq-exchange-types": {
+    "en": {
+      "name": "Direct, topic and fanout exchanges",
+      "description": "Direct, topic and fanout exchanges"
+    },
+    "ru": {
+      "name": "Обменники direct, topic и fanout",
+      "description": "Обменники direct, topic и fanout"
+    }
+  },
+  "rabbitmq-durability": {
+    "en": {
+      "name": "RabbitMQ queue durability",
+      "description": "RabbitMQ queue durability"
+    },
+    "ru": {
+      "name": "Сохранность очередей RabbitMQ",
+      "description": "Сохранность очередей RabbitMQ"
+    }
+  },
+  "rabbitmq-persistence": {
+    "en": {
+      "name": "RabbitMQ persistent messages",
+      "description": "RabbitMQ persistent messages"
+    },
+    "ru": {
+      "name": "Сохраняемые сообщения RabbitMQ",
+      "description": "Сохраняемые сообщения RabbitMQ"
+    }
+  },
+  "rabbitmq-acks": {
+    "en": {
+      "name": "RabbitMQ consumer acknowledgements",
+      "description": "RabbitMQ consumer acknowledgements"
+    },
+    "ru": {
+      "name": "Подтверждения потребителей RabbitMQ",
+      "description": "Подтверждения потребителей RabbitMQ"
+    }
+  },
+  "rabbitmq-confirms": {
+    "en": {
+      "name": "RabbitMQ publisher confirms",
+      "description": "RabbitMQ publisher confirms"
+    },
+    "ru": {
+      "name": "Подтверждения публикации RabbitMQ",
+      "description": "Подтверждения публикации RabbitMQ"
+    }
+  },
+  "rabbitmq-prefetch": {
+    "en": {
+      "name": "RabbitMQ prefetch",
+      "description": "RabbitMQ prefetch"
+    },
+    "ru": {
+      "name": "Prefetch в RabbitMQ",
+      "description": "Prefetch в RabbitMQ"
+    }
+  },
+  "rabbitmq-dlx": {
+    "en": {
+      "name": "RabbitMQ dead-letter exchanges",
+      "description": "RabbitMQ dead-letter exchanges"
+    },
+    "ru": {
+      "name": "Обменники недоставленных сообщений RabbitMQ",
+      "description": "Обменники недоставленных сообщений RabbitMQ"
+    }
+  },
+  "rabbitmq-ttl": {
+    "en": {
+      "name": "RabbitMQ message TTL",
+      "description": "RabbitMQ message TTL"
+    },
+    "ru": {
+      "name": "Время жизни сообщений RabbitMQ",
+      "description": "Время жизни сообщений RabbitMQ"
+    }
+  },
+  "kafka-topics": {
+    "en": {
+      "name": "Kafka topics",
+      "description": "Kafka topics"
+    },
+    "ru": {
+      "name": "Топики Kafka",
+      "description": "Топики Kafka"
+    }
+  },
+  "kafka-partitions": {
+    "en": {
+      "name": "Kafka partitions",
+      "description": "Kafka partitions"
+    },
+    "ru": {
+      "name": "Разделы Kafka",
+      "description": "Разделы Kafka"
+    }
+  },
+  "kafka-keys": {
+    "en": {
+      "name": "Kafka message keys",
+      "description": "Kafka message keys"
+    },
+    "ru": {
+      "name": "Ключи сообщений Kafka",
+      "description": "Ключи сообщений Kafka"
+    }
+  },
+  "kafka-offsets": {
+    "en": {
+      "name": "Kafka offsets",
+      "description": "Kafka offsets"
+    },
+    "ru": {
+      "name": "Смещения Kafka",
+      "description": "Смещения Kafka"
+    }
+  },
+  "kafka-groups": {
+    "en": {
+      "name": "Kafka consumer groups",
+      "description": "Kafka consumer groups"
+    },
+    "ru": {
+      "name": "Группы потребителей Kafka",
+      "description": "Группы потребителей Kafka"
+    }
+  },
+  "kafka-assignment": {
+    "en": {
+      "name": "Kafka partition assignment",
+      "description": "Kafka partition assignment"
+    },
+    "ru": {
+      "name": "Распределение разделов Kafka",
+      "description": "Распределение разделов Kafka"
+    }
+  },
+  "kafka-commits": {
+    "en": {
+      "name": "Kafka offset commits",
+      "description": "Kafka offset commits"
+    },
+    "ru": {
+      "name": "Фиксация смещений Kafka",
+      "description": "Фиксация смещений Kafka"
+    }
+  },
+  "kafka-replay": {
+    "en": {
+      "name": "Kafka replay",
+      "description": "Kafka replay"
+    },
+    "ru": {
+      "name": "Повторное чтение Kafka",
+      "description": "Повторное чтение Kafka"
+    }
+  },
+  "kafka-retention": {
+    "en": {
+      "name": "Kafka retention",
+      "description": "Kafka retention"
+    },
+    "ru": {
+      "name": "Срок хранения Kafka",
+      "description": "Срок хранения Kafka"
+    }
+  },
+  "kafka-compaction": {
+    "en": {
+      "name": "Kafka log compaction",
+      "description": "Kafka log compaction"
+    },
+    "ru": {
+      "name": "Компактация журнала Kafka",
+      "description": "Компактация журнала Kafka"
+    }
+  },
+  "kafka-ordering": {
+    "en": {
+      "name": "Kafka ordering boundaries",
+      "description": "Kafka ordering boundaries"
+    },
+    "ru": {
+      "name": "Границы порядка Kafka",
+      "description": "Границы порядка Kafka"
+    }
+  },
+  "kafka-lag": {
+    "en": {
+      "name": "Kafka consumer lag",
+      "description": "Kafka consumer lag"
+    },
+    "ru": {
+      "name": "Отставание потребителей Kafka",
+      "description": "Отставание потребителей Kafka"
+    }
+  },
+  "kafka-idempotency": {
+    "en": {
+      "name": "Kafka idempotent producers",
+      "description": "Kafka idempotent producers"
+    },
+    "ru": {
+      "name": "Идемпотентные производители Kafka",
+      "description": "Идемпотентные производители Kafka"
+    }
+  },
+  "kafka-transactions": {
+    "en": {
+      "name": "Kafka transaction boundaries",
+      "description": "Kafka transaction boundaries"
+    },
+    "ru": {
+      "name": "Границы транзакций Kafka",
+      "description": "Границы транзакций Kafka"
+    }
+  },
+  "architecture-boundaries-layers": {
+    "en": {
+      "name": "Layered architecture",
+      "description": "As applications grow in complexity, one way to manage that complexity is to break up the application according to its responsibilities or concerns."
+    },
+    "ru": {
+      "name": "Многослойная архитектура",
+      "description": "\"Если вы считаете, что хорошая архитектура дорогая, испытайте плохую архитектуру.\" - Брайан Фут и Джозеф Йодер"
+    }
+  },
+  "architecture-boundaries-modular": {
+    "en": {
+      "name": "Modular monolith",
+      "description": "A monolithic application is one that is entirely self-contained, in terms of its behavior."
+    },
+    "ru": {
+      "name": "Модульный монолит",
+      "description": "Монолитное приложение — это приложение, полностью автономное с точки зрения его поведения."
+    }
+  },
+  "architecture-boundaries-microservices": {
+    "en": {
+      "name": "Microservice boundaries",
+      "description": "The goal when identifying model boundaries and size for each microservice isn't to get to the most granular separation possible, although you should tend toward small microservices if possible."
+    },
+    "ru": {
+      "name": "Границы микросервисов",
+      "description": "Еще одним инструментом, который влияет на ваш выбор проектирования, является закон Конуэя , который утверждает, что приложение будет отражать социальные границы организации, создавшей его."
+    }
+  },
+  "architecture-boundaries-inversion": {
+    "en": {
+      "name": "Dependency inversion",
+      "description": "One disadvantage of this traditional layering approach is that compile-time dependencies run from the top to the bottom."
+    },
+    "ru": {
+      "name": "Инверсия зависимостей",
+      "description": "Одним из недостатков этого традиционного подхода к слоистым структурам является то, что зависимости, определяемые во время компиляции, идут с верхней до нижней части."
+    }
+  },
+  "architecture-boundaries-repositories": {
+    "en": {
+      "name": "Repository pattern",
+      "description": "Data persistence components provide access to the data hosted within the boundaries of a microservice (that is, a microservice's database)."
+    },
+    "ru": {
+      "name": "Шаблон Repository",
+      "description": "Компоненты сохраняемости данных предоставляют доступ к данным, размещенным в границах микрослужбы (то есть базы данных микрослужбы)."
+    }
+  },
+  "architecture-boundaries-unit-of-work": {
+    "en": {
+      "name": "Unit of work",
+      "description": "Data persistence components provide access to the data hosted within the boundaries of a microservice (that is, a microservice's database)."
+    },
+    "ru": {
+      "name": "Единица работы",
+      "description": "Компоненты сохраняемости данных предоставляют доступ к данным, размещенным в границах микрослужбы (то есть базы данных микрослужбы)."
+    }
+  },
+  "architecture-boundaries-events": {
+    "en": {
+      "name": "Domain events",
+      "description": "Use domain events to explicitly implement side effects of changes within your domain."
+    },
+    "ru": {
+      "name": "Доменные события",
+      "description": "События предметной области позволяют явным образом реализовывать побочные эффекты изменений в предметной области."
+    }
+  },
+  "architecture-boundaries-cqrs": {
+    "en": {
+      "name": "CQRS",
+      "description": "Use the CQRS pattern to separate write operations, or commands , from read operations, or queries ."
+    },
+    "ru": {
+      "name": "CQRS",
+      "description": "Используйте шаблон CQRS для разделения операций записи или команд , от операций чтения или запросов ."
+    }
+  },
+  "architecture-boundaries-state-machines": {
+    "en": {
+      "name": "Application state machines",
+      "description": "A transaction represents a unit of work, which can include multiple operations."
+    },
+    "ru": {
+      "name": "Конечные автоматы приложения",
+      "description": "Обеспечение согласованности данных в распределенных системах путем координации последовательности локальных транзакций в нескольких службах."
+    }
+  },
+  "architecture-resilience-sagas": {
+    "en": {
+      "name": "Sagas and compensation",
+      "description": "Data anomalies are inconsistencies that can occur when sagas operate across multiple services."
+    },
+    "ru": {
+      "name": "Саги и компенсация",
+      "description": "Два типичных подхода к реализации саги — это хореография и оркестрация ."
+    }
+  },
+  "architecture-resilience-eventual": {
+    "en": {
+      "name": "Eventual consistency",
+      "description": "Embrace eventual consistency."
+    },
+    "ru": {
+      "name": "Согласованность в конечном счёте",
+      "description": "Одной лишь согласованности в конечном счёте недостаточно, когда отключённые клиенты используют общий ресурс с фиксированным лимитом, например места на мероприятие."
+    }
+  },
+  "architecture-resilience-partial-failure": {
+    "en": {
+      "name": "Partial failures",
+      "description": "Transient failures, such as momentary network interruptions, brief service unavailability, and connection timeouts, are common reliability risks."
+    },
+    "ru": {
+      "name": "Частичные отказы",
+      "description": "Применяется к этой рекомендации контрольного списка надежности Azure Well-Architected Framework:"
+    }
+  },
+  "architecture-resilience-retry": {
+    "en": {
+      "name": "Retry policies",
+      "description": "The application should wrap all attempts to access a remote service in code that implements a retry policy matching one of the strategies listed above."
+    },
+    "ru": {
+      "name": "Политики повторных попыток",
+      "description": "Для подробного примера с использованием SDK Azure и поддержкой встроенного механизма повторных попыток, обратитесь к руководству Реализация политики повторных попыток с .NET ."
+    }
+  },
+  "architecture-resilience-backoff": {
+    "en": {
+      "name": "Exponential backoff and jitter",
+      "description": "If the request still fails, the application can wait and make another attempt."
+    },
+    "ru": {
+      "name": "Экспоненциальная задержка и jitter",
+      "description": "Позвольте приложению обрабатывать временные сбои при попытке подключения к службе или сетевому ресурсу с помощью повторных попыток выполнения операции, завершившейся сбоем, открытым образом."
+    }
+  },
+  "architecture-resilience-circuits": {
+    "en": {
+      "name": "Circuit breaker",
+      "description": "The Circuit Breaker pattern helps prevent an application from repeatedly trying to run an operation that's likely to fail."
+    },
+    "ru": {
+      "name": "Предохранитель Circuit breaker",
+      "description": "Временно блокируйте доступ к удалённой службе или ресурсу после достижения порога сбоев, вместо того чтобы повторно пытаться выполнить операцию, которая, скорее всего, завершится ошибкой."
+    }
+  },
+  "architecture-resilience-bulkheads": {
+    "en": {
+      "name": "Bulkhead isolation",
+      "description": "This pattern is named after the sectioned partitions (bulkheads) of a ship's hull."
+    },
+    "ru": {
+      "name": "Изоляция Bulkhead",
+      "description": "Оцените, как использовать шаблон Bulkhead в проектировании рабочей нагрузки для достижения целей и соблюдения принципов, описанных в Azure Well-Architected Framework pillars ."
+    }
+  },
+  "architecture-resilience-locks": {
+    "en": {
+      "name": "Distributed locks",
+      "description": "Coordinate collaborating instances in a distributed application by electing one instance as the leader."
+    },
+    "ru": {
+      "name": "Распределённые блокировки",
+      "description": "Распределённые блокировки"
+    }
+  },
+  "architecture-resilience-leases": {
+    "en": {
+      "name": "Distributed leases",
+      "description": "The Leader Election sample on GitHub uses an Azure Storage blob lease as a shared, distributed mutex."
+    },
+    "ru": {
+      "name": "Распределённые аренды",
+      "description": "Распределённые аренды"
+    }
+  },
+  "architecture-resilience-clock-skew": {
+    "en": {
+      "name": "Clock skew",
+      "description": "Coordinate collaborating instances in a distributed application by electing one instance as the leader."
+    },
+    "ru": {
+      "name": "Расхождение часов",
+      "description": "Расхождение часов"
+    }
+  },
+  "architecture-resilience-scaling": {
+    "en": {
+      "name": "Horizontal scaling",
+      "description": "Many cloud-based systems, including Microsoft Azure, support automatic horizontal scaling."
+    },
+    "ru": {
+      "name": "Горизонтальное масштабирование",
+      "description": "Многие облачные системы, включая Microsoft Azure, поддерживают автоматическое горизонтальное масштабирование."
+    }
+  },
+  "architecture-resilience-stateless": {
+    "en": {
+      "name": "Stateless services",
+      "description": "This article focuses on horizontal scaling of compute resources."
+    },
+    "ru": {
+      "name": "Сервисы без состояния",
+      "description": "Автомасштабированием называется процесс динамического выделения ресурсов в соответствии с требованиями к производительности."
+    }
+  },
+  "cache-mechanisms-local-distributed": {
+    "en": {
+      "name": "Local and distributed caching",
+      "description": "A distributed cache has several advantages over other caching scenarios where cached data is stored on individual app servers."
+    },
+    "ru": {
+      "name": "Локальное и распределённое кэширование",
+      "description": "Это не последняя версия этой статьи."
+    }
+  },
+  "cache-mechanisms-aside": {
+    "en": {
+      "name": "Cache-aside",
+      "description": "An application can emulate the functionality of read-through caching by implementing the Cache-Aside pattern."
+    },
+    "ru": {
+      "name": "Cache-aside",
+      "description": "Приложение может имитировать функции сквозного кэширования, реализуя шаблон Cache-Aside."
+    }
+  },
+  "cache-mechanisms-expiration": {
+    "en": {
+      "name": "Cache expiration",
+      "description": "In the preceding code, the cache entry is configured with a sliding expiration of 3 seconds."
+    },
+    "ru": {
+      "name": "Истечение срока кэша",
+      "description": "Кэшированный набор элементов с исключительно скользящим истечением срока действия находится под угрозой никогда не истечь."
+    }
+  },
+  "cache-mechanisms-invalidation": {
+    "en": {
+      "name": "Cache invalidation",
+      "description": "Load data on demand into a cache from a data store."
+    },
+    "ru": {
+      "name": "Инвалидация кэша",
+      "description": "Рассмотрите возможность использования Azure Управляемый Redis для создания распределенного кэша, который может совместно использовать несколько экземпляров приложений."
+    }
+  },
+  "cache-mechanisms-stampedes": {
+    "en": {
+      "name": "Cache stampedes",
+      "description": "Load data on demand into a cache from a data store."
+    },
+    "ru": {
+      "name": "Одновременное заполнение кэша",
+      "description": "Рассмотрите возможность использования Azure Управляемый Redis для создания распределенного кэша, который может совместно использовать несколько экземпляров приложений."
+    }
+  },
+  "cache-mechanisms-stale": {
+    "en": {
+      "name": "Stale cached data",
+      "description": "Applications use a cache to improve performance for repeated access to information in a data store."
+    },
+    "ru": {
+      "name": "Устаревшие данные кэша",
+      "description": "Загрузите данные по запросу в кэш из хранилища данных."
+    }
+  },
+  "cache-mechanisms-negative": {
+    "en": {
+      "name": "Negative caching",
+      "description": "Many commercial caching systems provide read-through and write-through or write-behind operations."
+    },
+    "ru": {
+      "name": "Кэширование отсутствующих результатов",
+      "description": "Загрузите данные по запросу в кэш из хранилища данных."
+    }
+  },
+  "redis-structures": {
+    "en": {
+      "name": "Redis data structures",
+      "description": "Redis data structures"
+    },
+    "ru": {
+      "name": "Структуры данных Redis",
+      "description": "Структуры данных Redis"
+    }
+  },
+  "redis-atomicity": {
+    "en": {
+      "name": "Redis atomic operations",
+      "description": "Redis atomic operations"
+    },
+    "ru": {
+      "name": "Атомарные операции Redis",
+      "description": "Атомарные операции Redis"
+    }
+  },
+  "redis-eviction": {
+    "en": {
+      "name": "Redis eviction",
+      "description": "Redis eviction"
+    },
+    "ru": {
+      "name": "Вытеснение данных Redis",
+      "description": "Вытеснение данных Redis"
+    }
+  },
+  "redis-persistence": {
+    "en": {
+      "name": "Redis persistence",
+      "description": "Redis persistence"
+    },
+    "ru": {
+      "name": "Сохранение данных Redis",
+      "description": "Сохранение данных Redis"
+    }
+  },
+  "redis-locks": {
+    "en": {
+      "name": "Redis lock limitations",
+      "description": "Redis lock limitations"
+    },
+    "ru": {
+      "name": "Ограничения блокировок Redis",
+      "description": "Ограничения блокировок Redis"
+    }
+  },
+  "redis-integration": {
+    "en": {
+      "name": "Redis IDistributedCache integration",
+      "description": "Distributed cache configuration is implementation specific."
+    },
+    "ru": {
+      "name": "Интеграция Redis через IDistributedCache",
+      "description": "Конфигурация распределенного кэша зависит от конкретного способа реализации."
+    }
+  },
+  "docker-build-images": {
+    "en": {
+      "name": "Container images",
+      "description": "Developers should store images in a registry, which acts as a library of images and is needed when deploying to production orchestrators."
+    },
+    "ru": {
+      "name": "Образы контейнеров",
+      "description": "Разработчики должны хранить образы в реестре, который выступает в качестве библиотеки образов и необходим при развертывании в рабочих оркестраторах."
+    }
+  },
+  "docker-build-containers": {
+    "en": {
+      "name": "Containers",
+      "description": "Just as shipping containers allow goods to be transported by ship, train, or truck regardless of the cargo inside, software containers act as a standard unit of software deployment that can contain different code and dependencies."
+    },
+    "ru": {
+      "name": "Контейнеры",
+      "description": "Так же, как контейнеры доставки позволяют перевозить товары по кораблю, поезду или грузовику независимо от грузов внутри, контейнеры программного обеспечения служат стандартной единицей развертывания программного обеспечения, которая может содержать разные коды и зависимости."
+    }
+  },
+  "docker-build-dockerfile": {
+    "en": {
+      "name": "Dockerfile instructions",
+      "description": "You explore the Docker container build and deploy tasks for a .NET application."
+    },
+    "ru": {
+      "name": "Инструкции Dockerfile",
+      "description": "Вы изучите задачи сборки и развертывания контейнеров Docker для приложения .NET."
+    }
+  },
+  "docker-build-layers": {
+    "en": {
+      "name": "Image layers and build cache",
+      "description": "You explore the Docker container build and deploy tasks for a .NET application."
+    },
+    "ru": {
+      "name": "Слои образов и кэш сборки",
+      "description": "Вы изучите задачи сборки и развертывания контейнеров Docker для приложения .NET."
+    }
+  },
+  "docker-build-multistage": {
+    "en": {
+      "name": "Multi-stage Docker builds",
+      "description": "This Dockerfile uses multi-stage builds, which optimize the final size of the image by layering the build and leaving only required artifacts."
+    },
+    "ru": {
+      "name": "Многоэтапная сборка Docker",
+      "description": "В этом руководстве описано, как контейнеризировать приложение .NET с помощью Docker."
+    }
+  },
+  "docker-build-context": {
+    "en": {
+      "name": "Docker build context",
+      "description": "Docker processes each line in the Dockerfile ."
+    },
+    "ru": {
+      "name": "Контекст сборки Docker",
+      "description": "Docker обрабатывает каждую строку в Dockerfile ."
+    }
+  },
+  "docker-build-ignore": {
+    "en": {
+      "name": ".dockerignore",
+      "description": "In this tutorial, you learn how to containerize a .NET application with Docker."
+    },
+    "ru": {
+      "name": ".dockerignore",
+      "description": "В этом руководстве описано, как контейнеризировать приложение .NET с помощью Docker."
+    }
+  },
+  "docker-build-digests": {
+    "en": {
+      "name": "Image tags and digests",
+      "description": "When using Docker, a developer creates an app or service and packages it and its dependencies into a container image."
+    },
+    "ru": {
+      "name": "Теги и дайджесты образов",
+      "description": "Разработчики должны хранить образы в реестре, который выступает в качестве библиотеки образов и необходим при развертывании в рабочих оркестраторах."
+    }
+  },
+  "docker-build-registries": {
+    "en": {
+      "name": "Container registries",
+      "description": "Developers should store images in a registry, which acts as a library of images and is needed when deploying to production orchestrators."
+    },
+    "ru": {
+      "name": "Реестры контейнеров",
+      "description": "Разработчики должны хранить образы в реестре, который выступает в качестве библиотеки образов и необходим при развертывании в рабочих оркестраторах."
+    }
+  },
+  "docker-runtime-environment": {
+    "en": {
+      "name": "Container environment variables",
+      "description": "You can combine multiple docker-compose*.yml files to handle different environments."
+    },
+    "ru": {
+      "name": "Переменные окружения контейнера",
+      "description": "Например, можно явно описать, как развернуть приложение с несколькими контейнерами в файле docker-compose.yml."
+    }
+  },
+  "docker-runtime-ports": {
+    "en": {
+      "name": "Container port publishing",
+      "description": "This content is an excerpt from the eBook, .NET Microservices Architecture for Containerized .NET Applications, available on .NET Docs or as a free downloadable PDF that can be read offline."
+    },
+    "ru": {
+      "name": "Публикация портов контейнера",
+      "description": "Например, можно явно описать, как развернуть приложение с несколькими контейнерами в файле docker-compose.yml."
+    }
+  },
+  "docker-runtime-networks": {
+    "en": {
+      "name": "Docker networks and DNS",
+      "description": "In this guide, the docker-compose.yml file was introduced in the section Step 4."
+    },
+    "ru": {
+      "name": "Сети Docker и DNS",
+      "description": "В этом руководстве представлен файл docker-compose.yml в разделе 4."
+    }
+  },
+  "docker-runtime-volumes": {
+    "en": {
+      "name": "Docker volumes and bind mounts",
+      "description": "In this guide, the docker-compose.yml file was introduced in the section Step 4."
+    },
+    "ru": {
+      "name": "Тома Docker и привязки каталогов",
+      "description": "В этом руководстве представлен файл docker-compose.yml в разделе 4."
+    }
+  },
+  "docker-runtime-health": {
+    "en": {
+      "name": "Container health checks",
+      "description": "This content is an excerpt from the eBook, .NET Microservices Architecture for Containerized .NET Applications, available on .NET Docs or as a free downloadable PDF that can be read offline."
+    },
+    "ru": {
+      "name": "Проверки состояния контейнера",
+      "description": "Например, можно явно описать, как развернуть приложение с несколькими контейнерами в файле docker-compose.yml."
+    }
+  },
+  "docker-runtime-restart": {
+    "en": {
+      "name": "Container restart policies",
+      "description": "This content is an excerpt from the eBook, .NET Microservices Architecture for Containerized .NET Applications, available on .NET Docs or as a free downloadable PDF that can be read offline."
+    },
+    "ru": {
+      "name": "Политики перезапуска контейнера",
+      "description": "Например, можно явно описать, как развернуть приложение с несколькими контейнерами в файле docker-compose.yml."
+    }
+  },
+  "docker-runtime-dependencies": {
+    "en": {
+      "name": "Compose dependency readiness",
+      "description": "The docker-compose.yml file allows you to configure and document all your application's service dependencies (other services, cache, databases, queues, etc.)."
+    },
+    "ru": {
+      "name": "Готовность зависимостей Compose",
+      "description": "В этом руководстве представлен файл docker-compose.yml в разделе 4."
+    }
+  },
+  "docker-runtime-termination": {
+    "en": {
+      "name": "Container graceful termination",
+      "description": "In this tutorial, you learn how to containerize a .NET application with Docker."
+    },
+    "ru": {
+      "name": "Корректное завершение контейнера",
+      "description": "Если вы заинтересованы в публикации приложения .NET в виде контейнера без необходимости использования Docker или Podman, см."
+    }
+  },
+  "k8s-workloads-components": {
+    "en": {
+      "name": "Kubernetes cluster components",
+      "description": "This page provides a high-level overview of the essential components that make up a Kubernetes cluster."
+    },
+    "ru": {
+      "name": "Компоненты кластера Kubernetes",
+      "description": "На этой странице в общих чертах описываются различные компоненты, необходимые для работы кластера Kubernetes."
+    }
+  },
+  "k8s-workloads-namespaces": {
+    "en": {
+      "name": "Kubernetes namespaces",
+      "description": "In Kubernetes, namespaces provide a mechanism for isolating groups of resources within a single cluster."
+    },
+    "ru": {
+      "name": "Пространства имён Kubernetes",
+      "description": "Kubernetes поддерживает несколько виртуальных кластеров в одном физическом кластере."
+    }
+  },
+  "k8s-workloads-labels": {
+    "en": {
+      "name": "Kubernetes labels and selectors",
+      "description": "For list and watch operations, you can specify label selectors to filter the sets of objects returned; you specify the filter using a query parameter."
+    },
+    "ru": {
+      "name": "Метки и селекторы Kubernetes",
+      "description": "Некоторые объекты Kubernetes, такие как services и replicationcontrollers , также используют селекторы меток для ссылки на наборы из других ресурсов, например, подов ."
+    }
+  },
+  "k8s-workloads-pods": {
+    "en": {
+      "name": "Kubernetes Pods",
+      "description": "Pods are the smallest deployable units of computing that you can create and manage in Kubernetes."
+    },
+    "ru": {
+      "name": "Поды Kubernetes",
+      "description": "Поды ( Pods ) — это самые маленькие развертываемые вычислительные единицы, которые можно создавать и которыми можно управлять в Kubernetes."
+    }
+  },
+  "k8s-workloads-deployments": {
+    "en": {
+      "name": "Kubernetes Deployments",
+      "description": "Do not overlap labels or selectors with other controllers (including other Deployments and StatefulSets)."
+    },
+    "ru": {
+      "name": "Развёртывания Kubernetes",
+      "description": "Развёртывания Kubernetes"
+    }
+  },
+  "k8s-workloads-replicasets": {
+    "en": {
+      "name": "Kubernetes ReplicaSets",
+      "description": "As with all other Kubernetes API objects, a ReplicaSet needs the apiVersion , kind , and metadata fields."
+    },
+    "ru": {
+      "name": "Наборы реплик Kubernetes",
+      "description": "Наборы реплик Kubernetes"
+    }
+  },
+  "k8s-workloads-statefulsets": {
+    "en": {
+      "name": "Kubernetes StatefulSets",
+      "description": "StatefulSets are valuable for applications that require one or more of the following:"
+    },
+    "ru": {
+      "name": "StatefulSet в Kubernetes",
+      "description": "StatefulSet в Kubernetes"
+    }
+  },
+  "k8s-workloads-jobs": {
+    "en": {
+      "name": "Kubernetes Jobs",
+      "description": "As with all other Kubernetes config, a Job needs apiVersion , kind , and metadata fields."
+    },
+    "ru": {
+      "name": "Задания Kubernetes",
+      "description": "Задания Kubernetes"
+    }
+  },
+  "k8s-workloads-cronjobs": {
+    "en": {
+      "name": "Kubernetes CronJobs",
+      "description": "Starting with Kubernetes v1.32, CronJobs apply an annotation batch.kubernetes.io/cronjob-scheduled-timestamp to their created Jobs."
+    },
+    "ru": {
+      "name": "CronJob в Kubernetes",
+      "description": "Задания, которые не успели выполниться в установленный срок, Kubernetes рассматривает как неудачные."
+    }
+  },
+  "k8s-workloads-rolling": {
+    "en": {
+      "name": "Kubernetes rolling updates",
+      "description": "A Deployment provides declarative updates for Pods and ReplicaSets ."
+    },
+    "ru": {
+      "name": "Последовательные обновления Kubernetes",
+      "description": "Последовательные обновления Kubernetes"
+    }
+  },
+  "k8s-workloads-rollback": {
+    "en": {
+      "name": "Kubernetes rollout rollback",
+      "description": "Sometimes, you may want to rollback a Deployment; for example, when the Deployment is not stable, such as crash looping."
+    },
+    "ru": {
+      "name": "Откат развёртывания Kubernetes",
+      "description": "Откат развёртывания Kubernetes"
+    }
+  },
+  "k8s-operations-services": {
+    "en": {
+      "name": "Kubernetes Services",
+      "description": "A key aim of Services in Kubernetes is that you don't need to modify your existing application to use an unfamiliar service discovery mechanism."
+    },
+    "ru": {
+      "name": "Сервисы Kubernetes",
+      "description": "Сервисы Kubernetes"
+    }
+  },
+  "k8s-operations-ingress": {
+    "en": {
+      "name": "Kubernetes Ingress",
+      "description": "Feature state: Stable since Kubernetes v1.19 An API object that manages external access to the services in a cluster, typically HTTP."
+    },
+    "ru": {
+      "name": "Ingress в Kubernetes",
+      "description": "Ingress в Kubernetes"
+    }
+  },
+  "k8s-operations-configmaps": {
+    "en": {
+      "name": "Kubernetes ConfigMaps",
+      "description": "The Kubernetes feature Immutable Secrets and ConfigMaps provides an option to set individual Secrets and ConfigMaps as immutable."
+    },
+    "ru": {
+      "name": "ConfigMap в Kubernetes",
+      "description": "ConfigMap в Kubernetes"
+    }
+  },
+  "k8s-operations-secrets": {
+    "en": {
+      "name": "Kubernetes Secrets",
+      "description": "Because Secrets can be created independently of the Pods that use them, there is less risk of the Secret (and its data) being exposed during the workflow of creating, viewing, and editing Pods."
+    },
+    "ru": {
+      "name": "Секреты Kubernetes",
+      "description": "Секреты Kubernetes"
+    }
+  },
+  "k8s-operations-dns": {
+    "en": {
+      "name": "Kubernetes service discovery",
+      "description": "The following sections detail the supported DNS record types and layout that is supported."
+    },
+    "ru": {
+      "name": "Обнаружение сервисов Kubernetes",
+      "description": "Обнаружение сервисов Kubernetes"
+    }
+  },
+  "k8s-operations-startup": {
+    "en": {
+      "name": "Kubernetes startup probes",
+      "description": "If your application implements the gRPC Health Checking Protocol , this example shows how to configure Kubernetes to use it for application liveness checks."
+    },
+    "ru": {
+      "name": "Стартовые пробы Kubernetes",
+      "description": "Многие приложения, работающие в течение длительного времени, ломаются и могут быть восстановлены только перезапуском."
+    }
+  },
+  "k8s-operations-readiness": {
+    "en": {
+      "name": "Kubernetes readiness probes",
+      "description": "If your application implements the gRPC Health Checking Protocol , this example shows how to configure Kubernetes to use it for application liveness checks."
+    },
+    "ru": {
+      "name": "Пробы готовности Kubernetes",
+      "description": "Многие приложения, работающие в течение длительного времени, ломаются и могут быть восстановлены только перезапуском."
+    }
+  },
+  "k8s-operations-liveness": {
+    "en": {
+      "name": "Kubernetes liveness probes",
+      "description": "Many applications running for long periods of time eventually transition to broken states, and cannot recover except by being restarted."
+    },
+    "ru": {
+      "name": "Пробы работоспособности Kubernetes",
+      "description": "Kubelet использует startup пробы, чтобы понять, когда приложение в контейнере было запущено."
+    }
+  },
+  "k8s-operations-resources": {
+    "en": {
+      "name": "Kubernetes requests and limits",
+      "description": "You can specify resource requests and limits at the Pod level."
+    },
+    "ru": {
+      "name": "Запросы и ограничения ресурсов Kubernetes",
+      "description": "Запросы и ограничения ресурсов Kubernetes"
+    }
+  },
+  "k8s-operations-hpa": {
+    "en": {
+      "name": "Kubernetes HorizontalPodAutoscaler",
+      "description": "In Kubernetes, a HorizontalPodAutoscaler automatically updates a workload resource (such as a Deployment or StatefulSet ), with the aim of automatically scaling capacity to match demand."
+    },
+    "ru": {
+      "name": "HorizontalPodAutoscaler в Kubernetes",
+      "description": "HorizontalPodAutoscaler в Kubernetes"
+    }
+  },
+  "k8s-operations-volumes": {
+    "en": {
+      "name": "Kubernetes PV and PVC",
+      "description": "This document describes persistent volumes in Kubernetes."
+    },
+    "ru": {
+      "name": "PV и PVC в Kubernetes",
+      "description": "PV и PVC в Kubernetes"
+    }
+  },
+  "k8s-operations-accounts": {
+    "en": {
+      "name": "Kubernetes service accounts",
+      "description": "This page introduces the ServiceAccount object in Kubernetes, providing information about how service accounts work, use cases, limitations, alternatives, and links to resources for additional guidance."
+    },
+    "ru": {
+      "name": "Сервисные учётные записи Kubernetes",
+      "description": "Сервисные учётные записи Kubernetes"
+    }
+  },
+  "k8s-operations-rbac": {
+    "en": {
+      "name": "Kubernetes RBAC",
+      "description": "RBAC authorization uses the rbac.authorization.k8s.io API group to drive authorization decisions, allowing you to dynamically configure policies through the Kubernetes API."
+    },
+    "ru": {
+      "name": "RBAC в Kubernetes",
+      "description": "RBAC в Kubernetes"
+    }
+  },
+  "telemetry-logging": {
+    "en": {
+      "name": "Structured logging",
+      "description": ".NET supports high performance, structured logging via the ILogger API to help monitor application behavior and diagnose issues."
+    },
+    "ru": {
+      "name": "Структурированное журналирование",
+      "description": ".NET поддерживает высокую производительность, структурированное ведение журнала через ILogger API для мониторинга поведения приложений и диагностики проблем."
+    }
+  },
+  "telemetry-levels": {
+    "en": {
+      "name": "Log levels",
+      "description": "The Logging property can have LogLevel and log provider properties."
+    },
+    "ru": {
+      "name": "Уровни журналирования",
+      "description": "Если задан LogLevel , логирование будет вестись для сообщений с указанного уровня и выше."
+    }
+  },
+  "telemetry-correlation": {
+    "en": {
+      "name": "Request correlation identifiers",
+      "description": "Each time a new request is received by an application, it can be associated with a trace."
+    },
+    "ru": {
+      "name": "Идентификаторы корреляции запросов",
+      "description": "Каждый раз, когда приложение получает новый запрос, этот запрос можно связать с трассировкой."
+    }
+  },
+  "telemetry-metrics": {
+    "en": {
+      "name": "Application metrics",
+      "description": "Metrics are numerical measurements reported over time."
+    },
+    "ru": {
+      "name": "Метрики приложения",
+      "description": "Метрики — это числовые измерения, сообщаемые с течением времени."
+    }
+  },
+  "telemetry-instruments": {
+    "en": {
+      "name": "Counters, gauges and histograms",
+      "description": "Metrics are numerical measurements reported over time."
+    },
+    "ru": {
+      "name": "Счётчики, измерители и гистограммы",
+      "description": "Метрики — это числовые измерения, сообщаемые с течением времени."
+    }
+  },
+  "telemetry-percentiles": {
+    "en": {
+      "name": "Latency percentiles",
+      "description": "Define acceptance criteria with clear pass and fail thresholds ."
+    },
+    "ru": {
+      "name": "Перцентили задержки",
+      "description": "Применяется к этой рекомендации из контрольного списка Azure Well-Architected Framework по эффективности производительности:"
+    }
+  },
+  "telemetry-tracing": {
+    "en": {
+      "name": "Distributed tracing",
+      "description": "Distributed tracing is a diagnostic technique that helps engineers localize failures and performance issues within applications, especially those that may be distributed across multiple machines or processes."
+    },
+    "ru": {
+      "name": "Распределённая трассировка",
+      "description": "Распределенная трассировка — это метод диагностики, который помогает инженерам локализовать ошибки и проблемы с производительностью в приложениях, особенно те, которые могут быть распределены между несколькими компьютерами или процессами."
+    }
+  },
+  "telemetry-spans": {
+    "en": {
+      "name": "Spans and trace propagation",
+      "description": "Another common industry name for units of work in a distributed trace are 'Spans'."
+    },
+    "ru": {
+      "name": "Интервалы и передача контекста трассировки",
+      "description": "Распределенная трассировка — это метод диагностики, который помогает инженерам локализовать ошибки и проблемы с производительностью в приложениях, особенно те, которые могут быть распределены между несколькими компьютерами или процессами."
+    }
+  },
+  "telemetry-otel": {
+    "en": {
+      "name": "OpenTelemetry and OTLP",
+      "description": "OpenTelemetry (OTel) is a cross-platform, open standard for collecting and emitting telemetry data."
+    },
+    "ru": {
+      "name": "OpenTelemetry и OTLP",
+      "description": "OpenTelemetry (OTel) — это кроссплатформенный открытый стандарт для сбора и отправки данных телеметрии."
+    }
+  },
+  "telemetry-prometheus": {
+    "en": {
+      "name": "Prometheus metrics collection",
+      "description": "When you run an application, you want to know how well the app is performing and to detect potential problems before they become larger."
+    },
+    "ru": {
+      "name": "Сбор метрик Prometheus",
+      "description": "При запуске приложения необходимо знать, насколько хорошо работает приложение и обнаруживать потенциальные проблемы, прежде чем они становятся более крупными."
+    }
+  },
+  "telemetry-grafana": {
+    "en": {
+      "name": "Grafana dashboards",
+      "description": "Using OTel enables the use of a wide variety of APM systems including open-source systems such as Prometheus and Grafana , Azure Monitor - Microsoft's APM product in Azure, or from the many APM vendors that partner with OpenTelemetry."
+    },
+    "ru": {
+      "name": "Панели Grafana",
+      "description": "Использование OTel позволяет использовать широкий спектр систем APM, включая системы с открытым исходным кодом, такие как Prometheus и Grafana , Azure Monitor — продукт APM Корпорации Майкрософт в Azure или многие поставщики APM, которые сотрудничают с OpenTelemetry."
+    }
+  },
+  "telemetry-readiness": {
+    "en": {
+      "name": "Health versus readiness",
+      "description": "ASP.NET Core offers health checks middleware and libraries for reporting the health of app infrastructure components."
+    },
+    "ru": {
+      "name": "Состояние и готовность",
+      "description": "Создайте проверки состояния, реализуя интерфейс IHealthCheck ."
+    }
+  },
+  "performance-throughput": {
+    "en": {
+      "name": "Throughput and latency",
+      "description": "Define acceptance criteria with clear pass and fail thresholds ."
+    },
+    "ru": {
+      "name": "Пропускная способность и задержка",
+      "description": "Определите критерии приемки с четкими порогами успешного и неуспешного прохождения ."
+    }
+  },
+  "performance-saturation": {
+    "en": {
+      "name": "Resource saturation",
+      "description": "When you measure response times, throughput, resource usage, and stability, you gather evidence that your workload consistently meets defined targets and delivers the level of performance your business requires."
+    },
+    "ru": {
+      "name": "Насыщение ресурсов",
+      "description": "При измерении времени отклика, пропускной способности, использовании ресурсов и стабильности вы собираете доказательства того, что ваша рабочая нагрузка согласованно соответствует определенным целевым объектам и обеспечивает уровень производительности вашего бизнеса."
+    }
+  },
+  "performance-profiling": {
+    "en": {
+      "name": "Runtime profiling",
+      "description": "Diagnostic port is a runtime feature that allows you to start monitoring or collecting counters from app startup."
+    },
+    "ru": {
+      "name": "Профилирование среды выполнения",
+      "description": "Порт диагностики — это функция среды выполнения, которая позволяет запускать мониторинг или собирать счетчики из запуска приложения."
+    }
+  },
+  "performance-load": {
+    "en": {
+      "name": "Load testing",
+      "description": "Performance testing is a nonfunctional testing practice used to evaluate how a workload behaves under various conditions."
+    },
+    "ru": {
+      "name": "Нагрузочное тестирование",
+      "description": "Тестирование производительности — это нефункциональная практика тестирования, используемая для оценки поведения рабочей нагрузки в различных условиях."
+    }
+  },
+  "performance-sli": {
+    "en": {
+      "name": "Service-level indicators",
+      "description": "Understand the scenarios and tolerances for your workload on Azure."
+    },
+    "ru": {
+      "name": "Показатели уровня обслуживания SLI",
+      "description": "Целевые показатели уровня обслуживания и соглашения об уровне обслуживания связаны между собой с точки зрения бизнеса, и ими следует управлять независимо друг от друга."
+    }
+  },
+  "performance-slo": {
+    "en": {
+      "name": "Service-level objectives",
+      "description": "Workload owners use financial goals to determine objectives."
+    },
+    "ru": {
+      "name": "Целевые показатели SLO",
+      "description": "В этом руководстве описываются рекомендации по определению целевых метрик доступности и восстановления для критически важных рабочих нагрузок и потоков."
+    }
+  },
+  "performance-budgets": {
+    "en": {
+      "name": "Error budgets",
+      "description": "For example, to calculate the SLO for a flow that uses a response and request API, measure server latency and request-processing time."
+    },
+    "ru": {
+      "name": "Бюджеты ошибок",
+      "description": "Например, чтобы вычислить SLO для потока, использующего API ответа и запроса, измерять задержку сервера и время обработки запросов."
+    }
+  },
+  "testing-backend-integration": {
+    "en": {
+      "name": "Integration testing",
+      "description": "Don't write integration tests for every permutation of data and file access with databases and file systems."
+    },
+    "ru": {
+      "name": "Интеграционное тестирование",
+      "description": "В этой статье предполагается базовое понимание модульных тестов."
+    }
+  },
+  "testing-backend-contracts": {
+    "en": {
+      "name": "Contract testing",
+      "description": "This article assumes a basic understanding of unit tests."
+    },
+    "ru": {
+      "name": "Контрактное тестирование",
+      "description": "В этой статье предполагается базовое понимание модульных тестов."
+    }
+  },
+  "testing-backend-doubles": {
+    "en": {
+      "name": "Test doubles",
+      "description": "There are numerous benefits of writing unit tests."
+    },
+    "ru": {
+      "name": "Тестовые двойники",
+      "description": "Существует множество преимуществ написания модульных тестов."
+    }
+  },
+  "testing-backend-database": {
+    "en": {
+      "name": "Database test isolation",
+      "description": "As discussed in the Overview , a basic decision you need to make is whether your tests will involve your production database system - just as your application does - or whether your tests will run against a test double , which replaces your production database system."
+    },
+    "ru": {
+      "name": "Изоляция тестовой базы данных",
+      "description": "Один из возможных подходов к тестированию — переключение рабочей базы данных (e.g."
+    }
+  },
+  "testing-backend-containers": {
+    "en": {
+      "name": "Container-based test dependencies",
+      "description": "As discussed in the Overview , a basic decision you need to make is whether your tests will involve your production database system - just as your application does - or whether your tests will run against a test double , which replaces your production database system."
+    },
+    "ru": {
+      "name": "Контейнерные зависимости тестов",
+      "description": "Тестирование на реальный внешний ресурс вместо замены тестовым двойником может привести к следующим трудностям:"
+    }
+  },
+  "testing-backend-time": {
+    "en": {
+      "name": "Deterministic time in tests",
+      "description": "You might be inclined to write the previous code with DateTime or DateTimeOffset to get the current date and time, instead of TimeProvider ."
+    },
+    "ru": {
+      "name": "Детерминированное время в тестах",
+      "description": "В следующем примере показано, как захватить истекшее время с помощью TimeProvider.GetTimestamp() :"
+    }
+  },
+  "testing-backend-cancellation": {
+    "en": {
+      "name": "Cancellation testing",
+      "description": "The code examples use the xUnit.net test framework, which provides the [Fact] and [Theory] attributes and the Assert class."
+    },
+    "ru": {
+      "name": "Тестирование отмены",
+      "description": "Существует множество преимуществ написания модульных тестов."
+    }
+  },
+  "testing-backend-concurrency": {
+    "en": {
+      "name": "Concurrent-operation testing",
+      "description": "You strengthen your workload’s reliability when you test for security risks that affect availability, performance issues that make the system unusable, and operational gaps that limit your incident response."
+    },
+    "ru": {
+      "name": "Тестирование конкурентных операций",
+      "description": "Тестирование надежности перехватывает архитектурные недостатки, прежде чем они вызывают сбои."
+    }
+  },
+  "testing-backend-idempotency": {
+    "en": {
+      "name": "Idempotency testing",
+      "description": "Reliability testing catches architectural weaknesses before they cause outages."
+    },
+    "ru": {
+      "name": "Тестирование идемпотентности",
+      "description": "Тестирование надежности перехватывает архитектурные недостатки, прежде чем они вызывают сбои."
+    }
+  },
+  "testing-backend-failures": {
+    "en": {
+      "name": "Failure injection",
+      "description": "Fault injection and chaos engineering help you build confidence in your workload's resiliency by deliberately introducing failures and observing the response."
+    },
+    "ru": {
+      "name": "Внедрение отказов",
+      "description": "Расставьте приоритеты на основе степени влияния и вероятности."
+    }
+  },
+  "testing-backend-migrations": {
+    "en": {
+      "name": "Migration compatibility testing",
+      "description": "In real world projects, data models change as features get implemented: new entities or properties are added and removed, and database schemas need to be changed accordingly to be kept in sync with the application."
+    },
+    "ru": {
+      "name": "Проверка совместимости миграций",
+      "description": "Остальная часть этой страницы — это пошаговое руководство для начинающих по использованию миграций."
+    }
+  },
+  "git-workflow-tree": {
+    "en": {
+      "name": "Working tree and index",
+      "description": "Working tree and index"
+    },
+    "ru": {
+      "name": "Рабочее дерево и индекс",
+      "description": "Рабочее дерево и индекс"
+    }
+  },
+  "git-workflow-commits": {
+    "en": {
+      "name": "Git commits",
+      "description": "Git commits"
+    },
+    "ru": {
+      "name": "Коммиты Git",
+      "description": "Коммиты Git"
+    }
+  },
+  "git-workflow-staged": {
+    "en": {
+      "name": "Staged diffs",
+      "description": "Staged diffs"
+    },
+    "ru": {
+      "name": "Индексированные изменения",
+      "description": "Индексированные изменения"
+    }
+  },
+  "git-workflow-branches": {
+    "en": {
+      "name": "Git branches",
+      "description": "Git branches"
+    },
+    "ru": {
+      "name": "Ветки Git",
+      "description": "Ветки Git"
+    }
+  },
+  "git-workflow-merge": {
+    "en": {
+      "name": "Git merge",
+      "description": "Git merge"
+    },
+    "ru": {
+      "name": "Слияние Git",
+      "description": "Слияние Git"
+    }
+  },
+  "git-workflow-rebase": {
+    "en": {
+      "name": "Git rebase",
+      "description": "Git rebase"
+    },
+    "ru": {
+      "name": "Перебазирование Git",
+      "description": "Перебазирование Git"
+    }
+  },
+  "git-workflow-conflicts": {
+    "en": {
+      "name": "Merge conflicts",
+      "description": "Merge conflicts"
+    },
+    "ru": {
+      "name": "Конфликты слияния",
+      "description": "Конфликты слияния"
+    }
+  },
+  "git-workflow-cherry-pick": {
+    "en": {
+      "name": "Git cherry-pick",
+      "description": "Git cherry-pick"
+    },
+    "ru": {
+      "name": "Git cherry-pick",
+      "description": "Git cherry-pick"
+    }
+  },
+  "git-workflow-undo": {
+    "en": {
+      "name": "Git revert and reset",
+      "description": "Git revert and reset"
+    },
+    "ru": {
+      "name": "Git revert и reset",
+      "description": "Git revert и reset"
+    }
+  },
+  "git-workflow-tags": {
+    "en": {
+      "name": "Git tags",
+      "description": "Git tags"
+    },
+    "ru": {
+      "name": "Теги Git",
+      "description": "Теги Git"
+    }
+  },
+  "git-workflow-remotes": {
+    "en": {
+      "name": "Git remotes",
+      "description": "Git remotes"
+    },
+    "ru": {
+      "name": "Удалённые репозитории Git",
+      "description": "Удалённые репозитории Git"
+    }
+  },
+  "git-workflow-ignore": {
+    "en": {
+      "name": "Git ignore rules",
+      "description": "Git ignore rules"
+    },
+    "ru": {
+      "name": "Правила исключений Git",
+      "description": "Правила исключений Git"
+    }
+  },
+  "git-workflow-line-endings": {
+    "en": {
+      "name": "Git line endings",
+      "description": "Git line endings"
+    },
+    "ru": {
+      "name": "Окончания строк в Git",
+      "description": "Окончания строк в Git"
+    }
+  },
+  "cicd-pipelines-stages": {
+    "en": {
+      "name": "CI/CD pipeline stages",
+      "description": "A job represents an execution boundary of a set of steps that run sequentially on the same agent ."
+    },
+    "ru": {
+      "name": "Этапы конвейера CI/CD",
+      "description": "Задание представляет границу выполнения набора шагов, которые выполняются последовательно в одном агенте ."
+    }
+  },
+  "cicd-pipelines-artifacts": {
+    "en": {
+      "name": "Build artifacts",
+      "description": "The following example demonstrates how to download pipeline artifacts from a specific build version produced by a particular run:"
+    },
+    "ru": {
+      "name": "Артефакты сборки",
+      "description": "В следующем примере показано, как скачать артефакты конвейера из определенной версии сборки, созданной определенным запуском:"
+    }
+  },
+  "cicd-pipelines-cache": {
+    "en": {
+      "name": "Pipeline dependency caching",
+      "description": "Pipeline caching can help reduce build time by reusing downloaded dependencies from previous runs, avoiding the need to recreate or redownload the same files."
+    },
+    "ru": {
+      "name": "Кэширование зависимостей в конвейере",
+      "description": "Конвейерное кэширование может помочь сократить время сборки за счет повторного использования скачанных зависимостей из предыдущих запусков, что позволяет избежать необходимости повторного создания или повторной загрузки одних и тех же файлов."
+    }
+  },
+  "cicd-pipelines-secrets": {
+    "en": {
+      "name": "Pipeline secrets",
+      "description": "Why secret variables matter: Protecting sensitive credentials in your CI/CD pipelines is critical."
+    },
+    "ru": {
+      "name": "Секреты конвейера",
+      "description": "Секретные переменные шифруются неактивных с помощью 2048-разрядного ключа RSA."
+    }
+  },
+  "cicd-pipelines-images": {
+    "en": {
+      "name": "Pipeline image publication",
+      "description": "When using Docker, a developer creates an app or service and packages it and its dependencies into a container image."
+    },
+    "ru": {
+      "name": "Публикация образов в конвейере",
+      "description": "Разработчики должны хранить образы в реестре, который выступает в качестве библиотеки образов и необходим при развертывании в рабочих оркестраторах."
+    }
+  },
+  "cicd-pipelines-environments": {
+    "en": {
+      "name": "Deployment environments",
+      "description": "Approvals and checks define a set of validations required before a pipeline or stage runs."
+    },
+    "ru": {
+      "name": "Окружения развёртывания",
+      "description": "Среда — это коллекция ресурсов, таких как виртуальные машины, контейнеры, веб-приложения или службы, в которых развертывается приложение."
+    }
+  },
+  "cicd-pipelines-credentials": {
+    "en": {
+      "name": "Deployment credentials",
+      "description": "Why secret variables matter: Protecting sensitive credentials in your CI/CD pipelines is critical."
+    },
+    "ru": {
+      "name": "Учётные данные развёртывания",
+      "description": "Секретные переменные — это зашифрованные переменные, которые можно использовать в конвейерах без предоставления их значения."
+    }
+  },
+  "cicd-pipelines-smoke": {
+    "en": {
+      "name": "Deployment smoke checks",
+      "description": "This article uses the AngleSharp parser to handle the antiforgery checks by loading pages and parsing the HTML."
+    },
+    "ru": {
+      "name": "Проверки после развёртывания",
+      "description": "Интеграционные тесты придерживаются последовательности событий из обычных шагов теста Подготовка , Выполнение и Проверка ."
+    }
+  },
+  "cicd-pipelines-rollback": {
+    "en": {
+      "name": "Deployment rollback",
+      "description": "Sometimes, you may want to rollback a Deployment; for example, when the Deployment is not stable, such as crash looping."
+    },
+    "ru": {
+      "name": "Откат развёртывания",
+      "description": "Откат развёртывания"
+    }
+  },
+  "cicd-pipelines-github": {
+    "en": {
+      "name": "GitHub Actions workflows",
+      "description": "GitHub Actions workflows"
+    },
+    "ru": {
+      "name": "Рабочие процессы GitHub Actions",
+      "description": "Рабочие процессы GitHub Actions"
+    }
+  },
+  "cicd-pipelines-jenkins": {
+    "en": {
+      "name": "Jenkins pipelines",
+      "description": "Jenkins pipelines"
+    },
+    "ru": {
+      "name": "Конвейеры Jenkins",
+      "description": "Конвейеры Jenkins"
     }
   }
 }

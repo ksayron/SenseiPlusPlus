@@ -1,5 +1,13 @@
 # Developer reference readings
 
+## Backend expansion — 3 December 2026
+
+The current catalogue is expanded to **447 concepts across 18 subjects**, with
+**472 RU/EN material localizations**. The original 80 definitions remain unchanged.
+See [the backend library](backend-library.md) for the implemented subject coverage,
+source imports, explicit Russian source gaps, installation and verification.
+The 40-concept release record below documents the preserved original catalogue.
+
 ## Product boundary
 
 The catalogue supports developers revisiting concrete programming concepts and practising

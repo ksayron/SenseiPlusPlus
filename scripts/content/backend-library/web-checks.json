@@ -1,0 +1,18 @@
+{
+  "checkedOn": "2026-12-03",
+  "verificationMethod": "Web reader: opened each canonical Russian index; host Python TLS requests timed out. Reference metadata only, no article bodies imported.",
+  "pages": {
+    "https://metanit.com/sharp/tutorial/": "C# и .NET",
+    "https://metanit.com/sharp/aspnet6/": "ASP.NET Core",
+    "https://metanit.com/sharp/efcore/": "Entity Framework Core",
+    "https://metanit.com/sql/postgresql/": "PostgreSQL",
+    "https://metanit.com/sql/sqlserver/": "SQL Server и T-SQL",
+    "https://metanit.com/nosql/mongodb/": "MongoDB",
+    "https://metanit.com/sharp/net/": "Сетевое программирование в C# и .NET",
+    "https://metanit.com/sharp/grpc/": "gRPC",
+    "https://metanit.com/sharp/adonet/": "ADO.NET",
+    "https://metanit.com/sql/sqlite/": "SQLite",
+    "https://metanit.com/sql/tutorial/": "Проектирование реляционных баз данных",
+    "https://metanit.com/sharp/signalr/": "SignalR"
+  }
+}
