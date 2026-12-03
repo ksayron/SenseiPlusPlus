@@ -1,0 +1,535 @@
+{
+  "key": "cse-values-null",
+  "revision": 2,
+  "title": "Value copies, shared references and null",
+  "locale": "en",
+  "conceptKey": "cse-values-null",
+  "conceptName": "Value copies, shared references and null",
+  "description": "Distinguish an integer copy from a copied list reference. Trace mutation separately from reassignment. Protect a nullable input with a real check.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Value copies, shared references and null"
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Distinguish an integer copy from a copied list reference.",
+        "Trace mutation separately from reassignment.",
+        "Protect a nullable input with a real check."
+      ]
+    },
+    {
+      "kind": "heading",
+      "text": "1. Start with a plain value"
+    },
+    {
+      "kind": "paragraph",
+      "text": "You already assigned integers in the previous lessons. Assignment copies the integer value into a second variable. Changing b later does not change a."
+    },
+    {
+      "kind": "code",
+      "text": "int a = 4;\nint b = a;\nb = 9;\nConsole.WriteLine(a); // 4",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "2. Name one shared object"
+    },
+    {
+      "kind": "paragraph",
+      "text": "List<int> is a growable list of integers. new creates an object; braces supply its initial items. Add changes the existing list and Count reads its number of items. In a normal .NET console template the required namespace is imported implicitly. Copying a list variable copies its reference, so two names can address one list."
+    },
+    {
+      "kind": "code",
+      "text": "var a = new List<int> { 4 };\nvar b = a;\nb.Add(5);\nConsole.WriteLine(a.Count); // 2\nb = new List<int> { 9 };\nConsole.WriteLine(a.Count); // still 2",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "Pause and trace"
+    },
+    {
+      "kind": "paragraph",
+      "text": "After b = a there is one list and two references. Add mutates that shared object. The later b = new List<int> { 9 } creates a second list and rebinds b; a still references the first list. Draw two variable boxes and the object each points to."
+    },
+    {
+      "kind": "heading",
+      "text": "3. Recognize a missing value"
+    },
+    {
+      "kind": "paragraph",
+      "text": "null means a reference has no object. string? says that a string input may be null. The null check below returns before the dereference name.Length. A nullable annotation helps compiler analysis; ! only suppresses a warning and adds no runtime guard."
+    },
+    {
+      "kind": "code",
+      "text": "int LengthOrZero(string? name)\n{\n    if (name is null) return 0;\n    return name.Length;\n}\nConsole.WriteLine(LengthOrZero(null));   // 0\nConsole.WriteLine(LengthOrZero(\"Ada\")); // 3",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "4. Extend the model carefully"
+    },
+    {
+      "kind": "paragraph",
+      "text": "A struct can contain a list reference too. Copying that struct copies the reference without recursively cloning the list. string is a reference type with immutable contents: rebinding a string variable does not mutate its former string. Value/reference semantics do not imply a universal stack/heap placement rule."
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Run the integer and list traces, predicting each result first. Draw the references after Add and after reassignment. Run LengthOrZero with null, an empty string and Ada."
+    },
+    {
+      "kind": "heading",
+      "text": "Check your work"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "The integer a remains 4 after rebinding b.",
+        "The original list has two items both before and after b is rebound.",
+        "The length results are 0, 0 and 3; explain which path protects the null dereference."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "Run this lab in your own environment. Sensei saves your practice answers; check the program against the expected results below."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "C# value types",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/value-types"
+    },
+    {
+      "kind": "link",
+      "text": "C# reference types",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/reference-types"
+    },
+    {
+      "kind": "link",
+      "text": "Nullable reference types",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/null-safety/nullable-reference-types"
+    }
+  ],
+  "references": [
+    {
+      "key": "value-types",
+      "title": "C# value types",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/value-types",
+      "section": "C# value types",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-17",
+      "summary": "Value assignment copies a value, including reference fields inside a struct."
+    },
+    {
+      "key": "reference-types",
+      "title": "C# reference types",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/reference-types",
+      "section": "C# reference types",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-17",
+      "summary": "Reference variables can point at the same mutable object."
+    },
+    {
+      "key": "nullable",
+      "title": "Nullable reference types",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/null-safety/nullable-reference-types",
+      "section": "Nullable reference types",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-17",
+      "summary": "Nullable analysis produces warnings; suppression is not runtime validation."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "A struct copy can share a list",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A teammate says changing a copied struct cannot affect any object reachable from the original. Explain a counterexample involving a List field."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "The struct itself is copied, but its List reference is copied too. Both struct values can still reference one mutable list; a deep copy needs an explicit policy."
+      },
+      "hints": [
+        "Does copying a reference create a second List object?"
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish a copied struct from the object reached by its copied reference field.",
+            "referenceKeys": [
+              "value-types",
+              "reference-types"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "A struct copy recursively clones every reachable reference-type object."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Mutation versus reassignment",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "What does the final line print? List<int> is available."
+        },
+        {
+          "kind": "code",
+          "text": "var a = new List<int> { 4 };\nvar b = a;\nb.Add(5);\nb = new List<int> { 9 };\nConsole.WriteLine(a.Count);",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "3"
+          },
+          {
+            "id": "c1",
+            "text": "1"
+          },
+          {
+            "id": "c2",
+            "text": "2"
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Add changes the shared original list to two items. Reassigning b does not replace the list referenced by a.",
+        "referenceAnswer": "2"
+      },
+      "hints": [
+        "Draw the list referenced by a after each statement."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Trace the shared Add, then the rebind of b; a still points to its two-item list.",
+            "referenceKeys": [
+              "reference-types"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Reassigning b also replaces the object referenced by a."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Copies and null suppression",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all supported statements."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "Every struct copy recursively clones its referenced objects."
+          },
+          {
+            "id": "c1",
+            "text": "Assigning an int variable copies its integer value."
+          },
+          {
+            "id": "c2",
+            "text": "Two reference variables may point at the same object."
+          },
+          {
+            "id": "c3",
+            "text": "The ! suffix creates a missing object at runtime."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Ordinary assignment is a value copy; a copied reference still addresses the same object. Warning suppression and deep cloning are different operations.",
+        "referenceAnswer": "Assigning an int variable copies its integer value. | Two reference variables may point at the same object."
+      },
+      "hints": [
+        "What runtime operation does ! add?"
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Accept value/reference copying; reject runtime creation by ! and automatic deep copies.",
+            "referenceKeys": [
+              "value-types",
+              "reference-types",
+              "nullable"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "The null-forgiving operator creates a missing object."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Validate the value being dereferenced",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A string? arrives at an input boundary. Follow this specified policy: reject null, trim non-null input, reject empty trimmed input, then read its length."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "Reject the trimmed string if it is empty."
+          },
+          {
+            "id": "c4",
+            "text": "Read the validated string's length."
+          },
+          {
+            "id": "c1",
+            "text": "Check the incoming value for null."
+          },
+          {
+            "id": "c2",
+            "text": "Trim the non-null string."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "The check must protect the value being dereferenced, and empty validation follows normalization.",
+        "referenceAnswer": "Check the incoming value for null. → Trim the non-null string. → Reject the trimmed string if it is empty. → Read the validated string's length."
+      },
+      "hints": [
+        "Which operation first dereferences the incoming string?"
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Check null before Trim, then validate the trimmed result before reading its length.",
+            "referenceKeys": [
+              "nullable"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Trimming null is safe because the variable was annotated nullable."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Reference operations",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match each operation to its effect."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "b = new List<int>()"
+          },
+          {
+            "id": "c1",
+            "text": "b = a for two List<int> variables"
+          },
+          {
+            "id": "c2",
+            "text": "b.Add(7)"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r2",
+            "text": "Mutate the referenced list."
+          },
+          {
+            "id": "r3",
+            "text": "Rebind b to a different list."
+          },
+          {
+            "id": "r1",
+            "text": "Copy the reference to a list."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "Mutation targets an object; assignment targets a variable.",
+        "referenceAnswer": "b = a for two List<int> variables: Copy the reference to a list. | b.Add(7): Mutate the referenced list. | b = new List<int>(): Rebind b to a different list."
+      },
+      "hints": [
+        "Does the operation target the variable or its current list?"
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Separate copying a reference, mutating its object and rebinding a variable.",
+            "referenceKeys": [
+              "reference-types"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Assignment and Add both replace every reference to the list."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Accept a real null guard",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "For this exact snippet, the requirement is only to avoid dereferencing a null name. Choose findings or No issue."
+        },
+        {
+          "kind": "code",
+          "text": "static int LengthOrZero(string? name)\n{\n    if (name is null) return 0;\n    return name.Length;\n}",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "The null branch must dereference name."
+          },
+          {
+            "id": "c3",
+            "text": "Returning 0 changes the caller's reference."
+          },
+          {
+            "id": "c2",
+            "text": "The later name.Length is reachable with null."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "noIssue": true
+          }
+        ],
+        "explanation": "The null path returns before dereferencing; the non-null path reads Length. No listed issue applies.",
+        "referenceAnswer": "No issue under the stated assumptions."
+      },
+      "hints": [
+        "Can the null branch reach name.Length?"
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Choose No issue: null returns before the later Length access.",
+            "referenceKeys": [
+              "nullable"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Any nullable parameter necessarily makes the later guarded dereference unsafe."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Beginner"
+}

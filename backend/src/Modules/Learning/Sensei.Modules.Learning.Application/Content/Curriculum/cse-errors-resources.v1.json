@@ -1,0 +1,481 @@
+{
+  "key": "cse-errors-resources",
+  "revision": 1,
+  "title": "Exceptions, ownership and resource cleanup",
+  "locale": "en",
+  "conceptKey": "cse-errors-resources",
+  "conceptName": "Exceptions, ownership and resource cleanup",
+  "description": "Handle expected invalid input deliberately. Preserve exception context. Dispose resources at their owning boundary.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Exceptions, ownership and resource cleanup"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Original Sensei++ lesson. Target: C# 14 / .NET 10 where applicable. This is one step in a foundation-to-systems survey; completing it does not certify a job level."
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Handle expected invalid input deliberately.",
+        "Preserve exception context.",
+        "Dispose resources at their owning boundary."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "Invalid input is often an ordinary outcome, not an exceptional program state. TryParse lets a console command reject malformed numbers without using exceptions as its normal branching mechanism. An unexpected failure still needs a deliberate reporting policy: record useful context, avoid exposing private data, and do not silently pretend success."
+    },
+    {
+      "kind": "paragraph",
+      "text": "Catch an exception only where you can recover, translate it into an appropriate result, or add useful boundary handling. Within a catch, throw; rethrows the current exception while preserving its existing stack information. Replacing it with a new unrelated exception can hide the original cause unless you retain it deliberately. A finally block runs on normal unwinding, not after every possible process or machine failure."
+    },
+    {
+      "kind": "paragraph",
+      "text": "Managed memory reclamation is separate from timely cleanup of a file handle, stream or other owned resource. A using statement or declaration arranges disposal at the end of its scope, including exception unwinding. Await asynchronous work before disposing what it needs. The party that creates or explicitly takes ownership usually decides cleanup; a borrowed dependency should follow its documented ownership contract."
+    },
+    {
+      "kind": "heading",
+      "text": "Work through an example"
+    },
+    {
+      "kind": "code",
+      "text": "static string ReadFirstLine(string path)\n{\n    using var reader = File.OpenText(path);\n    return reader.ReadLine() ?? \"\";\n} // reader disposed on normal return or exception unwinding",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Open a temporary text file using a scoped reader. Inject an exception while reading, then verify the handle can be reopened. Compare expected parse failure with an unexpected I/O error and document what the caller sees."
+    },
+    {
+      "kind": "paragraph",
+      "text": "The mini-lab is a manual exercise: run or investigate it in your own environment. Sensei saves quiz reasoning, but does not compile submitted code or validate a complete design."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "The C# using statement",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/using"
+    },
+    {
+      "kind": "link",
+      "text": "Exception handling in C#",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/exceptions/"
+    }
+  ],
+  "references": [
+    {
+      "key": "using",
+      "title": "The C# using statement",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/using",
+      "section": "The C# using statement",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Using disposes an owned resource at scope exit, including ordinary exception unwinding."
+    },
+    {
+      "key": "exceptions",
+      "title": "Exception handling in C#",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/exceptions/",
+      "section": "Exception handling in C#",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Catch and rethrow preserve meaningful failure handling."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism, assumptions and one counterexample in your own words",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A helper accepts a stream supplied by its caller and always disposes it. Explain what must be clarified before deciding whether that is correct."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "Determine the ownership contract. Borrowed streams generally remain caller-owned; explicitly transferred ownership can justify disposal. Cleanup timing must also follow awaited work, not just method invocation."
+      },
+      "hints": [
+        "Identify the state or responsibility that changes, and who owns it."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Explain the mechanism, assumptions and one counterexample in your own words.",
+            "referenceKeys": [
+              "using",
+              "exceptions"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the stated execution or failure timeline before predicting its result",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Which events occur on an ordinary successful return from this method? Assume File.OpenText succeeds."
+        },
+        {
+          "kind": "code",
+          "text": "static string Read(string path)\n{\n    using var reader = File.OpenText(path);\n    return reader.ReadToEnd();\n}",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "The reader must remain open forever because a string was returned."
+          },
+          {
+            "id": "c2",
+            "text": "The reader is disposed before ReadToEnd starts."
+          },
+          {
+            "id": "c1",
+            "text": "The returned string is computed, then reader is disposed before the caller receives the result."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ]
+          }
+        ],
+        "explanation": "The return value is evaluated inside the scope, and cleanup runs while exiting that scope.",
+        "referenceAnswer": "The returned string is computed, then reader is disposed before the caller receives the result."
+      },
+      "hints": [
+        "Walk through each step in order; do not assume extra work or guarantees."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Trace the stated execution or failure timeline before predicting its result.",
+            "referenceKeys": [
+              "using",
+              "exceptions"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Separate the guarantees in this case from plausible but unsupported claims",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all justified statements."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "A bare throw inside catch preserves the current exception's stack context."
+          },
+          {
+            "id": "c1",
+            "text": "TryParse can represent expected invalid numeric input without throwing."
+          },
+          {
+            "id": "c4",
+            "text": "Catching every exception and returning success preserves the operation's contract."
+          },
+          {
+            "id": "c3",
+            "text": "Garbage collection guarantees immediate file-handle cleanup."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Expected validation, resource disposal and meaningful failure propagation solve separate concerns.",
+        "referenceAnswer": "TryParse can represent expected invalid numeric input without throwing. | A bare throw inside catch preserves the current exception's stack context."
+      },
+      "hints": [
+        "Select every supported statement; distinguish mechanism from desired outcome."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Separate the guarantees in this case from plausible but unsupported claims.",
+            "referenceKeys": [
+              "using",
+              "exceptions"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Respect the explicit dependencies of this procedure",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A helper owns a disposable reader. The specified normal path is to create it, read all needed data, dispose it, and then let the caller use the independent result."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "Use the returned independent result in the caller."
+          },
+          {
+            "id": "c3",
+            "text": "Dispose the reader while leaving its scope."
+          },
+          {
+            "id": "c2",
+            "text": "Read the independent result while the reader is alive."
+          },
+          {
+            "id": "c1",
+            "text": "Acquire the reader."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "A caller can use the returned string after the underlying file reader has been disposed.",
+        "referenceAnswer": "Acquire the reader. → Read the independent result while the reader is alive. → Dispose the reader while leaving its scope. → Use the returned independent result in the caller."
+      },
+      "hints": [
+        "Find the step whose output is required by the next step."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Respect the explicit dependencies of this procedure.",
+            "referenceKeys": [
+              "using",
+              "exceptions"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the related concepts by their responsibility or behavior",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match each mechanism to its responsibility."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "TryParse"
+          },
+          {
+            "id": "c3",
+            "text": "throw; inside catch"
+          },
+          {
+            "id": "c2",
+            "text": "using"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r2",
+            "text": "Arrange disposal of an owned disposable resource."
+          },
+          {
+            "id": "r3",
+            "text": "Rethrow the current exception without replacing its origin."
+          },
+          {
+            "id": "r1",
+            "text": "Represent an expected conversion success or failure."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "Validation, ownership and exception propagation are separate decisions.",
+        "referenceAnswer": "TryParse: Represent an expected conversion success or failure. | using: Arrange disposal of an owned disposable resource. | throw; inside catch: Rethrow the current exception without replacing its origin."
+      },
+      "hints": [
+        "Match by the exact responsibility, not by a familiar keyword."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish the related concepts by their responsibility or behavior.",
+            "referenceKeys": [
+              "using",
+              "exceptions"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "The helper owns this reader and returns a fully materialized string. Find listed issues or choose No issue."
+        },
+        {
+          "kind": "code",
+          "text": "static string Read(string path)\n{\n    using var reader = File.OpenText(path);\n    return reader.ReadToEnd();\n}",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "using leaks the reader on an ordinary exception."
+          },
+          {
+            "id": "c1",
+            "text": "The returned string requires the reader to remain open."
+          },
+          {
+            "id": "c3",
+            "text": "Returning from a using scope skips disposal."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "noIssue": true
+          }
+        ],
+        "explanation": "The materialized string is independent of the reader, and using disposes during normal return and exception unwinding.",
+        "referenceAnswer": "No issue under the stated assumptions."
+      },
+      "hints": [
+        "Look for a concrete counterexample. No issue is a valid answer when the stated contract is respected."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies.",
+            "referenceKeys": [
+              "using",
+              "exceptions"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Intermediate"
+}

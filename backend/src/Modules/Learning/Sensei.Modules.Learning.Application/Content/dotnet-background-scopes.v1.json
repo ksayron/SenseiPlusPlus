@@ -1,0 +1,485 @@
+{
+  "key": "dotnet-background-scopes",
+  "revision": 1,
+  "title": "Scoped dependencies in background workers",
+  "locale": "en",
+  "conceptKey": "dotnet-background-scopes",
+  "conceptName": "Scoped dependencies in background workers",
+  "description": "Choose and explain safe scope boundaries for .NET background work, including reuse and parallel DbContext operations.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Scoped dependencies in background workers"
+    },
+    {
+      "kind": "paragraph",
+      "text": "This short pack targets .NET 10 and EF Core 10. You will explain a worker's lifetime boundary, put scope operations in order, and inspect a changed scenario. Objective questions check only their stated conditions. The explanation task uses your own self-review; it does not grade your prose."
+    },
+    {
+      "kind": "heading",
+      "text": "The boundary you need to choose"
+    },
+    {
+      "kind": "paragraph",
+      "text": "A service registered with AddHostedService is a singleton. AddScoped does not create a scope for each loop iteration or method call. Resolving the same scoped registration twice inside one scope normally gives the same instance. A hosted worker has no incoming HTTP request to supply a request scope."
+    },
+    {
+      "kind": "paragraph",
+      "text": "Choose a scope around one independently completed unit of work. Resolve the job handler from that scope, await its operation, then dispose the scope. Inject IServiceScopeFactory into the worker instead of capturing the scoped handler in the worker constructor. With scope validation enabled, resolving a scoped dependency from the root or capturing it in a singleton is rejected."
+    },
+    {
+      "kind": "heading",
+      "text": "One unit, one owned scope"
+    },
+    {
+      "kind": "code",
+      "text": "static async Task RunOneAsync(\n    IServiceScopeFactory scopes, CancellationToken ct)\n{\n    await using var scope = scopes.CreateAsyncScope();\n    var job = scope.ServiceProvider\n        .GetRequiredService<IUnitOfWorkJob>();\n    await job.RunAsync(ct);\n}",
+      "language": "csharp"
+    },
+    {
+      "kind": "paragraph",
+      "text": "This helper is called once per unit from the worker; IUnitOfWorkJob is a scoped application service. The scope stays alive until the awaited operation finishes. The container disposes its owned services when the scope ends. Async scope disposal also supports dependencies that need asynchronous cleanup."
+    },
+    {
+      "kind": "heading",
+      "text": "When conditions change"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Moving scope creation outside a long-running loop reuses that scope's dependencies across iterations. That may be deliberate, but AddScoped alone no longer gives a fresh unit for each iteration. Creating a scope also does not make its objects thread-safe. In particular, do not run overlapping EF Core operations on one DbContext: await them sequentially, or use distinct context instances for genuinely independent parallel work."
+    },
+    {
+      "kind": "paragraph",
+      "text": "This lifetime pattern does not promise retries, transactional isolation, idempotency, or exactly-once effects. Those need their own design. First check which object owns the scope and which awaited operation marks the end of the unit."
+    },
+    {
+      "kind": "heading",
+      "text": "Sources and content review"
+    },
+    {
+      "kind": "paragraph",
+      "text": "The links below were checked on 5 November 2026. These are original learning summaries, not copies of the linked articles. Publication requires a recorded review of this exact lesson, all questions, hints, and rubric criteria."
+    },
+    {
+      "kind": "link",
+      "text": "Scoped services in a BackgroundService",
+      "url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/scoped-service"
+    },
+    {
+      "kind": "link",
+      "text": "Dependency injection service lifetimes",
+      "url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/service-lifetimes"
+    },
+    {
+      "kind": "link",
+      "text": "Dependency injection disposal guidance",
+      "url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines"
+    },
+    {
+      "kind": "link",
+      "text": "EF Core DbContext lifetime and threading",
+      "url": "https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/#avoiding-dbcontext-threading-issues"
+    },
+    {
+      "kind": "link",
+      "text": "Background tasks with hosted services",
+      "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services?view=aspnetcore-10.0"
+    }
+  ],
+  "references": [
+    {
+      "key": "worker-scopes",
+      "title": "Scoped services in a BackgroundService",
+      "url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/scoped-service",
+      "section": "Use scoped services within a BackgroundService",
+      "sourceVersion": ".NET 10 learning target; Microsoft Learn checked 2026-11-05",
+      "checkedOn": "2026-11-05",
+      "summary": "AddHostedService registers a singleton. A worker needs an explicit scope to resolve scoped collaborators."
+    },
+    {
+      "key": "service-lifetimes",
+      "title": "Dependency injection service lifetimes",
+      "url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/service-lifetimes",
+      "section": "Scoped; Singleton",
+      "sourceVersion": ".NET 10 learning target; Microsoft Learn checked 2026-11-05",
+      "checkedOn": "2026-11-05",
+      "summary": "A scoped registration is reused within one scope. A singleton must not capture a scoped service as a constructor dependency."
+    },
+    {
+      "key": "scope-disposal",
+      "title": "Dependency injection disposal guidance",
+      "url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines",
+      "section": "Disposal of services; Captive dependency",
+      "sourceVersion": ".NET 10 learning target; Microsoft Learn checked 2026-11-05",
+      "checkedOn": "2026-11-05",
+      "summary": "The container owns services it creates. Dispose the owning scope after work finishes rather than manually disposing individual resolved dependencies."
+    },
+    {
+      "key": "dbcontext-concurrency",
+      "title": "EF Core DbContext lifetime and threading",
+      "url": "https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/#avoiding-dbcontext-threading-issues",
+      "section": "The DbContext lifetime; Avoiding DbContext threading issues",
+      "sourceVersion": "EF Core 10 learning target; Microsoft Learn checked 2026-11-05",
+      "checkedOn": "2026-11-05",
+      "summary": "A DbContext is a unit-of-work object and is not safe for concurrent operations. Await each operation or give independent parallel operations separate context instances."
+    },
+    {
+      "key": "hosted-services",
+      "title": "Background tasks with hosted services",
+      "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services?view=aspnetcore-10.0",
+      "section": "Consuming a scoped service in a background task",
+      "sourceVersion": "ASP.NET Core 10",
+      "checkedOn": "2026-11-05",
+      "summary": "A hosted service has no automatically created request scope. Scope creation and the lifetime of delegated work must be explicit."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-scope",
+      "family": "explain-ownership",
+      "title": "Explain the worker boundary",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A singleton worker handles queued jobs through a scoped IUnitOfWorkJob. Explain who should create the scope, where the handler comes from, and when cleanup can safely happen. Write your reasoning before revealing the checklist."
+        },
+        {
+          "kind": "paragraph",
+          "text": "This is an explanation and self-review task. Your note is saved without automatic technical grading."
+        }
+      ],
+      "interaction": {
+        "choices": [],
+        "multiple": false,
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Your rating records your own review, not an objective assessment of the explanation.",
+        "referenceAnswer": "Self-check: the worker uses a scope factory; it creates a scope for the chosen unit, resolves the scoped handler inside it, awaits completion, and disposes the scope afterward. The worker must not retain that handler for later units. Explain why a request scope is absent. Neither scope creation nor disposal supplies retry safety."
+      },
+      "hints": [
+        "Track the owner of the scope separately from the lifetime of the worker."
+      ],
+      "rubric": {
+        "criteria": [
+          {
+            "key": "worker-lifetime",
+            "expectation": "Identify the hosted worker as a singleton with no automatic per-job request scope.",
+            "referenceKeys": [
+              "worker-scopes",
+              "hosted-services"
+            ]
+          },
+          {
+            "key": "owned-unit",
+            "expectation": "Resolve the handler inside an explicit scope whose boundary matches one completed unit.",
+            "referenceKeys": [
+              "service-lifetimes",
+              "worker-scopes"
+            ]
+          },
+          {
+            "key": "await-before-cleanup",
+            "expectation": "Await work before disposing the scope; do not manually dispose container-owned dependencies.",
+            "referenceKeys": [
+              "scope-disposal"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "A synchronous scope can be suitable when all scoped dependencies support synchronous disposal; async-only cleanup needs an async scope."
+        ],
+        "misconceptions": [
+          "AddScoped automatically creates a new instance on every method call.",
+          "Starting a task and immediately disposing its scope safely waits for that task."
+        ]
+      },
+      "estimatedSeconds": 120
+    },
+    {
+      "key": "constructor-capture",
+      "family": "scope-reuse",
+      "title": "Find the captive dependency",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "The host registers Worker with AddHostedService and IUnitOfWorkJob with AddScoped. Worker takes IUnitOfWorkJob in its constructor. Scope validation is enabled. What does this configuration imply?"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "reject",
+            "text": "Scope validation rejects the singleton capturing the scoped dependency."
+          },
+          {
+            "id": "per-call",
+            "text": "The container automatically supplies a fresh scoped job on every worker method call."
+          },
+          {
+            "id": "request",
+            "text": "The worker gets the next HTTP request's scope."
+          }
+        ],
+        "multiple": false,
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "reject"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "The worker is a singleton. Injecting the scoped job directly captures a dependency with an incompatible lifetime.",
+        "referenceAnswer": "Inject a scope factory into the worker and resolve the scoped job inside a deliberately owned scope."
+      },
+      "hints": [
+        "Compare the lifetime of the consumer with the lifetime of its constructor dependency."
+      ],
+      "rubric": {
+        "criteria": [
+          {
+            "key": "captive-dependency",
+            "expectation": "Recognize the singleton-to-scoped capture and reject an implicit per-call scope.",
+            "referenceKeys": [
+              "service-lifetimes",
+              "scope-disposal"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "An explicit scope factory can move resolution to the appropriate unit boundary."
+        ],
+        "misconceptions": [
+          "Disabling validation fixes the underlying lifetime mismatch."
+        ]
+      },
+      "estimatedSeconds": 60
+    },
+    {
+      "key": "scope-outside-loop",
+      "family": "scope-reuse",
+      "title": "Changed scenario: one scope around the loop",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Worker now injects IServiceScopeFactory. It creates one scope before a loop and resolves IUnitOfWorkJob from that same scope during every iteration. IUnitOfWorkJob is AddScoped, and the scope stays open. What is normally reused?"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "same",
+            "text": "The same scoped job instance is reused across those iterations."
+          },
+          {
+            "id": "new",
+            "text": "Every resolution creates a new scoped job instance."
+          },
+          {
+            "id": "global",
+            "text": "Every other worker scope shares that same scoped job instance."
+          }
+        ],
+        "multiple": false,
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "same"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "A scoped registration is reused within its scope; loop iterations do not create scopes.",
+        "referenceAnswer": "If each iteration is meant to be a fresh unit of work, move scope creation and disposal inside that boundary. Reuse across a larger scope must be intentional."
+      },
+      "hints": [
+        "Count created scopes, not the number of calls to GetRequiredService."
+      ],
+      "rubric": {
+        "criteria": [
+          {
+            "key": "same-scope",
+            "expectation": "Tie reuse to the explicit scope, not iteration count.",
+            "referenceKeys": [
+              "service-lifetimes"
+            ]
+          },
+          {
+            "key": "changed-boundary",
+            "expectation": "Explain that moving scope creation changes the unit lifetime.",
+            "referenceKeys": [
+              "worker-scopes"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "A deliberately larger unit may intentionally retain one scope, provided concurrency and resource lifetime are suitable."
+        ],
+        "misconceptions": [
+          "A loop automatically resets scoped services."
+        ]
+      },
+      "estimatedSeconds": 75
+    },
+    {
+      "key": "scope-order",
+      "family": "scope-order",
+      "title": "Order one unit's lifetime",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A job uses scoped services with asynchronous cleanup. Put this unit's actions in the order that keeps dependencies alive until work completes."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "create",
+            "text": "Create an async scope."
+          },
+          {
+            "id": "resolve",
+            "text": "Resolve the job handler from that scope."
+          },
+          {
+            "id": "await",
+            "text": "Await the handler's operation."
+          },
+          {
+            "id": "dispose",
+            "text": "Dispose the async scope."
+          }
+        ],
+        "multiple": false,
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "create",
+              "resolve",
+              "await",
+              "dispose"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "Resolution needs an existing scope. Cleanup belongs after awaited work has finished.",
+        "referenceAnswer": "Create → resolve → await work → dispose scope. In the example, await using provides the final step even if the operation throws."
+      },
+      "hints": [
+        "Which step makes the handler available, and which step ends its dependencies' lifetime?"
+      ],
+      "rubric": {
+        "criteria": [
+          {
+            "key": "ownership-order",
+            "expectation": "Keep resolution and awaited execution inside the owning scope.",
+            "referenceKeys": [
+              "scope-disposal",
+              "worker-scopes"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "An equivalent try/finally arrangement can preserve the same lifetime and async cleanup."
+        ],
+        "misconceptions": [
+          "Returning an unfinished Task from inside a disposed scope preserves that scope's lifetime."
+        ]
+      },
+      "estimatedSeconds": 60
+    },
+    {
+      "key": "parallel-context",
+      "family": "parallel-context",
+      "title": "Inspect parallel database work",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A scoped JobDbContext is shared by two independent operations started concurrently. Select the unsafe decision. Parallelism is optional; a valid repair may serialize the operations."
+        },
+        {
+          "kind": "code",
+          "text": "await using var scope = scopes.CreateAsyncScope();\nvar db = scope.ServiceProvider.GetRequiredService<JobDbContext>();\nawait Task.WhenAll(SaveFirstAsync(db, ct), SaveSecondAsync(db, ct));",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "shared",
+            "text": "The two operations overlap on one DbContext instance."
+          },
+          {
+            "id": "async-scope",
+            "text": "The scope is disposed asynchronously after the awaited work."
+          },
+          {
+            "id": "token",
+            "text": "Both operations receive a cancellation token."
+          }
+        ],
+        "multiple": false,
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "shared"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "A scope controls lifetime; it does not make its DbContext safe for overlapping operations.",
+        "referenceAnswer": "Await the operations sequentially on the context, or give independent parallel units separate contexts and appropriate lifetime ownership. Separate contexts do not automatically create a shared transaction."
+      },
+      "hints": [
+        "Separate lifetime safety from thread safety."
+      ],
+      "rubric": {
+        "criteria": [
+          {
+            "key": "no-overlap",
+            "expectation": "Identify overlapping use of the same DbContext as unsafe.",
+            "referenceKeys": [
+              "dbcontext-concurrency"
+            ]
+          },
+          {
+            "key": "valid-repair",
+            "expectation": "Accept sequential awaits or independent contexts with correct ownership; avoid invented transaction guarantees.",
+            "referenceKeys": [
+              "dbcontext-concurrency",
+              "scope-disposal"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Sequential awaits on the same context when parallel execution is unnecessary.",
+          "Separate context instances per independent parallel unit, retained until each operation completes."
+        ],
+        "misconceptions": [
+          "Any object resolved from a scope becomes thread-safe.",
+          "Adding Task.Run makes shared DbContext operations safe."
+        ]
+      },
+      "estimatedSeconds": 120
+    }
+  ]
+}

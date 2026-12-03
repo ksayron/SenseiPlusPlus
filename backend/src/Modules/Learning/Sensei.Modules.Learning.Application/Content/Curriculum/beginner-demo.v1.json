@@ -1,0 +1,47 @@
+{
+  "key": "csharp-beginner-demo",
+  "revision": 1,
+  "title": "Start C#: run your first program and follow its values",
+  "locale": "en",
+  "description": "Five small English lessons: run/change/repair, expressions, conditions/loops, methods/validation, and value/reference/null semantics.",
+  "stages": [
+    {
+      "packKey": "cse-first-program",
+      "revision": 2,
+      "track": "Foundations",
+      "prerequisites": []
+    },
+    {
+      "packKey": "cse-expressions-values",
+      "revision": 1,
+      "track": "Foundations",
+      "prerequisites": [
+        "cse-first-program"
+      ]
+    },
+    {
+      "packKey": "cse-decisions-loops",
+      "revision": 1,
+      "track": "Foundations",
+      "prerequisites": [
+        "cse-expressions-values"
+      ]
+    },
+    {
+      "packKey": "cse-methods-results",
+      "revision": 1,
+      "track": "Foundations",
+      "prerequisites": [
+        "cse-decisions-loops"
+      ]
+    },
+    {
+      "packKey": "cse-values-null",
+      "revision": 2,
+      "track": "Foundations",
+      "prerequisites": [
+        "cse-methods-results"
+      ]
+    }
+  ]
+}

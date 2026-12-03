@@ -1,0 +1,510 @@
+{
+  "key": "cse-replication-consistency",
+  "revision": 1,
+  "title": "Replication, quorums and consensus boundaries",
+  "locale": "en",
+  "conceptKey": "cse-replication-consistency",
+  "conceptName": "Replication, quorums and consensus boundaries",
+  "description": "Explain stale reads from asynchronous replicas. Calculate a majority and reason about partitions. Avoid treating quorum overlap as a complete consistency proof.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Replication, quorums and consensus boundaries"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Original Sensei++ lesson. Target: C# 14 / .NET 10 where applicable. This is one step in a foundation-to-systems survey; completing it does not certify a job level."
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Explain stale reads from asynchronous replicas.",
+        "Calculate a majority and reason about partitions.",
+        "Avoid treating quorum overlap as a complete consistency proof."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "Replication keeps copies of state on multiple nodes, but the timing and read protocol define what clients observe. An asynchronous follower can lag a committed primary update. Routing a read to it may therefore violate an application's immediate read-your-write expectation. State which observations the product requires and choose a routing or consistency mechanism that supports them."
+    },
+    {
+      "kind": "paragraph",
+      "text": "A majority of five voting nodes is three. Majority-based consensus uses intersecting voting sets together with protocol rules for terms, log state and durable votes. A node timeout is suspicion of failure, not proof that the old leader has disappeared. Network partitions can leave healthy nodes unable to communicate; fencing and protocol rules prevent conflicting authorities from being accepted."
+    },
+    {
+      "kind": "paragraph",
+      "text": "In a partition, a system promising linearizable operations cannot also guarantee that every request reaching every isolated nonfailed node completes successfully. This is a specific availability/consistency tension, not a slogan to choose two features in every situation. Quorum arithmetic is only one part of a protocol; overlapping sets alone do not prove arbitrary reads and writes are linearizable. Failure models, version rules and read paths matter."
+    },
+    {
+      "kind": "heading",
+      "text": "Work through an example"
+    },
+    {
+      "kind": "code",
+      "text": "Five voters: A B C | D E (network partition)\nA,B,C form a majority; D,E do not.\nA follower can be healthy and still unable to form a majority.\nA timeout alone does not prove an old leader is dead.",
+      "language": "text"
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Draw a five-voter partition and identify which side can form a majority. Trace a write followed by a read from a lagging replica. Explain the observed staleness and the additional assumptions needed for a stronger read contract."
+    },
+    {
+      "kind": "paragraph",
+      "text": "The mini-lab is a manual exercise: run or investigate it in your own environment. Sensei saves quiz reasoning, but does not compile submitted code or validate a complete design."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "Raft consensus paper",
+      "url": "https://raft.github.io/raft.pdf"
+    },
+    {
+      "kind": "link",
+      "text": "PostgreSQL warm standby and replication",
+      "url": "https://www.postgresql.org/docs/18/warm-standby.html"
+    },
+    {
+      "kind": "link",
+      "text": "Consistency, availability and partition tolerance",
+      "url": "https://users.ece.cmu.edu/~adrian/731-sp04/readings/GL-cap.pdf"
+    }
+  ],
+  "references": [
+    {
+      "key": "raft",
+      "title": "Raft consensus paper",
+      "url": "https://raft.github.io/raft.pdf",
+      "section": "Raft consensus paper",
+      "sourceVersion": "Ongaro and Ousterhout, extended Raft paper",
+      "checkedOn": "2026-11-16",
+      "summary": "Majorities work with election, log and safety rules; timeout is not proof of failure."
+    },
+    {
+      "key": "replication",
+      "title": "PostgreSQL warm standby and replication",
+      "url": "https://www.postgresql.org/docs/18/warm-standby.html",
+      "section": "PostgreSQL warm standby and replication",
+      "sourceVersion": "PostgreSQL 18",
+      "checkedOn": "2026-11-16",
+      "summary": "Asynchronous replication permits a lag between primary and standby state."
+    },
+    {
+      "key": "cap",
+      "title": "Consistency, availability and partition tolerance",
+      "url": "https://users.ece.cmu.edu/~adrian/731-sp04/readings/GL-cap.pdf",
+      "section": "Consistency, availability and partition tolerance",
+      "sourceVersion": "Gilbert and Lynch, 2002",
+      "checkedOn": "2026-11-16",
+      "summary": "Under the stated asynchronous partition model, atomic consistency and universal availability cannot both be guaranteed."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism, assumptions and one counterexample in your own words",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A user saves a setting through the primary, then reads an older value from an asynchronous follower. Explain why this does not by itself mean the write was lost."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "The follower may lag a durable primary commit. Inspect the required read-your-write contract and routing; distinguish stale observation from actual data loss and account for failover durability separately."
+      },
+      "hints": [
+        "Identify the state or responsibility that changes, and who owns it."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Explain the mechanism, assumptions and one counterexample in your own words.",
+            "referenceKeys": [
+              "raft",
+              "replication",
+              "cap"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the stated execution or failure timeline before predicting its result",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A five-voter majority-based group splits into sides of three and two, with no communication across the split. Which side can form a majority?"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "Only the two-voter side."
+          },
+          {
+            "id": "c1",
+            "text": "Only the three-voter side."
+          },
+          {
+            "id": "c2",
+            "text": "Both sides because all nodes are alive."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ]
+          }
+        ],
+        "explanation": "A majority requires at least three of five voters. Being healthy does not restore missing communication.",
+        "referenceAnswer": "Only the three-voter side."
+      },
+      "hints": [
+        "Walk through each step in order; do not assume extra work or guarantees."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Trace the stated execution or failure timeline before predicting its result.",
+            "referenceKeys": [
+              "raft",
+              "replication",
+              "cap"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Separate the guarantees in this case from plausible but unsupported claims",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all supported statements."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "A two-node minority of five can form a majority by waiting longer."
+          },
+          {
+            "id": "c2",
+            "text": "A timeout can be caused by delay rather than a dead peer."
+          },
+          {
+            "id": "c1",
+            "text": "An asynchronous replica may return a value older than the latest primary commit."
+          },
+          {
+            "id": "c3",
+            "text": "Any overlapping read/write quorums prove every protocol linearizable."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Replica lag, failure suspicion and quorum sizes must be analyzed with the actual protocol.",
+        "referenceAnswer": "An asynchronous replica may return a value older than the latest primary commit. | A timeout can be caused by delay rather than a dead peer."
+      },
+      "hints": [
+        "Select every supported statement; distinguish mechanism from desired outcome."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Separate the guarantees in this case from plausible but unsupported claims.",
+            "referenceKeys": [
+              "raft",
+              "replication",
+              "cap"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Respect the explicit dependencies of this procedure",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "This simplified successful log-replication path begins with a leader that already satisfies the protocol's election rules. The new entry is from its current term. Order the stated steps."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "Apply the committed entry to the state machine."
+          },
+          {
+            "id": "c2",
+            "text": "Replicate the entry to followers."
+          },
+          {
+            "id": "c3",
+            "text": "Establish that the protocol's majority commit condition is met."
+          },
+          {
+            "id": "c1",
+            "text": "Append the proposed entry to the leader's log."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "The simplification assumes valid election/log rules; it is not an implementation of the full consensus protocol.",
+        "referenceAnswer": "Append the proposed entry to the leader's log. → Replicate the entry to followers. → Establish that the protocol's majority commit condition is met. → Apply the committed entry to the state machine."
+      },
+      "hints": [
+        "Find the step whose output is required by the next step."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Respect the explicit dependencies of this procedure.",
+            "referenceKeys": [
+              "raft",
+              "replication",
+              "cap"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the related concepts by their responsibility or behavior",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match each observation to its meaning."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "Majority quorum"
+          },
+          {
+            "id": "c2",
+            "text": "Network partition"
+          },
+          {
+            "id": "c1",
+            "text": "Replica lag"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r3",
+            "text": "More than half of the voting members."
+          },
+          {
+            "id": "r1",
+            "text": "A copy has not yet applied some primary changes."
+          },
+          {
+            "id": "r2",
+            "text": "Some nodes cannot communicate across a split."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "These terms describe different state and communication conditions.",
+        "referenceAnswer": "Replica lag: A copy has not yet applied some primary changes. | Network partition: Some nodes cannot communicate across a split. | Majority quorum: More than half of the voting members."
+      },
+      "hints": [
+        "Match by the exact responsibility, not by a familiar keyword."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish the related concepts by their responsibility or behavior.",
+            "referenceKeys": [
+              "raft",
+              "replication",
+              "cap"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "The group has five fixed voters and requires a majority for writes. Find the invalid policy."
+        },
+        {
+          "kind": "code",
+          "text": "if only two voters are reachable:\n    declare a majority anyway;\n    accept a new write as committed;",
+          "language": "text"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "Two of five is not a majority, so the required commit condition is not met."
+          },
+          {
+            "id": "c2",
+            "text": "All network timeouts prove a node has permanently failed."
+          },
+          {
+            "id": "c3",
+            "text": "A minority becomes a majority simply by changing a local label."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "Membership and quorum rules cannot be replaced by a local declaration without violating the stated protocol.",
+        "referenceAnswer": "Two of five is not a majority, so the required commit condition is not met."
+      },
+      "hints": [
+        "Look for a concrete counterexample. No issue is a valid answer when the stated contract is respected."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies.",
+            "referenceKeys": [
+              "raft",
+              "replication",
+              "cap"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Advanced"
+}

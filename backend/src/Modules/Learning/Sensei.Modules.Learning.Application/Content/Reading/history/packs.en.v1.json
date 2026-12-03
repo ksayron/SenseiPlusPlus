@@ -1,0 +1,2734 @@
+[
+  {
+    "key": "reading-csharp-01-01-program",
+    "revision": 1,
+    "title": "Program structure and execution",
+    "locale": "en",
+    "conceptKey": "csharp-01-01-program",
+    "conceptName": "Program structure and execution",
+    "description": "C# source is compiled into an application.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Program structure and execution"
+      },
+      {
+        "kind": "paragraph",
+        "text": "C# source is compiled into an application. A project file selects its target framework and dependencies; the installed .NET SDK provides build tools. Top-level statements are a concise entry point for a console project. Compilation checks syntax and types before execution, but cannot establish that the program meets its intended behavior."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "string name = \"Ada\";\nConsole.WriteLine($\"Hello, {name}!\");",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The variable holds a string. Interpolation inserts its value into the output, which is Hello, Ada! followed by a newline. In a console project, dotnet run builds when needed and then executes the application."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A source file is not a project. Create a console project with dotnet new console, place the statements in Program.cs, and run from that project directory. Keep the project on its existing .NET 10 target; a newer tutorial version does not require an SDK upgrade. A successful build does not prove the output is correct."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "First program with .NET CLI — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/1.3.php"
+      },
+      {
+        "kind": "link",
+        "text": "Program structure — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/1.5.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "First program with .NET CLI",
+        "url": "https://metanit.com/sharp/tutorial/1.3.php",
+        "section": "First program with .NET CLI",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for program structure and execution. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "Program structure",
+        "url": "https://metanit.com/sharp/tutorial/1.5.php",
+        "section": "Program structure",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for program structure and execution. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Beginner"
+  },
+  {
+    "key": "reading-csharp-03-03-values",
+    "revision": 1,
+    "title": "Value copies and shared references",
+    "locale": "en",
+    "conceptKey": "csharp-03-03-values",
+    "conceptName": "Value copies and shared references",
+    "description": "Assignment copies the value stored in a variable.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Value copies and shared references"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Assignment copies the value stored in a variable. For a value type, that value contains the data of the value itself. For a reference type, the copied value is a reference to an object, so two variables can refer to the same object. This distinction describes observable copying and identity; it is not a universal rule about stack and heap locations."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "int first = 4;\nint second = first;\nsecond = 9;\nvar original = new Counter { Value = 4 };\nvar alias = original;\nalias.Value = 9;\nConsole.WriteLine($\"{first}, {original.Value}\");\nclass Counter { public int Value { get; set; } }",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The output is 4, 9. Changing second does not modify first. Changing the Counter through alias updates the same object seen through original. Assigning alias to a different Counter would instead change only that variable."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A struct can contain references: copying the struct does not recursively clone those objects. Strings are reference types but immutable, so an operation that produces a changed string does not mutate a shared string object. Avoid explaining this behavior through a fixed allocation-location guarantee."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Value and reference types — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/2.16.php"
+      },
+      {
+        "kind": "link",
+        "text": "Value types: copy semantics — Microsoft",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/value-types"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Value and reference types",
+        "url": "https://metanit.com/sharp/tutorial/2.16.php",
+        "section": "Value and reference types",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for value copies and shared references. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "Value types: copy semantics",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/value-types",
+        "section": "Value types: copy semantics",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for value copies and shared references. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Beginner"
+  },
+  {
+    "key": "reading-csharp-16-01-await",
+    "revision": 1,
+    "title": "Async, await and task completion",
+    "locale": "en",
+    "conceptKey": "csharp-16-01-await",
+    "conceptName": "Async, await and task completion",
+    "description": "A Task represents completion of an operation; Task<T> also supplies a result.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Async, await and task completion"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A Task represents completion of an operation; Task<T> also supplies a result. An async method runs until an await needs an incomplete operation, then returns control to its caller. Await resumes the method when that operation completes and obtains the result or propagates its failure. Awaiting asynchronous I/O does not itself require a dedicated worker thread."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "Console.WriteLine(await DoubleLaterAsync(3));\nstatic async Task<int> DoubleLaterAsync(int value)\n{\n    await Task.Delay(10);\n    return value * 2;\n}",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The console entry point awaits the returned task. After the delay completes, the method returns 6 and the caller prints it. The delay models an asynchronously completed operation; it is not a measurement of a guaranteed scheduling interval."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Async does not make CPU work parallel. Avoid blocking on .Result or .Wait() in an asynchronous request path. Prefer Task over async void except for required event-handler signatures, so callers can await completion and observe failures."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Async methods, async and await — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/13.3.php"
+      },
+      {
+        "kind": "link",
+        "text": "Asynchronous programming — Microsoft",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Async methods, async and await",
+        "url": "https://metanit.com/sharp/tutorial/13.3.php",
+        "section": "Async methods, async and await",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for async, await and task completion. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "Asynchronous programming",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/",
+        "section": "Asynchronous programming",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for async, await and task completion. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-30-aspnet-03-02-lifetimes",
+    "revision": 1,
+    "title": "Service lifetimes and scopes",
+    "locale": "en",
+    "conceptKey": "csharp-30-aspnet-03-02-lifetimes",
+    "conceptName": "Service lifetimes and scopes",
+    "description": "A DI registration defines how a service is created and reused.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Service lifetimes and scopes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A DI registration defines how a service is created and reused. Transient services are created on resolution, scoped services are reused inside a scope, and singleton services are reused by the container. In ASP.NET Core, a request normally has its own scope. A scope defines ownership as well as reuse for disposable services created by the container."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "using Microsoft.Extensions.DependencyInjection;\nvar services = new ServiceCollection();\nservices.AddScoped<RequestState>();\nusing var provider = services.BuildServiceProvider(validateScopes: true);\nusing var scope = provider.CreateScope();\nvar a = scope.ServiceProvider.GetRequiredService<RequestState>();\nvar b = scope.ServiceProvider.GetRequiredService<RequestState>();\nConsole.WriteLine(ReferenceEquals(a, b));\nclass RequestState { }",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Both resolutions occur in the same scope, so the output is True. Resolving from a second scope would produce another RequestState. Disposing a scope releases the disposable service instances it owns."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "This example needs the ASP.NET Core shared framework or the Microsoft.Extensions.DependencyInjection package. Do not capture a scoped service in a singleton. For background work, create and dispose an explicit scope for a unit of work; do not carry an HTTP request scope into detached work."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Dependency lifetimes — Metanit",
+        "url": "https://metanit.com/sharp/aspnet6/4.4.php"
+      },
+      {
+        "kind": "link",
+        "text": "Scoped services in singleton objects — Metanit",
+        "url": "https://metanit.com/sharp/aspnet6/4.6.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Dependency lifetimes",
+        "url": "https://metanit.com/sharp/aspnet6/4.4.php",
+        "section": "Dependency lifetimes",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for service lifetimes and scopes. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "Scoped services in singleton objects",
+        "url": "https://metanit.com/sharp/aspnet6/4.6.php",
+        "section": "Scoped services in singleton objects",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for service lifetimes and scopes. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-02-01-variables",
+    "revision": 1,
+    "title": "Variables, constants and types",
+    "locale": "en",
+    "conceptKey": "csharp-02-01-variables",
+    "conceptName": "Variables, constants and types",
+    "description": "A variable has a declared type and a current value.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Variables, constants and types"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A variable has a declared type and a current value. Its type controls permitted operations and assignments. The var keyword asks the compiler to infer a local variable type from its initializer; it does not make the variable dynamically typed. A const names a compile-time constant that cannot later be assigned another value."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "const int limit = 10;\nvar count = 3;\ncount += 2;\nstring label = \"items\";\nConsole.WriteLine($\"{count} {label}; limit {limit}\");",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The compiler infers count as int. The compound assignment changes it to 5. The string contains text rather than a number. The output is 5 items; limit 10."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Initialize a local variable before reading it. var still requires a usable initializer and does not allow a later assignment of an unrelated type. For money, decimal is often appropriate, but rounding and currency rules remain application decisions."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Variables and constants — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/2.25.php"
+      },
+      {
+        "kind": "link",
+        "text": "Data types — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/2.1.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Variables and constants",
+        "url": "https://metanit.com/sharp/tutorial/2.25.php",
+        "section": "Variables and constants",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for variables, constants and types. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "Data types",
+        "url": "https://metanit.com/sharp/tutorial/2.1.php",
+        "section": "Data types",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for variables, constants and types. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Beginner"
+  },
+  {
+    "key": "reading-csharp-02-02-expressions",
+    "revision": 1,
+    "title": "Expressions and numeric conversions",
+    "locale": "en",
+    "conceptKey": "csharp-02-02-expressions",
+    "conceptName": "Expressions and numeric conversions",
+    "description": "An expression produces a value with a type.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Expressions and numeric conversions"
+      },
+      {
+        "kind": "paragraph",
+        "text": "An expression produces a value with a type. Operand types determine numeric operations: dividing two integers performs integer division before any later conversion. Some conversions are implicit; a cast requests an explicit conversion and may lose information. Use checked when an integral conversion or arithmetic overflow must be reported rather than silently wrapped."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "int total = 7;\nint groups = 2;\nConsole.WriteLine(total / groups);\nConsole.WriteLine((double)total / groups);\nConsole.WriteLine((int)3.9);",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The output is 3, then 3.5, then 3 on separate lines. Converting one operand before division changes that operation to floating-point division. Casting the quotient after integer division would be too late to recover its fractional part."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "An integral division truncates toward zero; it does not round to the nearest integer. Floating-point arithmetic also has representation limits. A cast does not validate arbitrary user input; use parsing APIs and handle failure separately."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Numeric conversions — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/2.2.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Numeric conversions",
+        "url": "https://metanit.com/sharp/tutorial/2.2.php",
+        "section": "Numeric conversions",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for expressions and numeric conversions. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Beginner"
+  },
+  {
+    "key": "reading-csharp-02-03-conditions",
+    "revision": 1,
+    "title": "Conditions and branching",
+    "locale": "en",
+    "conceptKey": "csharp-02-03-conditions",
+    "conceptName": "Conditions and branching",
+    "description": "An if statement chooses a branch using a Boolean expression.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Conditions and branching"
+      },
+      {
+        "kind": "paragraph",
+        "text": "An if statement chooses a branch using a Boolean expression. An else belongs to its corresponding if and runs when that condition is false. The conditional operator selects a value from two expressions. A switch is useful when several named cases describe the same input."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "int stock = 2;\nbool reserved = false;\nif (stock > 0 && !reserved)\n    Console.WriteLine(\"Available\");\nelse\n    Console.WriteLine(\"Unavailable\");",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Both parts of the conjunction are true, so Available is printed. The && operator evaluates its right operand only when the left operand is true."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Use comparison == rather than assignment = when testing equality. Add braces when a branch contains several statements. Handle boundary values explicitly; a successful example at a positive value does not establish behavior at zero or below."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "if, else and the conditional operator — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/2.5.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "if, else and the conditional operator",
+        "url": "https://metanit.com/sharp/tutorial/2.5.php",
+        "section": "if, else and the conditional operator",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for conditions and branching. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Beginner"
+  },
+  {
+    "key": "reading-csharp-02-04-loops",
+    "revision": 1,
+    "title": "Loops and iteration boundaries",
+    "locale": "en",
+    "conceptKey": "csharp-02-04-loops",
+    "conceptName": "Loops and iteration boundaries",
+    "description": "A for loop exposes initialization, a continuation condition and an update.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Loops and iteration boundaries"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A for loop exposes initialization, a continuation condition and an update. A while loop checks its condition before each iteration; do/while checks afterward. A foreach enumerates elements without requiring the caller to maintain an index. The continuation condition determines whether the next body execution is allowed."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "int sum = 0;\nfor (int n = 1; n <= 3; n++)\n{\n    sum += n;\n}\nConsole.WriteLine(sum);",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The body runs for 1, 2 and 3, producing 6. After the update to 4, the condition becomes false and the loop ends."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Check whether the upper bound is inclusive. An array index normally uses index < array.Length, not <=. A loop must eventually change its continuation condition or have an intentional exit. Modifying many collections during foreach invalidates their enumerator."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Loops — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/2.6.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Loops",
+        "url": "https://metanit.com/sharp/tutorial/2.6.php",
+        "section": "Loops",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for loops and iteration boundaries. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Beginner"
+  },
+  {
+    "key": "reading-csharp-02-05-arrays",
+    "revision": 1,
+    "title": "Arrays and indexed access",
+    "locale": "en",
+    "conceptKey": "csharp-02-05-arrays",
+    "conceptName": "Arrays and indexed access",
+    "description": "An array stores a fixed number of elements of one element type.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Arrays and indexed access"
+      },
+      {
+        "kind": "paragraph",
+        "text": "An array stores a fixed number of elements of one element type. Its indices start at zero and end at Length minus one. The array object is a reference type; assigning its variable to another variable shares the same array. Fixed length does not make the elements immutable."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "int[] scores = [4, 7, 9];\nscores[1] = 8;\nConsole.WriteLine($\"{scores.Length}: {scores[1]}\");\nConsole.WriteLine(string.Join(\", \", scores));",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The array still has three elements. Replacing its second element produces 3: 8 and then 4, 8, 9."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "An index equal to Length is outside the array. Reference-type elements may initially be null. Use a collection such as List<T> when the element count must change; resizing an array creates another array and copies elements."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Arrays — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/2.4.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Arrays",
+        "url": "https://metanit.com/sharp/tutorial/2.4.php",
+        "section": "Arrays",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for arrays and indexed access. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Beginner"
+  },
+  {
+    "key": "reading-csharp-02-06-methods",
+    "revision": 1,
+    "title": "Methods, results and validation",
+    "locale": "en",
+    "conceptKey": "csharp-02-06-methods",
+    "conceptName": "Methods, results and validation",
+    "description": "A method gives a name and contract to a block of behavior.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Methods, results and validation"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A method gives a name and contract to a block of behavior. Parameters describe inputs, and a return type describes the result. A return exits the current method. Validate assumptions at the boundary where invalid input can be explained rather than allowing a later operation to fail ambiguously."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "Console.WriteLine(Half(8));\nstatic int Half(int value)\n{\n    if (value < 0) throw new ArgumentOutOfRangeException(nameof(value));\n    return value / 2;\n}",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The argument 8 becomes the parameter value. Validation succeeds, and integer division returns 4 to the caller. A negative argument would throw instead of returning a result."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Give a method a defined policy for invalid values. Exceptions are useful for violated contracts; TryParse-style results can be more suitable for expected input mistakes. Returning a value does not print it unless the caller explicitly does so."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Methods — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/2.8.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Methods",
+        "url": "https://metanit.com/sharp/tutorial/2.8.php",
+        "section": "Methods",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for methods, results and validation. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Beginner"
+  },
+  {
+    "key": "reading-csharp-02-07-parameters",
+    "revision": 1,
+    "title": "Parameters and passing by value",
+    "locale": "en",
+    "conceptKey": "csharp-02-07-parameters",
+    "conceptName": "Parameters and passing by value",
+    "description": "Parameters are passed by value unless a reference-passing modifier is used.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Parameters and passing by value"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Parameters are passed by value unless a reference-passing modifier is used. Passing an object normally copies its reference, so the method may mutate that object but cannot replace the caller variable by assigning its own parameter. A ref parameter aliases the caller variable; out requires the method to assign an output value."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "int value = 3;\nAddOne(value);\nConsole.WriteLine(value);\nstatic void AddOne(int number) { number++; }",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The parameter number receives a copy. Incrementing it leaves value unchanged, so the program prints 3."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Do not confuse passing an object reference by value with passing a variable by reference. Prefer a returned result when that makes the contract clearer. Optional parameters and params change how arguments are supplied, not the fundamental copying behavior."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Method parameters — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/2.9.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Method parameters",
+        "url": "https://metanit.com/sharp/tutorial/2.9.php",
+        "section": "Method parameters",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for parameters and passing by value. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Beginner"
+  },
+  {
+    "key": "reading-csharp-03-01-classes",
+    "revision": 1,
+    "title": "Classes, objects and constructors",
+    "locale": "en",
+    "conceptKey": "csharp-03-01-classes",
+    "conceptName": "Classes, objects and constructors",
+    "description": "A class defines the members of a reference type; an object is one instance.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Classes, objects and constructors"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A class defines the members of a reference type; an object is one instance. A constructor establishes an initial state. Instance members belong to a particular object, while static members belong to the type. Several variables may refer to the same object, and several objects may have equal data without sharing identity."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "var book = new Book(\"C# notes\");\nConsole.WriteLine(book.Title);\nclass Book\n{\n    public string Title { get; }\n    public Book(string title) { Title = title; }\n}",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "new creates a Book and invokes its constructor. The constructor sets the read-only-from-outside property. Reading Title prints C# notes."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Default field values are not always valid application state. Validate constructor arguments when required. Avoid putting shared mutable state in static fields merely to make it easier to access."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Classes and objects — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/3.1.php"
+      },
+      {
+        "kind": "link",
+        "text": "Constructors — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/3.35.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Classes and objects",
+        "url": "https://metanit.com/sharp/tutorial/3.1.php",
+        "section": "Classes and objects",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for classes, objects and constructors. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "Constructors",
+        "url": "https://metanit.com/sharp/tutorial/3.35.php",
+        "section": "Constructors",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for classes, objects and constructors. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Beginner"
+  },
+  {
+    "key": "reading-csharp-03-02-properties",
+    "revision": 1,
+    "title": "Properties and access modifiers",
+    "locale": "en",
+    "conceptKey": "csharp-03-02-properties",
+    "conceptName": "Properties and access modifiers",
+    "description": "Properties expose controlled read and write operations.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Properties and access modifiers"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Properties expose controlled read and write operations. Access modifiers define which code may use a member. A public property with a private setter lets callers read a value while reserving mutation for the class. The compiler can generate a backing field for an auto-property."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "var counter = new Counter();\ncounter.Increment();\nConsole.WriteLine(counter.Value);\nclass Counter\n{\n    public int Value { get; private set; }\n    public void Increment() { Value++; }\n}",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Value starts at its default integer value, zero. The method updates it to 1. External code can read it, but cannot directly assign counter.Value."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A private setter alone does not make the whole object immutable. A property returning a mutable collection may still expose changes to that collection. Keep expensive operations and surprising side effects out of ordinary property getters."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Properties — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/3.4.php"
+      },
+      {
+        "kind": "link",
+        "text": "Access modifiers — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/3.2.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Properties",
+        "url": "https://metanit.com/sharp/tutorial/3.4.php",
+        "section": "Properties",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for properties and access modifiers. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "Access modifiers",
+        "url": "https://metanit.com/sharp/tutorial/3.2.php",
+        "section": "Access modifiers",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for properties and access modifiers. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Beginner"
+  },
+  {
+    "key": "reading-csharp-03-04-null",
+    "revision": 1,
+    "title": "Nullability and null operators",
+    "locale": "en",
+    "conceptKey": "csharp-03-04-null",
+    "conceptName": "Nullability and null operators",
+    "description": "A nullable reference annotation such as string? expresses that null is permitted and enables compiler flow analysis.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Nullability and null operators"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A nullable reference annotation such as string? expresses that null is permitted and enables compiler flow analysis. It does not add a runtime wrapper or prevent all nulls. A nullable value type such as int? represents an optional value. The ?. operator accesses a member only for a non-null receiver; ?? supplies a fallback for null."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "string? name = null;\nint length = name?.Length ?? 0;\nConsole.WriteLine(length);\nname = \"Ada\";\nConsole.WriteLine(name.Length);",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The null-conditional result has no length value, so the fallback produces 0. After assigning Ada, flow analysis knows name is non-null and its length is 3."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The null-forgiving ! operator only suppresses a compiler warning; it performs no runtime check. Treat warnings as contract feedback rather than suppressing them reflexively. A fallback should have a meaningful application interpretation."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Null and reference types — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/3.50.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Null and reference types",
+        "url": "https://metanit.com/sharp/tutorial/3.50.php",
+        "section": "Null and reference types",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for nullability and null operators. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Beginner"
+  },
+  {
+    "key": "reading-csharp-03-05-namespaces",
+    "revision": 1,
+    "title": "Namespaces and project dependencies",
+    "locale": "en",
+    "conceptKey": "csharp-03-05-namespaces",
+    "conceptName": "Namespaces and project dependencies",
+    "description": "A namespace organizes type names and helps avoid collisions.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Namespaces and project dependencies"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A namespace organizes type names and helps avoid collisions. A using directive lets source code refer to a type by a shorter name. It does not install a package, add a project reference or load a dependency. The project must reference the assembly that supplies an external type."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "using System.Text;\nvar text = new StringBuilder();\ntext.Append(\"C#\");\ntext.Append(\" notes\");\nConsole.WriteLine(text.ToString());",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The directive allows StringBuilder instead of System.Text.StringBuilder. Appending changes the builder, and ToString creates the resulting string C# notes."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A folder name does not itself establish a C# namespace. A using statement for resource disposal is a different language construct. Keep namespace organization separate from deciding the deployment or assembly boundary."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Program structure — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/1.5.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Program structure",
+        "url": "https://metanit.com/sharp/tutorial/1.5.php",
+        "section": "Program structure",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for namespaces and project dependencies. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Beginner"
+  },
+  {
+    "key": "reading-csharp-04-01-inheritance",
+    "revision": 1,
+    "title": "Inheritance and virtual dispatch",
+    "locale": "en",
+    "conceptKey": "csharp-04-01-inheritance",
+    "conceptName": "Inheritance and virtual dispatch",
+    "description": "Inheritance lets a derived class extend an accessible base contract.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Inheritance and virtual dispatch"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Inheritance lets a derived class extend an accessible base contract. A virtual member permits an override in a derived class. When called through a base reference, a virtual member dispatches to the implementation associated with the actual object. Hiding a member with new is different from overriding it."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "Animal animal = new Cat();\nConsole.WriteLine(animal.Sound());\nclass Animal { public virtual string Sound() => \"unknown\"; }\nclass Cat : Animal { public override string Sound() => \"meow\"; }",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The variable has declared type Animal, but refers to a Cat. The virtual call selects Cat.Sound and prints meow."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A derived type should respect the observable promises of its base contract. Inheritance is not a general solution for sharing any code; composition can avoid an inappropriate type relationship. A non-virtual or hidden member does not follow the same dispatch rule."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Inheritance — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/3.7.php"
+      },
+      {
+        "kind": "link",
+        "text": "Virtual methods — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/3.19.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Inheritance",
+        "url": "https://metanit.com/sharp/tutorial/3.7.php",
+        "section": "Inheritance",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for inheritance and virtual dispatch. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "Virtual methods",
+        "url": "https://metanit.com/sharp/tutorial/3.19.php",
+        "section": "Virtual methods",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for inheritance and virtual dispatch. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-04-02-generics",
+    "revision": 1,
+    "title": "Generic types and constraints",
+    "locale": "en",
+    "conceptKey": "csharp-04-02-generics",
+    "conceptName": "Generic types and constraints",
+    "description": "A generic type or method accepts type parameters so its operations can remain type-safe across several concrete types.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Generic types and constraints"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A generic type or method accepts type parameters so its operations can remain type-safe across several concrete types. A constraint states capabilities required from a type argument. It is checked at compile time and allows the generic body to use those capabilities without untyped object casts."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "Console.WriteLine(First(new[] { \"Ada\", \"Lin\" }));\nstatic T First<T>(IReadOnlyList<T> values)\n{\n    if (values.Count == 0) throw new ArgumentException(\"Empty list\");\n    return values[0];\n}",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The compiler infers T as string. The return type is consequently string, and Ada is printed without a cast."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A generic method must define its empty-input behavior just like an ordinary method. Add constraints only when needed; for example where T : IDisposable permits disposal but does not create instances or transfer ownership automatically."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Generic types — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/3.12.php"
+      },
+      {
+        "kind": "link",
+        "text": "Generic constraints — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/3.38.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Generic types",
+        "url": "https://metanit.com/sharp/tutorial/3.12.php",
+        "section": "Generic types",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for generic types and constraints. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "Generic constraints",
+        "url": "https://metanit.com/sharp/tutorial/3.38.php",
+        "section": "Generic constraints",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for generic types and constraints. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-05-01-exceptions",
+    "revision": 1,
+    "title": "Exceptions, catch and finally",
+    "locale": "en",
+    "conceptKey": "csharp-05-01-exceptions",
+    "conceptName": "Exceptions, catch and finally",
+    "description": "An exception transfers control to a compatible handler, unwinding the intervening calls.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Exceptions, catch and finally"
+      },
+      {
+        "kind": "paragraph",
+        "text": "An exception transfers control to a compatible handler, unwinding the intervening calls. Catch handles a stated failure; finally normally runs as control leaves the try, whether it succeeds or fails. A useful boundary either recovers meaningfully or lets the caller observe the failure."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "try\n{\n    int value = int.Parse(\"not a number\");\n    Console.WriteLine(value);\n}\ncatch (FormatException) { Console.WriteLine(\"Invalid format\"); }\nfinally { Console.WriteLine(\"Finished\"); }",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Parsing throws before the value is printed. The matching handler prints Invalid format; finally then prints Finished."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Do not catch Exception and silently continue with an invalid result. Use throw; to rethrow an exception while preserving its original stack trace. Finally is not a guarantee against process termination, and it is not a substitute for defining resource ownership."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Exception handling — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/2.14.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Exception handling",
+        "url": "https://metanit.com/sharp/tutorial/2.14.php",
+        "section": "Exception handling",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for exceptions, catch and finally. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-06-01-lambdas",
+    "revision": 1,
+    "title": "Delegates and lambda expressions",
+    "locale": "en",
+    "conceptKey": "csharp-06-01-lambdas",
+    "conceptName": "Delegates and lambda expressions",
+    "description": "A delegate is a typed reference to callable behavior.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Delegates and lambda expressions"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A delegate is a typed reference to callable behavior. Func describes a function with a result and Action describes one without a result. A lambda is an expression syntax for defining a compatible callable value. Passing behavior lets an algorithm operate without hard-coding one transformation."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "Func<int, int> twice = number => number * 2;\nConsole.WriteLine(twice(4));\nAction<string> report = message => Console.WriteLine(message);\nreport(\"Saved\");",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The first delegate accepts and returns an int, producing 8. The Action accepts a string and writes Saved without returning a value."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Declaring a lambda does not immediately execute its body. A lambda can capture surrounding variables, so its later behavior may depend on mutable state. Keep the delegate signature compatible with the operation receiving it."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Delegates — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/3.13.php"
+      },
+      {
+        "kind": "link",
+        "text": "Lambda expressions — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/3.16.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Delegates",
+        "url": "https://metanit.com/sharp/tutorial/3.13.php",
+        "section": "Delegates",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for delegates and lambda expressions. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "Lambda expressions",
+        "url": "https://metanit.com/sharp/tutorial/3.16.php",
+        "section": "Lambda expressions",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for delegates and lambda expressions. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-06-02-captures",
+    "revision": 1,
+    "title": "Captured variables and events",
+    "locale": "en",
+    "conceptKey": "csharp-06-02-captures",
+    "conceptName": "Captured variables and events",
+    "description": "A lambda may capture a local variable from its surrounding scope.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Captured variables and events"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A lambda may capture a local variable from its surrounding scope. It observes the variable, rather than an automatic frozen copy of its original value. An event restricts invocation to its declaring type while allowing subscribers to attach and detach compatible delegates."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "int offset = 1;\nFunc<int, int> addOffset = value => value + offset;\noffset = 5;\nConsole.WriteLine(addOffset(2));",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The delegate reads offset when invoked, after it has changed. The result is 7, not 3."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Capturing variables can extend the lifetime of objects they reference. Event publishers may retain subscribers through their delegate list; detach when the ownership/lifetime requires it. Captures used by concurrent work still require a synchronization policy."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Closures — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/3.54.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Closures",
+        "url": "https://metanit.com/sharp/tutorial/3.54.php",
+        "section": "Closures",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for captured variables and events. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-07-01-contracts",
+    "revision": 1,
+    "title": "Interfaces and implementation contracts",
+    "locale": "en",
+    "conceptKey": "csharp-07-01-contracts",
+    "conceptName": "Interfaces and implementation contracts",
+    "description": "An interface describes members that an implementation provides.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Interfaces and implementation contracts"
+      },
+      {
+        "kind": "paragraph",
+        "text": "An interface describes members that an implementation provides. A caller can depend on that contract rather than one concrete class. The compiler checks member signatures, while application documentation and tests establish behavioral promises such as units, failure handling and ordering."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "IFormatter formatter = new UpperFormatter();\nConsole.WriteLine(formatter.Format(\"notes\"));\ninterface IFormatter { string Format(string value); }\nclass UpperFormatter : IFormatter\n{\n    public string Format(string value) => value.ToUpperInvariant();\n}",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The caller uses IFormatter while the object is an UpperFormatter. The implementation prints NOTES using culture-invariant uppercasing."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Matching a signature does not prove that two implementations are behaviorally interchangeable. Avoid interfaces that merely expose every internal detail of one class. Null handling and culture rules should be deliberate parts of a text-processing contract."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Defining interfaces — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/3.9.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Defining interfaces",
+        "url": "https://metanit.com/sharp/tutorial/3.9.php",
+        "section": "Defining interfaces",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for interfaces and implementation contracts. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-10-01-list",
+    "revision": 1,
+    "title": "List and changing collection size",
+    "locale": "en",
+    "conceptKey": "csharp-10-01-list",
+    "conceptName": "List and changing collection size",
+    "description": "List<T> is a resizable indexed collection.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "List and changing collection size"
+      },
+      {
+        "kind": "paragraph",
+        "text": "List<T> is a resizable indexed collection. Count reports the number of elements, while Capacity concerns its internal storage. Indexed access is constant-time; appending is amortized constant-time, but an individual growth operation can allocate and copy. Inserting or removing near the beginning shifts later elements."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "var names = new List<string> { \"Ada\", \"Lin\" };\nnames.Add(\"Sam\");\nnames.RemoveAt(1);\nConsole.WriteLine($\"{names.Count}: {names[1]}\");",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Adding makes three elements; removing index 1 shifts Sam into that index. The result is 2: Sam."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Capacity is not the number of usable indexed elements. Validate indices against Count. Do not modify a List during ordinary foreach enumeration. A List is not inherently safe for concurrent mutation."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "List<T> — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/4.5.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "List<T>",
+        "url": "https://metanit.com/sharp/tutorial/4.5.php",
+        "section": "List<T>",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for list and changing collection size. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-10-02-dictionary",
+    "revision": 1,
+    "title": "Dictionary and key-based lookup",
+    "locale": "en",
+    "conceptKey": "csharp-10-02-dictionary",
+    "conceptName": "Dictionary and key-based lookup",
+    "description": "Dictionary<TKey,TValue> maps unique keys to values using a hash-based lookup.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Dictionary and key-based lookup"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Dictionary<TKey,TValue> maps unique keys to values using a hash-based lookup. A comparer determines key equality and hashing. Typical lookup is close to constant-time, but this is not a universal worst-case bound. Use TryGetValue when a missing key is an expected case."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "var stock = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)\n{\n    [\"book\"] = 3\n};\nif (stock.TryGetValue(\"BOOK\", out int count))\n    Console.WriteLine(count);",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The chosen comparer treats BOOK and book as the same key, so lookup succeeds and prints 3."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The indexer throws when reading a missing key; assigning through it adds or replaces a value. Do not rely on dictionary enumeration as a sorted-order contract. A mutable key whose equality/hash behavior changes breaks lookup assumptions."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Dictionary — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/4.9.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Dictionary",
+        "url": "https://metanit.com/sharp/tutorial/4.9.php",
+        "section": "Dictionary",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for dictionary and key-based lookup. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-10-03-enumeration",
+    "revision": 1,
+    "title": "IEnumerable and enumeration",
+    "locale": "en",
+    "conceptKey": "csharp-10-03-enumeration",
+    "conceptName": "IEnumerable and enumeration",
+    "description": "IEnumerable<T> describes a source that can supply an enumerator.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "IEnumerable and enumeration"
+      },
+      {
+        "kind": "paragraph",
+        "text": "IEnumerable<T> describes a source that can supply an enumerator. Each MoveNext advances to another element, and Current exposes that element. Foreach uses this protocol and disposes an enumerator when required. An enumerable is not necessarily an in-memory collection or a reusable stored result."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "IEnumerable<int> values = new[] { 2, 4, 6 };\nint sum = 0;\nforeach (int value in values) sum += value;\nConsole.WriteLine(sum);",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Foreach visits the three array elements in order, and the accumulator becomes 12."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Enumeration can execute code, perform work or throw. Enumerating a query twice may repeat its work or see changed data. IEnumerable does not promise indexed access, constant-time Count or thread safety."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "IEnumerable and IEnumerator — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/4.11.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "IEnumerable and IEnumerator",
+        "url": "https://metanit.com/sharp/tutorial/4.11.php",
+        "section": "IEnumerable and IEnumerator",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for ienumerable and enumeration. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-17-01-queries",
+    "revision": 1,
+    "title": "Filtering, projection and ordering",
+    "locale": "en",
+    "conceptKey": "csharp-17-01-queries",
+    "conceptName": "Filtering, projection and ordering",
+    "description": "LINQ composes operations over a sequence.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Filtering, projection and ordering"
+      },
+      {
+        "kind": "paragraph",
+        "text": "LINQ composes operations over a sequence. Where keeps elements that satisfy a predicate, Select transforms them, and OrderBy establishes an ordering. Each operation has a defined input and output element type. Query syntax and method syntax express many of the same operations."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "int[] values = [4, 1, 3, 2];\nvar labels = values.Where(n => n >= 3)\n    .OrderBy(n => n)\n    .Select(n => $\"N{n}\");\nConsole.WriteLine(string.Join(\", \", labels));",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Filtering retains 4 and 3, ordering puts 3 first, and projection produces strings. Enumeration by string.Join prints N3, N4."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Select transforms elements; it does not by itself filter them. Ordering has a cost and should only be requested when needed. A provider such as EF Core translates a subset of operations, so behavior and supported expressions differ from LINQ to Objects."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "LINQ fundamentals — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/15.1.php"
+      },
+      {
+        "kind": "link",
+        "text": "Filtering — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/15.2.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "LINQ fundamentals",
+        "url": "https://metanit.com/sharp/tutorial/15.1.php",
+        "section": "LINQ fundamentals",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for filtering, projection and ordering. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "Filtering",
+        "url": "https://metanit.com/sharp/tutorial/15.2.php",
+        "section": "Filtering",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for filtering, projection and ordering. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-17-02-execution",
+    "revision": 1,
+    "title": "Deferred execution and materialization",
+    "locale": "en",
+    "conceptKey": "csharp-17-02-execution",
+    "conceptName": "Deferred execution and materialization",
+    "description": "Many LINQ sequence operators defer work until enumeration.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Deferred execution and materialization"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Many LINQ sequence operators defer work until enumeration. Defining a query does not necessarily run it or copy its input. ToArray and ToList enumerate immediately and store the resulting elements. That snapshot fixes the selected element values or references at that moment, not the state of referenced mutable objects forever."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "var values = new List<int> { 1, 2 };\nvar query = values.Where(n => n > 1);\nvar snapshot = query.ToArray();\nvalues.Add(3);\nConsole.WriteLine(string.Join(\", \", query));\nConsole.WriteLine(string.Join(\", \", snapshot));",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The later enumeration sees 2 and 3. The previously materialized array still contains only 2."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Repeated enumeration can repeat expensive work and observe changes. Materialization consumes memory and may be unsuitable for an unbounded source. A list of object references is not a deep copy of the objects."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Deferred and immediate LINQ execution — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/15.8.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Deferred and immediate LINQ execution",
+        "url": "https://metanit.com/sharp/tutorial/15.8.php",
+        "section": "Deferred and immediate LINQ execution",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for deferred execution and materialization. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-16-02-errors",
+    "revision": 1,
+    "title": "Task failures and multiple operations",
+    "locale": "en",
+    "conceptKey": "csharp-16-02-errors",
+    "conceptName": "Task failures and multiple operations",
+    "description": "Await observes task completion and propagates an operation failure to the surrounding async method.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Task failures and multiple operations"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Await observes task completion and propagates an operation failure to the surrounding async method. Task.WhenAll represents completion of all supplied tasks; it does not start an unstarted Task constructor instance or automatically make arbitrary synchronous work parallel. It lets already-started asynchronous operations be awaited together."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "try\n{\n    int[] values = await Task.WhenAll(Task.FromResult(2), Task.FromResult(3));\n    Console.WriteLine(values.Sum());\n    await Task.FromException(new InvalidOperationException(\"Unavailable\"));\n}\ncatch (InvalidOperationException) { Console.WriteLine(\"Operation failed\"); }",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "WhenAll returns both results, whose sum is 5. Awaiting the faulted task then throws into the matching catch, which prints Operation failed."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Observe every task whose success matters. When several tasks fail, inspect the combined task exception when all failure details are needed; a single caught exception is not the complete failure inventory. Avoid unbounded concurrency over a large input."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Errors in asynchronous methods — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/13.4.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Errors in asynchronous methods",
+        "url": "https://metanit.com/sharp/tutorial/13.4.php",
+        "section": "Errors in asynchronous methods",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for task failures and multiple operations. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-16-03-cancellation",
+    "revision": 1,
+    "title": "Cooperative cancellation",
+    "locale": "en",
+    "conceptKey": "csharp-16-03-cancellation",
+    "conceptName": "Cooperative cancellation",
+    "description": "CancellationToken communicates a request to stop.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Cooperative cancellation"
+      },
+      {
+        "kind": "paragraph",
+        "text": "CancellationToken communicates a request to stop. Cancellation is cooperative: an operation must accept or inspect the token and decide where it can stop safely. Disposing a CancellationTokenSource releases its resources but does not replace cancellation. Cancellation does not forcibly terminate a thread or roll back effects already committed."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "using var source = new CancellationTokenSource();\nsource.Cancel();\ntry { await Task.Delay(1000, source.Token); }\ncatch (OperationCanceledException) when (source.IsCancellationRequested)\n{\n    Console.WriteLine(\"Canceled\");\n}",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The token is already canceled before the delay is requested. Await observes cancellation and the filtered handler prints Canceled."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Pass the token through the entire call chain. Do not label every OperationCanceledException as the user canceling this operation when another token may be involved. Define which completed side effects remain valid after cancellation."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "CancellationToken and task cancellation — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/12.5.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "CancellationToken and task cancellation",
+        "url": "https://metanit.com/sharp/tutorial/12.5.php",
+        "section": "CancellationToken and task cancellation",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for cooperative cancellation. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-14-01-shared-state",
+    "revision": 1,
+    "title": "Shared state and synchronization",
+    "locale": "en",
+    "conceptKey": "csharp-14-01-shared-state",
+    "conceptName": "Shared state and synchronization",
+    "description": "Concurrent operations can interleave accesses to shared mutable state.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Shared state and synchronization"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Concurrent operations can interleave accesses to shared mutable state. An expression such as count++ performs a read-modify-write operation and is not generally atomic. A lock protects a critical section when every participant uses the same lock. Interlocked provides atomic operations for supported simple values."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "int count = 0;\nParallel.For(0, 1000, _ => Interlocked.Increment(ref count));\nConsole.WriteLine(count);",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Each increment is atomic, so no increment is lost. Parallel.For waits for its iterations before returning, and the program prints 1000."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Making one field increment atomic does not protect a multi-field invariant or make a collection safe. Do not await inside a lock statement. Keep lock ownership consistent and avoid holding a lock across slow external calls."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Thread synchronization — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/11.4.php"
+      },
+      {
+        "kind": "link",
+        "text": "Tasks and TPL — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/12.1.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Thread synchronization",
+        "url": "https://metanit.com/sharp/tutorial/11.4.php",
+        "section": "Thread synchronization",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for shared state and synchronization. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "Tasks and TPL",
+        "url": "https://metanit.com/sharp/tutorial/12.1.php",
+        "section": "Tasks and TPL",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for shared state and synchronization. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-21-01-disposal",
+    "revision": 1,
+    "title": "Resource ownership and using",
+    "locale": "en",
+    "conceptKey": "csharp-21-01-disposal",
+    "conceptName": "Resource ownership and using",
+    "description": "Garbage collection reclaims unreachable managed objects, but it does not provide a timely release contract for resources such as file handles.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Resource ownership and using"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Garbage collection reclaims unreachable managed objects, but it does not provide a timely release contract for resources such as file handles. IDisposable supplies deterministic cleanup. A using declaration calls Dispose when control leaves its scope; using a resource does not automatically mean owning a resource created elsewhere."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "using (var stream = new MemoryStream())\n{\n    stream.WriteByte(65);\n    Console.WriteLine(stream.Length);\n}\nConsole.WriteLine(\"Scope ended\");",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The stream contains one byte. Its using scope disposes it before the final message is printed, including when control leaves the block through an exception."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Do not access an object after disposing the resource it needs. A method returning a stream must not dispose that stream before its caller uses it. Use await using for IAsyncDisposable when asynchronous cleanup is required. Cleanup does not imply a database transaction committed."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Dispose — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/8.2.php"
+      },
+      {
+        "kind": "link",
+        "text": "The using statement — Metanit",
+        "url": "https://metanit.com/sharp/tutorial/8.5.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Dispose",
+        "url": "https://metanit.com/sharp/tutorial/8.2.php",
+        "section": "Dispose",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for resource ownership and using. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "The using statement",
+        "url": "https://metanit.com/sharp/tutorial/8.5.php",
+        "section": "The using statement",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for resource ownership and using. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-30-aspnet-01-01-http",
+    "revision": 1,
+    "title": "HTTP requests and responses",
+    "locale": "en",
+    "conceptKey": "csharp-30-aspnet-01-01-http",
+    "conceptName": "HTTP requests and responses",
+    "description": "An HTTP request has a method, target, headers and optionally a body.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "HTTP requests and responses"
+      },
+      {
+        "kind": "paragraph",
+        "text": "An HTTP request has a method, target, headers and optionally a body. The response has a status code, headers and optionally a representation. In ASP.NET Core, HttpContext exposes both sides of the current exchange. The body content type is part of the contract, not a guarantee that arbitrary input is valid."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "using Microsoft.AspNetCore.Http;\nvar context = new DefaultHttpContext();\ncontext.Request.Method = \"GET\";\ncontext.Request.Path = \"/books\";\ncontext.Response.StatusCode = StatusCodes.Status200OK;\nConsole.WriteLine($\"{context.Request.Method} {context.Request.Path}: {context.Response.StatusCode}\");",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "This in-memory context prints GET /books: 200. It demonstrates request/response properties without sending a network request."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The example needs the ASP.NET Core shared framework. A status code set in memory does not prove that a client received a response. Validate path/query/body input, apply authorization separately, and avoid logging sensitive request data."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "HttpRequest — Metanit",
+        "url": "https://metanit.com/sharp/aspnet6/2.5.php"
+      },
+      {
+        "kind": "link",
+        "text": "HttpResponse — Metanit",
+        "url": "https://metanit.com/sharp/aspnet6/2.4.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "HttpRequest",
+        "url": "https://metanit.com/sharp/aspnet6/2.5.php",
+        "section": "HttpRequest",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for http requests and responses. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "HttpResponse",
+        "url": "https://metanit.com/sharp/aspnet6/2.4.php",
+        "section": "HttpResponse",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for http requests and responses. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-30-aspnet-01-02-middleware",
+    "revision": 1,
+    "title": "The middleware pipeline",
+    "locale": "en",
+    "conceptKey": "csharp-30-aspnet-01-02-middleware",
+    "conceptName": "The middleware pipeline",
+    "description": "Middleware forms an ordered request pipeline.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "The middleware pipeline"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Middleware forms an ordered request pipeline. A component can act before and after invoking the next delegate, or end the pipeline without invoking it. Response behavior therefore depends on registration order and whether control continues. RequestDelegate models one asynchronous pipeline step."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "using Microsoft.AspNetCore.Http;\nvar trace = new List<string>();\nRequestDelegate endpoint = context => { trace.Add(\"endpoint\"); return Task.CompletedTask; };\nRequestDelegate middleware = async context =>\n{\n    trace.Add(\"before\");\n    await endpoint(context);\n    trace.Add(\"after\");\n};\nawait middleware(new DefaultHttpContext());\nConsole.WriteLine(string.Join(\", \", trace));",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The trace is before, endpoint, after. Awaiting the next delegate preserves the surrounding completion and failure flow."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "This is a simplified in-memory pipeline, requiring ASP.NET Core. A component that does not call next prevents later components from running. Do not attempt to change headers after a response has started, and keep error handling at an appropriate outer boundary."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Request pipeline and middleware — Metanit",
+        "url": "https://metanit.com/sharp/aspnet6/2.2.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Request pipeline and middleware",
+        "url": "https://metanit.com/sharp/aspnet6/2.2.php",
+        "section": "Request pipeline and middleware",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for the middleware pipeline. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-30-aspnet-01-03-endpoints",
+    "revision": 1,
+    "title": "Endpoint contracts and results",
+    "locale": "en",
+    "conceptKey": "csharp-30-aspnet-01-03-endpoints",
+    "conceptName": "Endpoint contracts and results",
+    "description": "Routing associates a request with an endpoint.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Endpoint contracts and results"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Routing associates a request with an endpoint. Minimal API handlers can return typed result objects that specify response status and representation. A contract should state successful and expected failure responses, accepted inputs and side-effect rules. Returning a result object is separate from writing it to an actual response."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "using Microsoft.AspNetCore.Http;\nusing Microsoft.AspNetCore.Http.HttpResults;\nResults<Ok<Book>, NotFound> result = Find(1);\nConsole.WriteLine(result.Result.GetType().Name);\nstatic Results<Ok<Book>, NotFound> Find(int id) =>\n    id == 1 ? TypedResults.Ok(new Book(1, \"Notes\")) : TypedResults.NotFound();\nrecord Book(int Id, string Title);",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The handler-style function selects the Ok<Book> branch for ID 1. It could be registered with app.MapGet(\"/books/{id:int}\", Find) in an ASP.NET Core application. The example inspects the result without hosting a server."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Route matching is not input validation or authorization. The :int route constraint controls matching rather than providing a complete domain validation policy. A successful response must reflect the actual persistence outcome."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "A simple API — Metanit",
+        "url": "https://metanit.com/sharp/aspnet6/2.11.php"
+      },
+      {
+        "kind": "link",
+        "text": "Endpoints — Metanit",
+        "url": "https://metanit.com/sharp/aspnet6/3.1.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "A simple API",
+        "url": "https://metanit.com/sharp/aspnet6/2.11.php",
+        "section": "A simple API",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for endpoint contracts and results. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "Endpoints",
+        "url": "https://metanit.com/sharp/aspnet6/3.1.php",
+        "section": "Endpoints",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for endpoint contracts and results. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-30-aspnet-03-01-registration",
+    "revision": 1,
+    "title": "Registering and resolving dependencies",
+    "locale": "en",
+    "conceptKey": "csharp-30-aspnet-03-01-registration",
+    "conceptName": "Registering and resolving dependencies",
+    "description": "Dependency injection supplies a class with the collaborators it needs, commonly through constructor parameters.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Registering and resolving dependencies"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Dependency injection supplies a class with the collaborators it needs, commonly through constructor parameters. A service collection records how service types map to implementations or factories. Resolving a service creates its dependency graph according to those registrations and their lifetimes."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "using Microsoft.Extensions.DependencyInjection;\nvar services = new ServiceCollection();\nservices.AddTransient<IMessage, Message>();\nusing var provider = services.BuildServiceProvider();\nConsole.WriteLine(provider.GetRequiredService<IMessage>().Text);\ninterface IMessage { string Text { get; } }\nclass Message : IMessage { public string Text => \"Ready\"; }",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Resolution uses the IMessage registration to construct Message. Reading its property prints Ready."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The example requires ASP.NET Core or the DI package. GetRequiredService throws when the requested service cannot be built. In application code, prefer constructor injection over repeatedly resolving services from a globally accessible provider. The container cannot infer a correct lifetime policy for you."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Dependency injection and IServiceCollection — Metanit",
+        "url": "https://metanit.com/sharp/aspnet6/4.1.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Dependency injection and IServiceCollection",
+        "url": "https://metanit.com/sharp/aspnet6/4.1.php",
+        "section": "Dependency injection and IServiceCollection",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for registering and resolving dependencies. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-40-efcore-01-01-context",
+    "revision": 1,
+    "title": "DbContext and saving changes",
+    "locale": "en",
+    "conceptKey": "csharp-40-efcore-01-01-context",
+    "conceptName": "DbContext and saving changes",
+    "description": "DbContext coordinates entity tracking and database operations for a unit of work.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "DbContext and saving changes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "DbContext coordinates entity tracking and database operations for a unit of work. DbSet<T> exposes entities and query composition. Add stages an entity as Added; SaveChanges sends the pending changes to the configured provider. A context is not a thread-safe shared cache."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "using Microsoft.EntityFrameworkCore;\nusing var db = new NotesDb();\nConsole.WriteLine(db.Entry(new Note { Text = \"Draft\" }).State);\nvar note = new Note { Text = \"Saved later\" };\ndb.Notes.Add(note);\nConsole.WriteLine(db.Entry(note).State);\nclass Note { public int Id { get; set; } public string Text { get; set; } = \"\"; }\nclass NotesDb : DbContext\n{\n    public DbSet<Note> Notes => Set<Note>();\n    protected override void OnConfiguring(DbContextOptionsBuilder options) => options.UseNpgsql(\"Host=localhost;Database=reading_example\");\n}",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "With the EF Core PostgreSQL provider referenced, the tracked states are Detached and Added. This example intentionally does not call SaveChanges or claim that data was persisted. In a configured application, await db.SaveChangesAsync(token) performs the save."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The example requires Npgsql.EntityFrameworkCore.PostgreSQL. Schema creation/migrations and a real connection are separate setup. Await each context operation before starting another on the same context. Dispose a short-lived context rather than holding it as a singleton."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "First EF Core application — Metanit",
+        "url": "https://metanit.com/sharp/efcore/1.2.php"
+      },
+      {
+        "kind": "link",
+        "text": "Basic data operations — Metanit",
+        "url": "https://metanit.com/sharp/efcore/1.4.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "First EF Core application",
+        "url": "https://metanit.com/sharp/efcore/1.2.php",
+        "section": "First EF Core application",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for dbcontext and saving changes. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "Basic data operations",
+        "url": "https://metanit.com/sharp/efcore/1.4.php",
+        "section": "Basic data operations",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for dbcontext and saving changes. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-40-efcore-06-01-queries",
+    "revision": 1,
+    "title": "LINQ to Entities and query projection",
+    "locale": "en",
+    "conceptKey": "csharp-40-efcore-06-01-queries",
+    "conceptName": "LINQ to Entities and query projection",
+    "description": "An EF Core query starts as an expression over an IQueryable<T>.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "LINQ to Entities and query projection"
+      },
+      {
+        "kind": "paragraph",
+        "text": "An EF Core query starts as an expression over an IQueryable<T>. The provider translates supported expressions to a database query when a terminal operation executes it. Filtering and projecting before materialization lets the database return only the rows and columns the application needs."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "using Microsoft.EntityFrameworkCore;\nusing var db = new NotesDb();\nvar query = db.Notes.Where(note => note.Id > 10).Select(note => note.Text);\nConsole.WriteLine(query.ToQueryString().Contains(\"SELECT\"));\nclass Note { public int Id { get; set; } public string Text { get; set; } = \"\"; }\nclass NotesDb : DbContext\n{\n    public DbSet<Note> Notes => Set<Note>();\n    protected override void OnConfiguring(DbContextOptionsBuilder options) => options.UseNpgsql(\"Host=localhost;Database=reading_example\");\n}",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "With the PostgreSQL provider, ToQueryString shows the translated SELECT without executing it. The program prints True. ToListAsync would execute the query and require an available database/schema."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The example needs the EF Core PostgreSQL provider. A custom .NET function may not translate to SQL. Calling ToList too early moves later work into memory. Query translation is provider-dependent, and inspecting SQL alone does not verify results or performance."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "LINQ to Entities — Metanit",
+        "url": "https://metanit.com/sharp/efcore/5.1.php"
+      },
+      {
+        "kind": "link",
+        "text": "Filtering database queries — Metanit",
+        "url": "https://metanit.com/sharp/efcore/5.2.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "LINQ to Entities",
+        "url": "https://metanit.com/sharp/efcore/5.1.php",
+        "section": "LINQ to Entities",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for linq to entities and query projection. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "Filtering database queries",
+        "url": "https://metanit.com/sharp/efcore/5.2.php",
+        "section": "Filtering database queries",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for linq to entities and query projection. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-40-efcore-06-02-tracking",
+    "revision": 1,
+    "title": "Tracking and AsNoTracking",
+    "locale": "en",
+    "conceptKey": "csharp-40-efcore-06-02-tracking",
+    "conceptName": "Tracking and AsNoTracking",
+    "description": "Tracking queries associate returned entity instances with a DbContext so changes can later be saved.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Tracking and AsNoTracking"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Tracking queries associate returned entity instances with a DbContext so changes can later be saved. AsNoTracking requests results without ordinary change tracking, which is useful for read-only work. A projection of scalar values does not need tracked entities merely because it started from a DbSet."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "using Microsoft.EntityFrameworkCore;\nusing var db = new NotesDb();\nvar query = db.Notes.AsNoTracking().Select(note => note.Text);\nConsole.WriteLine(query.ToQueryString().Contains(\"SELECT\"));\nConsole.WriteLine(db.ChangeTracker.Entries().Count());\nclass Note { public int Id { get; set; } public string Text { get; set; } = \"\"; }\nclass NotesDb : DbContext\n{\n    public DbSet<Note> Notes => Set<Note>();\n    protected override void OnConfiguring(DbContextOptionsBuilder options) => options.UseNpgsql(\"Host=localhost;Database=reading_example\");\n}",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The query is translated but not executed. The output is True and then 0 tracked entries. When this scalar projection is executed, it returns text rather than tracked Note objects."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The example requires the PostgreSQL provider. Adding AsNoTracking does not make an already tracked instance disappear. A no-tracking result does not automatically save later property changes. Tracking policy is not an authorization boundary or database isolation level."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Tracking and AsNoTracking — Metanit",
+        "url": "https://metanit.com/sharp/efcore/5.7.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Tracking and AsNoTracking",
+        "url": "https://metanit.com/sharp/efcore/5.7.php",
+        "section": "Tracking and AsNoTracking",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for tracking and asnotracking. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-50-01-constraints",
+    "revision": 1,
+    "title": "SQL queries and durable constraints",
+    "locale": "en",
+    "conceptKey": "csharp-50-01-constraints",
+    "conceptName": "SQL queries and durable constraints",
+    "description": "A SELECT describes rows to return; WHERE filters them and ORDER BY specifies their order.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "SQL queries and durable constraints"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A SELECT describes rows to return; WHERE filters them and ORDER BY specifies their order. A database constraint enforces a rule against every writer. A prior application lookup is not an adequate uniqueness guarantee because another transaction can insert a matching row after the lookup."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "CREATE TABLE books (\n    id integer PRIMARY KEY,\n    isbn text NOT NULL UNIQUE,\n    title text NOT NULL\n);\nSELECT title FROM books WHERE isbn = '978-example' ORDER BY id;",
+        "language": "sql"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The key identifies each row; NOT NULL rejects absent required values and UNIQUE prevents duplicate ISBN values under the database comparison rules. The query returns matching titles and does not modify rows."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "This SQL illustration is compatible with PostgreSQL; it is not executed by the reading page. Bind user values as query parameters rather than concatenating SQL. A database index and a constraint serve related but distinct purposes; uniqueness semantics depend on the database and null/collation rules."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "EF Core keys — Metanit",
+        "url": "https://metanit.com/sharp/efcore/2.7.php"
+      },
+      {
+        "kind": "link",
+        "text": "EF Core indexes — Metanit",
+        "url": "https://metanit.com/sharp/efcore/2.17.php"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "EF Core keys",
+        "url": "https://metanit.com/sharp/efcore/2.7.php",
+        "section": "EF Core keys",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for sql queries and durable constraints. The explanation and example here are independently authored."
+      },
+      {
+        "key": "source-2",
+        "title": "EF Core indexes",
+        "url": "https://metanit.com/sharp/efcore/2.17.php",
+        "section": "EF Core indexes",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for sql queries and durable constraints. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-50-02-transactions",
+    "revision": 1,
+    "title": "Transaction boundaries and rollback",
+    "locale": "en",
+    "conceptKey": "csharp-50-02-transactions",
+    "conceptName": "Transaction boundaries and rollback",
+    "description": "A transaction groups database changes into a commit or rollback boundary.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Transaction boundaries and rollback"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A transaction groups database changes into a commit or rollback boundary. EF Core normally applies a single SaveChanges call transactionally when its provider supports transactions. A sequence of separate saves may require an explicit transaction when their changes must succeed together. Isolation governs what concurrent transactions can observe."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "BEGIN;\nUPDATE accounts SET balance = balance - 10 WHERE id = 1;\nUPDATE accounts SET balance = balance + 10 WHERE id = 2;\nCOMMIT;",
+        "language": "sql"
+      },
+      {
+        "kind": "paragraph",
+        "text": "This SQL outline groups both updates into one commit. If the application detects a failure before commit, it must roll back rather than treating the first update as a completed transfer."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A transaction does not itself verify balances, affected-row counts or business rules. This outline omits those checks and is not a complete transfer implementation. Database rollback does not undo a sent email or an external API call. Provider support, retries and isolation require explicit decisions."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "EF Core transactions — Microsoft",
+        "url": "https://learn.microsoft.com/en-us/ef/core/saving/transactions"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "EF Core transactions",
+        "url": "https://learn.microsoft.com/en-us/ef/core/saving/transactions",
+        "section": "EF Core transactions",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for transaction boundaries and rollback. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  },
+  {
+    "key": "reading-csharp-60-01-tests",
+    "revision": 1,
+    "title": "Behavioral tests and failure cases",
+    "locale": "en",
+    "conceptKey": "csharp-60-01-tests",
+    "conceptName": "Behavioral tests and failure cases",
+    "description": "A useful test checks an observable contract under explicit inputs and conditions.",
+    "lesson": [
+      {
+        "kind": "heading",
+        "text": "Behavioral tests and failure cases"
+      },
+      {
+        "kind": "paragraph",
+        "text": "A useful test checks an observable contract under explicit inputs and conditions. It separates arranging the state, acting on it and checking the result. Failure cases and boundary values expose assumptions that a normal example may miss. Passing tests provide bounded evidence rather than proof of all behavior."
+      },
+      {
+        "kind": "heading",
+        "text": "Example"
+      },
+      {
+        "kind": "code",
+        "text": "int actual = Total(3, 4);\nif (actual != 7) throw new Exception(\"Expected total 7\");\nConsole.WriteLine(\"Contract checked\");\nstatic int Total(int a, int b) => checked(a + b);",
+        "language": "csharp"
+      },
+      {
+        "kind": "paragraph",
+        "text": "This small executable assertion checks one successful result and prints Contract checked. A test framework supplies richer assertions, discovery and reporting; the assertion shown is not a new exercise or a grading mechanism."
+      },
+      {
+        "kind": "heading",
+        "text": "Limits and common mistakes"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Also cover the contract boundaries, such as the checked overflow behavior of this method. Do not assert private call sequences unless they are part of the contract. A mocked database test cannot establish actual provider transaction semantics."
+      },
+      {
+        "kind": "heading",
+        "text": "Sources"
+      },
+      {
+        "kind": "link",
+        "text": "Unit testing best practices — Microsoft",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices"
+      }
+    ],
+    "references": [
+      {
+        "key": "source-1",
+        "title": "Unit testing best practices",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices",
+        "section": "Unit testing best practices",
+        "sourceVersion": "C#/.NET 10 compatible summary; source checked 2026-12-02",
+        "checkedOn": "2026-12-02",
+        "summary": "Reference for behavioral tests and failure cases. The explanation and example here are independently authored."
+      }
+    ],
+    "scenarios": [],
+    "difficulty": "Intermediate"
+  }
+]

@@ -1,0 +1,490 @@
+{
+  "key": "cse-messaging-idempotency",
+  "revision": 1,
+  "title": "Message delivery, idempotency and the outbox",
+  "locale": "en",
+  "conceptKey": "cse-messaging-idempotency",
+  "conceptName": "Message delivery, idempotency and the outbox",
+  "description": "Distinguish publisher confirmation from consumer acknowledgement. Place deduplication and a business effect in one durable boundary. Explain the outbox relay's remaining duplicate window.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Message delivery, idempotency and the outbox"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Original Sensei++ lesson. Target: C# 14 / .NET 10 where applicable. This is one step in a foundation-to-systems survey; completing it does not certify a job level."
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Distinguish publisher confirmation from consumer acknowledgement.",
+        "Place deduplication and a business effect in one durable boundary.",
+        "Explain the outbox relay's remaining duplicate window."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "A publisher confirmation and a consumer acknowledgement describe different parts of delivery. A broker can accept a message before a consumer has completed business processing. With manual acknowledgements, a consumer that commits its work and crashes before acknowledging can receive the message again. The business handler must have a duplicate policy; 'the broker is reliable' does not make every effect exactly once."
+    },
+    {
+      "kind": "paragraph",
+      "text": "For a database-owned effect, store a stable message ID and apply the effect in the same local transaction, protected by an appropriate uniqueness rule. A duplicate can then observe the durable receipt instead of applying the effect again. A check in memory or a separate receipt commit leaves a race/crash window. External effects still need their own idempotency or reconciliation contract."
+    },
+    {
+      "kind": "paragraph",
+      "text": "The transactional outbox stores business changes and an outgoing event in one local database transaction. A relay later publishes committed outbox records. If the relay publishes and crashes before marking the record delivered, it can publish again. The outbox prevents the local database/broker dual-write gap; it does not eliminate all downstream duplicates, ordering questions or schema-version compatibility work."
+    },
+    {
+      "kind": "heading",
+      "text": "Work through an example"
+    },
+    {
+      "kind": "code",
+      "text": "DB transaction: insert processed_message(id) + apply effect; commit\nThen: acknowledge message\nOutbox transaction: save order + outgoing event; commit\nRelay: publish event → observe confirm → mark delivery\nCrash before mark can cause republish.",
+      "language": "text"
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "In a disposable database, replay the same message twice and inject a crash after commit but before acknowledgement. Verify one durable effect. Separately show that an outbox relay can publish twice and document the consumer's duplicate policy."
+    },
+    {
+      "kind": "paragraph",
+      "text": "The mini-lab is a manual exercise: run or investigate it in your own environment. Sensei saves quiz reasoning, but does not compile submitted code or validate a complete design."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "RabbitMQ acknowledgements and publisher confirms",
+      "url": "https://www.rabbitmq.com/docs/confirms"
+    },
+    {
+      "kind": "link",
+      "text": "Transactional outbox pattern",
+      "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html"
+    }
+  ],
+  "references": [
+    {
+      "key": "acks",
+      "title": "RabbitMQ acknowledgements and publisher confirms",
+      "url": "https://www.rabbitmq.com/docs/confirms",
+      "section": "RabbitMQ acknowledgements and publisher confirms",
+      "sourceVersion": "RabbitMQ documentation checked 2026-11-16",
+      "checkedOn": "2026-11-16",
+      "summary": "Publisher confirms and consumer acknowledgements concern separate delivery boundaries."
+    },
+    {
+      "key": "outbox",
+      "title": "Transactional outbox pattern",
+      "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html",
+      "section": "Transactional outbox pattern",
+      "sourceVersion": "AWS Prescriptive Guidance",
+      "checkedOn": "2026-11-16",
+      "summary": "Commit an event with local data changes; consumers must still handle relay duplicates."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism, assumptions and one counterexample in your own words",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A relay publishes an outbox event, receives confirmation, then crashes before saving its sent flag. Explain the next run and what the consumer must guarantee."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "The event can be published again. Use stable event identity and a durable duplicate policy around the consumer effect; a publisher confirm does not prove exactly-once downstream business processing."
+      },
+      "hints": [
+        "Identify the state or responsibility that changes, and who owns it."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Explain the mechanism, assumptions and one counterexample in your own words.",
+            "referenceKeys": [
+              "acks",
+              "outbox"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the stated execution or failure timeline before predicting its result",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A consumer commits its database change, then crashes before manual acknowledgement. The broker redelivers the unacknowledged message. Without deduplication, what can happen?"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "The committed database change must disappear."
+          },
+          {
+            "id": "c1",
+            "text": "The business effect can be applied twice."
+          },
+          {
+            "id": "c3",
+            "text": "The publisher confirmation automatically suppresses the second effect."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ]
+          }
+        ],
+        "explanation": "Redelivery after a committed effect is a normal duplicate window. Deduplication must cover the effect's durable boundary.",
+        "referenceAnswer": "The business effect can be applied twice."
+      },
+      "hints": [
+        "Walk through each step in order; do not assume extra work or guarantees."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Trace the stated execution or failure timeline before predicting its result.",
+            "referenceKeys": [
+              "acks",
+              "outbox"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Separate the guarantees in this case from plausible but unsupported claims",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all supported statements."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "An outbox relay cannot ever publish the same event twice."
+          },
+          {
+            "id": "c1",
+            "text": "A stable message ID can support durable duplicate handling."
+          },
+          {
+            "id": "c2",
+            "text": "An outbox can commit an outgoing event with a local business change."
+          },
+          {
+            "id": "c3",
+            "text": "A publisher confirm proves every consumer committed its business transaction."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Local atomicity, broker acceptance and consumer effects are separate guarantees.",
+        "referenceAnswer": "A stable message ID can support durable duplicate handling. | An outbox can commit an outgoing event with a local business change."
+      },
+      "hints": [
+        "Select every supported statement; distinguish mechanism from desired outcome."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Separate the guarantees in this case from plausible but unsupported claims.",
+            "referenceKeys": [
+              "acks",
+              "outbox"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Respect the explicit dependencies of this procedure",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A new message has an ID not yet processed. The handler uses one local transaction for its receipt and effect, then manual acknowledgement. Order this protocol."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "Begin the local transaction and insert the unique message receipt."
+          },
+          {
+            "id": "c3",
+            "text": "Commit the receipt and effect together."
+          },
+          {
+            "id": "c4",
+            "text": "Acknowledge the message to the broker."
+          },
+          {
+            "id": "c2",
+            "text": "Apply the business effect inside that transaction."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "Acknowledging before the durable effect can lose work; committing a receipt separately can also misrepresent completion.",
+        "referenceAnswer": "Begin the local transaction and insert the unique message receipt. → Apply the business effect inside that transaction. → Commit the receipt and effect together. → Acknowledge the message to the broker."
+      },
+      "hints": [
+        "Find the step whose output is required by the next step."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Respect the explicit dependencies of this procedure.",
+            "referenceKeys": [
+              "acks",
+              "outbox"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the related concepts by their responsibility or behavior",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match each mechanism to its boundary."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "Publisher confirm"
+          },
+          {
+            "id": "c2",
+            "text": "Consumer acknowledgement"
+          },
+          {
+            "id": "c3",
+            "text": "Transactional outbox"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r3",
+            "text": "Atomic local persistence of business state and outgoing intent."
+          },
+          {
+            "id": "r2",
+            "text": "Consumer tells the broker the delivery is handled."
+          },
+          {
+            "id": "r1",
+            "text": "Broker acceptance according to its publish-confirm contract."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "A reliable workflow connects these boundaries without treating them as one transaction.",
+        "referenceAnswer": "Publisher confirm: Broker acceptance according to its publish-confirm contract. | Consumer acknowledgement: Consumer tells the broker the delivery is handled. | Transactional outbox: Atomic local persistence of business state and outgoing intent."
+      },
+      "hints": [
+        "Match by the exact responsibility, not by a familiar keyword."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish the related concepts by their responsibility or behavior.",
+            "referenceKeys": [
+              "acks",
+              "outbox"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Requirement: a crash must not lose an uncommitted order update. Find the defect."
+        },
+        {
+          "kind": "code",
+          "text": "receive message;\nacknowledge message;\nupdate order in database;\ncommit;",
+          "language": "text"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "Acknowledgement automatically commits the database."
+          },
+          {
+            "id": "c1",
+            "text": "The broker can consider delivery handled before the durable business effect exists."
+          },
+          {
+            "id": "c3",
+            "text": "Database commit must precede every possible message receipt."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "If the process stops after acknowledgement but before commit, the broker need not redeliver. Commit the intended effect before acknowledging under this protocol.",
+        "referenceAnswer": "The broker can consider delivery handled before the durable business effect exists."
+      },
+      "hints": [
+        "Look for a concrete counterexample. No issue is a valid answer when the stated contract is respected."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies.",
+            "referenceKeys": [
+              "acks",
+              "outbox"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Advanced"
+}

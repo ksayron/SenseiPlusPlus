@@ -1,0 +1,478 @@
+{
+  "key": "cse-http-api",
+  "revision": 1,
+  "title": "HTTP APIs, middleware and request contracts",
+  "locale": "en",
+  "conceptKey": "cse-http-api",
+  "conceptName": "HTTP APIs, middleware and request contracts",
+  "description": "Trace an ASP.NET Core request pipeline. Distinguish HTTP method semantics from application guarantees. Validate input and return explicit outcomes.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "HTTP APIs, middleware and request contracts"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Original Sensei++ lesson. Target: C# 14 / .NET 10 where applicable. This is one step in a foundation-to-systems survey; completing it does not certify a job level."
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Trace an ASP.NET Core request pipeline.",
+        "Distinguish HTTP method semantics from application guarantees.",
+        "Validate input and return explicit outcomes."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "An HTTP request carries a method, target, headers and possibly a body. The server's contract describes accepted inputs, status outcomes and side effects. GET is intended to be safe; idempotence concerns the intended effect of repeating a request, not whether every response is byte-identical. A POST operation can support an application-level idempotency key, but POST alone does not provide that guarantee."
+    },
+    {
+      "kind": "paragraph",
+      "text": "ASP.NET Core composes middleware around downstream work. A component can run before and after its next delegate or short-circuit without invoking it. Order therefore affects exception handling, authentication and authorization. Authentication identifies a caller; authorization decides whether that caller may perform the action. An endpoint still needs resource-level checks for a particular private object."
+    },
+    {
+      "kind": "paragraph",
+      "text": "Validate external inputs before applying business changes and return distinguishable outcomes for malformed input, missing authentication, forbidden actions and conflicts. Do not use GET to perform a destructive state change. Cancellation tokens can stop cooperating request work, but clients losing a response still need a way to reconcile committed operations. Keep the operation identity across retries when the contract requires deduplication."
+    },
+    {
+      "kind": "heading",
+      "text": "Work through an example"
+    },
+    {
+      "kind": "code",
+      "text": "app.Use(async (context, next) =>\n{\n    Console.Write(\"A\");\n    await next(context);\n    Console.Write(\"C\");\n});\napp.Run(context => { Console.Write(\"B\"); return Task.CompletedTask; });",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Build a small API with validation and a not-found response. Log a harmless request correlation ID. Trace middleware before/after an endpoint, then verify a short-circuit prevents the endpoint from running."
+    },
+    {
+      "kind": "paragraph",
+      "text": "The mini-lab is a manual exercise: run or investigate it in your own environment. Sensei saves quiz reasoning, but does not compile submitted code or validate a complete design."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "ASP.NET Core middleware",
+      "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/?view=aspnetcore-10.0"
+    },
+    {
+      "kind": "link",
+      "text": "HTTP semantics: safe and idempotent methods",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2"
+    }
+  ],
+  "references": [
+    {
+      "key": "middleware",
+      "title": "ASP.NET Core middleware",
+      "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/?view=aspnetcore-10.0",
+      "section": "ASP.NET Core middleware",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Middleware ordering and next control request execution and short-circuiting."
+    },
+    {
+      "key": "http",
+      "title": "HTTP semantics: safe and idempotent methods",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2",
+      "section": "HTTP semantics: safe and idempotent methods",
+      "sourceVersion": "RFC 9110",
+      "checkedOn": "2026-11-16",
+      "summary": "Safety and idempotence describe intended method semantics, not a universal delivery guarantee."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism, assumptions and one counterexample in your own words",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A client retries a POST after losing the response. Explain the evidence required before claiming only one order will exist."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "The server needs an explicit deduplication contract using a stable operation key, matching request semantics and a durable result boundary. HTTP POST and local cancellation alone do not ensure it."
+      },
+      "hints": [
+        "Identify the state or responsibility that changes, and who owns it."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Explain the mechanism, assumptions and one counterexample in your own words.",
+            "referenceKeys": [
+              "middleware",
+              "http"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the stated execution or failure timeline before predicting its result",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "For one request, middleware writes A, awaits the endpoint, then writes C. The endpoint writes B and completes successfully. What is the output order?"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "BAC"
+          },
+          {
+            "id": "c2",
+            "text": "ACB"
+          },
+          {
+            "id": "c1",
+            "text": "ABC"
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ]
+          }
+        ],
+        "explanation": "The middleware runs before downstream work and resumes after it completes: A, B, then C.",
+        "referenceAnswer": "ABC"
+      },
+      "hints": [
+        "Walk through each step in order; do not assume extra work or guarantees."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Trace the stated execution or failure timeline before predicting its result.",
+            "referenceKeys": [
+              "middleware",
+              "http"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Separate the guarantees in this case from plausible but unsupported claims",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all supported statements."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "Every retried POST is deduplicated by HTTP automatically."
+          },
+          {
+            "id": "c2",
+            "text": "Authentication and authorization answer different questions."
+          },
+          {
+            "id": "c3",
+            "text": "A GET endpoint is an appropriate default for deleting an order."
+          },
+          {
+            "id": "c1",
+            "text": "Middleware can finish a response without calling the next component."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "The pipeline can short-circuit; method semantics and application deduplication need deliberate contracts.",
+        "referenceAnswer": "Middleware can finish a response without calling the next component. | Authentication and authorization answer different questions."
+      },
+      "hints": [
+        "Select every supported statement; distinguish mechanism from desired outcome."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Separate the guarantees in this case from plausible but unsupported claims.",
+            "referenceKeys": [
+              "middleware",
+              "http"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Respect the explicit dependencies of this procedure",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "This private update requires a known caller and an object-level permission decision before mutation. Order the stated steps."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "Validate and commit the permitted change."
+          },
+          {
+            "id": "c2",
+            "text": "Load the resource through the intended ownership boundary."
+          },
+          {
+            "id": "c1",
+            "text": "Authenticate the caller."
+          },
+          {
+            "id": "c3",
+            "text": "Authorize the requested update on that resource."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "A mutation must not occur before the applicable permission decision.",
+        "referenceAnswer": "Authenticate the caller. → Load the resource through the intended ownership boundary. → Authorize the requested update on that resource. → Validate and commit the permitted change."
+      },
+      "hints": [
+        "Find the step whose output is required by the next step."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Respect the explicit dependencies of this procedure.",
+            "referenceKeys": [
+              "middleware",
+              "http"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the related concepts by their responsibility or behavior",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match each HTTP outcome to this API's stated contract."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "409"
+          },
+          {
+            "id": "c2",
+            "text": "401"
+          },
+          {
+            "id": "c1",
+            "text": "400"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r1",
+            "text": "Malformed request input."
+          },
+          {
+            "id": "r2",
+            "text": "Authentication is required or invalid."
+          },
+          {
+            "id": "r3",
+            "text": "A conflict with the resource's current state."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "These meanings help callers distinguish validation, authentication and domain-state conflicts.",
+        "referenceAnswer": "400: Malformed request input. | 401: Authentication is required or invalid. | 409: A conflict with the resource's current state."
+      },
+      "hints": [
+        "Match by the exact responsibility, not by a familiar keyword."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish the related concepts by their responsibility or behavior.",
+            "referenceKeys": [
+              "middleware",
+              "http"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "The endpoint is a public link that crawlers or prefetchers can visit. Find the method-contract problem."
+        },
+        {
+          "kind": "code",
+          "text": "app.MapGet(\"/orders/{id}/delete\", async (int id, Store db) =>\n{\n    await db.DeleteOrder(id);\n    return Results.Ok();\n});",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "Returning Ok automatically rolls the delete back."
+          },
+          {
+            "id": "c3",
+            "text": "Route parameters cannot contain identifiers."
+          },
+          {
+            "id": "c1",
+            "text": "GET performs a destructive state change despite its safe-method semantics."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "Use an explicit state-changing method and the appropriate authentication, authorization and request-forgery defenses.",
+        "referenceAnswer": "GET performs a destructive state change despite its safe-method semantics."
+      },
+      "hints": [
+        "Look for a concrete counterexample. No issue is a valid answer when the stated contract is respected."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies.",
+            "referenceKeys": [
+              "middleware",
+              "http"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Intermediate"
+}

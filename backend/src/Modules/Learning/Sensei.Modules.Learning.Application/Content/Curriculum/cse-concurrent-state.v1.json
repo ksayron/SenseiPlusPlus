@@ -1,0 +1,476 @@
+{
+  "key": "cse-concurrent-state",
+  "revision": 1,
+  "title": "Concurrent state: atomicity, bounds and ownership",
+  "locale": "en",
+  "conceptKey": "cse-concurrent-state",
+  "conceptName": "Concurrent state: atomicity, bounds and ownership",
+  "description": "Recognize read-modify-write races. Choose synchronization for shared state. Bound parallel work instead of launching an unlimited fan-out.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Concurrent state: atomicity, bounds and ownership"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Original Sensei++ lesson. Target: C# 14 / .NET 10 where applicable. This is one step in a foundation-to-systems survey; completing it does not certify a job level."
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Recognize read-modify-write races.",
+        "Choose synchronization for shared state.",
+        "Bound parallel work instead of launching an unlimited fan-out."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "When two workers read the same counter, both can compute the same next value and overwrite each other. A compound operation is not atomic merely because its individual reads and writes are simple. Protect a shared invariant with an appropriate lock, atomic operation or ownership model. Interlocked.Increment fits a single atomic counter; a multi-field invariant generally needs a larger protected transition."
+    },
+    {
+      "kind": "paragraph",
+      "text": "Keep critical sections short and do not hold an ordinary monitor across await. Asynchronous coordination may use SemaphoreSlim with awaited acquisition and guaranteed release. A limit of ten admitted operations controls concurrency, not requests per second. Queue capacity, upstream arrival rate and downstream latency still determine overload behavior. Cancellation while waiting must not release a permit that was never acquired."
+    },
+    {
+      "kind": "paragraph",
+      "text": "Prefer independent per-operation state when practical. A concurrent collection protects its documented operations, not arbitrary multi-step workflows around them. Likewise, per-process locking does not coordinate multiple server processes. A distributed invariant such as one unique order number needs an authority shared by those processes, for example an appropriate database constraint and transaction."
+    },
+    {
+      "kind": "heading",
+      "text": "Work through an example"
+    },
+    {
+      "kind": "code",
+      "text": "await gate.WaitAsync(ct);\ntry\n{\n    await ProcessAsync(item, ct);\n}\nfinally\n{\n    gate.Release();\n}",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Compare an unsynchronized counter with Interlocked.Increment under parallel load. Then limit a fake slow operation with SemaphoreSlim and measure peak concurrency. Inject cancellation before and after permit acquisition."
+    },
+    {
+      "kind": "paragraph",
+      "text": "The mini-lab is a manual exercise: run or investigate it in your own environment. Sensei saves quiz reasoning, but does not compile submitted code or validate a complete design."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "Managed threading best practices",
+      "url": "https://learn.microsoft.com/en-us/dotnet/standard/threading/managed-threading-best-practices"
+    },
+    {
+      "kind": "link",
+      "text": "SemaphoreSlim.WaitAsync",
+      "url": "https://learn.microsoft.com/en-us/dotnet/api/system.threading.semaphoreslim.waitasync?view=net-10.0"
+    }
+  ],
+  "references": [
+    {
+      "key": "threading",
+      "title": "Managed threading best practices",
+      "url": "https://learn.microsoft.com/en-us/dotnet/standard/threading/managed-threading-best-practices",
+      "section": "Managed threading best practices",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Shared state requires deliberate synchronization and careful blocking behavior."
+    },
+    {
+      "key": "semaphore",
+      "title": "SemaphoreSlim.WaitAsync",
+      "url": "https://learn.microsoft.com/en-us/dotnet/api/system.threading.semaphoreslim.waitasync?view=net-10.0",
+      "section": "SemaphoreSlim.WaitAsync",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Asynchronous permit acquisition can be cancelled and must be paired with appropriate release."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism, assumptions and one counterexample in your own words",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Two application instances each lock their own in-memory object before creating a supposedly unique invoice number. Explain what remains unprotected."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "The locks coordinate only threads sharing each object. The cross-instance uniqueness rule needs a shared authority such as a database unique constraint; handle collisions and retries explicitly."
+      },
+      "hints": [
+        "Identify the state or responsibility that changes, and who owns it."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Explain the mechanism, assumptions and one counterexample in your own words.",
+            "referenceKeys": [
+              "threading",
+              "semaphore"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the stated execution or failure timeline before predicting its result",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Two threads both read counter=0, compute read+1, then both write 1. What is the final counter in this specified interleaving?"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "2"
+          },
+          {
+            "id": "c2",
+            "text": "1"
+          },
+          {
+            "id": "c1",
+            "text": "0"
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "The second write overwrites the same value; one increment is lost in this particular read-modify-write interleaving.",
+        "referenceAnswer": "1"
+      },
+      "hints": [
+        "Walk through each step in order; do not assume extra work or guarantees."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Trace the stated execution or failure timeline before predicting its result.",
+            "referenceKeys": [
+              "threading",
+              "semaphore"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Separate the guarantees in this case from plausible but unsupported claims",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all justified statements."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "A concurrent dictionary makes every workflow using it transactional."
+          },
+          {
+            "id": "c2",
+            "text": "Bounded concurrency can limit simultaneous pressure on a dependency."
+          },
+          {
+            "id": "c3",
+            "text": "A per-process lock enforces uniqueness across all deployed processes."
+          },
+          {
+            "id": "c1",
+            "text": "Interlocked.Increment can protect one counter increment."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Synchronization guarantees have a scope: one operation, one invariant, one process, or a shared external authority.",
+        "referenceAnswer": "Interlocked.Increment can protect one counter increment. | Bounded concurrency can limit simultaneous pressure on a dependency."
+      },
+      "hints": [
+        "Select every supported statement; distinguish mechanism from desired outcome."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Separate the guarantees in this case from plausible but unsupported claims.",
+            "referenceKeys": [
+              "threading",
+              "semaphore"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Respect the explicit dependencies of this procedure",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "The semaphore wait succeeds. Order the protected operation and cleanup required by this exact pattern."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "Acquire the permit with WaitAsync."
+          },
+          {
+            "id": "c3",
+            "text": "Await the protected operation."
+          },
+          {
+            "id": "c4",
+            "text": "Release the acquired permit in finally."
+          },
+          {
+            "id": "c2",
+            "text": "Enter the try block after acquisition."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "Entering try after successful acquisition avoids releasing a permit when the wait itself was cancelled.",
+        "referenceAnswer": "Acquire the permit with WaitAsync. → Enter the try block after acquisition. → Await the protected operation. → Release the acquired permit in finally."
+      },
+      "hints": [
+        "Find the step whose output is required by the next step."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Respect the explicit dependencies of this procedure.",
+            "referenceKeys": [
+              "threading",
+              "semaphore"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the related concepts by their responsibility or behavior",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match the requirement with a suitable mechanism."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "One atomic integer increment"
+          },
+          {
+            "id": "c2",
+            "text": "At most N simultaneous asynchronous operations"
+          },
+          {
+            "id": "c3",
+            "text": "Unique key across server instances"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r3",
+            "text": "A shared database uniqueness constraint."
+          },
+          {
+            "id": "r1",
+            "text": "Interlocked.Increment."
+          },
+          {
+            "id": "r2",
+            "text": "SemaphoreSlim admission."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "The mechanism must cover the actual participants and invariant.",
+        "referenceAnswer": "One atomic integer increment: Interlocked.Increment. | At most N simultaneous asynchronous operations: SemaphoreSlim admission. | Unique key across server instances: A shared database uniqueness constraint."
+      },
+      "hints": [
+        "Match by the exact responsibility, not by a familiar keyword."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish the related concepts by their responsibility or behavior.",
+            "referenceKeys": [
+              "threading",
+              "semaphore"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "WaitAsync has already succeeded. The requirement is one release even if ProcessAsync throws. Find listed defects or choose No issue."
+        },
+        {
+          "kind": "code",
+          "text": "await gate.WaitAsync(ct);\ntry { await ProcessAsync(ct); }\nfinally { gate.Release(); }",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "An exception bypasses finally during normal unwinding."
+          },
+          {
+            "id": "c3",
+            "text": "await automatically releases the semaphore before processing."
+          },
+          {
+            "id": "c2",
+            "text": "The successful wait can never be paired with Release."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "noIssue": true
+          }
+        ],
+        "explanation": "The permit is acquired before try and released in finally after the awaited operation, including ordinary exception unwinding.",
+        "referenceAnswer": "No issue under the stated assumptions."
+      },
+      "hints": [
+        "Look for a concrete counterexample. No issue is a valid answer when the stated contract is respected."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies.",
+            "referenceKeys": [
+              "threading",
+              "semaphore"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Intermediate"
+}

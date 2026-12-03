@@ -1,0 +1,25 @@
+{
+  "verifiedOn": "2026-12-03",
+  "database": "sensei",
+  "concepts": 40,
+  "navigationContainers": 21,
+  "activeNodes": 61,
+  "materialsByLocale": {
+    "en": 40,
+    "ru": 40
+  },
+  "publicationStates": {
+    "Published": 80
+  },
+  "definitionComparison": "All 80 definitions match authored titles, locale, concept identity, explanations, examples, references and zero scenarios.",
+  "review": "Codex AI editorial review; no human review",
+  "retirement": true,
+  "remainingRows": {
+    "learning.exercise_versions": 0,
+    "learning.sessions": 0,
+    "evidence.observations": 0,
+    "evidence.knowledge_states": 0,
+    "evidence.code_quiz_assessments": 0
+  },
+  "manifestSha256": "404f61ee39fdd654319117ac1b401f9f543baf627b19dedbc61a961b37d0d6ff"
+}

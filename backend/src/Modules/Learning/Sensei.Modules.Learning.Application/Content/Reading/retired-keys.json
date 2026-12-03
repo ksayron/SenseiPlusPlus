@@ -1,0 +1,10 @@
+[
+  "cse-architecture-boundaries", "cse-async-cancellation", "cse-authorization-security", "cse-caching-scale",
+  "cse-collections-cost", "cse-concurrent-state", "cse-data-transactions", "cse-decisions-loops",
+  "cse-dependency-lifetimes", "cse-errors-resources", "cse-expressions-values", "cse-first-program",
+  "cse-http-api", "cse-linq-execution", "cse-messaging-idempotency", "cse-methods-results",
+  "cse-objects-contracts", "cse-performance-observability", "cse-replication-consistency", "cse-resilience-workflows",
+  "cse-system-design-capstone", "cse-testing-contracts", "cse-values-null", "csharp-fixture",
+  "delegates-fixture", "issue-4-smoke", "oop-fixture", "orbital-fixture", "orbital-signals-fixture",
+  "practice-fixture", "reading-fixture", "value-reference-fixture"
+]

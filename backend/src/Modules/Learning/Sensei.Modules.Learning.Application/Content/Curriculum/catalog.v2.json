@@ -1,0 +1,205 @@
+{
+  "key": "csharp-engineering",
+  "revision": 2,
+  "title": "C# foundations to distributed systems",
+  "locale": "en",
+  "description": "A 23-topic guided survey with original lessons, six exercise formats and manual labs. Practice evidence is not certification of seniority.",
+  "stages": [
+    {
+      "packKey": "cse-first-program",
+      "revision": 2,
+      "track": "Foundations",
+      "prerequisites": []
+    },
+    {
+      "packKey": "cse-expressions-values",
+      "revision": 1,
+      "track": "Foundations",
+      "prerequisites": [
+        "cse-first-program"
+      ]
+    },
+    {
+      "packKey": "cse-decisions-loops",
+      "revision": 1,
+      "track": "Foundations",
+      "prerequisites": [
+        "cse-expressions-values"
+      ]
+    },
+    {
+      "packKey": "cse-methods-results",
+      "revision": 1,
+      "track": "Foundations",
+      "prerequisites": [
+        "cse-decisions-loops"
+      ]
+    },
+    {
+      "packKey": "cse-values-null",
+      "revision": 2,
+      "track": "Foundations",
+      "prerequisites": [
+        "cse-methods-results"
+      ]
+    },
+    {
+      "packKey": "cse-objects-contracts",
+      "revision": 1,
+      "track": "Foundations",
+      "prerequisites": [
+        "cse-values-null"
+      ]
+    },
+    {
+      "packKey": "cse-collections-cost",
+      "revision": 1,
+      "track": "Foundations",
+      "prerequisites": [
+        "cse-objects-contracts"
+      ]
+    },
+    {
+      "packKey": "cse-linq-execution",
+      "revision": 1,
+      "track": "Foundations",
+      "prerequisites": [
+        "cse-collections-cost"
+      ]
+    },
+    {
+      "packKey": "cse-errors-resources",
+      "revision": 1,
+      "track": "Foundations",
+      "prerequisites": [
+        "cse-objects-contracts"
+      ]
+    },
+    {
+      "packKey": "cse-async-cancellation",
+      "revision": 2,
+      "track": "Backend",
+      "prerequisites": [
+        "cse-errors-resources",
+        "cse-linq-execution"
+      ]
+    },
+    {
+      "packKey": "cse-concurrent-state",
+      "revision": 1,
+      "track": "Backend",
+      "prerequisites": [
+        "cse-async-cancellation"
+      ]
+    },
+    {
+      "packKey": "cse-testing-contracts",
+      "revision": 1,
+      "track": "Backend",
+      "prerequisites": [
+        "cse-errors-resources",
+        "cse-objects-contracts"
+      ]
+    },
+    {
+      "packKey": "cse-http-api",
+      "revision": 1,
+      "track": "Backend",
+      "prerequisites": [
+        "cse-testing-contracts",
+        "cse-async-cancellation"
+      ]
+    },
+    {
+      "packKey": "cse-dependency-lifetimes",
+      "revision": 1,
+      "track": "Backend",
+      "prerequisites": [
+        "cse-http-api",
+        "cse-concurrent-state"
+      ]
+    },
+    {
+      "packKey": "cse-data-transactions",
+      "revision": 1,
+      "track": "Backend",
+      "prerequisites": [
+        "cse-dependency-lifetimes",
+        "cse-linq-execution"
+      ]
+    },
+    {
+      "packKey": "cse-authorization-security",
+      "revision": 1,
+      "track": "Engineering",
+      "prerequisites": [
+        "cse-data-transactions",
+        "cse-http-api"
+      ]
+    },
+    {
+      "packKey": "cse-performance-observability",
+      "revision": 1,
+      "track": "Engineering",
+      "prerequisites": [
+        "cse-data-transactions",
+        "cse-concurrent-state"
+      ]
+    },
+    {
+      "packKey": "cse-architecture-boundaries",
+      "revision": 1,
+      "track": "Engineering",
+      "prerequisites": [
+        "cse-authorization-security",
+        "cse-testing-contracts"
+      ]
+    },
+    {
+      "packKey": "cse-caching-scale",
+      "revision": 1,
+      "track": "Systems",
+      "prerequisites": [
+        "cse-performance-observability",
+        "cse-architecture-boundaries"
+      ]
+    },
+    {
+      "packKey": "cse-messaging-idempotency",
+      "revision": 2,
+      "track": "Systems",
+      "prerequisites": [
+        "cse-data-transactions",
+        "cse-concurrent-state"
+      ]
+    },
+    {
+      "packKey": "cse-replication-consistency",
+      "revision": 1,
+      "track": "Systems",
+      "prerequisites": [
+        "cse-messaging-idempotency",
+        "cse-caching-scale"
+      ]
+    },
+    {
+      "packKey": "cse-resilience-workflows",
+      "revision": 1,
+      "track": "Systems",
+      "prerequisites": [
+        "cse-replication-consistency",
+        "cse-messaging-idempotency"
+      ]
+    },
+    {
+      "packKey": "cse-system-design-capstone",
+      "revision": 1,
+      "track": "Systems",
+      "prerequisites": [
+        "cse-resilience-workflows",
+        "cse-authorization-security",
+        "cse-performance-observability"
+      ]
+    }
+  ]
+}

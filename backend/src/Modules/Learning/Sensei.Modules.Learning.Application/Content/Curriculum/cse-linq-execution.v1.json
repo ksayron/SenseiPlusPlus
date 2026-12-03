@@ -1,0 +1,483 @@
+{
+  "key": "cse-linq-execution",
+  "revision": 1,
+  "title": "LINQ: queries, enumeration and snapshots",
+  "locale": "en",
+  "conceptKey": "cse-linq-execution",
+  "conceptName": "LINQ: queries, enumeration and snapshots",
+  "description": "Recognize deferred enumeration. Choose when to materialize a snapshot. Distinguish LINQ to Objects from a database provider.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "LINQ: queries, enumeration and snapshots"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Original Sensei++ lesson. Target: C# 14 / .NET 10 where applicable. This is one step in a foundation-to-systems survey; completing it does not certify a job level."
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Recognize deferred enumeration.",
+        "Choose when to materialize a snapshot.",
+        "Distinguish LINQ to Objects from a database provider."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "A LINQ query describes a transformation over a source. Many sequence-returning operators defer work until enumeration. Creating a Where query over a mutable list does not normally copy the list at that moment. Later enumeration can see later source contents. Terminal operations such as Count execute an operation; ToList materializes the values observed during that enumeration."
+    },
+    {
+      "kind": "paragraph",
+      "text": "A materialized list is a snapshot of the sequence's items, not a deep clone of every referenced object. Repeating enumeration can repeat expensive work or observable side effects. Keep query selectors and predicates free of avoidable side effects. If a caller needs stable repeated results, choose an explicit materialization boundary and account for memory consumption."
+    },
+    {
+      "kind": "paragraph",
+      "text": "IQueryable can represent operations for a provider, such as EF Core translating supported expressions into SQL. A method that works for in-memory objects may not translate. Moving to local enumeration too early can fetch more rows than intended. Inspect generated SQL and apply deliberate filtering, projection and limits near the database; do not infer database behavior from a small in-memory list alone."
+    },
+    {
+      "kind": "heading",
+      "text": "Work through an example"
+    },
+    {
+      "kind": "code",
+      "text": "var values = new List<int> { 1, 2 };\nvar query = values.Where(x => x > 1);\nvalues.Add(3);\nvar snapshot = query.ToList(); // 2, 3\nvalues.Add(4); // snapshot still contains 2, 3",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Write one deferred query and one ToList snapshot, mutate the source, and predict both results. With EF Core, inspect SQL for a projected, filtered query rather than assuming it matches LINQ to Objects execution."
+    },
+    {
+      "kind": "paragraph",
+      "text": "The mini-lab is a manual exercise: run or investigate it in your own environment. Sensei saves quiz reasoning, but does not compile submitted code or validate a complete design."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "Deferred execution and lazy evaluation",
+      "url": "https://learn.microsoft.com/en-us/dotnet/standard/linq/deferred-execution-lazy-evaluation"
+    },
+    {
+      "kind": "link",
+      "text": "EF Core efficient querying",
+      "url": "https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying"
+    }
+  ],
+  "references": [
+    {
+      "key": "deferred",
+      "title": "Deferred execution and lazy evaluation",
+      "url": "https://learn.microsoft.com/en-us/dotnet/standard/linq/deferred-execution-lazy-evaluation",
+      "section": "Deferred execution and lazy evaluation",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Deferred queries execute when their values are requested."
+    },
+    {
+      "key": "querying",
+      "title": "EF Core efficient querying",
+      "url": "https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying",
+      "section": "EF Core efficient querying",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Projection, limits and query translation affect database work."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism, assumptions and one counterexample in your own words",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A report enumerates a query twice while its list source changes between enumerations. Explain why the outputs can differ and what ToList does and does not freeze."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "Deferred work observes the source at enumeration time. Materialize once for stable sequence membership; referenced item objects can still be mutable. Consider memory and database translation separately."
+      },
+      "hints": [
+        "Identify the state or responsibility that changes, and who owns it."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Explain the mechanism, assumptions and one counterexample in your own words.",
+            "referenceKeys": [
+              "deferred",
+              "querying"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the stated execution or failure timeline before predicting its result",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "What is printed using LINQ to Objects?"
+        },
+        {
+          "kind": "code",
+          "text": "var values = new List<int> { 1, 2 };\nvar q = values.Where(x => x > 1);\nvalues.Add(3);\nConsole.WriteLine(q.Count());",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "2"
+          },
+          {
+            "id": "c1",
+            "text": "1"
+          },
+          {
+            "id": "c3",
+            "text": "3"
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Count enumerates after 3 was added. Both 2 and 3 satisfy the predicate.",
+        "referenceAnswer": "2"
+      },
+      "hints": [
+        "Walk through each step in order; do not assume extra work or guarantees."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Trace the stated execution or failure timeline before predicting its result.",
+            "referenceKeys": [
+              "deferred",
+              "querying"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Separate the guarantees in this case from plausible but unsupported claims",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all justified statements."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "Every LINQ operator is deferred."
+          },
+          {
+            "id": "c4",
+            "text": "An in-memory predicate is guaranteed to translate into SQL."
+          },
+          {
+            "id": "c2",
+            "text": "ToList materializes the sequence observed during that call."
+          },
+          {
+            "id": "c1",
+            "text": "Enumerating a deferred query twice can repeat its work."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Execution timing depends on the operator and provider. Materialization is deliberate, not universal.",
+        "referenceAnswer": "Enumerating a deferred query twice can repeat its work. | ToList materializes the sequence observed during that call."
+      },
+      "hints": [
+        "Select every supported statement; distinguish mechanism from desired outcome."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Separate the guarantees in this case from plausible but unsupported claims.",
+            "referenceKeys": [
+              "deferred",
+              "querying"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Respect the explicit dependencies of this procedure",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "The requirement is to snapshot the current matching values before any source mutation. Order this exact sequence."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "Materialize it with ToList."
+          },
+          {
+            "id": "c1",
+            "text": "Create the filtering query over the current source."
+          },
+          {
+            "id": "c4",
+            "text": "Read the materialized list."
+          },
+          {
+            "id": "c3",
+            "text": "Mutate the original source."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "Enumerating only after mutation would snapshot a different sequence.",
+        "referenceAnswer": "Create the filtering query over the current source. → Materialize it with ToList. → Mutate the original source. → Read the materialized list."
+      },
+      "hints": [
+        "Find the step whose output is required by the next step."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Respect the explicit dependencies of this procedure.",
+            "referenceKeys": [
+              "deferred",
+              "querying"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the related concepts by their responsibility or behavior",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match the expression to its role."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "Where(predicate)"
+          },
+          {
+            "id": "c3",
+            "text": "IQueryable<T>"
+          },
+          {
+            "id": "c2",
+            "text": "ToList()"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r1",
+            "text": "Describe a filtering operation."
+          },
+          {
+            "id": "r2",
+            "text": "Materialize the current enumeration."
+          },
+          {
+            "id": "r3",
+            "text": "Represent a query a provider may translate."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "A query description, its materialized results and its provider contract are separate concepts.",
+        "referenceAnswer": "Where(predicate): Describe a filtering operation. | ToList(): Materialize the current enumeration. | IQueryable<T>: Represent a query a provider may translate."
+      },
+      "hints": [
+        "Match by the exact responsibility, not by a familiar keyword."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish the related concepts by their responsibility or behavior.",
+            "referenceKeys": [
+              "deferred",
+              "querying"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Requirement: saved must contain only the values present before Add(4). Identify the defect."
+        },
+        {
+          "kind": "code",
+          "text": "var values = new List<int> { 1, 2 };\nvar saved = values.Where(x => x > 1);\nvalues.Add(4);\nConsole.WriteLine(string.Join(\",\", saved));",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "saved is deferred, so later enumeration also observes 4."
+          },
+          {
+            "id": "c3",
+            "text": "string.Join can never enumerate integers."
+          },
+          {
+            "id": "c2",
+            "text": "Where must modify values in place."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "The name saved does not create a snapshot. Materialize before the mutation if snapshot membership is the required contract.",
+        "referenceAnswer": "saved is deferred, so later enumeration also observes 4."
+      },
+      "hints": [
+        "Look for a concrete counterexample. No issue is a valid answer when the stated contract is respected."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies.",
+            "referenceKeys": [
+              "deferred",
+              "querying"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Intermediate"
+}

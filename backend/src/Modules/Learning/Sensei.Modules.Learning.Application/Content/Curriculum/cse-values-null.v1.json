@@ -1,0 +1,501 @@
+{
+  "key": "cse-values-null",
+  "revision": 1,
+  "title": "Value copies, shared references and null",
+  "locale": "en",
+  "conceptKey": "cse-values-null",
+  "conceptName": "Value copies, shared references and null",
+  "description": "Distinguish copying a value from copying a reference. Trace mutation versus reassignment. Treat nullable annotations as compile-time guidance.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Value copies, shared references and null"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Original Sensei++ lesson. Target: C# 14 / .NET 10 where applicable. This is one step in a foundation-to-systems survey; completing it does not certify a job level."
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Distinguish copying a value from copying a reference.",
+        "Trace mutation versus reassignment.",
+        "Treat nullable annotations as compile-time guidance."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "Assignment copies the variable's value. For int that is the integer; for a List<int> variable it is a reference to a list object. Two variables can therefore refer to the same list. Mutating that list is visible through either reference, while assigning one variable to a different list does not change the other variable. These are semantic rules, not a universal claim that structs live on the stack and classes live on the heap."
+    },
+    {
+      "kind": "paragraph",
+      "text": "A struct is a value type, but it may contain reference-typed fields. Copying the struct copies those references rather than recursively cloning every reachable object. string is a reference type with immutable contents: assigning a newly constructed string changes a variable, not the original string object. Ask both what was copied and what operation later changed."
+    },
+    {
+      "kind": "paragraph",
+      "text": "A nullable reference annotation expresses an intention checked by compiler analysis. A null check can establish a safe path before dereferencing. The null-forgiving operator suppresses a warning; it does not allocate an object or insert a runtime guard. Inputs arriving from serialization or external code still need validation at the appropriate boundary."
+    },
+    {
+      "kind": "heading",
+      "text": "Work through an example"
+    },
+    {
+      "kind": "code",
+      "text": "var first = new List<int> { 1 };\nvar second = first;\nsecond.Add(2); // first.Count is now 2\nsecond = new List<int>(); // first still has two items",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Create examples of int copying, list aliasing and list reassignment. Predict each result before running it. Add a nullable input and compare a real null check with the null-forgiving operator."
+    },
+    {
+      "kind": "paragraph",
+      "text": "The mini-lab is a manual exercise: run or investigate it in your own environment. Sensei saves quiz reasoning, but does not compile submitted code or validate a complete design."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "C# value types",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/value-types"
+    },
+    {
+      "kind": "link",
+      "text": "C# reference types",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/reference-types"
+    },
+    {
+      "kind": "link",
+      "text": "Nullable reference types",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/null-safety/nullable-reference-types"
+    }
+  ],
+  "references": [
+    {
+      "key": "value-types",
+      "title": "C# value types",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/value-types",
+      "section": "C# value types",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Value assignment copies a value, including reference fields inside a struct."
+    },
+    {
+      "key": "reference-types",
+      "title": "C# reference types",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/reference-types",
+      "section": "C# reference types",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Reference variables can point at the same mutable object."
+    },
+    {
+      "key": "nullable",
+      "title": "Nullable reference types",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/null-safety/nullable-reference-types",
+      "section": "Nullable reference types",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Nullable analysis produces warnings; suppression is not runtime validation."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism, assumptions and one counterexample in your own words",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A teammate says changing a copied struct cannot affect any object reachable from the original. Explain a counterexample involving a List field."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "The struct itself is copied, but its List reference is copied too. Both struct values can still reference one mutable list; a deep copy needs an explicit policy."
+      },
+      "hints": [
+        "Identify the state or responsibility that changes, and who owns it."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Explain the mechanism, assumptions and one counterexample in your own words.",
+            "referenceKeys": [
+              "value-types",
+              "reference-types",
+              "nullable"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the stated execution or failure timeline before predicting its result",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "What does the final line print? List<int> is available."
+        },
+        {
+          "kind": "code",
+          "text": "var a = new List<int> { 4 };\nvar b = a;\nb.Add(5);\nb = new List<int> { 9 };\nConsole.WriteLine(a.Count);",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "3"
+          },
+          {
+            "id": "c1",
+            "text": "1"
+          },
+          {
+            "id": "c2",
+            "text": "2"
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Add changes the shared original list to two items. Reassigning b does not replace the list referenced by a.",
+        "referenceAnswer": "2"
+      },
+      "hints": [
+        "Walk through each step in order; do not assume extra work or guarantees."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Trace the stated execution or failure timeline before predicting its result.",
+            "referenceKeys": [
+              "value-types",
+              "reference-types",
+              "nullable"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Separate the guarantees in this case from plausible but unsupported claims",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all supported statements."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "Every struct copy recursively clones its referenced objects."
+          },
+          {
+            "id": "c1",
+            "text": "Assigning an int variable copies its integer value."
+          },
+          {
+            "id": "c2",
+            "text": "Two reference variables may point at the same object."
+          },
+          {
+            "id": "c3",
+            "text": "The ! suffix creates a missing object at runtime."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Ordinary assignment is a value copy; a copied reference still addresses the same object. Warning suppression and deep cloning are different operations.",
+        "referenceAnswer": "Assigning an int variable copies its integer value. | Two reference variables may point at the same object."
+      },
+      "hints": [
+        "Select every supported statement; distinguish mechanism from desired outcome."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Separate the guarantees in this case from plausible but unsupported claims.",
+            "referenceKeys": [
+              "value-types",
+              "reference-types",
+              "nullable"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Respect the explicit dependencies of this procedure",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A string? arrives at an input boundary. Follow this specified policy: reject null, trim non-null input, reject empty trimmed input, then read its length."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "Reject the trimmed string if it is empty."
+          },
+          {
+            "id": "c4",
+            "text": "Read the validated string's length."
+          },
+          {
+            "id": "c1",
+            "text": "Check the incoming value for null."
+          },
+          {
+            "id": "c2",
+            "text": "Trim the non-null string."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "The check must protect the value being dereferenced, and empty validation follows normalization.",
+        "referenceAnswer": "Check the incoming value for null. → Trim the non-null string. → Reject the trimmed string if it is empty. → Read the validated string's length."
+      },
+      "hints": [
+        "Find the step whose output is required by the next step."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Respect the explicit dependencies of this procedure.",
+            "referenceKeys": [
+              "value-types",
+              "reference-types",
+              "nullable"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the related concepts by their responsibility or behavior",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match each operation to its effect."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "b = new List<int>()"
+          },
+          {
+            "id": "c1",
+            "text": "b = a for two List<int> variables"
+          },
+          {
+            "id": "c2",
+            "text": "b.Add(7)"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r2",
+            "text": "Mutate the referenced list."
+          },
+          {
+            "id": "r3",
+            "text": "Rebind b to a different list."
+          },
+          {
+            "id": "r1",
+            "text": "Copy the reference to a list."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "Mutation targets an object; assignment targets a variable.",
+        "referenceAnswer": "b = a for two List<int> variables: Copy the reference to a list. | b.Add(7): Mutate the referenced list. | b = new List<int>(): Rebind b to a different list."
+      },
+      "hints": [
+        "Match by the exact responsibility, not by a familiar keyword."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish the related concepts by their responsibility or behavior.",
+            "referenceKeys": [
+              "value-types",
+              "reference-types",
+              "nullable"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "For this exact snippet, the requirement is only to avoid dereferencing a null name. Choose findings or No issue."
+        },
+        {
+          "kind": "code",
+          "text": "static int LengthOrZero(string? name)\n{\n    if (name is null) return 0;\n    return name.Length;\n}",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "The null branch must dereference name."
+          },
+          {
+            "id": "c3",
+            "text": "Returning 0 changes the caller's reference."
+          },
+          {
+            "id": "c2",
+            "text": "The later name.Length is reachable with null."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "noIssue": true
+          }
+        ],
+        "explanation": "The null path returns before dereferencing; the non-null path reads Length. No listed issue applies.",
+        "referenceAnswer": "No issue under the stated assumptions."
+      },
+      "hints": [
+        "Look for a concrete counterexample. No issue is a valid answer when the stated contract is respected."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies.",
+            "referenceKeys": [
+              "value-types",
+              "reference-types",
+              "nullable"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Beginner"
+}

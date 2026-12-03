@@ -1,0 +1,510 @@
+{
+  "key": "cse-methods-results",
+  "revision": 1,
+  "title": "Methods: inputs, return values and validation",
+  "locale": "en",
+  "conceptKey": "cse-methods-results",
+  "conceptName": "Methods: inputs, return values and validation",
+  "description": "Pass arguments to a small method. Use its return value separately from console output. Reject invalid quantity text before calculating.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Methods: inputs, return values and validation"
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Pass arguments to a small method.",
+        "Use its return value separately from console output.",
+        "Reject invalid quantity text before calculating."
+      ]
+    },
+    {
+      "kind": "heading",
+      "text": "1. Name a calculation"
+    },
+    {
+      "kind": "paragraph",
+      "text": "A method names an operation with inputs and a result. In this small Program.cs, Total is a local function: it can be declared alongside the top-level statements. int before its name is its return type; quantity and price are parameters. Total(3, 4) supplies the arguments 3 and 4. The => form returns the expression's result."
+    },
+    {
+      "kind": "code",
+      "text": "int Total(int quantity, int price) => quantity * price;\nint cost = Total(3, 4);\nConsole.WriteLine(cost); // 12",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "2. Separate result and output"
+    },
+    {
+      "kind": "paragraph",
+      "text": "return supplies a value to the caller. Console.WriteLine displays a value and returns no value (void). A method that prints 12 and returns 0 gives its caller 0. Keeping the calculation separate lets you check several inputs without reading console input every time."
+    },
+    {
+      "kind": "heading",
+      "text": "3. Validate text at the boundary"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Console.ReadLine may return null, and text such as cats is not an integer. int.TryParse returns a bool success flag and assigns the parsed integer through out. A successful conversion can still produce an invalid business value, such as a negative quantity. The return; statement below exits the top-level program on the rejected path. Use small test inputs here; a real calculator also needs an explicit maximum and overflow policy."
+    },
+    {
+      "kind": "code",
+      "text": "int Total(int quantity, int price) => quantity * price;\nConsole.WriteLine(\"Quantity?\");\nstring? text = Console.ReadLine();\nif (!int.TryParse(text, out int quantity) || quantity < 0)\n{\n    Console.WriteLine(\"Enter a nonnegative whole number.\");\n    return;\n}\nConsole.WriteLine(Total(quantity, 4));",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Run the calculator with 0, 1, 3, cats and -1 in separate runs. Add one direct Total(2, 4) check without reading input. Explain how a parse failure differs from a successfully parsed negative quantity."
+    },
+    {
+      "kind": "heading",
+      "text": "Check your work"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Quantities 0, 1 and 3 produce totals 0, 4 and 12.",
+        "cats and -1 produce the validation message and no total.",
+        "Calling Total(2, 4) returns 8 without printing from the function."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "Run this lab in your own environment. Sensei saves your practice answers; check the program against the expected results below."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "Methods in C#",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/methods"
+    },
+    {
+      "kind": "link",
+      "text": "Int32.TryParse",
+      "url": "https://learn.microsoft.com/en-us/dotnet/api/system.int32.tryparse?view=net-10.0"
+    }
+  ],
+  "references": [
+    {
+      "key": "methods",
+      "title": "Methods in C#",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/methods",
+      "section": "Methods in C#",
+      "sourceVersion": ".NET 10 / C# 14",
+      "checkedOn": "2026-11-17",
+      "summary": "Parameters receive arguments; a return statement supplies a result to the caller."
+    },
+    {
+      "key": "parse",
+      "title": "Int32.TryParse",
+      "url": "https://learn.microsoft.com/en-us/dotnet/api/system.int32.tryparse?view=net-10.0",
+      "section": "Int32.TryParse",
+      "sourceVersion": ".NET 10 / C# 14",
+      "checkedOn": "2026-11-17",
+      "summary": "TryParse reports conversion success separately from its output integer."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Total prints 12 but returns 0. The caller stores its result in cost. Explain cost and how to separate calculation from display."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "cost is 0: printing does not provide the return value. Return the calculated value from Total, then let the caller print that result."
+      },
+      "hints": [
+        "Follow the returned value into the caller separately from anything printed."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "cost is 0: printing does not provide the return value. Return the calculated value from Total, then let the caller print that result.",
+            "referenceKeys": [
+              "methods",
+              "parse"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Compare your explanation with the checklist. A self-rating is not an objective assessment."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the worked values",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "What integer is printed? The method is a local function in Program.cs."
+        },
+        {
+          "kind": "code",
+          "text": "int Total(int quantity, int price) => quantity * price;\nint cost = Total(3, 4);\nConsole.WriteLine(cost + 1);",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "12"
+          },
+          {
+            "id": "c3",
+            "text": "7"
+          },
+          {
+            "id": "c1",
+            "text": "13"
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ]
+          }
+        ],
+        "explanation": "Arguments 3 and 4 initialize the parameters. Total returns 12, and the caller prints 12 + 1.",
+        "referenceAnswer": "13"
+      },
+      "hints": [
+        "Follow the returned value into the caller separately from anything printed."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "13",
+            "referenceKeys": [
+              "methods",
+              "parse"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Arguments 3 and 4 initialize the parameters. Total returns 12, and the caller prints 12 + 1."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Check the language rules",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select the supported statements."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "A returned int is automatically displayed in the console."
+          },
+          {
+            "id": "c3",
+            "text": "Console.WriteLine returns the number it displayed."
+          },
+          {
+            "id": "c1",
+            "text": "A method can return a value without printing it."
+          },
+          {
+            "id": "c2",
+            "text": "TryParse can report invalid input without throwing a format exception."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Returning supplies data to a caller; output is a separate operation. Check TryParse's success flag before accepting its output.",
+        "referenceAnswer": "A method can return a value without printing it. | TryParse can report invalid input without throwing a format exception."
+      },
+      "hints": [
+        "Follow the returned value into the caller separately from anything printed."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "A method can return a value without printing it. | TryParse can report invalid input without throwing a format exception.",
+            "referenceKeys": [
+              "methods",
+              "parse"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Returning supplies data to a caller; output is a separate operation. Check TryParse's success flag before accepting its output."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Follow the stated workflow",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Follow this specified calculator workflow, rejecting invalid or negative quantity before calculation."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c5",
+            "text": "Print the returned total."
+          },
+          {
+            "id": "c4",
+            "text": "Call Total with the validated quantity and unit price."
+          },
+          {
+            "id": "c3",
+            "text": "Reject a negative quantity."
+          },
+          {
+            "id": "c2",
+            "text": "Use int.TryParse and reject conversion failure."
+          },
+          {
+            "id": "c1",
+            "text": "Read the quantity text."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4",
+              "c5"
+            ]
+          }
+        ],
+        "explanation": "Parsing success and business validity are distinct checks; calculation consumes the accepted value.",
+        "referenceAnswer": "Read the quantity text. → Use int.TryParse and reject conversion failure. → Reject a negative quantity. → Call Total with the validated quantity and unit price. → Print the returned total."
+      },
+      "hints": [
+        "Follow the returned value into the caller separately from anything printed."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Read the quantity text. → Use int.TryParse and reject conversion failure. → Reject a negative quantity. → Call Total with the validated quantity and unit price. → Print the returned total.",
+            "referenceKeys": [
+              "methods",
+              "parse"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Parsing success and business validity are distinct checks; calculation consumes the accepted value."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the language elements",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match each part to its role."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "quantity parameter"
+          },
+          {
+            "id": "c2",
+            "text": "return quantity * price"
+          },
+          {
+            "id": "c3",
+            "text": "Console.WriteLine(cost)"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r2",
+            "text": "Supply the computed result to the caller."
+          },
+          {
+            "id": "r1",
+            "text": "An input name inside the method."
+          },
+          {
+            "id": "r3",
+            "text": "Display the caller's value."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "Inputs, a result and output are separate responsibilities.",
+        "referenceAnswer": "quantity parameter: An input name inside the method. | return quantity * price: Supply the computed result to the caller. | Console.WriteLine(cost): Display the caller's value."
+      },
+      "hints": [
+        "Follow the returned value into the caller separately from anything printed."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "quantity parameter: An input name inside the method. | return quantity * price: Supply the computed result to the caller. | Console.WriteLine(cost): Display the caller's value.",
+            "referenceKeys": [
+              "methods",
+              "parse"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Inputs, a result and output are separate responsibilities."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Find the stated contract violation",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Total must return the product to its caller. Identify the defect."
+        },
+        {
+          "kind": "code",
+          "text": "int Total(int quantity, int price)\n{\n    Console.WriteLine(quantity * price);\n    return 0;\n}",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "An int method cannot accept two parameters."
+          },
+          {
+            "id": "c3",
+            "text": "Multiplication prints automatically without WriteLine."
+          },
+          {
+            "id": "c1",
+            "text": "The return value is always 0, independently of the printed product."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "Return quantity * price; the caller can print it. The current code can display 12 while returning 0.",
+        "referenceAnswer": "The return value is always 0, independently of the printed product."
+      },
+      "hints": [
+        "Follow the returned value into the caller separately from anything printed."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "The return value is always 0, independently of the printed product.",
+            "referenceKeys": [
+              "methods",
+              "parse"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Return quantity * price; the caller can print it. The current code can display 12 while returning 0."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Beginner"
+}

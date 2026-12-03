@@ -1,0 +1,193 @@
+{
+  "checkedAt": "2026-11-16T21:15:59.5871692+03:00",
+  "method": "GitHub REST repository metadata; selected educational, .NET and systems candidates, not an exhaustive global ranking",
+  "repositories": [
+    {
+      "requested": "kamranahmedse/developer-roadmap",
+      "name": "nilbuild/developer-roadmap",
+      "url": "https://github.com/nilbuild/developer-roadmap",
+      "stars": 372153,
+      "license": "NOASSERTION",
+      "defaultBranch": "master",
+      "pushedAt": "2026-11-16T17:38:43Z",
+      "archived": false,
+      "description": "Interactive roadmaps, guides and other educational content to help developers grow in their careers."
+    },
+    {
+      "requested": "donnemartin/system-design-primer",
+      "name": "donnemartin/system-design-primer",
+      "url": "https://github.com/donnemartin/system-design-primer",
+      "stars": 378078,
+      "license": "NOASSERTION",
+      "defaultBranch": "master",
+      "pushedAt": "2026-09-15T01:10:09Z",
+      "archived": false,
+      "description": "Learn how to design large-scale systems. Prep for the system design interview.  Includes Anki flashcards."
+    },
+    {
+      "requested": "jwasham/coding-interview-university",
+      "name": "jwasham/coding-interview-university",
+      "url": "https://github.com/jwasham/coding-interview-university",
+      "stars": 364433,
+      "license": "CC-BY-SA-4.0",
+      "defaultBranch": "main",
+      "pushedAt": "2026-11-07T16:03:02Z",
+      "archived": false,
+      "description": "A complete computer science study plan to become a software engineer."
+    },
+    {
+      "requested": "ossu/computer-science",
+      "name": "ossu/computer-science",
+      "url": "https://github.com/ossu/computer-science",
+      "stars": 211163,
+      "license": "MIT",
+      "defaultBranch": "master",
+      "pushedAt": "2026-11-09T06:27:27Z",
+      "archived": false,
+      "description": "🎓 Path to a free self-taught education in Computer Science!"
+    },
+    {
+      "requested": "quozd/awesome-dotnet",
+      "name": "quozd/awesome-dotnet",
+      "url": "https://github.com/quozd/awesome-dotnet",
+      "stars": 21722,
+      "license": "CC0-1.0",
+      "defaultBranch": "master",
+      "pushedAt": "2026-03-26T05:16:53Z",
+      "archived": false,
+      "description": "A collection of awesome .NET libraries, tools, frameworks and software"
+    },
+    {
+      "requested": "thangchung/awesome-dotnet-core",
+      "name": "thangchung/awesome-dotnet-core",
+      "url": "https://github.com/thangchung/awesome-dotnet-core",
+      "stars": 21458,
+      "license": null,
+      "defaultBranch": "master",
+      "pushedAt": "2026-02-27T03:26:22Z",
+      "archived": false,
+      "description": ":honeybee: A collection of awesome .NET core libraries, tools, frameworks and software"
+    },
+    {
+      "requested": "MoienTajik/AspNetCore-Developer-Roadmap",
+      "name": "MoienTajik/AspNetCore-Developer-Roadmap",
+      "url": "https://github.com/MoienTajik/AspNetCore-Developer-Roadmap",
+      "stars": 19671,
+      "license": null,
+      "defaultBranch": "master",
+      "pushedAt": "2026-01-29T14:44:09Z",
+      "archived": false,
+      "description": "Roadmap to becoming an ASP.NET Core developer in 2026"
+    },
+    {
+      "requested": "TheAlgorithms/C-Sharp",
+      "name": "TheAlgorithms/C-Sharp",
+      "url": "https://github.com/TheAlgorithms/C-Sharp",
+      "stars": 8215,
+      "license": "GPL-3.0",
+      "defaultBranch": "master",
+      "pushedAt": "2026-10-31T08:30:13Z",
+      "archived": false,
+      "description": "All algorithms implemented in C#."
+    },
+    {
+      "requested": "aalhour/C-Sharp-Algorithms",
+      "name": "aalhour/C-Sharp-Algorithms",
+      "url": "https://github.com/aalhour/C-Sharp-Algorithms",
+      "stars": 6167,
+      "license": "MIT",
+      "defaultBranch": "master",
+      "pushedAt": "2026-11-12T12:45:19Z",
+      "archived": false,
+      "description": ":books: :chart_with_upwards_trend: Plug-and-play class-library project of standard Data Structures and Algorithms in C#"
+    },
+    {
+      "requested": "milanm/DotNet-Developer-Roadmap",
+      "name": "milanm/DotNet-Developer-Roadmap",
+      "url": "https://github.com/milanm/DotNet-Developer-Roadmap",
+      "stars": 3762,
+      "license": "Apache-2.0",
+      "defaultBranch": "main",
+      "pushedAt": "2026-09-07T18:09:12Z",
+      "archived": false,
+      "description": "The comprehensive .NET Developer Roadmap for 2026 by seniority level."
+    },
+    {
+      "requested": "dotnet/eShop",
+      "name": "dotnet/eShop",
+      "url": "https://github.com/dotnet/eShop",
+      "stars": 11024,
+      "license": "MIT",
+      "defaultBranch": "main",
+      "pushedAt": "2026-11-16T02:09:43Z",
+      "archived": false,
+      "description": "A reference .NET application implementing an eCommerce site"
+    },
+    {
+      "requested": "microsoft/AI-For-Beginners",
+      "name": "microsoft/AI-For-Beginners",
+      "url": "https://github.com/microsoft/AI-For-Beginners",
+      "stars": 70911,
+      "license": "MIT",
+      "defaultBranch": "main",
+      "pushedAt": "2026-11-15T19:46:34Z",
+      "archived": false,
+      "description": "12 Weeks, 24 Lessons, AI for All!"
+    },
+    {
+      "requested": "zhenlohuang/awesome-distributed-systems",
+      "name": "zhenlohuang/awesome-distributed-systems",
+      "url": "https://github.com/zhenlohuang/awesome-distributed-systems",
+      "stars": 956,
+      "license": null,
+      "defaultBranch": "master",
+      "pushedAt": "2023-01-11T10:39:41Z",
+      "archived": false,
+      "description": "A curated list of awesome distributed systems books, papers, resources and shiny things."
+    },
+    {
+      "requested": "binhnguyennus/awesome-scalability",
+      "name": "binhnguyennus/awesome-scalability",
+      "url": "https://github.com/binhnguyennus/awesome-scalability",
+      "stars": 75801,
+      "license": "MIT",
+      "defaultBranch": "master",
+      "pushedAt": "2026-01-04T03:51:47Z",
+      "archived": false,
+      "description": "The Patterns of Scalable, Reliable, and Performant Large-Scale Systems"
+    },
+    {
+      "requested": "papers-we-love/papers-we-love",
+      "name": "papers-we-love/papers-we-love",
+      "url": "https://github.com/papers-we-love/papers-we-love",
+      "stars": 111575,
+      "license": null,
+      "defaultBranch": "main",
+      "pushedAt": "2026-10-28T23:10:37Z",
+      "archived": false,
+      "description": "Papers from the computer science community to read and discuss."
+    },
+    {
+      "requested": "karanpratapsingh/system-design",
+      "name": "karanpratapsingh/system-design",
+      "url": "https://github.com/karanpratapsingh/system-design",
+      "stars": 46928,
+      "license": "NOASSERTION",
+      "defaultBranch": "main",
+      "pushedAt": "2026-10-18T23:21:28Z",
+      "archived": false,
+      "description": "Learn how to design systems at scale and prepare for system design interviews"
+    },
+    {
+      "requested": "ByteByteGoHq/system-design-101",
+      "name": "ByteByteGoHq/system-design-101",
+      "url": "https://github.com/ByteByteGoHq/system-design-101",
+      "stars": 91231,
+      "license": "NOASSERTION",
+      "defaultBranch": "main",
+      "pushedAt": "2025-04-04T17:30:30Z",
+      "archived": false,
+      "description": "Explain complex systems using visuals and simple terms. Help you prepare for system design interviews."
+    }
+  ]
+}

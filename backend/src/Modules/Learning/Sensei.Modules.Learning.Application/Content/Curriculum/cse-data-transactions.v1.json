@@ -1,0 +1,498 @@
+{
+  "key": "cse-data-transactions",
+  "revision": 1,
+  "title": "SQL, EF Core and transaction boundaries",
+  "locale": "en",
+  "conceptKey": "cse-data-transactions",
+  "conceptName": "SQL, EF Core and transaction boundaries",
+  "description": "Keep filtering and projection near the database. Distinguish one transaction from cross-request coordination. Use constraints and concurrency handling for durable invariants.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "SQL, EF Core and transaction boundaries"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Original Sensei++ lesson. Target: C# 14 / .NET 10 where applicable. This is one step in a foundation-to-systems survey; completing it does not certify a job level."
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Keep filtering and projection near the database.",
+        "Distinguish one transaction from cross-request coordination.",
+        "Use constraints and concurrency handling for durable invariants."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "A database query should retrieve the rows and columns the caller needs. LINQ against EF Core can translate suitable filtering and projection into SQL; materializing first may fetch an entire table and filter locally. Indexes can accelerate matching access paths, but consume storage and maintenance work. Inspect actual plans and representative workloads instead of adding an index to every column."
+    },
+    {
+      "kind": "paragraph",
+      "text": "A transaction groups changes into an atomic commit boundary. With a provider that supports transactions, one SaveChanges call is normally transactional. Several separate calls or a database write plus broker publish do not automatically share that boundary. A process failure between them can leave a partially completed workflow. Choose an explicit local transaction or a cross-system coordination pattern as appropriate."
+    },
+    {
+      "kind": "paragraph",
+      "text": "Isolation and concurrency matter even with transactions. Under PostgreSQL Read Committed, separate statements can observe different committed snapshots. Application read-then-write checks can race; durable uniqueness belongs in a database constraint. Optimistic concurrency tokens detect stale updates but require an explicit conflict policy. A failed or uncertain response should be reconciled using stable operation identity rather than assuming nothing committed."
+    },
+    {
+      "kind": "heading",
+      "text": "Work through an example"
+    },
+    {
+      "kind": "code",
+      "text": "var summaries = await db.Orders\n    .Where(x => x.OwnerId == owner)\n    .OrderBy(x => x.Id)\n    .Select(x => new { x.Id, x.Total })\n    .Take(20).ToListAsync(ct);",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Inspect the SQL for a bounded projected query. In disposable PostgreSQL, issue two conflicting updates and verify a constraint or concurrency token rejects the invalid outcome. Do not use an in-memory provider as evidence of PostgreSQL isolation."
+    },
+    {
+      "kind": "paragraph",
+      "text": "The mini-lab is a manual exercise: run or investigate it in your own environment. Sensei saves quiz reasoning, but does not compile submitted code or validate a complete design."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "EF Core efficient querying",
+      "url": "https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying"
+    },
+    {
+      "kind": "link",
+      "text": "EF Core transactions",
+      "url": "https://learn.microsoft.com/en-us/ef/core/saving/transactions"
+    },
+    {
+      "kind": "link",
+      "text": "PostgreSQL transaction isolation",
+      "url": "https://www.postgresql.org/docs/18/transaction-iso.html"
+    }
+  ],
+  "references": [
+    {
+      "key": "querying",
+      "title": "EF Core efficient querying",
+      "url": "https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying",
+      "section": "EF Core efficient querying",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Filter, project and limit database work deliberately."
+    },
+    {
+      "key": "transactions",
+      "title": "EF Core transactions",
+      "url": "https://learn.microsoft.com/en-us/ef/core/saving/transactions",
+      "section": "EF Core transactions",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "A supported provider normally commits one SaveChanges atomically; larger boundaries need explicit coordination."
+    },
+    {
+      "key": "isolation",
+      "title": "PostgreSQL transaction isolation",
+      "url": "https://www.postgresql.org/docs/18/transaction-iso.html",
+      "section": "PostgreSQL transaction isolation",
+      "sourceVersion": "PostgreSQL 18",
+      "checkedOn": "2026-11-16",
+      "summary": "Read Committed uses statement-level snapshots and does not eliminate application races."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism, assumptions and one counterexample in your own words",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "An application checks that an email is unused and then inserts it, all inside a request. Explain why concurrent requests still need a database uniqueness rule."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "Both requests can pass an earlier read. A shared unique constraint protects the durable invariant at insertion/commit; the application must handle the rejected contender with a useful conflict outcome."
+      },
+      "hints": [
+        "Identify the state or responsibility that changes, and who owns it."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Explain the mechanism, assumptions and one counterexample in your own words.",
+            "referenceKeys": [
+              "querying",
+              "transactions",
+              "isolation"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the stated execution or failure timeline before predicting its result",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Two SaveChanges calls commit separate transactions. The first inserts an order; the process stops before the second inserts its audit row. What can remain?"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "EF Core automatically replays the second call after reboot."
+          },
+          {
+            "id": "c2",
+            "text": "Both operations necessarily roll back together."
+          },
+          {
+            "id": "c1",
+            "text": "The order can exist without the audit row."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ]
+          }
+        ],
+        "explanation": "Separate commits leave a failure window. Use an appropriate shared local transaction when these rows must commit together.",
+        "referenceAnswer": "The order can exist without the audit row."
+      },
+      "hints": [
+        "Walk through each step in order; do not assume extra work or guarantees."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Trace the stated execution or failure timeline before predicting its result.",
+            "referenceKeys": [
+              "querying",
+              "transactions",
+              "isolation"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Separate the guarantees in this case from plausible but unsupported claims",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all supported statements."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "A database uniqueness constraint can reject competing duplicate keys."
+          },
+          {
+            "id": "c4",
+            "text": "A database transaction automatically includes an external broker publish."
+          },
+          {
+            "id": "c2",
+            "text": "Projection can avoid fetching unused columns."
+          },
+          {
+            "id": "c3",
+            "text": "Read Committed guarantees that all statements in a transaction see one fixed snapshot."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Local transactional and query guarantees have boundaries; snapshots and external effects need separate analysis.",
+        "referenceAnswer": "A database uniqueness constraint can reject competing duplicate keys. | Projection can avoid fetching unused columns."
+      },
+      "hints": [
+        "Select every supported statement; distinguish mechanism from desired outcome."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Separate the guarantees in this case from plausible but unsupported claims.",
+            "referenceKeys": [
+              "querying",
+              "transactions",
+              "isolation"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Respect the explicit dependencies of this procedure",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Inside one explicit local transaction, the procedure must load, validate, change and commit. Order these steps."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "Validate the proposed transition and expected version."
+          },
+          {
+            "id": "c3",
+            "text": "Apply the changes and save them in that transaction."
+          },
+          {
+            "id": "c1",
+            "text": "Load the required state through the chosen transaction/isolation boundary."
+          },
+          {
+            "id": "c4",
+            "text": "Commit the transaction."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "Validation and saving precede commit, while durable constraints still arbitrate competing writers.",
+        "referenceAnswer": "Load the required state through the chosen transaction/isolation boundary. → Validate the proposed transition and expected version. → Apply the changes and save them in that transaction. → Commit the transaction."
+      },
+      "hints": [
+        "Find the step whose output is required by the next step."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Respect the explicit dependencies of this procedure.",
+            "referenceKeys": [
+              "querying",
+              "transactions",
+              "isolation"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the related concepts by their responsibility or behavior",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match each mechanism to its job."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "Projection"
+          },
+          {
+            "id": "c2",
+            "text": "Optimistic concurrency token"
+          },
+          {
+            "id": "c1",
+            "text": "Unique constraint"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r2",
+            "text": "Detect an update based on an outdated version."
+          },
+          {
+            "id": "r3",
+            "text": "Retrieve the selected shape instead of whole entities."
+          },
+          {
+            "id": "r1",
+            "text": "Reject duplicate persisted keys."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "Invariants, update conflicts and query cost are different concerns.",
+        "referenceAnswer": "Unique constraint: Reject duplicate persisted keys. | Optimistic concurrency token: Detect an update based on an outdated version. | Projection: Retrieve the selected shape instead of whole entities."
+      },
+      "hints": [
+        "Match by the exact responsibility, not by a familiar keyword."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish the related concepts by their responsibility or behavior.",
+            "referenceKeys": [
+              "querying",
+              "transactions",
+              "isolation"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "This table has millions of rows. The requirement is to fetch only one owner's first 20 summaries. Find the listed inefficiency."
+        },
+        {
+          "kind": "code",
+          "text": "var all = await db.Orders.ToListAsync(ct);\nvar mine = all.Where(x => x.OwnerId == owner)\n    .Take(20).Select(x => new { x.Id, x.Total });",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "Select necessarily updates every selected entity."
+          },
+          {
+            "id": "c1",
+            "text": "Materialization fetches the full table before the owner filter and limit."
+          },
+          {
+            "id": "c3",
+            "text": "The owner predicate cannot be expressed in SQL."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "Apply an ordered, projected, bounded query before materializing, and verify the generated SQL and access plan.",
+        "referenceAnswer": "Materialization fetches the full table before the owner filter and limit."
+      },
+      "hints": [
+        "Look for a concrete counterexample. No issue is a valid answer when the stated contract is respected."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies.",
+            "referenceKeys": [
+              "querying",
+              "transactions",
+              "isolation"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Intermediate"
+}

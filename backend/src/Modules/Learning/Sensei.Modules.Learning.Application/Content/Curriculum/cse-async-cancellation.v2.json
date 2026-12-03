@@ -1,0 +1,511 @@
+{
+  "key": "cse-async-cancellation",
+  "revision": 2,
+  "title": "Async work, task lifetime and cancellation",
+  "locale": "en",
+  "conceptKey": "cse-async-cancellation",
+  "conceptName": "Async work, task lifetime and cancellation",
+  "description": "Follow the result and failure represented by a Task. Pass and observe a cooperative cancellation request. Separate local cancellation from remote business outcome.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Async work, task lifetime and cancellation"
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Follow the result and failure represented by a Task.",
+        "Pass and observe a cooperative cancellation request.",
+        "Separate local cancellation from remote business outcome."
+      ]
+    },
+    {
+      "kind": "heading",
+      "text": "1. A task represents an outcome"
+    },
+    {
+      "kind": "paragraph",
+      "text": "A Task represents completion or failure; Task<T> also supplies a result. Calling an ordinary async Task method starts executing its body synchronously until an incomplete await is reached. await observes completion and resumes the caller with the result or exception. Awaiting an already completed task can continue immediately; async does not promise a new thread."
+    },
+    {
+      "kind": "code",
+      "text": "static Task<int> LoadAsync() => Task.FromResult(7);\nint value = await LoadAsync();\nConsole.WriteLine(value + 1); // 8",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "2. Keep ownership of required work"
+    },
+    {
+      "kind": "paragraph",
+      "text": "If a response promises that a save has finished, return or await the task that represents that save. Discarding it with _ = does not make it durable or propagate a later failure to the caller. Background processing needs an explicit lifetime and, when durability is required, a durable handoff."
+    },
+    {
+      "kind": "heading",
+      "text": "3. Request cancellation, then observe"
+    },
+    {
+      "kind": "paragraph",
+      "text": "A CancellationToken carries a request. Participating APIs inspect it and can stop cooperatively; requesting cancellation is not the same as observing a cancelled outcome. Dispose the source after the operation's outcome has been observed. This complete console example deterministically cancels before calling Delay, so it does not rely on a race between a short timer and the operation."
+    },
+    {
+      "kind": "code",
+      "text": "using var source = new CancellationTokenSource();\nsource.Cancel();\ntry\n{\n    await Task.Delay(1000, source.Token);\n    Console.WriteLine(\"Finished\");\n}\ncatch (OperationCanceledException) when (source.IsCancellationRequested)\n{\n    Console.WriteLine(\"Cancelled\");\n}",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "4. Handle an uncertain remote outcome"
+    },
+    {
+      "kind": "paragraph",
+      "text": "If an HTTP payment request is cancelled after being sent, the server may already have committed it. Local cancellation is not evidence of rollback. Preserve the operation identity and use the remote status/idempotency contract to reconcile. Task.WhenAll observes a group of tasks; it does not make shared mutable dependencies safe for concurrent use."
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Run the completed-task and pre-cancelled Delay examples. Remove source.Cancel and observe normal completion. In a separate design note, show a server commit followed by a lost response and state how you would reconcile the operation."
+    },
+    {
+      "kind": "heading",
+      "text": "Check your work"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "The result example prints 8.",
+        "With pre-cancellation the second example prints Cancelled and not Finished.",
+        "Without cancellation it prints Finished after the delay.",
+        "Your timeline allows a committed remote effect even when the local caller stops waiting."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "Run this lab in your own environment. Sensei saves your practice answers; check the program against the expected results below."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "Async and await",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/"
+    },
+    {
+      "kind": "link",
+      "text": "Task cancellation",
+      "url": "https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/task-cancellation"
+    }
+  ],
+  "references": [
+    {
+      "key": "async",
+      "title": "Async and await",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/",
+      "section": "Async and await",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-17",
+      "summary": "Await observes task completion while asynchronous I/O avoids blocking waits."
+    },
+    {
+      "key": "cancellation",
+      "title": "Task cancellation",
+      "url": "https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/task-cancellation",
+      "section": "Task cancellation",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-17",
+      "summary": "Cancellation requires cooperation by the operation receiving the token."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Cancellation is not remote rollback",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A client cancels an HTTP payment request after the server may have committed it. Explain why cancellation cannot be treated as evidence that no payment exists."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "Cancellation controls the local wait/cooperating work, not a guaranteed remote rollback. Preserve the operation identity, query/reconcile status or retry idempotently according to the remote contract."
+      },
+      "hints": [
+        "Could the server commit before it notices that the caller stopped waiting?"
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Describe the uncertain remote commit and reconciliation using operation identity and the remote contract.",
+            "referenceKeys": [
+              "cancellation",
+              "async"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "A cancelled local payment request proves that no remote payment exists."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Await a completed result",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "The asynchronous helper returns a completed task with value 7. What is printed?"
+        },
+        {
+          "kind": "code",
+          "text": "static Task<int> LoadAsync() => Task.FromResult(7);\nint value = await LoadAsync();\nConsole.WriteLine(value + 1);",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "A Task object instead of an integer."
+          },
+          {
+            "id": "c1",
+            "text": "7"
+          },
+          {
+            "id": "c2",
+            "text": "8"
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Await obtains the completed task's result 7, and the caller adds one.",
+        "referenceAnswer": "8"
+      },
+      "hints": [
+        "Does await yield a Task<int> or its integer result here?"
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Obtain 7 from the task, then add 1 in the caller.",
+            "referenceKeys": [
+              "async"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "await prints or returns the task object instead of its result."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Task and cancellation guarantees",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select the supported statements."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "An async method can run synchronously until an incomplete await."
+          },
+          {
+            "id": "c4",
+            "text": "Cancelling the local HTTP wait guarantees that the server rolled back."
+          },
+          {
+            "id": "c2",
+            "text": "A cancellation request requires the operation to cooperate."
+          },
+          {
+            "id": "c3",
+            "text": "A discarded Task automatically propagates its later failure to the caller."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "An ordinary async Task method runs synchronously until it reaches an incomplete await. Cancellation is cooperative. Observe the task to receive its eventual outcome; cancelling a local HTTP operation does not prove a remote rollback.",
+        "referenceAnswer": "An async method can run synchronously until an incomplete await. | A cancellation request requires the operation to cooperate."
+      },
+      "hints": [
+        "Who receives a late failure when the only task representing the work is discarded?"
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Separate synchronous progress before an incomplete await, cooperative cancellation and observed completion.",
+            "referenceKeys": [
+              "async",
+              "cancellation"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Discarding a task propagates its later failure or makes it durable."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Own the cancellation lifecycle",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "For this one owned cancellable operation, first create its token source, pass its token, request cancellation, then observe the task's terminal outcome."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "Start the operation with its token."
+          },
+          {
+            "id": "c3",
+            "text": "Request cancellation through the source."
+          },
+          {
+            "id": "c1",
+            "text": "Create a CancellationTokenSource."
+          },
+          {
+            "id": "c4",
+            "text": "Await and handle the operation's completion or cancellation."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "A cancellation request is followed by observing the actual result; it does not substitute for it.",
+        "referenceAnswer": "Create a CancellationTokenSource. → Start the operation with its token. → Request cancellation through the source. → Await and handle the operation's completion or cancellation."
+      },
+      "hints": [
+        "Does Cancel tell you how the operation actually ended?"
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Create the source before passing its token; observe the terminal result after requesting cancellation.",
+            "referenceKeys": [
+              "cancellation"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Requesting cancellation is equivalent to waiting for cancelled completion."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Task APIs have different roles",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match each API to its purpose."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "await task"
+          },
+          {
+            "id": "c3",
+            "text": "Task.WhenAll"
+          },
+          {
+            "id": "c2",
+            "text": "CancellationToken"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r3",
+            "text": "Observe completion of a group of tasks."
+          },
+          {
+            "id": "r1",
+            "text": "Observe an asynchronous operation's completion."
+          },
+          {
+            "id": "r2",
+            "text": "Carry a cooperative cancellation request."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "These APIs coordinate work; they do not certify the safety of every shared dependency.",
+        "referenceAnswer": "await task: Observe an asynchronous operation's completion. | CancellationToken: Carry a cooperative cancellation request. | Task.WhenAll: Observe completion of a group of tasks."
+      },
+      "hints": [
+        "A token requests; an await observes."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish awaiting one operation, carrying cancellation and observing a task group.",
+            "referenceKeys": [
+              "async",
+              "cancellation"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Task.WhenAll makes every shared dependency thread-safe."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Return the required save task",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "The HTTP response must be sent only after SaveAsync completes, and failures must reach the caller. Find the defect."
+        },
+        {
+          "kind": "code",
+          "text": "Task PersistAsync(Store store)\n{\n    _ = store.SaveAsync();\n    return Task.CompletedTask;\n}",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "Returning Task is forbidden unless a new thread is created."
+          },
+          {
+            "id": "c1",
+            "text": "The returned task does not represent SaveAsync completion or failure."
+          },
+          {
+            "id": "c3",
+            "text": "Discarding a task automatically persists it in a durable queue."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "Return or await SaveAsync so the caller observes the required work. Fire-and-forget is not a durable background handoff.",
+        "referenceAnswer": "The returned task does not represent SaveAsync completion or failure."
+      },
+      "hints": [
+        "Which task does the caller receive?"
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Identify that CompletedTask is disconnected from the required SaveAsync outcome.",
+            "referenceKeys": [
+              "async"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Assigning a Task to _ creates a durable background job."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Intermediate"
+}

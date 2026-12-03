@@ -1,0 +1,483 @@
+{
+  "key": "cse-objects-contracts",
+  "revision": 1,
+  "title": "Objects, interfaces and generic contracts",
+  "locale": "en",
+  "conceptKey": "cse-objects-contracts",
+  "conceptName": "Objects, interfaces and generic contracts",
+  "description": "Hide state behind operations that protect invariants. Use interfaces for behavior contracts. Read a generic type without erasing its type safety.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Objects, interfaces and generic contracts"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Original Sensei++ lesson. Target: C# 14 / .NET 10 where applicable. This is one step in a foundation-to-systems survey; completing it does not certify a job level."
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Hide state behind operations that protect invariants.",
+        "Use interfaces for behavior contracts.",
+        "Read a generic type without erasing its type safety."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "An object combines state and behavior. Encapsulation lets a type keep its representation private and expose operations that preserve its rules. A bank account that exposes a public writable balance cannot protect an overdraft invariant merely by offering a safe Withdraw method alongside it. Start by specifying which states are valid and ensure every public operation respects them."
+    },
+    {
+      "kind": "paragraph",
+      "text": "An interface describes operations a caller can depend on. A caller typed as an interface can invoke an implementation's behavior without knowing its concrete storage details. This is useful for replacing an external dependency in a test, but creating an interface for every class is not a goal by itself. Inheritance is appropriate when derived instances can honor the base contract, not simply when two classes share some lines."
+    },
+    {
+      "kind": "paragraph",
+      "text": "A generic type or method takes a type parameter. List<int> and List<string> keep element operations type checked without casting every item from object. Constraints state what operations the generic implementation may rely on. A generic repository is not automatically a good domain boundary; the abstraction must still describe the operations the application actually needs."
+    },
+    {
+      "kind": "heading",
+      "text": "Work through an example"
+    },
+    {
+      "kind": "code",
+      "text": "interface IPriceRule { decimal Apply(decimal amount); }\nsealed class NoDiscount : IPriceRule\n{\n    public decimal Apply(decimal amount) => amount;\n}\nIPriceRule rule = new NoDiscount();\nConsole.WriteLine(rule.Apply(12m));",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Implement a small quantity type whose public operations reject negative quantities. Add two implementations of a price-rule interface and test both through the interface. List the invariant each operation preserves."
+    },
+    {
+      "kind": "paragraph",
+      "text": "The mini-lab is a manual exercise: run or investigate it in your own environment. Sensei saves quiz reasoning, but does not compile submitted code or validate a complete design."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "Object-oriented techniques in C#",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/object-oriented/"
+    },
+    {
+      "kind": "link",
+      "text": "Generic types and methods",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/generics"
+    }
+  ],
+  "references": [
+    {
+      "key": "objects",
+      "title": "Object-oriented techniques in C#",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/object-oriented/",
+      "section": "Object-oriented techniques in C#",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Types expose behavior and can hide representation behind access boundaries."
+    },
+    {
+      "key": "generics",
+      "title": "Generic types and methods",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/generics",
+      "section": "Generic types and methods",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Generic parameters preserve type information and can declare constraints."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism, assumptions and one counterexample in your own words",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A class exposes a public Balance setter and a Withdraw method that rejects overdrafts. Explain whether the method alone protects the invariant."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "Any public setter can bypass Withdraw. Define the invariant, restrict state changes, and validate all allowed transitions; an interface alone does not enforce this."
+      },
+      "hints": [
+        "Identify the state or responsibility that changes, and who owns it."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Explain the mechanism, assumptions and one counterexample in your own words.",
+            "referenceKeys": [
+              "objects",
+              "generics"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the stated execution or failure timeline before predicting its result",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "What is printed? All types shown are in the same console project."
+        },
+        {
+          "kind": "code",
+          "text": "IPriceRule rule = new NoDiscount();\nConsole.WriteLine(rule.Apply(12m));\ninterface IPriceRule { decimal Apply(decimal value); }\nclass NoDiscount : IPriceRule\n{ public decimal Apply(decimal value) => value; }",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "It cannot call an implementation through an interface."
+          },
+          {
+            "id": "c1",
+            "text": "0"
+          },
+          {
+            "id": "c2",
+            "text": "12"
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "The interface reference dispatches Apply to NoDiscount, which returns its decimal argument unchanged.",
+        "referenceAnswer": "12"
+      },
+      "hints": [
+        "Walk through each step in order; do not assume extra work or guarantees."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Trace the stated execution or failure timeline before predicting its result.",
+            "referenceKeys": [
+              "objects",
+              "generics"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Separate the guarantees in this case from plausible but unsupported claims",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select the supported design statements."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "A private field can help restrict invalid state transitions."
+          },
+          {
+            "id": "c4",
+            "text": "Inheritance is always preferable to composing two collaborators."
+          },
+          {
+            "id": "c3",
+            "text": "An interface proves that every implementation obeys business rules."
+          },
+          {
+            "id": "c2",
+            "text": "List<int> enforces an integer element type at compile time."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Language contracts constrain access and types; semantic correctness still requires implementation and validation.",
+        "referenceAnswer": "A private field can help restrict invalid state transitions. | List<int> enforces an integer element type at compile time."
+      },
+      "hints": [
+        "Select every supported statement; distinguish mechanism from desired outcome."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Separate the guarantees in this case from plausible but unsupported claims.",
+            "referenceKeys": [
+              "objects",
+              "generics"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Respect the explicit dependencies of this procedure",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Design a quantity object using this process: state its rule, restrict direct writes, implement a checked update, then verify its boundaries."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "Check zero, valid updates and rejected negative transitions."
+          },
+          {
+            "id": "c2",
+            "text": "Make the mutable representation private."
+          },
+          {
+            "id": "c3",
+            "text": "Implement updates that reject a negative result."
+          },
+          {
+            "id": "c1",
+            "text": "Define quantity >= 0 as the invariant."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "Tests check an explicitly chosen contract; hiding state without validating transitions is insufficient.",
+        "referenceAnswer": "Define quantity >= 0 as the invariant. → Make the mutable representation private. → Implement updates that reject a negative result. → Check zero, valid updates and rejected negative transitions."
+      },
+      "hints": [
+        "Find the step whose output is required by the next step."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Respect the explicit dependencies of this procedure.",
+            "referenceKeys": [
+              "objects",
+              "generics"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the related concepts by their responsibility or behavior",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match each construct to its primary purpose here."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "private int quantity"
+          },
+          {
+            "id": "c1",
+            "text": "interface IPriceRule"
+          },
+          {
+            "id": "c3",
+            "text": "List<int>"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r1",
+            "text": "A behavior contract for alternative implementations."
+          },
+          {
+            "id": "r2",
+            "text": "An implementation detail hidden from callers."
+          },
+          {
+            "id": "r3",
+            "text": "A collection with a checked element type."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "Contracts, visibility and generics address different design concerns.",
+        "referenceAnswer": "interface IPriceRule: A behavior contract for alternative implementations. | private int quantity: An implementation detail hidden from callers. | List<int>: A collection with a checked element type."
+      },
+      "hints": [
+        "Match by the exact responsibility, not by a familiar keyword."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish the related concepts by their responsibility or behavior.",
+            "referenceKeys": [
+              "objects",
+              "generics"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "The invariant is Balance >= 0. Identify every listed hole in this design."
+        },
+        {
+          "kind": "code",
+          "text": "class Account\n{\n    public decimal Balance { get; set; }\n    public void Withdraw(decimal amount)\n    {\n        if (amount < 0 || amount > Balance) throw new ArgumentException();\n        Balance -= amount;\n    }\n}",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "A caller can assign a negative Balance directly."
+          },
+          {
+            "id": "c2",
+            "text": "The decimal type prevents invalid balances automatically."
+          },
+          {
+            "id": "c3",
+            "text": "The Withdraw check cannot compile with decimal."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "The public setter allows invalid states independently of Withdraw. Encapsulate updates and choose an explicit initialization policy.",
+        "referenceAnswer": "A caller can assign a negative Balance directly."
+      },
+      "hints": [
+        "Look for a concrete counterexample. No issue is a valid answer when the stated contract is respected."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies.",
+            "referenceKeys": [
+              "objects",
+              "generics"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Beginner"
+}

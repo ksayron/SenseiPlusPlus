@@ -1,0 +1,564 @@
+{
+  "key": "cse-first-program",
+  "revision": 2,
+  "title": "Your first C# program: run, change and repair",
+  "locale": "en",
+  "conceptKey": "cse-first-program",
+  "conceptName": "Your first C# program: run, change and repair",
+  "description": "Check that a .NET SDK is available. Create, run and change one console program. Recognize and repair a compiler error.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Your first C# program: run, change and repair"
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Check that a .NET SDK is available.",
+        "Create, run and change one console program.",
+        "Recognize and repair a compiler error."
+      ]
+    },
+    {
+      "kind": "heading",
+      "text": "1. Check your tools"
+    },
+    {
+      "kind": "paragraph",
+      "text": "You need a terminal, a text editor and the .NET 10 SDK. The SDK creates and builds programs; a runtime-only installation runs existing programs. On Windows, use Microsoft's SDK installer linked below and choose your computer's architecture. On macOS or Linux, follow the corresponding installation link from that page."
+    },
+    {
+      "kind": "paragraph",
+      "text": "Open a new terminal after installation. Run the command below. At least one 10.x SDK should appear. If dotnet is not recognized, reopen the terminal and check the installation/PATH. If only runtimes are installed, install the SDK. Inside an existing repository, a global.json file can select a different SDK; use a separate practice directory for this exercise."
+    },
+    {
+      "kind": "code",
+      "text": "dotnet --list-sdks",
+      "language": "text"
+    },
+    {
+      "kind": "heading",
+      "text": "2. Create and run"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Open a new empty practice directory, outside the Sensei repository. Run these commands one line at a time. The first creates a HelloSensei folder; the second enters it. The first run may restore project files and need network access. A restore/network error is different from an error in your C# statements."
+    },
+    {
+      "kind": "code",
+      "text": "dotnet new console --framework net10.0 --output HelloSensei\ncd HelloSensei\ndotnet run",
+      "language": "text"
+    },
+    {
+      "kind": "heading",
+      "text": "What should happen?"
+    },
+    {
+      "kind": "paragraph",
+      "text": "The generated template prints Hello, World! as application output. Build or restore messages may appear before it. The directory contains Program.cs (your source) and HelloSensei.csproj (project settings). If the command cannot find a project, check that your terminal is inside HelloSensei."
+    },
+    {
+      "kind": "heading",
+      "text": "3. Make a visible change"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Open Program.cs. Replace its contents with the two lines below, save the file, then run dotnet run again. Console.WriteLine sends text to the terminal. Quotes delimit a string in source; they are not printed. The semicolon ends the statement. Statements here execute from top to bottom. This template uses top-level statements, so you can start without writing a Main method."
+    },
+    {
+      "kind": "code",
+      "text": "Console.WriteLine(\"Hello, Sensei!\");\nConsole.WriteLine(\"I changed the program.\");",
+      "language": "csharp"
+    },
+    {
+      "kind": "code",
+      "text": "Hello, Sensei!\nI changed the program.",
+      "language": "text"
+    },
+    {
+      "kind": "heading",
+      "text": "4. Make and repair one error"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Remove the semicolon from the first statement and run again. Expect a compiler error, commonly CS1002. Your edited source cannot execute until it compiles. Read the file/line in the diagnostic, restore the semicolon and rerun. If the program runs but prints an unintended greeting, the source is valid and its behavior needs changing."
+    },
+    {
+      "kind": "paragraph",
+      "text": "Use dotnet run while learning. --no-build skips compilation and can run stale output or fail when no build exists. It is useful only when you deliberately want the already-built version."
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Change the first greeting to include your name. Save and run. Introduce the missing-semicolon error once, read its diagnostic, repair it, and rerun."
+    },
+    {
+      "kind": "heading",
+      "text": "Check your work"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "The two chosen output lines appear in the expected order.",
+        "The broken source fails to compile; the repaired source runs.",
+        "You can identify the project directory and explain why --no-build can show stale output."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "Run this lab in your own environment. Sensei saves your practice answers; check the program against the expected results below."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "Install the .NET SDK on Windows",
+      "url": "https://learn.microsoft.com/en-us/dotnet/core/install/windows"
+    },
+    {
+      "kind": "link",
+      "text": "Create a project with dotnet new",
+      "url": "https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-new"
+    },
+    {
+      "kind": "link",
+      "text": "Top-level C# statements",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/program-structure/top-level-statements"
+    },
+    {
+      "kind": "link",
+      "text": "Build and run with dotnet run",
+      "url": "https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-run"
+    }
+  ],
+  "references": [
+    {
+      "key": "install",
+      "title": "Install the .NET SDK on Windows",
+      "url": "https://learn.microsoft.com/en-us/dotnet/core/install/windows",
+      "section": "Install the .NET SDK on Windows",
+      "sourceVersion": ".NET 10 / C# 14",
+      "checkedOn": "2026-11-17",
+      "summary": "The SDK includes development tools; a runtime-only installation is insufficient for creating projects."
+    },
+    {
+      "key": "new-project",
+      "title": "Create a project with dotnet new",
+      "url": "https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-new",
+      "section": "Create a project with dotnet new",
+      "sourceVersion": ".NET 10 / C# 14",
+      "checkedOn": "2026-11-17",
+      "summary": "The console template creates a project in the chosen output directory."
+    },
+    {
+      "key": "top-level",
+      "title": "Top-level C# statements",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/program-structure/top-level-statements",
+      "section": "Top-level C# statements",
+      "sourceVersion": ".NET 10 / C# 14",
+      "checkedOn": "2026-11-17",
+      "summary": "A new console template can execute statements in Program.cs without writing Main."
+    },
+    {
+      "key": "run",
+      "title": "Build and run with dotnet run",
+      "url": "https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-run",
+      "section": "Build and run with dotnet run",
+      "sourceVersion": ".NET 10 / C# 14",
+      "checkedOn": "2026-11-17",
+      "summary": "dotnet run builds the project unless no-build is requested."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Saved source versus built output",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "You changed Program.cs but your next run still prints the old greeting. You used dotnet run --no-build. Explain what to try and why."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "Save Program.cs, run dotnet run without --no-build, and check that the terminal is in the intended project directory. --no-build can execute an earlier successful build; it does not compile the edit."
+      },
+      "hints": [
+        "Does --no-build compile the file you just edited?"
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Name saving, rebuilding and checking the project directory as separate checks.",
+            "referenceKeys": [
+              "run"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Saving a file automatically replaces every existing build."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Two statements, two output lines",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Program.cs contains exactly these two statements. What two lines does dotnet run print after a successful build?"
+        },
+        {
+          "kind": "code",
+          "text": "Console.WriteLine(\"Hello, Sensei!\");\nConsole.WriteLine(\"I changed the program.\");",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "Only I changed the program."
+          },
+          {
+            "id": "c1",
+            "text": "Hello, Sensei! followed by I changed the program."
+          },
+          {
+            "id": "c3",
+            "text": "The source code itself, including Console.WriteLine."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ]
+          }
+        ],
+        "explanation": "The statements execute from top to bottom. Each WriteLine writes its string contents and then ends the line; quotes are source syntax.",
+        "referenceAnswer": "Hello, Sensei! followed by I changed the program."
+      },
+      "hints": [
+        "Read one WriteLine at a time; the quotes delimit the text."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Give the two string contents in source order, without source-code punctuation.",
+            "referenceKeys": [
+              "top-level"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "WriteLine prints the source statement rather than its string value."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "SDK and run workflow",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all supported statements about this new console project."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "A runtime-only installation provides all SDK project-creation tools."
+          },
+          {
+            "id": "c2",
+            "text": "dotnet run normally builds before running."
+          },
+          {
+            "id": "c3",
+            "text": "Saving invalid C# source guarantees that it can execute."
+          },
+          {
+            "id": "c1",
+            "text": "The SDK provides tools to create and build the project."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "The SDK includes development tools. A saved file still has to compile, and dotnet run can stop at a compiler error.",
+        "referenceAnswer": "The SDK provides tools to create and build the project. | dotnet run normally builds before running."
+      },
+      "hints": [
+        "Distinguish tools for building from tools for running."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Select SDK tooling and default build behavior; reject executable-invalid-source and runtime-only claims.",
+            "referenceKeys": [
+              "install",
+              "run"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "An installed runtime is the same as an installed SDK."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Create, enter, edit, run",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Start in a new practice directory with a working SDK. Create the project first, enter its folder, replace and save Program.cs, then build and run it using dotnet run."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "Run dotnet run from HelloSensei."
+          },
+          {
+            "id": "c3",
+            "text": "Replace and save Program.cs."
+          },
+          {
+            "id": "c1",
+            "text": "Run dotnet new console --framework net10.0 --output HelloSensei."
+          },
+          {
+            "id": "c2",
+            "text": "Change directory to HelloSensei."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "The last command uses the project in the current folder and builds the saved source.",
+        "referenceAnswer": "Run dotnet new console --framework net10.0 --output HelloSensei. → Change directory to HelloSensei. → Replace and save Program.cs. → Run dotnet run from HelloSensei."
+      },
+      "hints": [
+        "Where will dotnet run look for this project?"
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Follow the explicitly requested project-directory workflow.",
+            "referenceKeys": [
+              "new-project",
+              "run"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "dotnet run searches arbitrary sibling folders for the edited file."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Source and commands",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match the item to its role in this exercise."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "dotnet new console"
+          },
+          {
+            "id": "c3",
+            "text": "dotnet run"
+          },
+          {
+            "id": "c1",
+            "text": "Program.cs"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r3",
+            "text": "Build and execute the project by default."
+          },
+          {
+            "id": "r1",
+            "text": "The C# source file you edit."
+          },
+          {
+            "id": "r2",
+            "text": "Create a console project from a template."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "A source file, project creation and program execution are separate parts of the workflow.",
+        "referenceAnswer": "Program.cs: The C# source file you edit. | dotnet new console: Create a console project from a template. | dotnet run: Build and execute the project by default."
+      },
+      "hints": [
+        "One item is a file; the others are commands."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish the edited source file from creating and executing a project.",
+            "referenceKeys": [
+              "new-project",
+              "run"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Project creation and repeated execution are the same command."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Repair a missing semicolon",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "This is the entire Program.cs in a normal console project. Find the listed compiler error."
+        },
+        {
+          "kind": "code",
+          "text": "Console.WriteLine(\"Hello, Sensei!\")",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "WriteLine cannot print text."
+          },
+          {
+            "id": "c2",
+            "text": "Every console program must contain a loop."
+          },
+          {
+            "id": "c1",
+            "text": "The statement is missing its ending semicolon."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "Add ; after the closing parenthesis, save, and run again: Console.WriteLine(\"Hello, Sensei!\");. A compiler diagnostic prevents this edited source from running.",
+        "referenceAnswer": "The statement is missing its ending semicolon."
+      },
+      "hints": [
+        "Compare the statement ending with the working lesson example."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Identify the missing statement terminator and give a compiling correction.",
+            "referenceKeys": [
+              "top-level"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "A new program needs a loop before WriteLine can compile."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Beginner"
+}

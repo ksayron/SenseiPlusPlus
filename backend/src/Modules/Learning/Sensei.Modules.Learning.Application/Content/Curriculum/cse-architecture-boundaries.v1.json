@@ -1,0 +1,490 @@
+{
+  "key": "cse-architecture-boundaries",
+  "revision": 1,
+  "title": "Modular boundaries before distributed deployment",
+  "locale": "en",
+  "conceptKey": "cse-architecture-boundaries",
+  "conceptName": "Modular boundaries before distributed deployment",
+  "description": "Identify domain and data ownership boundaries. Weigh modular monolith and service extraction costs. Record an architectural decision with a reversal trigger.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Modular boundaries before distributed deployment"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Original Sensei++ lesson. Target: C# 14 / .NET 10 where applicable. This is one step in a foundation-to-systems survey; completing it does not certify a job level."
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Identify domain and data ownership boundaries.",
+        "Weigh modular monolith and service extraction costs.",
+        "Record an architectural decision with a reversal trigger."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "A module boundary makes responsibilities and dependencies explicit. Its value comes from rules that keep callers from reaching into another module's internals, not just from separate folders. Own data changes through the responsible module's contract. A shared deployment can still have well-defined boundaries and local transactions."
+    },
+    {
+      "kind": "paragraph",
+      "text": "Independent services add deployment autonomy but introduce network failure, version compatibility, tracing and cross-service consistency work. A small team with a strongly transactional workflow may benefit from a modular monolith first. A measured need for independent scaling or release ownership can justify extraction later. The decision depends on constraints; neither 'microservices everywhere' nor 'one process forever' is a universal answer."
+    },
+    {
+      "kind": "paragraph",
+      "text": "Write a short architecture decision record: the problem, constraints, considered options, chosen trade-off and the evidence that would trigger reconsideration. Before extraction, identify the owner of each durable fact, the contract version, timeouts and the failure/retry semantics. Shared database writes across supposedly independent services can preserve tight coupling while adding network complexity."
+    },
+    {
+      "kind": "heading",
+      "text": "Work through an example"
+    },
+    {
+      "kind": "code",
+      "text": "Decision: keep Orders and Inventory as modules initially.\nConstraint: one small team; local stock/order invariant.\nTrade-off: shared deployment, simpler local coordination.\nRevisit: measured independent scaling or ownership need.",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Draw boundaries for a small order application. Name the owner of order and inventory facts. Write a one-page decision comparing one deployment with service extraction, including failure costs and a specific revisit signal."
+    },
+    {
+      "kind": "paragraph",
+      "text": "The mini-lab is a manual exercise: run or investigate it in your own environment. Sensei saves quiz reasoning, but does not compile submitted code or validate a complete design."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "Microservices architecture style",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices"
+    },
+    {
+      "kind": "link",
+      "text": "Official .NET eShop reference application",
+      "url": "https://github.com/dotnet/eShop"
+    }
+  ],
+  "references": [
+    {
+      "key": "microservices",
+      "title": "Microservices architecture style",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+      "section": "Microservices architecture style",
+      "sourceVersion": "Azure Architecture Center",
+      "checkedOn": "2026-11-16",
+      "summary": "Independent services introduce operational and consistency trade-offs."
+    },
+    {
+      "key": "eshop",
+      "title": "Official .NET eShop reference application",
+      "url": "https://github.com/dotnet/eShop",
+      "section": "Official .NET eShop reference application",
+      "sourceVersion": ".NET eShop, repository checked 2026-11-16",
+      "checkedOn": "2026-11-16",
+      "summary": "A reference application provides implementation examples to inspect, not a mandatory architecture."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism, assumptions and one counterexample in your own words",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A team proposes six services because six folders already exist. Explain the missing evidence before paying for distributed boundaries."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "Folders are not an ownership/scaling requirement. Identify domain contracts, data authority, release ownership and measurable needs; assess network failures and consistency costs against a modular single deployment."
+      },
+      "hints": [
+        "Identify the state or responsibility that changes, and who owns it."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Explain the mechanism, assumptions and one counterexample in your own words.",
+            "referenceKeys": [
+              "microservices",
+              "eshop"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the stated execution or failure timeline before predicting its result",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Orders calls a separately deployed Inventory service. Inventory is unavailable during a request. Which new concern must Orders handle?"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "Removal of all contract-versioning work."
+          },
+          {
+            "id": "c1",
+            "text": "Partial failure across the network boundary."
+          },
+          {
+            "id": "c2",
+            "text": "Guaranteed atomic rollback of every service."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ]
+          }
+        ],
+        "explanation": "A remote dependency can fail independently. Define timeout, failure and consistency behavior rather than assuming an in-process call.",
+        "referenceAnswer": "Partial failure across the network boundary."
+      },
+      "hints": [
+        "Walk through each step in order; do not assume extra work or guarantees."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Trace the stated execution or failure timeline before predicting its result.",
+            "referenceKeys": [
+              "microservices",
+              "eshop"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Separate the guarantees in this case from plausible but unsupported claims",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all supported architectural statements."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "Sharing every service's tables guarantees deployment independence."
+          },
+          {
+            "id": "c1",
+            "text": "A modular monolith can enforce explicit module contracts."
+          },
+          {
+            "id": "c2",
+            "text": "Service extraction needs a plan for remote failures and data ownership."
+          },
+          {
+            "id": "c3",
+            "text": "More deployment units automatically increase maintainability."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Boundaries and operational autonomy need concrete enforcement and suitable constraints.",
+        "referenceAnswer": "A modular monolith can enforce explicit module contracts. | Service extraction needs a plan for remote failures and data ownership."
+      },
+      "hints": [
+        "Select every supported statement; distinguish mechanism from desired outcome."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Separate the guarantees in this case from plausible but unsupported claims.",
+            "referenceKeys": [
+              "microservices",
+              "eshop"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Respect the explicit dependencies of this procedure",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Use this decision procedure: establish the problem, compare alternatives, record the choice, then validate its consequences."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "Validate the decision against observed behavior."
+          },
+          {
+            "id": "c2",
+            "text": "Compare a modular deployment with the proposed extraction."
+          },
+          {
+            "id": "c3",
+            "text": "Record the chosen trade-off and revisit trigger."
+          },
+          {
+            "id": "c1",
+            "text": "State the constraints and ownership problem."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "The choice should follow the constraints and remain reviewable when evidence changes.",
+        "referenceAnswer": "State the constraints and ownership problem. → Compare a modular deployment with the proposed extraction. → Record the chosen trade-off and revisit trigger. → Validate the decision against observed behavior."
+      },
+      "hints": [
+        "Find the step whose output is required by the next step."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Respect the explicit dependencies of this procedure.",
+            "referenceKeys": [
+              "microservices",
+              "eshop"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the related concepts by their responsibility or behavior",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match each concept to its role."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "Extraction trigger"
+          },
+          {
+            "id": "c2",
+            "text": "Decision record"
+          },
+          {
+            "id": "c1",
+            "text": "Module contract"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r3",
+            "text": "Evidence that warrants reconsidering a deployment boundary."
+          },
+          {
+            "id": "r1",
+            "text": "Define the supported interaction across a responsibility boundary."
+          },
+          {
+            "id": "r2",
+            "text": "Preserve the reasoning and trade-offs behind a choice."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "A decision is stronger when its contract, reasoning and reconsideration criteria are explicit.",
+        "referenceAnswer": "Module contract: Define the supported interaction across a responsibility boundary. | Decision record: Preserve the reasoning and trade-offs behind a choice. | Extraction trigger: Evidence that warrants reconsidering a deployment boundary."
+      },
+      "hints": [
+        "Match by the exact responsibility, not by a familiar keyword."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish the related concepts by their responsibility or behavior.",
+            "referenceKeys": [
+              "microservices",
+              "eshop"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Services claim to own their data independently. Identify the coupling in this cross-service workflow."
+        },
+        {
+          "kind": "code",
+          "text": "OrdersService:\n  UPDATE inventory_service.stock SET remaining = remaining - 1;\n  INSERT INTO orders_service.orders ...;",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "Different schema names automatically provide independent contracts."
+          },
+          {
+            "id": "c2",
+            "text": "A network boundary prevents SQL from changing state."
+          },
+          {
+            "id": "c1",
+            "text": "Orders writes another service's private storage directly."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "Direct cross-owner table writes couple schema and invariants; use an intentional contract or retain an honestly shared module boundary.",
+        "referenceAnswer": "Orders writes another service's private storage directly."
+      },
+      "hints": [
+        "Look for a concrete counterexample. No issue is a valid answer when the stated contract is respected."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies.",
+            "referenceKeys": [
+              "microservices",
+              "eshop"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Advanced"
+}

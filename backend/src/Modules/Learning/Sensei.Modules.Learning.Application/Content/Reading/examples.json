@@ -1,0 +1,192 @@
+[
+  {
+    "key": "csharp-01-01-program",
+    "code": "string name = \"Ada\";\nConsole.WriteLine($\"Hello, {name}!\");",
+    "expected": "Hello, Ada!"
+  },
+  {
+    "key": "csharp-03-03-values",
+    "code": "int first = 4;\nint second = first;\nsecond = 9;\nvar original = new Counter { Value = 4 };\nvar alias = original;\nalias.Value = 9;\nConsole.WriteLine($\"{first}, {original.Value}\");\nclass Counter { public int Value { get; set; } }",
+    "expected": "4, 9"
+  },
+  {
+    "key": "csharp-16-01-await",
+    "code": "Console.WriteLine(await DoubleLaterAsync(3));\nstatic async Task<int> DoubleLaterAsync(int value)\n{\n    await Task.Delay(10);\n    return value * 2;\n}",
+    "expected": "6"
+  },
+  {
+    "key": "csharp-30-aspnet-03-02-lifetimes",
+    "code": "using Microsoft.Extensions.DependencyInjection;\nvar services = new ServiceCollection();\nservices.AddScoped<RequestState>();\nusing var provider = services.BuildServiceProvider(validateScopes: true);\nusing var scope = provider.CreateScope();\nvar a = scope.ServiceProvider.GetRequiredService<RequestState>();\nvar b = scope.ServiceProvider.GetRequiredService<RequestState>();\nConsole.WriteLine(ReferenceEquals(a, b));\nclass RequestState { }",
+    "expected": "True"
+  },
+  {
+    "key": "csharp-02-01-variables",
+    "code": "const int limit = 10;\nvar count = 3;\ncount += 2;\nstring label = \"items\";\nConsole.WriteLine($\"{count} {label}; limit {limit}\");",
+    "expected": "5 items; limit 10"
+  },
+  {
+    "key": "csharp-02-02-expressions",
+    "code": "int total = 7;\nint groups = 2;\nConsole.WriteLine(total / groups);\nConsole.WriteLine((double)total / groups);\nConsole.WriteLine((int)3.9);",
+    "expected": "3\n3.5\n3"
+  },
+  {
+    "key": "csharp-02-03-conditions",
+    "code": "int stock = 2;\nbool reserved = false;\nif (stock > 0 && !reserved)\n    Console.WriteLine(\"Available\");\nelse\n    Console.WriteLine(\"Unavailable\");",
+    "expected": "Available"
+  },
+  {
+    "key": "csharp-02-04-loops",
+    "code": "int sum = 0;\nfor (int n = 1; n <= 3; n++)\n{\n    sum += n;\n}\nConsole.WriteLine(sum);",
+    "expected": "6"
+  },
+  {
+    "key": "csharp-02-05-arrays",
+    "code": "int[] scores = [4, 7, 9];\nscores[1] = 8;\nConsole.WriteLine($\"{scores.Length}: {scores[1]}\");\nConsole.WriteLine(string.Join(\", \", scores));",
+    "expected": "3: 8\n4, 8, 9"
+  },
+  {
+    "key": "csharp-02-06-methods",
+    "code": "Console.WriteLine(Half(8));\nstatic int Half(int value)\n{\n    if (value < 0) throw new ArgumentOutOfRangeException(nameof(value));\n    return value / 2;\n}",
+    "expected": "4"
+  },
+  {
+    "key": "csharp-02-07-parameters",
+    "code": "int value = 3;\nAddOne(value);\nConsole.WriteLine(value);\nstatic void AddOne(int number) { number++; }",
+    "expected": "3"
+  },
+  {
+    "key": "csharp-03-01-classes",
+    "code": "var book = new Book(\"C# notes\");\nConsole.WriteLine(book.Title);\nclass Book\n{\n    public string Title { get; }\n    public Book(string title) { Title = title; }\n}",
+    "expected": "C# notes"
+  },
+  {
+    "key": "csharp-03-02-properties",
+    "code": "var counter = new Counter();\ncounter.Increment();\nConsole.WriteLine(counter.Value);\nclass Counter\n{\n    public int Value { get; private set; }\n    public void Increment() { Value++; }\n}",
+    "expected": "1"
+  },
+  {
+    "key": "csharp-03-04-null",
+    "code": "string? name = null;\nint length = name?.Length ?? 0;\nConsole.WriteLine(length);\nname = \"Ada\";\nConsole.WriteLine(name.Length);",
+    "expected": "0\n3"
+  },
+  {
+    "key": "csharp-03-05-namespaces",
+    "code": "using System.Text;\nvar text = new StringBuilder();\ntext.Append(\"C#\");\ntext.Append(\" notes\");\nConsole.WriteLine(text.ToString());",
+    "expected": "C# notes"
+  },
+  {
+    "key": "csharp-04-01-inheritance",
+    "code": "Animal animal = new Cat();\nConsole.WriteLine(animal.Sound());\nclass Animal { public virtual string Sound() => \"unknown\"; }\nclass Cat : Animal { public override string Sound() => \"meow\"; }",
+    "expected": "meow"
+  },
+  {
+    "key": "csharp-04-02-generics",
+    "code": "Console.WriteLine(First(new[] { \"Ada\", \"Lin\" }));\nstatic T First<T>(IReadOnlyList<T> values)\n{\n    if (values.Count == 0) throw new ArgumentException(\"Empty list\");\n    return values[0];\n}",
+    "expected": "Ada"
+  },
+  {
+    "key": "csharp-05-01-exceptions",
+    "code": "try\n{\n    int value = int.Parse(\"not a number\");\n    Console.WriteLine(value);\n}\ncatch (FormatException) { Console.WriteLine(\"Invalid format\"); }\nfinally { Console.WriteLine(\"Finished\"); }",
+    "expected": "Invalid format\nFinished"
+  },
+  {
+    "key": "csharp-06-01-lambdas",
+    "code": "Func<int, int> twice = number => number * 2;\nConsole.WriteLine(twice(4));\nAction<string> report = message => Console.WriteLine(message);\nreport(\"Saved\");",
+    "expected": "8\nSaved"
+  },
+  {
+    "key": "csharp-06-02-captures",
+    "code": "int offset = 1;\nFunc<int, int> addOffset = value => value + offset;\noffset = 5;\nConsole.WriteLine(addOffset(2));",
+    "expected": "7"
+  },
+  {
+    "key": "csharp-07-01-contracts",
+    "code": "IFormatter formatter = new UpperFormatter();\nConsole.WriteLine(formatter.Format(\"notes\"));\ninterface IFormatter { string Format(string value); }\nclass UpperFormatter : IFormatter\n{\n    public string Format(string value) => value.ToUpperInvariant();\n}",
+    "expected": "NOTES"
+  },
+  {
+    "key": "csharp-10-01-list",
+    "code": "var names = new List<string> { \"Ada\", \"Lin\" };\nnames.Add(\"Sam\");\nnames.RemoveAt(1);\nConsole.WriteLine($\"{names.Count}: {names[1]}\");",
+    "expected": "2: Sam"
+  },
+  {
+    "key": "csharp-10-02-dictionary",
+    "code": "var stock = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)\n{\n    [\"book\"] = 3\n};\nif (stock.TryGetValue(\"BOOK\", out int count))\n    Console.WriteLine(count);",
+    "expected": "3"
+  },
+  {
+    "key": "csharp-10-03-enumeration",
+    "code": "IEnumerable<int> values = new[] { 2, 4, 6 };\nint sum = 0;\nforeach (int value in values) sum += value;\nConsole.WriteLine(sum);",
+    "expected": "12"
+  },
+  {
+    "key": "csharp-17-01-queries",
+    "code": "int[] values = [4, 1, 3, 2];\nvar labels = values.Where(n => n >= 3)\n    .OrderBy(n => n)\n    .Select(n => $\"N{n}\");\nConsole.WriteLine(string.Join(\", \", labels));",
+    "expected": "N3, N4"
+  },
+  {
+    "key": "csharp-17-02-execution",
+    "code": "var values = new List<int> { 1, 2 };\nvar query = values.Where(n => n > 1);\nvar snapshot = query.ToArray();\nvalues.Add(3);\nConsole.WriteLine(string.Join(\", \", query));\nConsole.WriteLine(string.Join(\", \", snapshot));",
+    "expected": "2, 3\n2"
+  },
+  {
+    "key": "csharp-16-02-errors",
+    "code": "try\n{\n    int[] values = await Task.WhenAll(Task.FromResult(2), Task.FromResult(3));\n    Console.WriteLine(values.Sum());\n    await Task.FromException(new InvalidOperationException(\"Unavailable\"));\n}\ncatch (InvalidOperationException) { Console.WriteLine(\"Operation failed\"); }",
+    "expected": "5\nOperation failed"
+  },
+  {
+    "key": "csharp-16-03-cancellation",
+    "code": "using var source = new CancellationTokenSource();\nsource.Cancel();\ntry { await Task.Delay(1000, source.Token); }\ncatch (OperationCanceledException) when (source.IsCancellationRequested)\n{\n    Console.WriteLine(\"Canceled\");\n}",
+    "expected": "Canceled"
+  },
+  {
+    "key": "csharp-14-01-shared-state",
+    "code": "int count = 0;\nParallel.For(0, 1000, _ => Interlocked.Increment(ref count));\nConsole.WriteLine(count);",
+    "expected": "1000"
+  },
+  {
+    "key": "csharp-21-01-disposal",
+    "code": "using (var stream = new MemoryStream())\n{\n    stream.WriteByte(65);\n    Console.WriteLine(stream.Length);\n}\nConsole.WriteLine(\"Scope ended\");",
+    "expected": "1\nScope ended"
+  },
+  {
+    "key": "csharp-30-aspnet-01-01-http",
+    "code": "using Microsoft.AspNetCore.Http;\nvar context = new DefaultHttpContext();\ncontext.Request.Method = \"GET\";\ncontext.Request.Path = \"/books\";\ncontext.Response.StatusCode = StatusCodes.Status200OK;\nConsole.WriteLine($\"{context.Request.Method} {context.Request.Path}: {context.Response.StatusCode}\");",
+    "expected": "GET /books: 200"
+  },
+  {
+    "key": "csharp-30-aspnet-01-02-middleware",
+    "code": "using Microsoft.AspNetCore.Http;\nvar trace = new List<string>();\nRequestDelegate endpoint = context => { trace.Add(\"endpoint\"); return Task.CompletedTask; };\nRequestDelegate middleware = async context =>\n{\n    trace.Add(\"before\");\n    await endpoint(context);\n    trace.Add(\"after\");\n};\nawait middleware(new DefaultHttpContext());\nConsole.WriteLine(string.Join(\", \", trace));",
+    "expected": "before, endpoint, after"
+  },
+  {
+    "key": "csharp-30-aspnet-01-03-endpoints",
+    "code": "using Microsoft.AspNetCore.Http;\nusing Microsoft.AspNetCore.Http.HttpResults;\nResults<Ok<Book>, NotFound> result = Find(1);\nConsole.WriteLine(result.Result.GetType().Name);\nstatic Results<Ok<Book>, NotFound> Find(int id) =>\n    id == 1 ? TypedResults.Ok(new Book(1, \"Notes\")) : TypedResults.NotFound();\nrecord Book(int Id, string Title);",
+    "expected": "Ok`1"
+  },
+  {
+    "key": "csharp-30-aspnet-03-01-registration",
+    "code": "using Microsoft.Extensions.DependencyInjection;\nvar services = new ServiceCollection();\nservices.AddTransient<IMessage, Message>();\nusing var provider = services.BuildServiceProvider();\nConsole.WriteLine(provider.GetRequiredService<IMessage>().Text);\ninterface IMessage { string Text { get; } }\nclass Message : IMessage { public string Text => \"Ready\"; }",
+    "expected": "Ready"
+  },
+  {
+    "key": "csharp-40-efcore-01-01-context",
+    "code": "using Microsoft.EntityFrameworkCore;\nusing var db = new NotesDb();\nConsole.WriteLine(db.Entry(new Note { Text = \"Draft\" }).State);\nvar note = new Note { Text = \"Saved later\" };\ndb.Notes.Add(note);\nConsole.WriteLine(db.Entry(note).State);\nclass Note { public int Id { get; set; } public string Text { get; set; } = \"\"; }\nclass NotesDb : DbContext\n{\n    public DbSet<Note> Notes => Set<Note>();\n    protected override void OnConfiguring(DbContextOptionsBuilder options) => options.UseNpgsql(\"Host=localhost;Database=reading_example\");\n}",
+    "expected": "Detached\nAdded"
+  },
+  {
+    "key": "csharp-40-efcore-06-01-queries",
+    "code": "using Microsoft.EntityFrameworkCore;\nusing var db = new NotesDb();\nvar query = db.Notes.Where(note => note.Id > 10).Select(note => note.Text);\nConsole.WriteLine(query.ToQueryString().Contains(\"SELECT\"));\nclass Note { public int Id { get; set; } public string Text { get; set; } = \"\"; }\nclass NotesDb : DbContext\n{\n    public DbSet<Note> Notes => Set<Note>();\n    protected override void OnConfiguring(DbContextOptionsBuilder options) => options.UseNpgsql(\"Host=localhost;Database=reading_example\");\n}",
+    "expected": "True"
+  },
+  {
+    "key": "csharp-40-efcore-06-02-tracking",
+    "code": "using Microsoft.EntityFrameworkCore;\nusing var db = new NotesDb();\nvar query = db.Notes.AsNoTracking().Select(note => note.Text);\nConsole.WriteLine(query.ToQueryString().Contains(\"SELECT\"));\nConsole.WriteLine(db.ChangeTracker.Entries().Count());\nclass Note { public int Id { get; set; } public string Text { get; set; } = \"\"; }\nclass NotesDb : DbContext\n{\n    public DbSet<Note> Notes => Set<Note>();\n    protected override void OnConfiguring(DbContextOptionsBuilder options) => options.UseNpgsql(\"Host=localhost;Database=reading_example\");\n}",
+    "expected": "True\n0"
+  },
+  {
+    "key": "csharp-60-01-tests",
+    "code": "int actual = Total(3, 4);\nif (actual != 7) throw new Exception(\"Expected total 7\");\nConsole.WriteLine(\"Contract checked\");\nstatic int Total(int a, int b) => checked(a + b);",
+    "expected": "Contract checked"
+  }
+]

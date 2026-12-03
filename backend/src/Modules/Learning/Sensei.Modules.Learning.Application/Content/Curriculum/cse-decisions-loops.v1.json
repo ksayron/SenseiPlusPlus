@@ -1,0 +1,515 @@
+{
+  "key": "cse-decisions-loops",
+  "revision": 1,
+  "title": "Conditions and loops: trace one step at a time",
+  "locale": "en",
+  "conceptKey": "cse-decisions-loops",
+  "conceptName": "Conditions and loops: trace one step at a time",
+  "description": "Choose an if branch using a Boolean condition. Trace a for loop with a table. Check the first and last iteration of a range.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Conditions and loops: trace one step at a time"
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Choose an if branch using a Boolean condition.",
+        "Trace a for loop with a table.",
+        "Check the first and last iteration of a range."
+      ]
+    },
+    {
+      "kind": "heading",
+      "text": "1. Choose a branch"
+    },
+    {
+      "kind": "paragraph",
+      "text": "An if statement checks a bool expression. > compares values; == compares equality. Braces group statements into a block. With the input below only the else branch prints. Change quantity to 2 and predict the other branch before running."
+    },
+    {
+      "kind": "code",
+      "text": "int quantity = 0;\nif (quantity > 0)\n{\n    Console.WriteLine(\"Ready\");\n}\nelse\n{\n    Console.WriteLine(\"Empty\");\n}",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "2. Repeat with an explicit boundary"
+    },
+    {
+      "kind": "paragraph",
+      "text": "The for initializer runs once. Before each body, check the condition; after the body, run the iterator. i++ increases i by one. With i < 3, the body receives 0, 1 and 2. A false condition on the first check means zero iterations."
+    },
+    {
+      "kind": "code",
+      "text": "int total = 0;\nfor (int i = 0; i < 3; i++)\n{\n    total = total + i;\n}\nConsole.WriteLine(total); // 3",
+      "language": "csharp"
+    },
+    {
+      "kind": "code",
+      "text": "i before check | enter body? | total after body\n0              | yes         | 0\n1              | yes         | 1\n2              | yes         | 3\n3              | no          | unchanged",
+      "language": "text"
+    },
+    {
+      "kind": "heading",
+      "text": "3. Check the edge"
+    },
+    {
+      "kind": "paragraph",
+      "text": "< excludes an equal upper boundary; <= includes it. Try limits 0, 1 and 3. A useful trace records the counter and accumulated state after each body. Predict the exact sequence, rather than assuming that a loop always runs once."
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Print the numbers from 0 up to an exclusive nonnegative limit. Add them into a total. Manually check limits 0, 1 and 3 and write the expected sequence before running."
+    },
+    {
+      "kind": "heading",
+      "text": "Check your work"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Limit 0 prints no numbers and produces total 0.",
+        "Limit 1 prints only 0 and produces total 0.",
+        "Limit 3 prints 0, 1, 2 and produces total 3."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "Run this lab in your own environment. Sensei saves your practice answers; check the program against the expected results below."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "Selection statements",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/selection-statements"
+    },
+    {
+      "kind": "link",
+      "text": "Iteration statements",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/iteration-statements"
+    }
+  ],
+  "references": [
+    {
+      "key": "selection",
+      "title": "Selection statements",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/selection-statements",
+      "section": "Selection statements",
+      "sourceVersion": ".NET 10 / C# 14",
+      "checkedOn": "2026-11-17",
+      "summary": "if chooses a branch based on a Boolean expression."
+    },
+    {
+      "key": "iteration",
+      "title": "Iteration statements",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/iteration-statements",
+      "section": "Iteration statements",
+      "sourceVersion": ".NET 10 / C# 14",
+      "checkedOn": "2026-11-17",
+      "summary": "A for loop initializes once, checks its condition and runs its iterator after each body."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A for loop starts with i = 0 and condition i < 0. Explain whether its body executes and what makes this different from do/while."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "The for condition is false before the first iteration, so the body executes zero times. A do/while checks after its body, so it executes at least once."
+      },
+      "hints": [
+        "Write down the condition result before each possible body execution."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "The for condition is false before the first iteration, so the body executes zero times. A do/while checks after its body, so it executes at least once.",
+            "referenceKeys": [
+              "selection",
+              "iteration"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Compare your explanation with the checklist. A self-rating is not an objective assessment."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the worked values",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "What integer is printed?"
+        },
+        {
+          "kind": "code",
+          "text": "int total = 0;\nfor (int i = 0; i < 3; i++)\n{\n    total = total + i;\n}\nConsole.WriteLine(total);",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "3"
+          },
+          {
+            "id": "c2",
+            "text": "6"
+          },
+          {
+            "id": "c3",
+            "text": "2"
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ]
+          }
+        ],
+        "explanation": "The body sees i = 0, 1 and 2, producing totals 0, 1 and 3. The check for i = 3 is false.",
+        "referenceAnswer": "3"
+      },
+      "hints": [
+        "Write down the condition result before each possible body execution."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "3",
+            "referenceKeys": [
+              "selection",
+              "iteration"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "The body sees i = 0, 1 and 2, producing totals 0, 1 and 3. The check for i = 3 is false."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Check the language rules",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all supported statements."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "An if condition must produce a Boolean value."
+          },
+          {
+            "id": "c4",
+            "text": "The for initializer runs before every iteration."
+          },
+          {
+            "id": "c2",
+            "text": "A for body can execute zero times."
+          },
+          {
+            "id": "c3",
+            "text": "i < 3 includes the iteration where i equals 3."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "The initializer runs once. A false first condition skips the body, and < excludes the upper boundary.",
+        "referenceAnswer": "An if condition must produce a Boolean value. | A for body can execute zero times."
+      },
+      "hints": [
+        "Write down the condition result before each possible body execution."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "An if condition must produce a Boolean value. | A for body can execute zero times.",
+            "referenceKeys": [
+              "selection",
+              "iteration"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "The initializer runs once. A false first condition skips the body, and < excludes the upper boundary."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Follow the stated workflow",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "For a loop whose first condition is true, order the first iteration through its next condition check."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "Execute the body."
+          },
+          {
+            "id": "c1",
+            "text": "Run the initializer once."
+          },
+          {
+            "id": "c5",
+            "text": "Check the condition again."
+          },
+          {
+            "id": "c4",
+            "text": "Run the iterator."
+          },
+          {
+            "id": "c2",
+            "text": "Check the condition: true."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4",
+              "c5"
+            ]
+          }
+        ],
+        "explanation": "The iterator runs after the body; the condition determines whether another body execution occurs.",
+        "referenceAnswer": "Run the initializer once. → Check the condition: true. → Execute the body. → Run the iterator. → Check the condition again."
+      },
+      "hints": [
+        "Write down the condition result before each possible body execution."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Run the initializer once. → Check the condition: true. → Execute the body. → Run the iterator. → Check the condition again.",
+            "referenceKeys": [
+              "selection",
+              "iteration"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "The iterator runs after the body; the condition determines whether another body execution occurs."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the language elements",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match the loop part to its role."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "i++"
+          },
+          {
+            "id": "c2",
+            "text": "i < 3"
+          },
+          {
+            "id": "c1",
+            "text": "int i = 0"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r3",
+            "text": "Increment after the body."
+          },
+          {
+            "id": "r2",
+            "text": "Decide whether to enter the next iteration."
+          },
+          {
+            "id": "r1",
+            "text": "Initialize the counter once."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "Separate initialization, admission and progress when tracing a loop.",
+        "referenceAnswer": "int i = 0: Initialize the counter once. | i < 3: Decide whether to enter the next iteration. | i++: Increment after the body."
+      },
+      "hints": [
+        "Write down the condition result before each possible body execution."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "int i = 0: Initialize the counter once. | i < 3: Decide whether to enter the next iteration. | i++: Increment after the body.",
+            "referenceKeys": [
+              "selection",
+              "iteration"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Separate initialization, admission and progress when tracing a loop."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Find the stated contract violation",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "The requirement is to print exactly 0, 1 and 2 on separate lines. Find the defect."
+        },
+        {
+          "kind": "code",
+          "text": "for (int i = 0; i <= 3; i++)\n{\n    Console.WriteLine(i);\n}",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "A counter cannot start at zero."
+          },
+          {
+            "id": "c3",
+            "text": "WriteLine must run after the loop."
+          },
+          {
+            "id": "c1",
+            "text": "The <= condition also admits i equal to 3."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "Use i < 3 for the required range. The current program prints four values, including 3.",
+        "referenceAnswer": "The <= condition also admits i equal to 3."
+      },
+      "hints": [
+        "Write down the condition result before each possible body execution."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "The <= condition also admits i equal to 3.",
+            "referenceKeys": [
+              "selection",
+              "iteration"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Use i < 3 for the required range. The current program prints four values, including 3."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Beginner"
+}

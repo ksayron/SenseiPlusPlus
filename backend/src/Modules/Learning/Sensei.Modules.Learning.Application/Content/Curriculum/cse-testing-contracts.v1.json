@@ -1,0 +1,478 @@
+{
+  "key": "cse-testing-contracts",
+  "revision": 1,
+  "title": "Tests that protect behavior and failure boundaries",
+  "locale": "en",
+  "conceptKey": "cse-testing-contracts",
+  "conceptName": "Tests that protect behavior and failure boundaries",
+  "description": "Choose unit, database integration and browser tests by risk. Check observable outcomes instead of implementation trivia. Make a failed test reproducible and informative.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Tests that protect behavior and failure boundaries"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Original Sensei++ lesson. Target: C# 14 / .NET 10 where applicable. This is one step in a foundation-to-systems survey; completing it does not certify a job level."
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Choose unit, database integration and browser tests by risk.",
+        "Check observable outcomes instead of implementation trivia.",
+        "Make a failed test reproducible and informative."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "A test should state an observable contract and fail when that contract is broken. Arrange the starting state, perform the action, and assert the result that matters. A test that only repeats the implementation's formula can agree with the same mistake. Include boundaries and a realistic failure: an empty input, duplicate submission, rejected state transition or dependency error."
+    },
+    {
+      "kind": "paragraph",
+      "text": "A unit test isolates a small deterministic behavior. Integration tests exercise a real boundary such as PostgreSQL transactions, constraints or serialization. Replacing PostgreSQL with an in-memory collection cannot establish its locking or transaction semantics. A few browser journeys verify the user can complete a task across rendering, input, requests and persistence; they need not cover every domain branch."
+    },
+    {
+      "kind": "paragraph",
+      "text": "Control time and external dependencies where possible. Fixed delays can make a test slow and flaky; prefer waiting for the observable condition with a bounded timeout. Preserve meaningful diagnostics and use isolated accounts/databases. A test that passes only when run alone still needs investigation: shared state, ordering, resource pressure or cleanup may be the cause."
+    },
+    {
+      "kind": "heading",
+      "text": "Work through an example"
+    },
+    {
+      "kind": "code",
+      "text": "[Fact]\npublic void Rejects_negative_quantity()\n{\n    Assert.Throws<ArgumentOutOfRangeException>(\n        () => new Quantity(-1));\n}",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Choose one failure that would harm a learner, such as submitting an answer twice. Write a pure rule test where appropriate, then a PostgreSQL integration check for the persisted duplicate boundary. Explain why a UI snapshot alone cannot prove it."
+    },
+    {
+      "kind": "paragraph",
+      "text": "The mini-lab is a manual exercise: run or investigate it in your own environment. Sensei saves quiz reasoning, but does not compile submitted code or validate a complete design."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": ".NET unit testing best practices",
+      "url": "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices"
+    },
+    {
+      "kind": "link",
+      "text": "EF Core testing strategy",
+      "url": "https://learn.microsoft.com/en-us/ef/core/testing/choosing-a-testing-strategy"
+    }
+  ],
+  "references": [
+    {
+      "key": "tests",
+      "title": ".NET unit testing best practices",
+      "url": "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices",
+      "section": ".NET unit testing best practices",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Tests should be readable, isolated and focused on meaningful behavior."
+    },
+    {
+      "key": "database-tests",
+      "title": "EF Core testing strategy",
+      "url": "https://learn.microsoft.com/en-us/ef/core/testing/choosing-a-testing-strategy",
+      "section": "EF Core testing strategy",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Database test doubles have important differences from the production provider."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism, assumptions and one counterexample in your own words",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "An in-memory test passes for a duplicate order insert. Explain why that does not prove the PostgreSQL uniqueness and concurrent-retry behavior."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "The test double may not implement the real unique constraint, transactions or races. Exercise the actual provider and inspect final durable rows under repeated/concurrent requests."
+      },
+      "hints": [
+        "Identify the state or responsibility that changes, and who owns it."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Explain the mechanism, assumptions and one counterexample in your own words.",
+            "referenceKeys": [
+              "tests",
+              "database-tests"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the stated execution or failure timeline before predicting its result",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A test asserts that a method returned 200 but never checks the database. A regression returns 200 without saving. What happens to this test?"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "It can still pass while persistence is broken."
+          },
+          {
+            "id": "c1",
+            "text": "It necessarily fails."
+          },
+          {
+            "id": "c3",
+            "text": "The assertion automatically inspects all database rows."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "The checked response can remain unchanged; durable state is outside the test's existing assertions.",
+        "referenceAnswer": "It can still pass while persistence is broken."
+      },
+      "hints": [
+        "Walk through each step in order; do not assume extra work or guarantees."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Trace the stated execution or failure timeline before predicting its result.",
+            "referenceKeys": [
+              "tests",
+              "database-tests"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Separate the guarantees in this case from plausible but unsupported claims",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all useful testing choices."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "Treat a solitary passing rerun as proof that shared-state flakiness is solved."
+          },
+          {
+            "id": "c3",
+            "text": "Replace every condition wait with a longer fixed sleep."
+          },
+          {
+            "id": "c1",
+            "text": "Use real PostgreSQL to verify its concurrency behavior."
+          },
+          {
+            "id": "c2",
+            "text": "Assert the saved operation's observable outcome."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Meaningful boundary coverage and condition-based waiting provide stronger evidence than timing guesses or isolated luck.",
+        "referenceAnswer": "Use real PostgreSQL to verify its concurrency behavior. | Assert the saved operation's observable outcome."
+      },
+      "hints": [
+        "Select every supported statement; distinguish mechanism from desired outcome."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Separate the guarantees in this case from plausible but unsupported claims.",
+            "referenceKeys": [
+              "tests",
+              "database-tests"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Respect the explicit dependencies of this procedure",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Use the Arrange–Act–Assert procedure, then check that the test detects the targeted regression."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "Verify the test fails when the targeted behavior is deliberately broken."
+          },
+          {
+            "id": "c1",
+            "text": "Arrange the relevant starting state."
+          },
+          {
+            "id": "c2",
+            "text": "Act through the behavior being tested."
+          },
+          {
+            "id": "c3",
+            "text": "Assert the required observable result."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "A test's sensitivity matters: a passing test that cannot detect the regression provides weak protection.",
+        "referenceAnswer": "Arrange the relevant starting state. → Act through the behavior being tested. → Assert the required observable result. → Verify the test fails when the targeted behavior is deliberately broken."
+      },
+      "hints": [
+        "Find the step whose output is required by the next step."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Respect the explicit dependencies of this procedure.",
+            "referenceKeys": [
+              "tests",
+              "database-tests"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the related concepts by their responsibility or behavior",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match each risk to the most direct test boundary."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "Typing, saving and reopening an answer"
+          },
+          {
+            "id": "c1",
+            "text": "Pure input validation rule"
+          },
+          {
+            "id": "c2",
+            "text": "PostgreSQL unique constraint under competing writes"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r3",
+            "text": "A browser journey."
+          },
+          {
+            "id": "r1",
+            "text": "A focused unit test."
+          },
+          {
+            "id": "r2",
+            "text": "A real database integration test."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "Choose the smallest boundary that can actually demonstrate the requirement.",
+        "referenceAnswer": "Pure input validation rule: A focused unit test. | PostgreSQL unique constraint under competing writes: A real database integration test. | Typing, saving and reopening an answer: A browser journey."
+      },
+      "hints": [
+        "Match by the exact responsibility, not by a familiar keyword."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish the related concepts by their responsibility or behavior.",
+            "referenceKeys": [
+              "tests",
+              "database-tests"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "The contract is that an answer is durable after success. Identify the missing evidence."
+        },
+        {
+          "kind": "code",
+          "text": "var response = await client.PostAsJsonAsync(\"/answers\", answer);\nAssert.Equal(HttpStatusCode.OK, response.StatusCode);",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "The test never verifies the saved answer or its later retrieval."
+          },
+          {
+            "id": "c3",
+            "text": "A successful HTTP status proves durable commit on its own."
+          },
+          {
+            "id": "c2",
+            "text": "HTTP status assertions are illegal in integration tests."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "Check durable state through a subsequent read or the appropriate database boundary; the response status alone is insufficient.",
+        "referenceAnswer": "The test never verifies the saved answer or its later retrieval."
+      },
+      "hints": [
+        "Look for a concrete counterexample. No issue is a valid answer when the stated contract is respected."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies.",
+            "referenceKeys": [
+              "tests",
+              "database-tests"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Intermediate"
+}

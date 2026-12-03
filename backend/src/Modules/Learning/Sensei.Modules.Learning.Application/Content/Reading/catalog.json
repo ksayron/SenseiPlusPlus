@@ -1,0 +1,581 @@
+[
+  {
+    "key": "csharp",
+    "name": "C#",
+    "description": "C# language fundamentals and practical .NET reading materials.",
+    "parent": null,
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-01-introduction",
+    "name": "Program execution",
+    "description": "The language, .NET SDK, projects and program execution.",
+    "parent": "csharp",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-02-basics",
+    "name": "C# syntax and types",
+    "description": "Types, expressions, control flow, arrays and methods.",
+    "parent": "csharp",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-03-types",
+    "name": "Classes, structures and namespaces",
+    "description": "Objects, member access, value/reference semantics and nullability.",
+    "parent": "csharp",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-04-oop",
+    "name": "Object-oriented programming",
+    "description": "Inheritance, virtual dispatch and generic types.",
+    "parent": "csharp",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-05-exceptions",
+    "name": "Exception handling",
+    "description": "Catch, throw, finally and failure boundaries.",
+    "parent": "csharp",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-06-delegates",
+    "name": "Delegates, events and lambdas",
+    "description": "Callable values and captured variables.",
+    "parent": "csharp",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-07-interfaces",
+    "name": "Interfaces",
+    "description": "Contracts and interchangeable implementations.",
+    "parent": "csharp",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-10-collections",
+    "name": "Collections",
+    "description": "Lists, dictionaries and enumeration.",
+    "parent": "csharp",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-14-concurrency",
+    "name": "Multithreading and TPL",
+    "description": "Shared state, synchronization and task cancellation.",
+    "parent": "csharp",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-16-async",
+    "name": "Asynchronous programming",
+    "description": "Tasks, await, completion, errors and cancellation.",
+    "parent": "csharp",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-17-linq",
+    "name": "LINQ",
+    "description": "Query composition, enumeration and materialization.",
+    "parent": "csharp",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-21-resources",
+    "name": "Resource management",
+    "description": "Managed references and deterministic disposal.",
+    "parent": "csharp",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-30-aspnet",
+    "name": "ASP.NET Core",
+    "description": "HTTP applications and service composition.",
+    "parent": "csharp",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-30-aspnet-01-basics",
+    "name": "HTTP request processing",
+    "description": "Requests, responses, middleware and endpoints.",
+    "parent": "csharp-30-aspnet",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-30-aspnet-03-di",
+    "name": "Dependency injection",
+    "description": "Registration, resolution and lifetimes.",
+    "parent": "csharp-30-aspnet",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-40-efcore",
+    "name": "Entity Framework Core",
+    "description": "Data operations, queries and durable database rules.",
+    "parent": "csharp",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-40-efcore-01-introduction",
+    "name": "Data context",
+    "description": "DbContext and saving changes.",
+    "parent": "csharp-40-efcore",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-40-efcore-06-queries",
+    "name": "Queries and LINQ to Entities",
+    "description": "Server-side queries, projection and tracking.",
+    "parent": "csharp-40-efcore",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-50-data",
+    "name": "Database constraints and transactions",
+    "description": "Constraints and transaction boundaries supplement the EF Core readings.",
+    "parent": "csharp",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-60-testing",
+    "name": "Unit testing",
+    "description": "Observable contracts and failure cases; supplemental reading.",
+    "parent": "csharp",
+    "prerequisites": [],
+    "kind": "section"
+  },
+  {
+    "key": "csharp-01-01-program",
+    "name": "Program entry point",
+    "description": "C# source is compiled into an application.",
+    "parent": "csharp-01-introduction",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-03-03-values",
+    "name": "Value types and reference types",
+    "description": "Assignment copies the value stored in a variable.",
+    "parent": "csharp-03-types",
+    "prerequisites": [
+      "csharp-03-01-classes",
+      "csharp-02-01-variables"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-16-01-await",
+    "name": "Async and await",
+    "description": "A Task represents completion of an operation; Task<T> also supplies a result.",
+    "parent": "csharp-16-async",
+    "prerequisites": [
+      "csharp-02-06-methods"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-30-aspnet-03-02-lifetimes",
+    "name": "DI service lifetimes",
+    "description": "A DI registration defines how a service is created and reused.",
+    "parent": "csharp-30-aspnet-03-di",
+    "prerequisites": [
+      "csharp-30-aspnet-03-01-registration",
+      "csharp-21-01-disposal"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-02-01-variables",
+    "name": "Variables and constants",
+    "description": "A variable has a declared type and a current value.",
+    "parent": "csharp-02-basics",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-02-02-expressions",
+    "name": "Numeric conversions",
+    "description": "An expression produces a value with a type.",
+    "parent": "csharp-02-basics",
+    "prerequisites": [
+      "csharp-02-01-variables"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-02-03-conditions",
+    "name": "Conditional statements",
+    "description": "An if statement chooses a branch using a Boolean expression.",
+    "parent": "csharp-02-basics",
+    "prerequisites": [
+      "csharp-02-02-expressions"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-02-04-loops",
+    "name": "Loops",
+    "description": "A for loop exposes initialization, a continuation condition and an update.",
+    "parent": "csharp-02-basics",
+    "prerequisites": [
+      "csharp-02-01-variables",
+      "csharp-02-03-conditions"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-02-05-arrays",
+    "name": "Arrays",
+    "description": "An array stores a fixed number of elements of one element type.",
+    "parent": "csharp-02-basics",
+    "prerequisites": [
+      "csharp-02-01-variables"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-02-06-methods",
+    "name": "Methods and return values",
+    "description": "A method gives a name and contract to a block of behavior.",
+    "parent": "csharp-02-basics",
+    "prerequisites": [
+      "csharp-02-01-variables"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-02-07-parameters",
+    "name": "Parameter passing",
+    "description": "Parameters are passed by value unless a reference-passing modifier is used.",
+    "parent": "csharp-02-basics",
+    "prerequisites": [
+      "csharp-02-06-methods"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-03-01-classes",
+    "name": "Classes and constructors",
+    "description": "A class defines the members of a reference type; an object is one instance.",
+    "parent": "csharp-03-types",
+    "prerequisites": [
+      "csharp-02-01-variables",
+      "csharp-02-06-methods"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-03-02-properties",
+    "name": "Properties and access modifiers",
+    "description": "Properties expose controlled read and write operations.",
+    "parent": "csharp-03-types",
+    "prerequisites": [
+      "csharp-03-01-classes"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-03-04-null",
+    "name": "Nullable types and null operators",
+    "description": "A nullable reference annotation such as string? expresses that null is permitted and enables compiler flow analysis.",
+    "parent": "csharp-03-types",
+    "prerequisites": [
+      "csharp-03-03-values"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-03-05-namespaces",
+    "name": "Namespaces and assembly references",
+    "description": "A namespace organizes type names and helps avoid collisions.",
+    "parent": "csharp-03-types",
+    "prerequisites": [
+      "csharp-03-01-classes"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-04-01-inheritance",
+    "name": "Inheritance and virtual methods",
+    "description": "Inheritance lets a derived class extend an accessible base contract.",
+    "parent": "csharp-04-oop",
+    "prerequisites": [
+      "csharp-03-02-properties"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-04-02-generics",
+    "name": "Generics and type constraints",
+    "description": "A generic type or method accepts type parameters so its operations can remain type-safe across several concrete types.",
+    "parent": "csharp-04-oop",
+    "prerequisites": [
+      "csharp-03-01-classes"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-05-01-exceptions",
+    "name": "Exception handling",
+    "description": "An exception transfers control to a compatible handler, unwinding the intervening calls.",
+    "parent": "csharp-05-exceptions",
+    "prerequisites": [
+      "csharp-02-06-methods"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-06-01-lambdas",
+    "name": "Delegates and lambda expressions",
+    "description": "A delegate is a typed reference to callable behavior.",
+    "parent": "csharp-06-delegates",
+    "prerequisites": [
+      "csharp-02-07-parameters"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-06-02-captures",
+    "name": "Closures",
+    "description": "A lambda may capture a local variable from its surrounding scope.",
+    "parent": "csharp-06-delegates",
+    "prerequisites": [
+      "csharp-06-01-lambdas"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-07-01-contracts",
+    "name": "Interfaces",
+    "description": "An interface describes members that an implementation provides.",
+    "parent": "csharp-07-interfaces",
+    "prerequisites": [
+      "csharp-03-01-classes"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-10-01-list",
+    "name": "List<T>",
+    "description": "List<T> is a resizable indexed collection.",
+    "parent": "csharp-10-collections",
+    "prerequisites": [
+      "csharp-02-05-arrays",
+      "csharp-04-02-generics"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-10-02-dictionary",
+    "name": "Dictionary<TKey, TValue>",
+    "description": "Dictionary<TKey,TValue> maps unique keys to values using a hash-based lookup.",
+    "parent": "csharp-10-collections",
+    "prerequisites": [
+      "csharp-04-02-generics"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-10-03-enumeration",
+    "name": "IEnumerable<T> and enumeration",
+    "description": "IEnumerable<T> describes a source that can supply an enumerator.",
+    "parent": "csharp-10-collections",
+    "prerequisites": [
+      "csharp-10-01-list",
+      "csharp-07-01-contracts"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-17-01-queries",
+    "name": "LINQ query operators",
+    "description": "LINQ composes operations over a sequence.",
+    "parent": "csharp-17-linq",
+    "prerequisites": [
+      "csharp-10-03-enumeration",
+      "csharp-06-01-lambdas"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-17-02-execution",
+    "name": "Deferred LINQ execution",
+    "description": "Many LINQ sequence operators defer work until enumeration.",
+    "parent": "csharp-17-linq",
+    "prerequisites": [
+      "csharp-17-01-queries",
+      "csharp-06-02-captures"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-16-02-errors",
+    "name": "Task.WhenAll and task exceptions",
+    "description": "Await observes task completion and propagates an operation failure to the surrounding async method.",
+    "parent": "csharp-16-async",
+    "prerequisites": [
+      "csharp-16-01-await",
+      "csharp-05-01-exceptions"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-16-03-cancellation",
+    "name": "CancellationToken",
+    "description": "CancellationToken communicates a request to stop.",
+    "parent": "csharp-16-async",
+    "prerequisites": [
+      "csharp-16-01-await",
+      "csharp-05-01-exceptions"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-14-01-shared-state",
+    "name": "Interlocked and atomic operations",
+    "description": "Concurrent operations can interleave accesses to shared mutable state.",
+    "parent": "csharp-14-concurrency",
+    "prerequisites": [
+      "csharp-06-01-lambdas",
+      "csharp-16-01-await"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-21-01-disposal",
+    "name": "IDisposable and using",
+    "description": "Garbage collection reclaims unreachable managed objects, but it does not provide a timely release contract for resources such as file handles.",
+    "parent": "csharp-21-resources",
+    "prerequisites": [
+      "csharp-05-01-exceptions",
+      "csharp-07-01-contracts"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-30-aspnet-01-01-http",
+    "name": "HTTP requests and responses",
+    "description": "An HTTP request has a method, target, headers and optionally a body.",
+    "parent": "csharp-30-aspnet-01-basics",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-30-aspnet-01-02-middleware",
+    "name": "ASP.NET Core middleware",
+    "description": "Middleware forms an ordered request pipeline.",
+    "parent": "csharp-30-aspnet-01-basics",
+    "prerequisites": [
+      "csharp-30-aspnet-01-01-http",
+      "csharp-16-01-await",
+      "csharp-06-01-lambdas"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-30-aspnet-01-03-endpoints",
+    "name": "Minimal API endpoints",
+    "description": "Routing associates a request with an endpoint.",
+    "parent": "csharp-30-aspnet-01-basics",
+    "prerequisites": [
+      "csharp-30-aspnet-01-01-http",
+      "csharp-04-02-generics"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-30-aspnet-03-01-registration",
+    "name": "DI service registration",
+    "description": "Dependency injection supplies a class with the collaborators it needs, commonly through constructor parameters.",
+    "parent": "csharp-30-aspnet-03-di",
+    "prerequisites": [
+      "csharp-07-01-contracts"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-40-efcore-01-01-context",
+    "name": "DbContext and SaveChanges",
+    "description": "DbContext coordinates entity tracking and database operations for a unit of work.",
+    "parent": "csharp-40-efcore-01-introduction",
+    "prerequisites": [
+      "csharp-03-02-properties",
+      "csharp-21-01-disposal"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-40-efcore-06-01-queries",
+    "name": "LINQ to Entities projections",
+    "description": "An EF Core query starts as an expression over an IQueryable<T>.",
+    "parent": "csharp-40-efcore-06-queries",
+    "prerequisites": [
+      "csharp-40-efcore-01-01-context",
+      "csharp-17-02-execution"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-40-efcore-06-02-tracking",
+    "name": "EF Core change tracking",
+    "description": "Tracking queries associate returned entity instances with a DbContext so changes can later be saved.",
+    "parent": "csharp-40-efcore-06-queries",
+    "prerequisites": [
+      "csharp-40-efcore-06-01-queries"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-50-01-constraints",
+    "name": "Relational database constraints",
+    "description": "A SELECT describes rows to return; WHERE filters them and ORDER BY specifies their order.",
+    "parent": "csharp-50-data",
+    "prerequisites": [],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-50-02-transactions",
+    "name": "Database transactions",
+    "description": "A transaction groups database changes into a commit or rollback boundary.",
+    "parent": "csharp-50-data",
+    "prerequisites": [
+      "csharp-50-01-constraints",
+      "csharp-05-01-exceptions"
+    ],
+    "kind": "concept"
+  },
+  {
+    "key": "csharp-60-01-tests",
+    "name": "Unit testing",
+    "description": "A useful test checks an observable contract under explicit inputs and conditions.",
+    "parent": "csharp-60-testing",
+    "prerequisites": [
+      "csharp-02-06-methods",
+      "csharp-05-01-exceptions"
+    ],
+    "kind": "concept"
+  }
+]

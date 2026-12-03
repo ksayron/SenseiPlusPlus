@@ -1,0 +1,251 @@
+[
+  {
+    "url": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html",
+    "status": 200,
+    "resolved": "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html",
+    "checkedAt": "2026-11-16T18:38:22.5918944+00:00"
+  },
+  {
+    "url": "https://github.com/dotnet/eShop",
+    "status": 200,
+    "resolved": "https://github.com/dotnet/eShop",
+    "checkedAt": "2026-11-16T18:38:22.7248761+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/?view=aspnetcore-10.0",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/?view=aspnetcore-10.0",
+    "checkedAt": "2026-11-16T18:38:22.7225509+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery?view=aspnetcore-10.0",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery?view=aspnetcore-10.0",
+    "checkedAt": "2026-11-16T18:38:21.9551304+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/aspnet/core/security/authorization/resource-based?view=aspnetcore-10.0",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/aspnet/core/security/authorization/resource-based?view=aspnetcore-10.0",
+    "checkedAt": "2026-11-16T18:38:22.6719333+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices",
+    "checkedAt": "2026-11-16T18:38:24.1440183+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside",
+    "checkedAt": "2026-11-16T18:38:24.1440182+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker",
+    "checkedAt": "2026-11-16T18:38:24.8384993+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/retry",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/azure/architecture/patterns/retry",
+    "checkedAt": "2026-11-16T18:38:24.4210547+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/saga",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/azure/architecture/patterns/saga",
+    "checkedAt": "2026-11-16T18:38:24.4210529+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/sharding",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/azure/architecture/patterns/sharding",
+    "checkedAt": "2026-11-16T18:38:25.2497583+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/checklist",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/checklist",
+    "checkedAt": "2026-11-16T18:38:25.2887377+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.contains?view=net-10.0",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.contains?view=net-10.0",
+    "checkedAt": "2026-11-16T18:38:25.6745189+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/api/system.threading.semaphoreslim.waitasync?view=net-10.0",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/api/system.threading.semaphoreslim.waitasync?view=net-10.0",
+    "checkedAt": "2026-11-16T18:38:25.6745189+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/core/diagnostics/observability-with-otel",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/core/diagnostics/observability-with-otel",
+    "checkedAt": "2026-11-16T18:38:26.0006238+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/service-lifetimes",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/service-lifetimes",
+    "checkedAt": "2026-11-16T18:38:26.9094660+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/scoped-service",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/core/extensions/scoped-service",
+    "checkedAt": "2026-11-16T18:38:26.9632374+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices",
+    "checkedAt": "2026-11-16T18:38:27.7289944+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/",
+    "checkedAt": "2026-11-16T18:38:27.7289944+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/exceptions/",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/exceptions/",
+    "checkedAt": "2026-11-16T18:38:28.1360615+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/null-safety/nullable-reference-types",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/null-safety/nullable-reference-types",
+    "checkedAt": "2026-11-16T18:38:29.1694232+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/object-oriented/",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/object-oriented/",
+    "checkedAt": "2026-11-16T18:38:29.1694232+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/generics",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/generics",
+    "checkedAt": "2026-11-16T18:38:29.1694232+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/reference-types",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/reference-types",
+    "checkedAt": "2026-11-16T18:38:29.4832859+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/value-types",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/value-types",
+    "checkedAt": "2026-11-16T18:38:29.4832851+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/using",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/using",
+    "checkedAt": "2026-11-16T18:38:30.6178159+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/csharp/tour-of-csharp/overview",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/csharp/tour-of-csharp/overview",
+    "checkedAt": "2026-11-16T18:38:30.6178161+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/csharp/tour-of-csharp/tutorials/hello-world",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/csharp/tour-of-csharp/tutorials/hello-world",
+    "checkedAt": "2026-11-16T18:38:30.6178158+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/standard/collections/selecting-a-collection-class",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/standard/collections/selecting-a-collection-class",
+    "checkedAt": "2026-11-16T18:38:31.2987175+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/standard/linq/deferred-execution-lazy-evaluation",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/standard/linq/deferred-execution-lazy-evaluation",
+    "checkedAt": "2026-11-16T18:38:31.1922558+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/task-cancellation",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/task-cancellation",
+    "checkedAt": "2026-11-16T18:38:32.8219093+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/dotnet/standard/threading/managed-threading-best-practices",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/dotnet/standard/threading/managed-threading-best-practices",
+    "checkedAt": "2026-11-16T18:38:32.8219093+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/#avoiding-dbcontext-threading-issues",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/#avoiding-dbcontext-threading-issues",
+    "checkedAt": "2026-11-16T18:38:32.7863147+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying",
+    "checkedAt": "2026-11-16T18:38:33.2934244+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/ef/core/saving/transactions",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/ef/core/saving/transactions",
+    "checkedAt": "2026-11-16T18:38:33.7851943+00:00"
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/ef/core/testing/choosing-a-testing-strategy",
+    "status": 200,
+    "resolved": "https://learn.microsoft.com/en-us/ef/core/testing/choosing-a-testing-strategy",
+    "checkedAt": "2026-11-16T18:38:35.0837616+00:00"
+  },
+  {
+    "url": "https://raft.github.io/raft.pdf",
+    "status": 200,
+    "resolved": "https://raft.github.io/raft.pdf",
+    "checkedAt": "2026-11-16T18:38:35.6673664+00:00"
+  },
+  {
+    "url": "https://users.ece.cmu.edu/~adrian/731-sp04/readings/GL-cap.pdf",
+    "status": 200,
+    "resolved": "https://users.ece.cmu.edu/~adrian/731-sp04/readings/GL-cap.pdf",
+    "checkedAt": "2026-11-16T18:38:36.2534566+00:00"
+  },
+  {
+    "url": "https://www.postgresql.org/docs/18/transaction-iso.html",
+    "status": 0,
+    "error": "The request was canceled due to the configured HttpClient.Timeout of 20 seconds elapsing."
+  },
+  {
+    "url": "https://www.postgresql.org/docs/18/warm-standby.html",
+    "status": 0,
+    "error": "The request was canceled due to the configured HttpClient.Timeout of 20 seconds elapsing."
+  },
+  {
+    "url": "https://www.rabbitmq.com/docs/confirms",
+    "status": 200,
+    "resolved": "https://www.rabbitmq.com/docs/confirms",
+    "checkedAt": "2026-11-16T18:38:36.7546017+00:00"
+  },
+  {
+    "url": "https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2",
+    "status": 500,
+    "error": "Response status code does not indicate success: 500 (Internal Server Error)."
+  }
+]

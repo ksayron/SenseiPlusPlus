@@ -1,0 +1,511 @@
+{
+  "key": "cse-resilience-workflows",
+  "revision": 1,
+  "title": "Retries, deadlines, circuit breakers and sagas",
+  "locale": "en",
+  "conceptKey": "cse-resilience-workflows",
+  "conceptName": "Retries, deadlines, circuit breakers and sagas",
+  "description": "Bound retries by a deadline and operation semantics. Distinguish circuit breaking from retry. Model compensation without claiming global rollback.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Retries, deadlines, circuit breakers and sagas"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Original Sensei++ lesson. Target: C# 14 / .NET 10 where applicable. This is one step in a foundation-to-systems survey; completing it does not certify a job level."
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Bound retries by a deadline and operation semantics.",
+        "Distinguish circuit breaking from retry.",
+        "Model compensation without claiming global rollback."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "A transient fault may justify a bounded retry, but the operation must be safe to repeat or have an idempotency/reconciliation contract. A timeout can occur after the remote side committed. Use stable operation identity where required, limit attempts and total time, and add backoff/jitter to avoid synchronized retry storms. Retrying independently at several layers can multiply load."
+    },
+    {
+      "kind": "paragraph",
+      "text": "A circuit breaker temporarily stops calls to a dependency after a failure policy trips, then permits controlled probes. It protects resources and gives recovery space; it does not make operations idempotent or ensure their success. A concurrency bulkhead and bounded queue limit how much one failing dependency can consume. Measure failure and saturation rather than hiding an outage behind endless waits."
+    },
+    {
+      "kind": "paragraph",
+      "text": "A saga coordinates a workflow through local transactions and explicit next/compensation actions. A compensation is a business action such as releasing a reservation; it is not a database rollback of the entire distributed history. It can fail and require retries or manual resolution. An email already read or a dispatched parcel may be irreversible, so model the actual states and recovery choices instead of pretending every step can be undone."
+    },
+    {
+      "kind": "heading",
+      "text": "Work through an example"
+    },
+    {
+      "kind": "code",
+      "text": "Reserve inventory → authorize payment → confirm order\nIf payment is declined: request release of the reservation.\nIf release fails: persist a pending compensation and retry/alert.\nDo not erase the workflow history or claim a global rollback.",
+      "language": "text"
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Model a three-step order workflow with one injected failure after each boundary. Record durable state, the recovery action and an irreversible case. Draw retry budgets for both caller and downstream layers to expose multiplication."
+    },
+    {
+      "kind": "paragraph",
+      "text": "The mini-lab is a manual exercise: run or investigate it in your own environment. Sensei saves quiz reasoning, but does not compile submitted code or validate a complete design."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "Retry pattern",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/retry"
+    },
+    {
+      "kind": "link",
+      "text": "Circuit Breaker pattern",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker"
+    },
+    {
+      "kind": "link",
+      "text": "Saga pattern",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/saga"
+    }
+  ],
+  "references": [
+    {
+      "key": "retry",
+      "title": "Retry pattern",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/retry",
+      "section": "Retry pattern",
+      "sourceVersion": "Azure Architecture Center",
+      "checkedOn": "2026-11-16",
+      "summary": "Retry policy must consider transient faults, idempotency and bounded attempts."
+    },
+    {
+      "key": "breaker",
+      "title": "Circuit Breaker pattern",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker",
+      "section": "Circuit Breaker pattern",
+      "sourceVersion": "Azure Architecture Center",
+      "checkedOn": "2026-11-16",
+      "summary": "Circuit breaking suppresses calls to an unhealthy dependency and supports recovery probes."
+    },
+    {
+      "key": "saga",
+      "title": "Saga pattern",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/saga",
+      "section": "Saga pattern",
+      "sourceVersion": "Azure Architecture Center",
+      "checkedOn": "2026-11-16",
+      "summary": "Distributed workflows use local transactions and compensations rather than one global rollback."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism, assumptions and one counterexample in your own words",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "An outer layer makes three total attempts; each invokes an inner client that makes three total attempts. Explain the worst-case downstream call count and why a shared budget matters."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "The nested policies can make nine downstream calls for one operation. Coordinate retry/deadline ownership, preserve idempotency identity and avoid multiplying pressure during an outage."
+      },
+      "hints": [
+        "Identify the state or responsibility that changes, and who owns it."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Explain the mechanism, assumptions and one counterexample in your own words.",
+            "referenceKeys": [
+              "retry",
+              "breaker",
+              "saga"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the stated execution or failure timeline before predicting its result",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Each of three outer attempts triggers three inner attempts, and all fail. How many downstream attempts occur in this exact case?"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "3"
+          },
+          {
+            "id": "c3",
+            "text": "9"
+          },
+          {
+            "id": "c2",
+            "text": "6"
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c3"
+            ]
+          }
+        ],
+        "explanation": "Three groups of three attempts produce nine downstream calls; the terminology specifies total attempts, not retries plus an initial attempt.",
+        "referenceAnswer": "9"
+      },
+      "hints": [
+        "Walk through each step in order; do not assume extra work or guarantees."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Trace the stated execution or failure timeline before predicting its result.",
+            "referenceKeys": [
+              "retry",
+              "breaker",
+              "saga"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Separate the guarantees in this case from plausible but unsupported claims",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all supported statements."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "Every distributed side effect can be undone by database rollback."
+          },
+          {
+            "id": "c3",
+            "text": "A circuit breaker provides idempotent business effects."
+          },
+          {
+            "id": "c2",
+            "text": "A saga compensation can itself fail and need recovery."
+          },
+          {
+            "id": "c1",
+            "text": "A timed-out request may already have committed a remote effect."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Fault handling must retain uncertainty and durable recovery state rather than invent stronger guarantees.",
+        "referenceAnswer": "A timed-out request may already have committed a remote effect. | A saga compensation can itself fail and need recovery."
+      },
+      "hints": [
+        "Select every supported statement; distinguish mechanism from desired outcome."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Separate the guarantees in this case from plausible but unsupported claims.",
+            "referenceKeys": [
+              "retry",
+              "breaker",
+              "saga"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Respect the explicit dependencies of this procedure",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Payment is declined after inventory reservation. This workflow must record the failure, durably request release, execute it, then confirm compensation. Order that recovery."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "Record successful compensation after confirmation."
+          },
+          {
+            "id": "c1",
+            "text": "Record the payment failure and current workflow state."
+          },
+          {
+            "id": "c2",
+            "text": "Persist the inventory-release compensation intent."
+          },
+          {
+            "id": "c3",
+            "text": "Execute the release using its stable operation identity."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "Durable intent permits recovery if the process stops before or during compensation.",
+        "referenceAnswer": "Record the payment failure and current workflow state. → Persist the inventory-release compensation intent. → Execute the release using its stable operation identity. → Record successful compensation after confirmation."
+      },
+      "hints": [
+        "Find the step whose output is required by the next step."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Respect the explicit dependencies of this procedure.",
+            "referenceKeys": [
+              "retry",
+              "breaker",
+              "saga"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the related concepts by their responsibility or behavior",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match each mechanism to its role."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "Saga compensation"
+          },
+          {
+            "id": "c1",
+            "text": "Retry with backoff"
+          },
+          {
+            "id": "c2",
+            "text": "Circuit breaker"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r2",
+            "text": "Temporarily suppress calls to a failing dependency."
+          },
+          {
+            "id": "r3",
+            "text": "Perform a business recovery action for completed local steps."
+          },
+          {
+            "id": "r1",
+            "text": "Repeat an eligible operation with bounded spaced attempts."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "These mechanisms complement one another but provide different guarantees.",
+        "referenceAnswer": "Retry with backoff: Repeat an eligible operation with bounded spaced attempts. | Circuit breaker: Temporarily suppress calls to a failing dependency. | Saga compensation: Perform a business recovery action for completed local steps."
+      },
+      "hints": [
+        "Match by the exact responsibility, not by a familiar keyword."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish the related concepts by their responsibility or behavior.",
+            "referenceKeys": [
+              "retry",
+              "breaker",
+              "saga"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "The remote payment might commit before a timeout. Identify all listed problems in this caller policy."
+        },
+        {
+          "kind": "code",
+          "text": "while not successful:\n    send a new payment request with a new operation ID;\n    on timeout: retry immediately forever;",
+          "language": "text"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "A timeout proves the payment was never applied."
+          },
+          {
+            "id": "c1",
+            "text": "New operation IDs can bypass deduplication and repeat a committed payment."
+          },
+          {
+            "id": "c2",
+            "text": "Immediate unlimited retries have no load or deadline bound."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "Preserve the intended operation identity and use a bounded retry/reconciliation policy; timeout leaves remote completion uncertain.",
+        "referenceAnswer": "New operation IDs can bypass deduplication and repeat a committed payment. | Immediate unlimited retries have no load or deadline bound."
+      },
+      "hints": [
+        "Look for a concrete counterexample. No issue is a valid answer when the stated contract is respected."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies.",
+            "referenceKeys": [
+              "retry",
+              "breaker",
+              "saga"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Advanced"
+}

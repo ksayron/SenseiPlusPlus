@@ -1,0 +1,510 @@
+{
+  "key": "cse-expressions-values",
+  "revision": 1,
+  "title": "Variables, expressions and integer division",
+  "locale": "en",
+  "conceptKey": "cse-expressions-values",
+  "conceptName": "Variables, expressions and integer division",
+  "description": "Read a variable declaration and an assignment. Calculate a small expression step by step. Choose integer or fractional division deliberately.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Variables, expressions and integer division"
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Read a variable declaration and an assignment.",
+        "Calculate a small expression step by step.",
+        "Choose integer or fractional division deliberately."
+      ]
+    },
+    {
+      "kind": "heading",
+      "text": "1. Give a value a name"
+    },
+    {
+      "kind": "paragraph",
+      "text": "In the HelloSensei project, replace Program.cs with the example below. int count = 2 declares an integer variable named count and stores 2. An assignment such as count = count + 3 reads the old value, calculates a result, then stores it. = assigns; == compares for equality."
+    },
+    {
+      "kind": "code",
+      "text": "int count = 2;\ncount = count + 3;\nConsole.WriteLine(count); // 5",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "2. Track the type as well as the value"
+    },
+    {
+      "kind": "paragraph",
+      "text": "int holds whole numbers within a finite range. double represents approximate floating-point numbers; bool represents true or false; string represents text. A quoted digit is text, so do not assume it behaves like an integer. This lesson uses small positive numbers; overflow and floating-point accuracy need separate attention."
+    },
+    {
+      "kind": "code",
+      "text": "int quantity = 3;\ndouble half = 0.5;\nbool ready = true;\nstring label = \"3\";",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "3. Predict before running"
+    },
+    {
+      "kind": "paragraph",
+      "text": "When both operands of / are integers, division truncates toward zero. A double variable receives the already-computed result. Make at least one operand floating point when the fraction is required. Parentheses group the addition before division."
+    },
+    {
+      "kind": "code",
+      "text": "Console.WriteLine(5 / 2);       // 2\nConsole.WriteLine(5 / 2.0);     // 2.5 (display separator depends on culture)\ndouble result = (2 + 3) / 2;  // numeric value 2\nConsole.WriteLine(result);",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Create a small quantity-and-price calculation using integers. Then compute the mean of 2 and 3 with a fractional result. Predict each numeric result before running."
+    },
+    {
+      "kind": "heading",
+      "text": "Check your work"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Changing quantity changes the calculated total.",
+        "You can explain why assigning integer division to double does not restore a fraction.",
+        "The mean has numeric value 2.5; a comma or dot in the console can depend on culture."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "Run this lab in your own environment. Sensei saves your practice answers; check the program against the expected results below."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "Arithmetic operators",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/arithmetic-operators"
+    },
+    {
+      "kind": "link",
+      "text": "Built-in C# types",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/built-in-types"
+    }
+  ],
+  "references": [
+    {
+      "key": "operators",
+      "title": "Arithmetic operators",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/arithmetic-operators",
+      "section": "Arithmetic operators",
+      "sourceVersion": ".NET 10 / C# 14",
+      "checkedOn": "2026-11-17",
+      "summary": "Integer division truncates toward zero; operand types determine the operation."
+    },
+    {
+      "key": "variables",
+      "title": "Built-in C# types",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/built-in-types",
+      "section": "Built-in C# types",
+      "sourceVersion": ".NET 10 / C# 14",
+      "checkedOn": "2026-11-17",
+      "summary": "int, double, bool and string represent different kinds of values."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A teammate expects double average = 5 / 2; to store 2.5. Explain the result and how to get a fractional division."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "Both operands are int, so division produces 2 before conversion to double. Use a floating-point operand, for example 5 / 2.0. Merely changing the receiving variable's type does not change the earlier operation."
+      },
+      "hints": [
+        "Track each operand's type and compute the right-hand expression before assignment."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Both operands are int, so division produces 2 before conversion to double. Use a floating-point operand, for example 5 / 2.0. Merely changing the receiving variable's type does not change the earlier operation.",
+            "referenceKeys": [
+              "operators",
+              "variables"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Compare your explanation with the checklist. A self-rating is not an objective assessment."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the worked values",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "What integer is printed?"
+        },
+        {
+          "kind": "code",
+          "text": "int count = 2;\ncount = count + 3;\nConsole.WriteLine(count * 2);",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "10"
+          },
+          {
+            "id": "c3",
+            "text": "4"
+          },
+          {
+            "id": "c2",
+            "text": "7"
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ]
+          }
+        ],
+        "explanation": "Assignment stores 5 in count; the later multiplication prints 10. The old value 2 is replaced.",
+        "referenceAnswer": "10"
+      },
+      "hints": [
+        "Track each operand's type and compute the right-hand expression before assignment."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "10",
+            "referenceKeys": [
+              "operators",
+              "variables"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Assignment stores 5 in count; the later multiplication prints 10. The old value 2 is replaced."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Check the language rules",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all true statements for these ordinary small values."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "5 / 2 evaluates to integer 2."
+          },
+          {
+            "id": "c2",
+            "text": "5 / 2.0 evaluates to floating-point 2.5."
+          },
+          {
+            "id": "c3",
+            "text": "Assigning 5 / 2 to a double restores the discarded fraction."
+          },
+          {
+            "id": "c4",
+            "text": "The = operator tests whether two values are equal."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Operand types determine division. Assignment stores the computed result; == is an equality comparison.",
+        "referenceAnswer": "5 / 2 evaluates to integer 2. | 5 / 2.0 evaluates to floating-point 2.5."
+      },
+      "hints": [
+        "Track each operand's type and compute the right-hand expression before assignment."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "5 / 2 evaluates to integer 2. | 5 / 2.0 evaluates to floating-point 2.5.",
+            "referenceKeys": [
+              "operators",
+              "variables"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Operand types determine division. Assignment stores the computed result; == is an equality comparison."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Follow the stated workflow",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Trace int count = 2; count = count + 3; Console.WriteLine(count); using this sequence."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "Print the current value 5."
+          },
+          {
+            "id": "c3",
+            "text": "Store 5 back into count."
+          },
+          {
+            "id": "c1",
+            "text": "Initialize count with 2."
+          },
+          {
+            "id": "c2",
+            "text": "Read count and calculate 2 + 3."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "The right-hand expression is evaluated before the assignment replaces the variable's value.",
+        "referenceAnswer": "Initialize count with 2. → Read count and calculate 2 + 3. → Store 5 back into count. → Print the current value 5."
+      },
+      "hints": [
+        "Track each operand's type and compute the right-hand expression before assignment."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Initialize count with 2. → Read count and calculate 2 + 3. → Store 5 back into count. → Print the current value 5.",
+            "referenceKeys": [
+              "operators",
+              "variables"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "The right-hand expression is evaluated before the assignment replaces the variable's value."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the language elements",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match each expression to its value type."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "3.0"
+          },
+          {
+            "id": "c1",
+            "text": "3"
+          },
+          {
+            "id": "c3",
+            "text": "\"3\""
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r3",
+            "text": "string"
+          },
+          {
+            "id": "r1",
+            "text": "int"
+          },
+          {
+            "id": "r2",
+            "text": "double"
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "A digit, floating-point literal and quoted text can look similar but have different types.",
+        "referenceAnswer": "3: int | 3.0: double | \"3\": string"
+      },
+      "hints": [
+        "Track each operand's type and compute the right-hand expression before assignment."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "3: int | 3.0: double | \"3\": string",
+            "referenceKeys": [
+              "operators",
+              "variables"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "A digit, floating-point literal and quoted text can look similar but have different types."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Find the stated contract violation",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "For inputs 2 and 3, the result must be 2.5. Find the listed defect."
+        },
+        {
+          "kind": "code",
+          "text": "double mean = (2 + 3) / 2;\nConsole.WriteLine(mean);",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "double cannot hold a fractional number."
+          },
+          {
+            "id": "c1",
+            "text": "Both division operands are int, so the fraction is lost."
+          },
+          {
+            "id": "c3",
+            "text": "Parentheses cannot group addition."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "(2 + 3) / 2 is integer 2, then converted to double. Divide by 2.0 to preserve this fractional result.",
+        "referenceAnswer": "Both division operands are int, so the fraction is lost."
+      },
+      "hints": [
+        "Track each operand's type and compute the right-hand expression before assignment."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Both division operands are int, so the fraction is lost.",
+            "referenceKeys": [
+              "operators",
+              "variables"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "(2 + 3) / 2 is integer 2, then converted to double. Divide by 2.0 to preserve this fractional result."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Beginner"
+}

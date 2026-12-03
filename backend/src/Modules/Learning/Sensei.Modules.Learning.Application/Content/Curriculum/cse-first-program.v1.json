@@ -1,0 +1,483 @@
+{
+  "key": "cse-first-program",
+  "revision": 1,
+  "title": "Your first C# program: values, decisions and methods",
+  "locale": "en",
+  "conceptKey": "cse-first-program",
+  "conceptName": "Your first C# program: values, decisions and methods",
+  "description": "Build and run a console program. Trace expressions, branches and loops. Separate a method's inputs, return value and output.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Your first C# program: values, decisions and methods"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Original Sensei++ lesson. Target: C# 14 / .NET 10 where applicable. This is one step in a foundation-to-systems survey; completing it does not certify a job level."
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Build and run a console program.",
+        "Trace expressions, branches and loops.",
+        "Separate a method's inputs, return value and output."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "Create a console project with dotnet new console, edit Program.cs, and run dotnet run from its directory. Compilation checks language rules; running executes the resulting program. A compiler error is different from a program that runs and produces an unintended result. Start with a small observable example rather than adding several features at once."
+    },
+    {
+      "kind": "paragraph",
+      "text": "A variable holds a value of a particular type. int arithmetic with two int operands uses integer division; use an appropriate noninteger type when a fraction matters. bool values control if branches and loop conditions. In a for loop, initialization happens once, the condition is checked before each iteration, and the iterator runs after its body. Trace the changing value rather than guessing from the number of lines."
+    },
+    {
+      "kind": "paragraph",
+      "text": "A method names a reusable operation. Parameters are its inputs; return supplies a result to its caller. Printing a value is a side effect and does not return that value. Keep calculation separate from console input so it can be checked with several examples. Parse untrusted input deliberately, including invalid input and boundary cases."
+    },
+    {
+      "kind": "heading",
+      "text": "Work through an example"
+    },
+    {
+      "kind": "code",
+      "text": "static int Total(int count, int price) => count * price;\nint items = 3;\nif (items > 0)\n    Console.WriteLine(Total(items, 4)); // 12",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Build a console price calculator. Extract a pure Total method, reject invalid quantities, and manually check zero, one and several items. Explain a compile error separately from an incorrect total."
+    },
+    {
+      "kind": "paragraph",
+      "text": "The mini-lab is a manual exercise: run or investigate it in your own environment. Sensei saves quiz reasoning, but does not compile submitted code or validate a complete design."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "C# introductory tutorials",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/tour-of-csharp/tutorials/hello-world"
+    },
+    {
+      "kind": "link",
+      "text": "C# language overview",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/tour-of-csharp/overview"
+    }
+  ],
+  "references": [
+    {
+      "key": "first-program",
+      "title": "C# introductory tutorials",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/tour-of-csharp/tutorials/hello-world",
+      "section": "C# introductory tutorials",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Console exercises introduce values, expressions and program execution."
+    },
+    {
+      "key": "language-tour",
+      "title": "C# language overview",
+      "url": "https://learn.microsoft.com/en-us/dotnet/csharp/tour-of-csharp/overview",
+      "section": "C# language overview",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "C# provides typed expressions, statements and methods."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism, assumptions and one counterexample in your own words",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "A calculator prints 12 correctly, but its Total method returns 0. Explain why a caller cannot use the printed 12 as the method's result."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "Identify parameters; compute the total; return that value; let the caller decide whether to print it. Check more than the one displayed example."
+      },
+      "hints": [
+        "Identify the state or responsibility that changes, and who owns it."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Explain the mechanism, assumptions and one counterexample in your own words.",
+            "referenceKeys": [
+              "first-program",
+              "language-tour"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the stated execution or failure timeline before predicting its result",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "What integer is printed? This is a normal C# console program."
+        },
+        {
+          "kind": "code",
+          "text": "int total = 0;\nfor (int i = 0; i < 3; i++) total += i;\nConsole.WriteLine(total);",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "6"
+          },
+          {
+            "id": "c1",
+            "text": "3"
+          },
+          {
+            "id": "c3",
+            "text": "2"
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ]
+          }
+        ],
+        "explanation": "The loop body sees i equal to 0, 1 and 2. Their sum is 3; i equal to 3 fails the condition.",
+        "referenceAnswer": "3"
+      },
+      "hints": [
+        "Walk through each step in order; do not assume extra work or guarantees."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Trace the stated execution or failure timeline before predicting its result.",
+            "referenceKeys": [
+              "first-program",
+              "language-tour"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Separate the guarantees in this case from plausible but unsupported claims",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all statements supported by ordinary C# semantics."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "A for-loop body always runs at least once."
+          },
+          {
+            "id": "c2",
+            "text": "An if body executes only when its condition is true."
+          },
+          {
+            "id": "c3",
+            "text": "5 / 2 evaluates to 2.5 when both operands are int."
+          },
+          {
+            "id": "c1",
+            "text": "A method can return a value without printing it."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Return and console output are separate; integer division gives 2, and a for loop can execute zero times.",
+        "referenceAnswer": "A method can return a value without printing it. | An if body executes only when its condition is true."
+      },
+      "hints": [
+        "Select every supported statement; distinguish mechanism from desired outcome."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Separate the guarantees in this case from plausible but unsupported claims.",
+            "referenceKeys": [
+              "first-program",
+              "language-tour"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Respect the explicit dependencies of this procedure",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "You start in an empty directory with a working .NET SDK. Follow this procedure: create the project first, then change its source, then compile before executing the compiled output."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "Run the built program with dotnet run --no-build."
+          },
+          {
+            "id": "c3",
+            "text": "Run dotnet build successfully."
+          },
+          {
+            "id": "c1",
+            "text": "Create the console project."
+          },
+          {
+            "id": "c2",
+            "text": "Edit Program.cs."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "The project must exist before editing its source; --no-build relies on a successful build of that version.",
+        "referenceAnswer": "Create the console project. → Edit Program.cs. → Run dotnet build successfully. → Run the built program with dotnet run --no-build."
+      },
+      "hints": [
+        "Find the step whose output is required by the next step."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Respect the explicit dependencies of this procedure.",
+            "referenceKeys": [
+              "first-program",
+              "language-tour"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the related concepts by their responsibility or behavior",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match each language element to its role."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "bool"
+          },
+          {
+            "id": "c3",
+            "text": "return"
+          },
+          {
+            "id": "c1",
+            "text": "int"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r3",
+            "text": "Pass a method result back to its caller."
+          },
+          {
+            "id": "r1",
+            "text": "A whole-number value type."
+          },
+          {
+            "id": "r2",
+            "text": "A true-or-false value."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "Types describe values; return controls the result of a method invocation.",
+        "referenceAnswer": "int: A whole-number value type. | bool: A true-or-false value. | return: Pass a method result back to its caller."
+      },
+      "hints": [
+        "Match by the exact responsibility, not by a familiar keyword."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish the related concepts by their responsibility or behavior.",
+            "referenceKeys": [
+              "first-program",
+              "language-tour"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "The requirement is to return the arithmetic mean including a fractional part. Find every listed defect."
+        },
+        {
+          "kind": "code",
+          "text": "static double Mean(int a, int b)\n{\n    return (a + b) / 2;\n}",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "The return statement prints the mean."
+          },
+          {
+            "id": "c2",
+            "text": "A method returning double cannot accept int parameters."
+          },
+          {
+            "id": "c1",
+            "text": "Integer division can discard the fractional part before conversion to double."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "For a=2 and b=3 the int expression is 2 before conversion. Use a deliberate floating-point calculation; consider overflow separately for large inputs.",
+        "referenceAnswer": "Integer division can discard the fractional part before conversion to double."
+      },
+      "hints": [
+        "Look for a concrete counterexample. No issue is a valid answer when the stated contract is respected."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies.",
+            "referenceKeys": [
+              "first-program",
+              "language-tour"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Beginner"
+}

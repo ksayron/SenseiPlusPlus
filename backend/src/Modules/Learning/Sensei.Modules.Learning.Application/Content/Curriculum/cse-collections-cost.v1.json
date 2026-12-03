@@ -1,0 +1,483 @@
+{
+  "key": "cse-collections-cost",
+  "revision": 1,
+  "title": "Collections and the cost of an operation",
+  "locale": "en",
+  "conceptKey": "cse-collections-cost",
+  "conceptName": "Collections and the cost of an operation",
+  "description": "Choose a list, set, dictionary, stack or queue by required operations. Separate asymptotic cost from measured runtime. Recognize accidental nested scans.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Collections and the cost of an operation"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Original Sensei++ lesson. Target: C# 14 / .NET 10 where applicable. This is one step in a foundation-to-systems survey; completing it does not certify a job level."
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Choose a list, set, dictionary, stack or queue by required operations.",
+        "Separate asymptotic cost from measured runtime.",
+        "Recognize accidental nested scans."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "Choose a collection by how it is used. A List<T> is useful for indexed sequences; a Dictionary<TKey,TValue> associates keys with values; a HashSet<T> represents membership and uniqueness. A queue supports first-in-first-out processing, while a stack supports last-in-first-out processing. These names describe data organization rather than a thread-safety or durability guarantee."
+    },
+    {
+      "kind": "paragraph",
+      "text": "Cost grows with input size and the operations performed. Scanning a list once is linear in its length. Scanning the same length-n list once per element can be quadratic. A hash lookup has expected constant-time behavior under ordinary hashing assumptions, rather than an unconditional worst-case guarantee. Extra indexing can trade memory and construction cost for cheaper repeated queries."
+    },
+    {
+      "kind": "paragraph",
+      "text": "A Big-O classification is not a stopwatch result. Allocation, data size, comparison costs and locality influence actual runtime. Before optimizing, identify the hot operation and use representative inputs. A shared Dictionary is not made safe for simultaneous mutation by the expected lookup complexity; concurrency is a separate requirement."
+    },
+    {
+      "kind": "heading",
+      "text": "Work through an example"
+    },
+    {
+      "kind": "code",
+      "text": "var seen = new HashSet<int>();\nforeach (int id in new[] { 3, 3, 8 })\n    if (seen.Add(id)) Console.WriteLine(id); // 3, then 8",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Implement duplicate detection with a nested list scan and then a HashSet. Confirm equal results on empty input and duplicates, and compare operation growth as input size increases. State the extra-memory trade-off."
+    },
+    {
+      "kind": "paragraph",
+      "text": "The mini-lab is a manual exercise: run or investigate it in your own environment. Sensei saves quiz reasoning, but does not compile submitted code or validate a complete design."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": "Selecting a .NET collection",
+      "url": "https://learn.microsoft.com/en-us/dotnet/standard/collections/selecting-a-collection-class"
+    },
+    {
+      "kind": "link",
+      "text": "List<T>.Contains complexity",
+      "url": "https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.contains?view=net-10.0"
+    }
+  ],
+  "references": [
+    {
+      "key": "collections",
+      "title": "Selecting a .NET collection",
+      "url": "https://learn.microsoft.com/en-us/dotnet/standard/collections/selecting-a-collection-class",
+      "section": "Selecting a .NET collection",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Select generic collections according to access and update requirements."
+    },
+    {
+      "key": "list-contains",
+      "title": "List<T>.Contains complexity",
+      "url": "https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.contains?view=net-10.0",
+      "section": "List<T>.Contains complexity",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "List membership uses a linear search."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism, assumptions and one counterexample in your own words",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "An import checks whether each of n incoming identifiers occurs in a list of n existing identifiers. Explain the likely cost and one alternative, including its trade-off."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "The nested membership scans can make n squared comparisons. Build a hash-based membership index for expected cheaper lookups at the cost of memory and construction; measure the actual workload."
+      },
+      "hints": [
+        "Identify the state or responsibility that changes, and who owns it."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Explain the mechanism, assumptions and one counterexample in your own words.",
+            "referenceKeys": [
+              "collections",
+              "list-contains"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the stated execution or failure timeline before predicting its result",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "How many lines are printed? HashSet<int>.Add returns true only for a new value."
+        },
+        {
+          "kind": "code",
+          "text": "var seen = new HashSet<int>();\nforeach (var id in new[] { 2, 2, 5, 2 })\n    if (seen.Add(id)) Console.WriteLine(id);",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "2"
+          },
+          {
+            "id": "c1",
+            "text": "4"
+          },
+          {
+            "id": "c2",
+            "text": "3"
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c3"
+            ]
+          }
+        ],
+        "explanation": "Only the first 2 and first 5 are new members, so two lines are printed.",
+        "referenceAnswer": "2"
+      },
+      "hints": [
+        "Walk through each step in order; do not assume extra work or guarantees."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Trace the stated execution or failure timeline before predicting its result.",
+            "referenceKeys": [
+              "collections",
+              "list-contains"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Separate the guarantees in this case from plausible but unsupported claims",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all justified statements."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c1",
+            "text": "A queue is appropriate when removal must follow arrival order."
+          },
+          {
+            "id": "c4",
+            "text": "Expected constant-time hashing is a guarantee of constant worst-case latency."
+          },
+          {
+            "id": "c3",
+            "text": "A dictionary makes all concurrent writes safe."
+          },
+          {
+            "id": "c2",
+            "text": "Repeated list membership scans can dominate a large import."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Data structure choice, concurrency safety and latency guarantees are distinct concerns.",
+        "referenceAnswer": "A queue is appropriate when removal must follow arrival order. | Repeated list membership scans can dominate a large import."
+      },
+      "hints": [
+        "Select every supported statement; distinguish mechanism from desired outcome."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Separate the guarantees in this case from plausible but unsupported claims.",
+            "referenceKeys": [
+              "collections",
+              "list-contains"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Respect the explicit dependencies of this procedure",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "To compare two duplicate-detection implementations fairly, first define equal behavior, then check correctness, then gather measurements, then evaluate the trade-off."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "Measure representative input sizes and duplicate rates."
+          },
+          {
+            "id": "c1",
+            "text": "Specify what counts as the same identifier."
+          },
+          {
+            "id": "c4",
+            "text": "Compare time and additional memory against the requirement."
+          },
+          {
+            "id": "c2",
+            "text": "Check both implementations on shared correctness cases."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "A faster implementation is useful only if it preserves the required equality and behavior.",
+        "referenceAnswer": "Specify what counts as the same identifier. → Check both implementations on shared correctness cases. → Measure representative input sizes and duplicate rates. → Compare time and additional memory against the requirement."
+      },
+      "hints": [
+        "Find the step whose output is required by the next step."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Respect the explicit dependencies of this procedure.",
+            "referenceKeys": [
+              "collections",
+              "list-contains"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the related concepts by their responsibility or behavior",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match each requirement with a suitable structure."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "Process oldest queued item first"
+          },
+          {
+            "id": "c1",
+            "text": "Unique membership checks"
+          },
+          {
+            "id": "c2",
+            "text": "Lookup a value by a unique key"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r2",
+            "text": "Dictionary<TKey,TValue>."
+          },
+          {
+            "id": "r3",
+            "text": "Queue<T>."
+          },
+          {
+            "id": "r1",
+            "text": "HashSet<T>."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "These are operation-driven defaults, not promises about synchronization or persistence.",
+        "referenceAnswer": "Unique membership checks: HashSet<T>. | Lookup a value by a unique key: Dictionary<TKey,TValue>. | Process oldest queued item first: Queue<T>."
+      },
+      "hints": [
+        "Match by the exact responsibility, not by a familiar keyword."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish the related concepts by their responsibility or behavior.",
+            "referenceKeys": [
+              "collections",
+              "list-contains"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "The input contains one million IDs; existing is a List<int> of one million values. Find the stated scalability concern."
+        },
+        {
+          "kind": "code",
+          "text": "foreach (int id in incoming)\n{\n    if (existing.Contains(id)) matched++;\n}",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "foreach always copies every referenced object."
+          },
+          {
+            "id": "c1",
+            "text": "Each Contains can scan existing, producing nested linear work."
+          },
+          {
+            "id": "c3",
+            "text": "Contains sorts existing before each lookup."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "List.Contains searches linearly. A suitable precomputed set can reduce repeated search work when its memory cost is acceptable.",
+        "referenceAnswer": "Each Contains can scan existing, producing nested linear work."
+      },
+      "hints": [
+        "Look for a concrete counterexample. No issue is a valid answer when the stated contract is respected."
+      ],
+      "estimatedSeconds": 100,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies.",
+            "referenceKeys": [
+              "collections",
+              "list-contains"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Beginner"
+}

@@ -1,0 +1,490 @@
+{
+  "key": "cse-performance-observability",
+  "revision": 1,
+  "title": "Performance evidence, traces and service objectives",
+  "locale": "en",
+  "conceptKey": "cse-performance-observability",
+  "conceptName": "Performance evidence, traces and service objectives",
+  "description": "Measure a workload before optimizing. Distinguish logs, metrics and traces. Use latency distributions and saturation to investigate regressions.",
+  "lesson": [
+    {
+      "kind": "heading",
+      "text": "Performance evidence, traces and service objectives"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Original Sensei++ lesson. Target: C# 14 / .NET 10 where applicable. This is one step in a foundation-to-systems survey; completing it does not certify a job level."
+    },
+    {
+      "kind": "heading",
+      "text": "What you will be able to do"
+    },
+    {
+      "kind": "list",
+      "text": "",
+      "items": [
+        "Measure a workload before optimizing.",
+        "Distinguish logs, metrics and traces.",
+        "Use latency distributions and saturation to investigate regressions."
+      ]
+    },
+    {
+      "kind": "paragraph",
+      "text": "Start with a user-visible objective and a defined workload. A latency number is meaningful only with its operation, input size, load and measurement window. Averages can hide a slow tail. Track suitable percentiles together with throughput, errors and resource saturation; a faster average is not an improvement if important requests now time out."
+    },
+    {
+      "kind": "paragraph",
+      "text": "Metrics summarize behavior over time; logs describe selected events; traces connect spans along an operation across components. A request trace can show whether time was spent in a database call, a dependency wait or application code. Correlate signals without putting secrets or unbounded user identifiers into metric labels. Instrumentation adds cost and needs its own retention and privacy choices."
+    },
+    {
+      "kind": "paragraph",
+      "text": "Form a hypothesis, collect evidence and change one relevant factor. An index, allocation reduction or concurrency limit addresses different bottlenecks. Use representative before/after runs and check correctness as well as speed. In a stable flow, average in-flight work is arrival/completion rate times average time in the system; specify units and avoid extrapolating this estimate into a guarantee under overload."
+    },
+    {
+      "kind": "heading",
+      "text": "Work through an example"
+    },
+    {
+      "kind": "code",
+      "text": "Given a stable flow of 200 requests/second\nand mean time in the system of 0.25 seconds,\nmean requests in flight ≈ 200 × 0.25 = 50.\nThis estimates concurrency, not a safe queue-size limit.",
+      "language": "csharp"
+    },
+    {
+      "kind": "heading",
+      "text": "Try it beyond the quiz"
+    },
+    {
+      "kind": "paragraph",
+      "text": "Record one slow request trace, identify a hypothesis, and run a controlled experiment. Report p50/p95, throughput, errors and saturation for the same workload; explain what the experiment cannot establish."
+    },
+    {
+      "kind": "paragraph",
+      "text": "The mini-lab is a manual exercise: run or investigate it in your own environment. Sensei saves quiz reasoning, but does not compile submitted code or validate a complete design."
+    },
+    {
+      "kind": "heading",
+      "text": "References"
+    },
+    {
+      "kind": "link",
+      "text": ".NET observability with OpenTelemetry",
+      "url": "https://learn.microsoft.com/en-us/dotnet/core/diagnostics/observability-with-otel"
+    },
+    {
+      "kind": "link",
+      "text": "Performance efficiency design checklist",
+      "url": "https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/checklist"
+    }
+  ],
+  "references": [
+    {
+      "key": "otel",
+      "title": ".NET observability with OpenTelemetry",
+      "url": "https://learn.microsoft.com/en-us/dotnet/core/diagnostics/observability-with-otel",
+      "section": ".NET observability with OpenTelemetry",
+      "sourceVersion": ".NET 10 / C# 14 learning target",
+      "checkedOn": "2026-11-16",
+      "summary": "Logs, metrics and distributed traces provide complementary operational signals."
+    },
+    {
+      "key": "performance",
+      "title": "Performance efficiency design checklist",
+      "url": "https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/checklist",
+      "section": "Performance efficiency design checklist",
+      "sourceVersion": "Azure Well-Architected guidance",
+      "checkedOn": "2026-11-16",
+      "summary": "Define performance requirements and validate changes against representative workloads."
+    }
+  ],
+  "scenarios": [
+    {
+      "key": "explain-boundary",
+      "family": "explain-boundary",
+      "title": "Explain the mechanism, assumptions and one counterexample in your own words",
+      "type": "Flashcard",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Mean latency improves while p99 and timeout rate worsen. Explain why declaring a universal performance improvement would be misleading."
+        },
+        {
+          "kind": "paragraph",
+          "text": "Write your reasoning before revealing the checklist. Your note and self-review are saved; prose is not automatically technically graded."
+        }
+      ],
+      "interaction": {
+        "choices": []
+      },
+      "evaluation": {
+        "accepted": [],
+        "explanation": "Compare your explanation with the checklist. A self-rating is not an objective assessment.",
+        "referenceAnswer": "The distribution and user objective matter. Tail-sensitive users can be worse off despite a better mean; compare equivalent workloads, errors, saturation and the relevant latency objective."
+      },
+      "hints": [
+        "Identify the state or responsibility that changes, and who owns it."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Explain the mechanism, assumptions and one counterexample in your own words.",
+            "referenceKeys": [
+              "otel",
+              "performance"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "trace-outcome",
+      "family": "trace-outcome",
+      "title": "Trace the stated execution or failure timeline before predicting its result",
+      "type": "Prediction",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Assume a stable flow with 100 requests per second and mean end-to-end time 0.2 seconds. What is the estimated mean number in flight?"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "0.002"
+          },
+          {
+            "id": "c2",
+            "text": "500"
+          },
+          {
+            "id": "c1",
+            "text": "20"
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ]
+          }
+        ],
+        "explanation": "Rate times time gives 100 × 0.2 = 20 requests in flight; this is an average under the stated stable-flow assumption.",
+        "referenceAnswer": "20"
+      },
+      "hints": [
+        "Walk through each step in order; do not assume extra work or guarantees."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Trace the stated execution or failure timeline before predicting its result.",
+            "referenceKeys": [
+              "otel",
+              "performance"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "select-guarantees",
+      "family": "select-guarantees",
+      "title": "Separate the guarantees in this case from plausible but unsupported claims",
+      "type": "MultipleChoice",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Select all useful conclusions."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c4",
+            "text": "User IDs are always safe as unbounded metric labels."
+          },
+          {
+            "id": "c1",
+            "text": "A trace can connect a slow request to a downstream span."
+          },
+          {
+            "id": "c3",
+            "text": "A better mean proves every latency percentile improved."
+          },
+          {
+            "id": "c2",
+            "text": "Equivalent workloads are needed for a meaningful before/after comparison."
+          }
+        ],
+        "multiple": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2"
+            ]
+          }
+        ],
+        "explanation": "Different signals answer different questions, and instrumentation must also control cardinality and sensitive data.",
+        "referenceAnswer": "A trace can connect a slow request to a downstream span. | Equivalent workloads are needed for a meaningful before/after comparison."
+      },
+      "hints": [
+        "Select every supported statement; distinguish mechanism from desired outcome."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Separate the guarantees in this case from plausible but unsupported claims.",
+            "referenceKeys": [
+              "otel",
+              "performance"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "order-protocol",
+      "family": "order-protocol",
+      "title": "Respect the explicit dependencies of this procedure",
+      "type": "Ordering",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Use the following experiment protocol without skipping its baseline."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "Apply one relevant change."
+          },
+          {
+            "id": "c2",
+            "text": "Measure a baseline and form a bottleneck hypothesis."
+          },
+          {
+            "id": "c4",
+            "text": "Repeat the comparable run and check performance plus correctness."
+          },
+          {
+            "id": "c1",
+            "text": "Define the workload and user-visible performance objective."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ]
+          }
+        ],
+        "explanation": "A controlled comparison makes the result interpretable; changing the workload at the same time weakens it.",
+        "referenceAnswer": "Define the workload and user-visible performance objective. → Measure a baseline and form a bottleneck hypothesis. → Apply one relevant change. → Repeat the comparable run and check performance plus correctness."
+      },
+      "hints": [
+        "Find the step whose output is required by the next step."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Respect the explicit dependencies of this procedure.",
+            "referenceKeys": [
+              "otel",
+              "performance"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "match-responsibilities",
+      "family": "match-responsibilities",
+      "title": "Distinguish the related concepts by their responsibility or behavior",
+      "type": "Matching",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Match each signal to its most direct use."
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c2",
+            "text": "Trace"
+          },
+          {
+            "id": "c1",
+            "text": "Metric"
+          },
+          {
+            "id": "c3",
+            "text": "Log event"
+          }
+        ],
+        "counterparts": [
+          {
+            "id": "r2",
+            "text": "Connect timed spans along one operation."
+          },
+          {
+            "id": "r1",
+            "text": "Summarize a measured behavior over a time window."
+          },
+          {
+            "id": "r3",
+            "text": "Record selected details of a particular occurrence."
+          }
+        ],
+        "oneToOne": true
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [],
+            "pairs": {
+              "c1": "r1",
+              "c2": "r2",
+              "c3": "r3"
+            }
+          }
+        ],
+        "explanation": "Use correlated signals instead of treating any single one as complete evidence.",
+        "referenceAnswer": "Metric: Summarize a measured behavior over a time window. | Trace: Connect timed spans along one operation. | Log event: Record selected details of a particular occurrence."
+      },
+      "hints": [
+        "Match by the exact responsibility, not by a familiar keyword."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Distinguish the related concepts by their responsibility or behavior.",
+            "referenceKeys": [
+              "otel",
+              "performance"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    },
+    {
+      "key": "inspect-failure",
+      "family": "inspect-failure",
+      "title": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies",
+      "type": "BugSpotting",
+      "prompt": [
+        {
+          "kind": "paragraph",
+          "text": "Each request gets a new arbitrary request ID. The team adds it as a time-series metric label. Identify the risk."
+        },
+        {
+          "kind": "code",
+          "text": "requestLatency.Record(elapsedMs,\n    new KeyValuePair<string, object?>(\"request_id\", requestId));",
+          "language": "csharp"
+        }
+      ],
+      "interaction": {
+        "choices": [
+          {
+            "id": "c3",
+            "text": "Metric labels automatically redact all private values."
+          },
+          {
+            "id": "c1",
+            "text": "Unbounded IDs create an excessive number of metric series."
+          },
+          {
+            "id": "c2",
+            "text": "A histogram cannot record elapsed time."
+          }
+        ]
+      },
+      "evaluation": {
+        "accepted": [
+          {
+            "selected": [
+              "c1"
+            ],
+            "noIssue": false
+          }
+        ],
+        "explanation": "Keep bounded dimensions in metrics; use an appropriate trace/log correlation mechanism for individual requests.",
+        "referenceAnswer": "Unbounded IDs create an excessive number of metric series."
+      },
+      "hints": [
+        "Look for a concrete counterexample. No issue is a valid answer when the stated contract is respected."
+      ],
+      "estimatedSeconds": 180,
+      "rubric": {
+        "criteria": [
+          {
+            "key": "reasoning",
+            "expectation": "Locate an actual failure under the stated assumptions; accept correct code when no listed issue applies.",
+            "referenceKeys": [
+              "otel",
+              "performance"
+            ]
+          }
+        ],
+        "acceptedAlternatives": [
+          "Other justified designs may be valid when assumptions change; the objective key applies only to this stated case."
+        ],
+        "misconceptions": [
+          "Applying this answer after changing the stated assumptions without checking the consequences."
+        ]
+      }
+    }
+  ],
+  "difficulty": "Advanced"
+}
