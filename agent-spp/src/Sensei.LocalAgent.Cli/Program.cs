@@ -2,6 +2,7 @@ using Sensei.LocalAgent.Cli;
 using Sensei.LocalAgent.Core;
 using Sensei.LocalAgent.Windows;
 using Sensei.LocalAgent.Sync;
+using System.Text;
 
 if (args.Length == 0 || args.Contains("--help") || args[0] == "help")
 {
@@ -35,8 +36,27 @@ try
         ancestor = ancestor.Parent;
     }
     var store = new FileAgentStore(stateRoot, new WindowsContentProtector());
-    var service = new AgentService(store, new GitContext());
-    return await new CliApp(service, Console.In, Console.Out, stateRoot, new SubmissionService(service, new SyncStore(store, stateRoot), new AgentConnection())).Run(actual.ToArray(), cancel.Token);
+    var submissions = new SubmissionService( new SyncStore(store, stateRoot), new AgentConnection());
+    if (actual.Count == 3 && actual[0] == "retire-learning-history")
+    {
+        // One-time data cleanup. Do not expose quiz contents, settings or credentials.
+        using var manifest = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(actual[1], cancel.Token));
+        var retired = manifest.RootElement.GetProperty("retiredConceptIds").EnumerateArray().Select(x => x.GetGuid()).ToArray();
+        var removed = new CodeQuizService(store, submissions).RetireConcepts(retired, actual[2]);
+        Console.WriteLine($"Removed {removed} retired local code-check sessions.");
+        return 0;
+    }
+    if (actual.Count == 1 && actual[0] == "bridge")
+    {
+        // Console.In is a synchronized TextReader on Windows; chunked ReadAsync can
+        // block on a partial final buffer. The wire is UTF-8, independent of the OEM
+        // console code page, and must acknowledge requests without waiting for EOF.
+        using var wireInput = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: false);
+        using var wireOutput = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true };
+        await new IdeBridge(store, submissions, wireInput, wireOutput).Run(cancel.Token);
+        return 0;
+    }
+    return await new CliApp(submissions, Console.Out).Run(actual.ToArray(), cancel.Token);
 }
 catch (OperationCanceledException) { return 0; }
 catch (Exception ex) when (ex is AgentException or IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException or ArgumentException or TransportException or HttpRequestException or OpenIddict.Abstractions.OpenIddictExceptions.ProtocolException)

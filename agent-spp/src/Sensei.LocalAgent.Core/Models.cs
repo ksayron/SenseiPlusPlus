@@ -7,8 +7,6 @@ namespace Sensei.LocalAgent.Core;
 
 public enum WorkSetting { Employment, Coursework, PersonalProject, Other }
 public enum SourceKind { Staged, Unstaged, Commit }
-public enum CandidateStatus { Pending, Dismissed }
-public enum Freshness { Current, Changed, Unavailable, Incomplete, Historical }
 
 public static class AgentJson
 {
@@ -46,23 +44,6 @@ public sealed record CaptureResult(SourceManifest Manifest, string? SourceText)
     public bool HasChanges => Manifest.Files.Length != 0 || Manifest.Limitations.Length != 0;
 }
 
-public sealed record ContributionNotes(string Role, string Actions, string Alternatives, string Outcome,
-    string Uncertainty, string Assistance, Guid[] ConceptIds, string Title = "", string Context = "")
-{
-    public static ContributionNotes Empty => new("", "", "", "", "", "", []);
-}
-
-public sealed record EvidenceCandidate(Guid Id, Guid EventId, Guid RepositoryId, WorkSetting Setting,
-    DateTimeOffset CapturedAt, SourceManifest Manifest, string Fingerprint, string? SourceText,
-    ContributionNotes Notes, int Revision, CandidateStatus Status, int RecordVersion = 2);
-
-// Deliberately distinct from the future authenticated ProfessionalEventImportV1 contract.
-public sealed record SanitizedEventDraftV1(Guid EventId, int SchemaVersion, WorkSetting Setting,
-    DateOnly EventDate, string Role, string Actions, string Alternatives, string Outcome,
-    string Uncertainty, string Assistance, Guid[] ConceptIds, string ClaimProvenance);
-
-public sealed record ExportPreview(SanitizedEventDraftV1 Draft, int Revision, string Confirmation);
-
 public sealed class AgentException(string code) : Exception(code)
 {
     public string Code { get; } = code;
@@ -72,20 +53,6 @@ public interface IContentProtector
 {
     byte[] Protect(byte[] plaintext);
     byte[] Unprotect(byte[] ciphertext);
-}
-
-public interface IAgentStore
-{
-    T WithLock<T>(Func<T> action);
-    RepositoryRegistration[] Repositories();
-    void SaveRepositories(RepositoryRegistration[] repositories);
-    EvidenceCandidate[] Candidates();
-    EvidenceCandidate Candidate(Guid id);
-    void SaveCandidate(EvidenceCandidate candidate);
-    void DeleteCandidate(Guid id);
-    bool IsDeleted(Guid id);
-    IDisposable WatcherLock();
-    bool WatcherRunning { get; }
 }
 
 public interface IGitContext

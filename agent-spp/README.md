@@ -24,3 +24,5 @@ The dependency-free transport contracts live in `../shared/Sensei.Client.Contrac
 The pinned SDK is in `global.json`; package versions and build policy are owned by this solution. Git must be on PATH. Production CLI storage requires Windows. No repositories are registered automatically, and watching never submits contributions.
 
 See [collection and retention](../docs/20-local-evidence-agent.md) and [authentication, consent, queue and import setup](../docs/21-authenticated-evidence-import.md).
+
+The [Windows VS Code adapter](../docs/28-vscode-work-capture.md) invokes the same core through `bridge`, a versioned local JSON-lines protocol. It adds scoped automatic capture, encrypted monitoring preferences and in-editor review. Normal CLI polling/sync retain their existing scope when optional ID filters are omitted. See [`extensions/vscode`](../extensions/vscode/README.md) for VSIX build and installation.

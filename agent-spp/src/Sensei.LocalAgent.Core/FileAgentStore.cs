@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Sensei.LocalAgent.Core;
 
-public sealed class FileAgentStore : IAgentStore
+public sealed class FileAgentStore
 {
     private readonly string root;
     private readonly IContentProtector protector;
@@ -12,62 +12,34 @@ public sealed class FileAgentStore : IAgentStore
         this.root = Path.GetFullPath(root);
         this.protector = protector;
         Directory.CreateDirectory(this.root);
-        Directory.CreateDirectory(Path.Combine(this.root, "candidates"));
-        if (!SourcePolicy.SafeFile(this.root, "candidates")) throw new AgentException("storage_reparse_point");
+        DeleteRetiredJournalState();
+    }
+
+    // Retired journal data is never read or migrated into code-check results.
+    private void DeleteRetiredJournalState()
+    {
+        using var held = Acquire("state.lock", "state_busy");
+        foreach (var name in new[] { "repositories.protected", "deleted.protected", "outbox.protected", "ide-monitoring.protected" })
+            File.Delete(Full(name));
+        var directory = Full("candidates");
+        if (!Directory.Exists(directory)) return;
+        foreach (var path in Directory.EnumerateFiles(directory, "*.protected"))
+            if (Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out _))
+                File.Delete(Full("candidates/" + Path.GetFileName(path)));
+        if (!Directory.EnumerateFileSystemEntries(directory).Any()) Directory.Delete(directory);
     }
 
     public T WithLock<T>(Func<T> action)
     {
         using var held = Acquire("state.lock", "state_busy");
-        foreach (var directory in new[] { root, Full("candidates") })
-            foreach (var path in Directory.EnumerateFiles(directory, "*.tmp"))
-            {
-                var parts = Path.GetFileName(path).Split('.');
-                if (parts.Length == 4 && parts[1] == "protected" && Guid.TryParseExact(parts[2], "N", out _) &&
-                    (parts[0] is "repositories" or "deleted" or "connection" or "outbox" || Guid.TryParseExact(parts[0], "N", out _)))
-                    File.Delete(Full(Path.GetRelativePath(root, path)));
-            }
         return action();
     }
-    public RepositoryRegistration[] Repositories() => Read<RepositoryRegistration[]>("repositories.protected") ?? [];
-    public void SaveRepositories(RepositoryRegistration[] repositories) => Write("repositories.protected", repositories);
-    public EvidenceCandidate[] Candidates()
+    private IDisposable Acquire(string relative, string code)
     {
-        var deleted = Read<Guid[]>("deleted.protected") ?? [];
-        foreach (var id in deleted) File.Delete(Full(CandidatePath(id)));
-        return Directory.EnumerateFiles(Path.Combine(root, "candidates"), "*.protected")
-            .Select(p => Read<EvidenceCandidate>(Path.GetRelativePath(root, p)) ?? throw new AgentException("state_unreadable")).ToArray();
-    }
-    public bool IsDeleted(Guid id) => (Read<Guid[]>("deleted.protected") ?? []).Contains(id);
-    public EvidenceCandidate Candidate(Guid id) => !IsDeleted(id) ? Read<EvidenceCandidate>(CandidatePath(id)) ?? throw new AgentException("candidate_not_found") : throw new AgentException("candidate_not_found");
-    public void SaveCandidate(EvidenceCandidate candidate)
-    {
-        if (!IsDeleted(candidate.Id)) Write(CandidatePath(candidate.Id), candidate);
-    }
-    public void DeleteCandidate(Guid id)
-    {
-        _ = Candidate(id);
-        var deleted = Read<Guid[]>("deleted.protected") ?? [];
-        // Durable tombstone first: a crash or later observation cannot recreate the source.
-        Write("deleted.protected", deleted.Append(id).Distinct().ToArray());
-        File.Delete(Full(CandidatePath(id)));
-    }
-    public IDisposable WatcherLock() => Acquire("watcher.lock", "watcher_already_running");
-    public bool WatcherRunning
-    {
-        get
-        {
-            try { using var held = Acquire("watcher.lock", "watcher_already_running"); return false; }
-            catch (AgentException ex) when (ex.Code == "watcher_already_running") { return true; }
-        }
-    }
-
-    private FileStream Acquire(string name, string code)
-    {
-        try { return new FileStream(Full(name), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+        try { return new FileStream(Full(relative), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
         catch (IOException) { throw new AgentException(code); }
     }
-    private static string CandidatePath(Guid id) => Path.Combine("candidates", id.ToString("N") + ".protected");
+
     private string Full(string relative)
     {
         if (!SourcePolicy.SafeFile(root, relative.Replace('\\', '/'))) throw new AgentException("storage_reparse_point");
@@ -83,12 +55,6 @@ public sealed class FileAgentStore : IAgentStore
         try
         {
             plain = protector.Unprotect(File.ReadAllBytes(path));
-            if (typeof(T) == typeof(EvidenceCandidate))
-            {
-                using var document = JsonDocument.Parse(plain);
-                var version = document.RootElement.TryGetProperty("recordVersion", out var member) ? member.GetInt32() : 1;
-                if (version is not (1 or 2)) throw new AgentException("state_version_unsupported");
-            }
             return JsonSerializer.Deserialize<T>(plain, AgentJson.Options) ?? throw new AgentException("state_unreadable");
         }
         catch (Exception ex) when (ex is IOException or CryptographicException or JsonException or NotSupportedException)

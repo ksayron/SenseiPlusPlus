@@ -13,7 +13,6 @@ internal sealed class AgentFixture : IDisposable
     public readonly FakeClock Clock = new();
     public readonly GitContext Git = new();
     public readonly FileAgentStore Store;
-    public readonly AgentService Service;
     private readonly IContentProtector protector;
 
     public AgentFixture()
@@ -30,10 +29,8 @@ internal sealed class AgentFixture : IDisposable
         Commit();
         protector = OperatingSystem.IsWindows() ? new WindowsContentProtector() : new TestProtector();
         Store = new(StateRoot, protector);
-        Service = new(Store, Git, Clock);
     }
-    public AgentService Restart() => new(new FileAgentStore(StateRoot, protector), Git, Clock);
-    public Task<RepositoryRegistration> Register(bool source = false, string[]? selection = null) => Service.Register(RepositoryRoot, selection ?? ["src"], WorkSetting.PersonalProject, source, CancellationToken.None);
+    public Task<RepositoryRegistration> Register(bool source = false, string[]? selection = null) => Task.FromResult(new RepositoryRegistration(Guid.NewGuid(), RepositoryRoot, selection ?? ["src"], WorkSetting.PersonalProject, source, null, Clock.GetUtcNow()));
     public void Write(string path, string content) => Bytes(path, System.Text.Encoding.UTF8.GetBytes(content));
     public void Bytes(string path, byte[] bytes)
     {

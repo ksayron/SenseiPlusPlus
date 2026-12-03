@@ -1,0 +1,53 @@
+[CmdletBinding()]
+param()
+$ErrorActionPreference = 'Stop'
+$senseiRoot = Split-Path -Parent $PSScriptRoot
+$senseiLogs = Join-Path $senseiRoot '.tmp/code-demo-services'
+New-Item -ItemType Directory -Path $senseiLogs -Force | Out-Null
+
+docker info --format '{{.ServerVersion}}' 2>$null | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    docker desktop start
+    if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop could not start.' }
+}
+$senseiDockerReady = $false
+for ($attempt = 0; $attempt -lt 30; $attempt++) {
+    docker info --format '{{.ServerVersion}}' 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0) { $senseiDockerReady = $true; break }
+    Start-Sleep -Seconds 1
+}
+if (-not $senseiDockerReady) { throw 'Docker Desktop is not ready; retry after startup completes.' }
+Push-Location $senseiRoot
+try {
+    docker compose up -d postgres
+    if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL could not start.' }
+    for ($attempt = 0; $attempt -lt 30; $attempt++) {
+        docker exec sensei-postgres-1 pg_isready -U sensei -d sensei 2>$null | Out-Null
+        if ($LASTEXITCODE -eq 0) { break }
+        Start-Sleep -Seconds 1
+    }
+    & (Join-Path $PSScriptRoot 'Start-Local.ps1') -Service Migrate
+    foreach ($service in @(@{ Name='Backend'; Port=7082 }, @{ Name='Client'; Port=5173 })) {
+        if (Get-NetTCPConnection -State Listen -LocalPort $service.Port -ErrorAction SilentlyContinue) {
+            # An HTTP Vite instance on the same port cannot serve the agent's HTTPS issuer.
+            $senseiHealthUrl = 'https://localhost:{0}/health' -f $service.Port
+            try {
+                $senseiHealth = Invoke-RestMethod -Uri $senseiHealthUrl -TimeoutSec 5
+                if ($senseiHealth.status -ne 'healthy') { throw 'Service is not healthy.' }
+            }
+            catch {
+                throw "$($service.Name): port $($service.Port) is occupied, but $senseiHealthUrl is unavailable. Stop the conflicting process and rerun scripts/Start-CodeDemo.ps1."
+            }
+            Write-Output "$($service.Name): port $($service.Port) is already listening."
+            continue
+        }
+        $launcher = Join-Path $PSScriptRoot 'Start-Local.ps1'
+        $arguments = '-NoProfile -File "{0}" -Service {1}' -f $launcher, $service.Name
+        $started = Start-Process -FilePath 'pwsh' -ArgumentList $arguments -WorkingDirectory $senseiRoot -WindowStyle Hidden -PassThru `
+            -RedirectStandardOutput (Join-Path $senseiLogs "$($service.Name).out.log") -RedirectStandardError (Join-Path $senseiLogs "$($service.Name).err.log")
+        Write-Output "$($service.Name): started process $($started.Id); logs in $senseiLogs."
+    }
+    Write-Output 'Web: https://localhost:5173/learn/code-checks'
+    Write-Output 'VSIX: extensions/vscode/artifacts/sensei-work-capture-0.2.3-win32-x64.vsix'
+}
+finally { Pop-Location }

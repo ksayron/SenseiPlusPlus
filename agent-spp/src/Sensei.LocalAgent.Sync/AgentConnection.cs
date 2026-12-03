@@ -15,9 +15,9 @@ public interface IAgentTransport
     Task<Connection> Login(string server, bool allowInsecure, CancellationToken ct);
     Task<Connection> Refresh(Connection connection, CancellationToken ct);
     Task Logout(Connection connection, CancellationToken ct);
-    Task<ImportReceipt?> Receipt(Connection connection, Guid eventId, CancellationToken ct);
-    Task<ImportReceipt> Import(Connection connection, ProfessionalEventImportV1 payload, CancellationToken ct);
     Task<AgentConcept[]> Concepts(Connection connection, CancellationToken ct);
+    Task<AgentConcept[]> CodeQuizConcepts(Connection connection, CancellationToken ct) => Concepts(connection, ct);
+    Task<CodeQuizReceipt> ImportCodeQuiz(Connection connection, CodeQuizImport payload, CancellationToken ct) => throw new NotSupportedException();
 }
 public sealed class TransportException(string code, HttpStatusCode? status = null) : Exception(code)
 {
@@ -61,7 +61,7 @@ public sealed class AgentConnection : IAgentTransport
             o.AddRegistration(new OpenIddictClientRegistration
             {
                 RegistrationId = "sensei", Issuer = issuer, ClientId = "sensei-local-agent", RedirectUri = new Uri("http://localhost/"),
-                Scopes = { "openid", "profile", "offline_access", "professional-events:write", "professional-events:read", "concepts:read" }
+                Scopes = { "openid", "profile", "offline_access", "concepts:read", "code-checks:write" }
             });
         });
         return builder.Build();
@@ -103,15 +103,16 @@ public sealed class AgentConnection : IAgentTransport
         using var response = await client.PostAsync("connect/revoke", body, ct);
         if (!response.IsSuccessStatusCode) throw new TransportException("remote_revocation_failed", response.StatusCode);
     }
-    public Task<ImportReceipt?> Receipt(Connection c, Guid id, CancellationToken ct) => Get<ImportReceipt>(c, $"api/v1/experience/imports/{id}", ct, missing: true);
     public async Task<AgentConcept[]> Concepts(Connection c, CancellationToken ct) => await Get<AgentConcept[]>(c, "api/v1/agent/concepts", ct) ?? [];
-    public async Task<ImportReceipt> Import(Connection c, ProfessionalEventImportV1 payload, CancellationToken ct)
+    public async Task<AgentConcept[]> CodeQuizConcepts(Connection c, CancellationToken ct) => await Get<AgentConcept[]>(c, "api/v1/agent/code-check-concepts", ct) ?? [];
+    public async Task<CodeQuizReceipt> ImportCodeQuiz(Connection c, CodeQuizImport payload, CancellationToken ct)
     {
         using var client = Http(c);
-        using var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/experience/imports") { Content = new ByteArrayContent(ImportContract.Bytes(payload)) };
-        request.Content.Headers.ContentType = new("application/json");
+        using var request = new HttpRequestMessage(HttpMethod.Post, "api/v1/agent/code-checks")
+        { Content = new StringContent(JsonSerializer.Serialize(payload, CodeQuizContract.Json), System.Text.Encoding.UTF8, "application/json") };
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
-        return await Read<ImportReceipt>(response, ct) ?? throw new TransportException("empty_receipt");
+        if (response.StatusCode == HttpStatusCode.Forbidden) throw new AgentException("code_check_sign_in_again_required");
+        return await Read<CodeQuizReceipt>(response, ct) ?? throw new TransportException("empty_receipt");
     }
     private static HttpClient Http(Connection c) => new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
     { BaseAddress = Server(c.Issuer, c.AllowInsecureLoopback), Timeout = TimeSpan.FromSeconds(30), DefaultRequestHeaders = { Authorization = new AuthenticationHeaderValue("Bearer", c.AccessToken) } };
@@ -128,7 +129,7 @@ public sealed class AgentConnection : IAgentTransport
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct); deadline.CancelAfter(TimeSpan.FromSeconds(30));
         await using var stream = await response.Content.ReadAsStreamAsync(deadline.Token); using var buffer = new MemoryStream(); var bytes = new byte[8192];
         while (true) { var count = await stream.ReadAsync(bytes, deadline.Token); if (count == 0) break; if (buffer.Length + count > 1024 * 1024) throw new TransportException("response_too_large"); buffer.Write(bytes, 0, count); }
-        try { return JsonSerializer.Deserialize<T>(buffer.ToArray(), ImportContract.Json); }
+        try { return JsonSerializer.Deserialize<T>(buffer.ToArray(), CodeQuizContract.Json); }
         catch (JsonException) { throw new TransportException("invalid_server_response"); }
     }
 }
