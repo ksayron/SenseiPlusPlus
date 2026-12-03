@@ -1,0 +1,13 @@
+{
+  "pages": 6,
+  "actor_roles": [
+    "Разработчик\n(пользователь)",
+    "Автор учебных\nматериалов",
+    "Администратор\nсистемы"
+  ],
+  "unique_use_cases": 36,
+  "includes": 7,
+  "extends": 7,
+  "requirements_covered": "FR01–FR24",
+  "xml_references": "valid"
+}
