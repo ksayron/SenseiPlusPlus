@@ -1,0 +1,3 @@
+Sensei++ Work Capture is part of the Sensei++ repository.
+No separate redistribution license is specified for this package.
+Bundled third-party .NET components retain their respective licenses and notices.

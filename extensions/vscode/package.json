@@ -1,0 +1,118 @@
+{
+  "name": "sensei-work-capture",
+  "displayName": "Sensei++ Code Understanding",
+  "description": "Understand staged code with AI quizzes, protected local answers and synced learning results.",
+  "version": "0.2.3",
+  "publisher": "ksayron",
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ksayron/SenseiPlusPlus.git",
+    "directory": "extensions/vscode"
+  },
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "sensei",
+          "title": "Sensei++",
+          "icon": "media/sensei.svg"
+        }
+      ]
+    },
+    "views": {
+      "sensei": [
+        {
+          "id": "sensei.inbox",
+          "name": "Code Understanding"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "sensei.quiz",
+        "title": "Sensei++: РџСЂРѕРІРµСЂРёС‚СЊ РїРѕРЅРёРјР°РЅРёРµ staged-РєРѕРґР°",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "sensei.ai",
+        "title": "Sensei++: Рћ Codex CLI"
+      },
+      {
+        "command": "sensei.refresh",
+        "title": "Sensei++: Refresh Code Understanding",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "sensei.login",
+        "title": "Sensei++: Sign In"
+      },
+      {
+        "command": "sensei.logout",
+        "title": "Sensei++: Sign Out"
+      },
+      {
+        "command": "sensei.reconnect",
+        "title": "Sensei++: Reconnect Local Agent"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "sensei.quiz",
+          "when": "view == sensei.inbox",
+          "group": "navigation@0"
+        },
+        {
+          "command": "sensei.ai",
+          "when": "view == sensei.inbox"
+        },
+        {
+          "command": "sensei.refresh",
+          "when": "view == sensei.inbox",
+          "group": "navigation"
+        },
+        {
+          "command": "sensei.login",
+          "when": "view == sensei.inbox"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "check": "tsc -p . --noEmit",
+    "test": "npm run compile && node --test out/test/unit.test.js",
+    "test:integration": "npm run compile && node out/test/run.js",
+    "package": "npm run compile && node scripts/package.mjs"
+  },
+  "overrides": {
+    "minimatch": "11.0.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.100.0",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "4.1.1",
+    "typescript": "~5.9.3"
+  }
+}

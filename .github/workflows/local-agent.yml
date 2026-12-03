@@ -54,6 +54,30 @@ jobs:
         run: |
           $pgData = Join-Path $env:RUNNER_TEMP 'sensei-agent-pg'
           if (Test-Path "$pgData\postmaster.pid") { & "$env:PGBIN\pg_ctl.exe" -D $pgData -m fast -w stop }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: extensions/vscode/package-lock.json
+      - name: Build and package work-capture VSIX
+        working-directory: extensions/vscode
+        run: |
+          npm ci
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm run package
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Installed VS Code capture and restart journey
+        working-directory: extensions/vscode
+        run: |
+          $env:SENSEI_TEST_VSIX = (Resolve-Path 'artifacts/sensei-work-capture-0.1.0-win32-x64.vsix').Path
+          $env:SENSEI_TEST_REPORT = Join-Path $env:GITHUB_WORKSPACE '.tmp/agent-windows-results/vscode.json'
+          npm run test:integration
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sensei-work-capture-win32-x64
+          path: extensions/vscode/artifacts/*.vsix
       - uses: actions/upload-artifact@v4
         if: always()
         with:

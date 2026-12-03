@@ -1,0 +1,7 @@
+node_modules/
+out/
+agent/
+artifacts/
+.test-data/
+.vscode-test/
+*.vsix
