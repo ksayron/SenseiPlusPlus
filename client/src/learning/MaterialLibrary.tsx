@@ -6,8 +6,7 @@ import { t, useLocale, number } from '../i18n'
 import { Button } from '../components/ui/button'
 import { Mentor } from '../components/Mentor'
 import { useLoad } from './useLoad'
-import { read, all } from './api'
-import type { Topic } from './contracts'
+import { catalogueTopics, catalogueMaterials } from './catalogue'
 import { conceptName, conceptDescription, conceptSearchText } from './readingLabels'
 import { readingStatus, readingUrl, type ReadingCard } from './materials'
 import { readingHomeSections, uniqueMaterialCards } from './materialGroups'
@@ -27,7 +26,7 @@ export function MaterialCards({ materials, query }: { materials: ReadingCard[]; 
 }
 
 function useMaterials() {
-  const state = useLoad(() => read<ReadingCard[]>('learning/reading-materials/'), getOwnerId())
+  const state = useLoad(catalogueMaterials, getOwnerId())
   const reload = state.reload
   useEffect(() => {
     const refresh = () => { reload() }
@@ -42,7 +41,7 @@ export function MaterialLibrary() {
   const locale = useLocale()
   const [query, setQuery] = useSearchParams()
   const state = useMaterials()
-  const catalog = useLoad(() => all<Topic>('learning/topics'), getOwnerId())
+  const catalog = useLoad(catalogueTopics, getOwnerId())
   const languages = [...new Set(state.data?.map(m => m.locale) ?? [])].sort()
   const selectedLanguage = query.get('language') ?? (languages.includes(locale) ? locale : languages[0] ?? locale)
   const search = query.get('search') ?? ''
@@ -52,9 +51,10 @@ export function MaterialLibrary() {
   const hierarchy = materialHierarchy(catalog.data ?? [], state.data ?? [])
   const current = topicId ? hierarchy.byId.get(topicId) : undefined
   const matches = (search.trim() ? catalog.data?.filter(topic => conceptSearchText(topic.concept).includes(search.trim().toLocaleLowerCase())) : []) ?? []
+  const matchedMaterialIds = hierarchy.matchingMaterialIds(new Set(matches.map(topic => topic.concept.id)))
   const update = (key: string, value: string) => { const next = new URLSearchParams(query); if (value) next.set(key, value); else next.delete(key); setQuery(next, { replace: true }) }
   const visible = state.data?.filter(material => (selectedLanguage === 'all' || material.locale === selectedLanguage) &&
-    (!search.trim() || [material.title, material.summary, ...material.concepts.map(conceptName)].join(' ').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()) || matches.some(topic => hierarchy.forTopic(topic.concept.id, true).some(item => item.id === material.id))) &&
+    (!search.trim() || [material.title, material.summary, ...material.concepts.map(conceptName)].join(' ').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()) || matchedMaterialIds.has(material.id)) &&
     (status === 'all' || status === 'saved' && material.reading.isBookmarked || status === 'read' && material.reading.isRead || status === 'started' && !!material.reading.lastOpenedAt && !material.reading.isRead)) ?? []
   const tree = materialHierarchy(catalog.data ?? [], visible)
   const sections = tree.children(topicId).filter(topic => tree.forTopic(topic.concept.id, true).length)

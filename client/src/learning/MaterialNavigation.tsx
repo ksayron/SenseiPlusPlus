@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getOwnerId } from '../api'
 import { t, useLocale } from '../i18n'
-import { all } from './api'
+import { catalogueTopics } from './catalogue'
 import type { Topic } from './contracts'
 import type { ReadingCard } from './materials'
 import { materialHierarchy, materialLibraryUrl } from './materialHierarchy'
@@ -23,7 +23,7 @@ export function LibraryBreadcrumbs({ path, query, reader = false }: { path: Topi
 
 export function MaterialBreadcrumbs({ material }: { material: ReadingCard }) {
   const [query] = useSearchParams()
-  const catalog = useLoad(() => all<Topic>('learning/topics'), getOwnerId())
+  const catalog = useLoad(catalogueTopics, getOwnerId())
   const tree = materialHierarchy(catalog.data ?? [], [material])
   const requested = query.get('topic')
   const topic = requested && tree.byId.has(requested) && tree.forTopic(requested, true).length ? requested

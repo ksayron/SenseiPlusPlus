@@ -51,6 +51,11 @@ public static class LearningRuntimeEndpoints
             return Results.Ok(new { conceptIds = retired.Select(x => x.Id).ToArray() });
         }).WithName("GetRetiredLearningConcepts");
         if (configure is not null) ((IEndpointConventionBuilder)g).Finally(configure);
+        g.MapGet("/reading-catalogue", async (HttpContext c, LearningRuntime r, CancellationToken ct) =>
+        {
+            var catalogue = await r.ReadingCatalogue(Owner(c), ct);
+            return Results.Ok(new { topics = catalogue.Topics.Select(Map).ToArray(), catalogue.Materials });
+        }).WithName("GetReadingCatalogue");
         g.MapGet("/packs", async (int? limit, string? cursor, LearningPublication p, CancellationToken ct) => Results.Ok(Page(await p.Published(ct), limit, cursor, "published-learning-packs", x => x.Id))).WithName("ListPublishedLearningPacks").Produces<PageEnvelope<PublishedPack>>();
         g.MapGet("/packs/{id:guid}", async (Guid id, LearningPublication p, CancellationToken ct) => Results.Ok(await p.Detail(id, ct))).WithName("GetPublishedLearningPack").Produces<PublishedPackDetail>();
         g.MapGet("/attempts/{id:guid}/rubric", async (Guid id, HttpContext c, LearningPublication p, CancellationToken ct) => Results.Ok(await p.ForAttempt(Owner(c), id, ct))).WithName("GetPinnedAttemptRubric").Produces<PinnedRubric>();

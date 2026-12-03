@@ -12,6 +12,31 @@ public sealed class LearningStore(SenseiDbContext db) : ILearningStore
     public Task<T[]> Read<T>(Expression<Func<T, bool>> predicate, CancellationToken ct) where T : class => db.Set<T>().Where(predicate).ToArrayAsync(ct);
     public void Add<T>(T entity) where T : class => db.Add(entity);
     public void Remove<T>(T entity) where T : class => db.Remove(entity);
+    public async Task<LearningCatalogueData> Catalogue(CancellationToken ct)
+    {
+        // Project small read models: never materialize publication definitions,
+        // article bodies or exercise prompts for folder/card discovery.
+        var packs = await db.Set<LearningPackVersion>().AsNoTracking()
+            .Select(p => new CataloguePack(p.Id, p.Key, p.Revision, p.Locale, p.ConceptId, p.State, p.WithdrawnAt)).ToArrayAsync(ct);
+        var current = packs.Where(p => p.State == PublicationState.Published && p.WithdrawnAt == null)
+            .GroupBy(p => new { p.Key, p.Locale }).Select(g => g.OrderByDescending(p => p.Revision).First().Id).ToArray();
+        var published = packs.Where(p => p.State == PublicationState.Published).Select(p => p.Id).ToArray();
+        var concepts = await db.Set<Concept>().AsNoTracking().Where(c => c.IsActive).ToArrayAsync(ct);
+        var materials = await db.Database.SqlQuery<CatalogueMaterial>($"""
+            SELECT m.id AS "Id", m.material_id AS "MaterialId", m.concept_id AS "ConceptId",
+                   m.pack_version_id AS "PackVersionId", m.locale AS "Locale",
+                   jsonb_path_query_first(m.blocks_json, '$[*] ? (@.kind == "heading")')->>'text' AS "Title",
+                   COALESCE(jsonb_path_query_first(m.blocks_json, '$[*] ? (@.kind == "paragraph")')->>'text', '') AS "Summary"
+            FROM learning.material_localizations AS m
+            WHERE m.available AND (m.pack_version_id IS NULL OR m.pack_version_id = ANY ({current}))
+            """).ToArrayAsync(ct);
+        var links = await db.Set<MaterialConcept>().AsNoTracking().ToArrayAsync(ct);
+        var relations = await db.Set<ConceptRelation>().AsNoTracking().ToArrayAsync(ct);
+        var families = await db.Set<ExerciseVersion>().AsNoTracking()
+            .Where(e => e.Available && (e.PackVersionId == null || published.Contains(e.PackVersionId.Value)))
+            .Select(e => new CatalogueFamily(e.PrimaryConceptId, e.FamilyId)).Distinct().ToArrayAsync(ct);
+        return new(concepts, packs, materials, links, relations, families);
+    }
 }
 internal static class RuntimeMapping
 {

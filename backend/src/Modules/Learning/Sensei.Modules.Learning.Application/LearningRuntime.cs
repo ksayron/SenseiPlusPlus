@@ -10,6 +10,7 @@ namespace Sensei.Modules.Learning.Application;
 public interface ILearningStore
 {
     Task<T[]> Read<T>(Expression<Func<T, bool>> predicate, CancellationToken ct) where T : class;
+    Task<LearningCatalogueData> Catalogue(CancellationToken ct);
     void Add<T>(T entity) where T : class;
     void Remove<T>(T entity) where T : class;
 }
@@ -40,21 +41,7 @@ public sealed partial class LearningRuntime(ILearningStore store, ITransactionRu
     public Task<KnowledgeSnapshot[]> Knowledge(Guid owner, Guid? concept, CancellationToken ct) => knowledge.Read(owner, concept, ct);
     public async Task<TopicView[]> Topics(string? search, Guid? parent, CancellationToken ct)
     {
-        var packs = await store.Read<LearningPackVersion>(_ => true, ct);
-        var published = packs.Where(x => x.State == PublicationState.Published).Select(x => x.Id).ToHashSet();
-        // Discovery shows the current published revision of each language series.
-        // Historical material IDs remain readable for pinned attempts and links.
-        var currentMaterials = packs.Where(x => x.State == PublicationState.Published && x.WithdrawnAt == null)
-            .GroupBy(x => new { x.Key, x.Locale }).Select(g => g.OrderByDescending(x => x.Revision).First().Id).ToHashSet();
-        var concepts = await store.Read<Concept>(x => x.IsActive, ct);
-        var relations = await store.Read<ConceptRelation>(_ => true, ct);
-        var materials = await store.Read<MaterialLocalization>(x => x.Available && (x.PackVersionId == null || currentMaterials.Contains(x.PackVersionId.Value)), ct);
-        var materialConcepts = await store.Read<MaterialConcept>(_ => true, ct);
-        var exercises = await store.Read<ExerciseVersion>(x => x.Available && (x.PackVersionId == null || published.Contains(x.PackVersionId.Value)), ct);
-        concepts = concepts.Where(x => !packs.Any(p => p.ConceptId == x.Id) || packs.Any(p => p.ConceptId == x.Id && p.State == PublicationState.Published)).ToArray();
-        return concepts.Where(x => string.IsNullOrWhiteSpace(search) || x.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || x.Key.Contains(search, StringComparison.OrdinalIgnoreCase))
-            .Where(x => parent == null || relations.Any(r => r.Kind == RelationKind.PartOf && r.SourceId == x.Id && r.TargetId == parent))
-            .OrderBy(x => x.Key).ThenBy(x => x.Id).Select(x => new TopicView(x, relations.Where(r => r.SourceId == x.Id || r.TargetId == x.Id).ToArray(), materials.Where(m => m.ConceptId == x.Id || materialConcepts.Any(link => link.MaterialId == m.MaterialId && link.ConceptId == x.Id)).Select(m => m.Id).ToArray(), exercises.Where(e => e.PrimaryConceptId == x.Id).Select(e => e.FamilyId).Distinct().Count())).ToArray();
+        return (await store.Catalogue(ct)).Topics(search, parent);
     }
     public Task<ConceptRelation> AddRelation(Guid source, Guid target, RelationKind kind, CancellationToken ct) => tx.RunAsync(async () =>
     {

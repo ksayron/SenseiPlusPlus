@@ -21,7 +21,6 @@ import type {
   RoadmapView,
   Session,
   Setup,
-  Topic,
 } from "./contracts";
 import { exerciseTypes } from "./contracts";
 import { MaterialBlocks } from "./Content";
@@ -32,6 +31,7 @@ import { OfflineStatus } from '../offline/OfflinePage';
 import { MaterialLibrary, ReadingHome, BookmarksPage } from './MaterialLibrary';
 import { MaterialPage } from './MaterialPage';
 import { materialLibraryUrl } from './materialHierarchy';
+import { catalogueTopics } from './catalogue';
 
 export function ErrorNotice({ error }: { error?: string }) {
   useLocale();
@@ -44,7 +44,7 @@ export function ErrorNotice({ error }: { error?: string }) {
 export function LearningPage() {
   useLocale();
   const [owner, setOwner] = useState(getOwnerId);
-  const catalog = useLoad(() => all<Topic>('learning/topics'), owner);
+  const catalog = useLoad(catalogueTopics, owner);
   useEffect(() => {
     const update = () => setOwner(getOwnerId());
     window.addEventListener("sensei-owner-change", update);

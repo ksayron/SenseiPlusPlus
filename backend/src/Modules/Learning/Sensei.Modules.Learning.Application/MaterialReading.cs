@@ -16,16 +16,9 @@ public sealed partial class LearningRuntime
 
     public async Task<ReadingCard[]> ReadingMaterials(Guid owner, CancellationToken ct, Guid? concept = null)
     {
-        var packs = await store.Read<LearningPackVersion>(_ => true, ct);
-        var published = packs.Where(x => x.State == PublicationState.Published && x.WithdrawnAt == null)
-            .GroupBy(x => new { x.Key, x.Locale }).Select(g => g.OrderByDescending(x => x.Revision).First().Id).ToHashSet();
-        var concepts = await store.Read<Concept>(x => x.IsActive, ct);
-        var active = concepts.Select(x => x.Id).ToHashSet();
-        var materials = await store.Read<MaterialLocalization>(x => x.Available && active.Contains(x.ConceptId) && (x.PackVersionId == null || published.Contains(x.PackVersionId.Value)), ct);
-        var links = await store.Read<MaterialConcept>(_ => true, ct);
+        var catalogue = await store.Catalogue(ct);
         var states = await store.Read<MaterialReading>(x => x.OwnerId == owner, ct);
-        return materials.Select(material => Card(material, concepts, links, states.SingleOrDefault(x => x.MaterialVersionId == material.Id), packs.SingleOrDefault(x => x.Id == material.PackVersionId)))
-            .Where(card => concept is null || card.Concepts.Any(c => c.Id == concept)).OrderBy(x => x.Title).ThenBy(x => x.Id).ToArray();
+        return catalogue.Cards(states, concept);
     }
 
     private static ReadingCard Card(MaterialLocalization material, Concept[] concepts, MaterialConcept[] links, MaterialReading? state, LearningPackVersion? pack)

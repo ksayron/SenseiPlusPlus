@@ -267,6 +267,8 @@ export async function resolveOperation(operationId: string, keep: boolean) {
 export async function offlineRequest<T>(path: string, body?: unknown, version?: string, method = 'GET'): Promise<{ value: T } | null> {
   const owner = getOwnerId()
   if (!owner) return null
+  // Online catalogue reads never need to deserialize a downloaded workspace.
+  if (method === 'GET' && path.split('?')[0].replace(/\/$/, '') === 'learning/reading-catalogue' && typeof navigator !== 'undefined' && navigator.onLine) return null
   let value: Workspace | undefined
   try { value = await workspace(owner) }
   catch {
@@ -283,7 +285,9 @@ export async function offlineRequest<T>(path: string, body?: unknown, version?: 
   let result: unknown
   const input = (body ?? {}) as Record<string, unknown>
   if (method === 'GET') {
-    if (area === 'learning' && resource === 'reading-materials') {
+    if (area === 'learning' && resource === 'reading-catalogue') {
+      result = { topics: p.pack.topics.map(x => ({ ...x, concept: { ...x.concept, versionToken: versionToken(x.concept.version) } })), materials: downloadedReadingMaterials(p) }
+    } else if (area === 'learning' && resource === 'reading-materials') {
       if (typeof navigator !== 'undefined' && navigator.onLine) return null
       const cards = downloadedReadingMaterials(p)
       if (id) {

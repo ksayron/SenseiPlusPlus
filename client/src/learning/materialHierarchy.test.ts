@@ -48,3 +48,14 @@ it('preserves library filters in deep links and removes only the current section
   expect(materialLibraryUrl(query, null)).toBe('/learn/materials?language=ru&status=saved&search=async')
   expect(query.get('topic')).toBe('child')
 })
+
+it('indexes branch search across shared associations and version-only links without leaking siblings', () => {
+  const shared = article('shared', 'first')
+  shared.concepts.push({ id: 'second', key: 'second', name: 'Second concept', description: '' })
+  const tree = materialHierarchy([topic('root'), topic('first', 'root'), topic('second', 'root'), topic('version-only', 'root', ['old']), topic('unrelated')],
+    [shared, article('old', 'missing'), article('other', 'unrelated')])
+  expect(tree.matchingMaterialIds(new Set(['root', 'first']))).toEqual(new Set(['shared', 'old']))
+  expect(tree.matchingMaterialIds(new Set(['second']))).toEqual(new Set(['shared']))
+  expect(tree.matchingMaterialIds(new Set(['absent']))).toEqual(new Set())
+  expect(tree.forTopic('root', true).map(material => material.id)).toEqual(['shared', 'old'])
+})

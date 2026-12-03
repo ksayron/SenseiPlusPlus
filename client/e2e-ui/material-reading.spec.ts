@@ -9,6 +9,7 @@ async function setup(page: Page, locale: string) {
     { id: 'material-1', title: 'Cancellation in practice', summary: 'Cancellation travels through the entire operation.', locale, concepts: [concept, concepts[1]], reading: progress },
     { id: 'material-2', title: 'Another explanation', summary: 'A second explanation for the same concept.', locale, concepts: [concept], reading: { ...progress, lastOpenedAt: null, version: 0 } },
   ]
+  const catalogue: { topics: unknown[]; materials: typeof materials } = { topics: [], materials }
   let failRead = true
   const opened = new Set<string>()
   const writes: { action: string; blockIndex?: number; owner?: string }[] = []
@@ -21,6 +22,7 @@ async function setup(page: Page, locale: string) {
     const url = new URL(route.request().url()); const path = url.pathname.replace(/\/$/, '')
     if (path === '/api/v1/auth/me') return route.fulfill({ json: { id: 'reading-owner', displayName: 'Reader', email: 'reader@example.test', uiLocale: locale } })
     if (path === '/api/v1/auth/csrf') return route.fulfill({ json: { token: 'reading-csrf' } })
+    if (path === '/api/v1/learning/reading-catalogue') return route.fulfill({ json: catalogue })
     if (path === '/api/v1/profile') return route.fulfill({ json: { account: { displayName: 'Reader', email: 'reader@example.test', createdAt: '2026-11-01T00:00:00Z' }, focus: { specialization: '', stack: '' }, statistics: { assessedTopics: 1, totalTopics: 3, codeChecks: 1 }, topics: concepts, recentChanges: [], updatedAt: '2026-12-03T09:00:00Z' } })
     if (path === '/api/v1/learning/reading-materials') return route.fulfill({ json: materials.filter(material => !url.searchParams.has('conceptId') || material.concepts.some(c => c.id === url.searchParams.get('conceptId'))) })
     if (path === '/api/v1/learning/material-views') {
@@ -43,7 +45,7 @@ async function setup(page: Page, locale: string) {
     if (material) return route.fulfill({ json: { material, blocks } })
     return route.fulfill({ json: { items: [], nextCursor: null } })
   })
-  return { materials, progress, writes, errors, allowRead: () => { failRead = false } }
+  return { catalogue, materials, progress, writes, errors, allowRead: () => { failRead = false } }
 }
 
 for (const locale of ['en', 'ru']) test(`material reading and concept knowledge stay separate in ${locale}`, async ({ page }, info) => {
@@ -138,11 +140,11 @@ test('learning overview shows each translated article once and keeps distinct ar
   await setup(page, 'ru')
   const concept = { id: 'shared', key: 'shared', name: 'Same concept', description: '' }
   const reading = { lastOpenedAt: '2026-12-03T09:00:00Z', isRead: false, isBookmarked: true, blockIndex: 4, version: 1 }
-  await page.route('**/api/v1/learning/reading-materials/', route => route.fulfill({ json: [
+  await page.route('**/api/v1/learning/reading-catalogue*', route => route.fulfill({ json: { topics: [], materials: [
     { id: 'english', translationGroup: 'article', title: 'English translation', summary: '', locale: 'en', concepts: [concept], reading: { ...reading, blockIndex: 9, lastOpenedAt: '2026-12-03T12:00:00Z' } },
     { id: 'russian', translationGroup: 'article', title: 'Русский материал', summary: '', locale: 'ru', concepts: [concept], reading },
     { id: 'alternative', translationGroup: 'another-article', title: 'Другая статья по тому же концепту', summary: '', locale: 'ru', concepts: [concept], reading },
-  ] }))
+  ] } }))
   await page.goto('/learn')
   await expect(page.locator('.material-card')).toHaveCount(2)
   await expect(page.getByRole('heading', { name: 'Русский материал', exact: true })).toBeVisible()
@@ -173,6 +175,7 @@ for (const locale of ['en', 'ru']) test(`material library preserves language and
     node('concept-1', 'csharp-16-03-cancellation', 'CancellationToken', 'async', ['material-1']),
     node('basics', 'csharp-02-basics', 'C# syntax and types', 'csharp'), node('loops', 'csharp-02-04-loops', 'Loops', 'basics', ['material-2']),
     node('empty-language', 'empty-language', 'Empty language', null)]
+  fixture.catalogue.topics = topics
   await page.route('**/api/v1/learning/topics?*', route => route.fulfill({ json: { items: topics, nextCursor: null } }))
   const asyncName = locale === 'ru' ? 'Асинхронное программирование' : 'Asynchronous programming'
   const searchName = locale === 'ru' ? 'Найти материал' : 'Search materials'

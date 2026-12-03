@@ -27,14 +27,21 @@ export function materialHierarchy(topics: Topic[], materials: ReadingCard[] = []
   const direct = new Map(topics.map(topic => [topic.concept.id, new Set(topic.materialVersions)]))
   for (const material of materials) for (const concept of material.concepts) direct.get(concept.id)?.add(material.id)
   const linked = new Set([...direct.values()].flatMap(ids => [...ids]))
-  const inTopic = (material: ReadingCard, id: string, recursive = false) => {
-    if (direct.get(id)?.has(material.id)) return true
-    return recursive && topics.some(topic => direct.get(topic.concept.id)?.has(material.id) && path(topic.concept.id).some(item => item.concept.id === id))
-  }
+  const descendants = new Map(topics.map(topic => [topic.concept.id, new Set<string>()]))
+  for (const topic of topics) for (const ancestor of path(topic.concept.id))
+    for (const id of direct.get(topic.concept.id) ?? []) descendants.get(ancestor.concept.id)?.add(id)
   const forTopic = (id: string | null, recursive = false) => id
-    ? materials.filter(material => inTopic(material, id, recursive))
+    ? materials.filter(material => (recursive ? descendants : direct).get(id)?.has(material.id))
     : recursive ? materials : materials.filter(material => !linked.has(material.id))
-  return { byId, path, children: (id: string | null) => children.get(id) ?? [], forTopic }
+  // Search resolves matching branches once, rather than scanning all materials
+  // and all descendants again for every card in a large catalogue.
+  const matchingMaterialIds = (topicIds: ReadonlySet<string>) => {
+    const result = new Set<string>()
+    for (const topicId of topicIds)
+      for (const id of descendants.get(topicId) ?? []) result.add(id)
+    return result
+  }
+  return { byId, path, children: (id: string | null) => children.get(id) ?? [], forTopic, matchingMaterialIds }
 }
 
 export function materialLibraryUrl(query: URLSearchParams, topic: string | null) {
