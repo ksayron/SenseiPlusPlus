@@ -1,0 +1,54 @@
+name: Backup and recovery
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SENSEI_BACKUP_INTEGRATION: '1'
+      SENSEI_BACKUP_TEST_REPORT: .tmp/backup-results/recovery.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - name: Install checksum-pinned age
+        shell: pwsh
+        run: ./scripts/Install-BackupAge.ps1
+      - run: dotnet restore backend/tests/Sensei.Backup.Tests/Sensei.Backup.Tests.csproj --locked-mode -m:1
+      - run: dotnet build backend/tests/Sensei.Backup.Tests/Sensei.Backup.Tests.csproj -c Release --no-restore -m:1
+      - name: Real PostgreSQL encrypted backup and API recovery tests
+        run: dotnet test backend/tests/Sensei.Backup.Tests/Sensei.Backup.Tests.csproj -c Release --no-build --logger "trx;LogFileName=backup.trx" --results-directory .tmp/backup-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backup-recovery-evidence
+          path: .tmp/backup-results
+
+  windows-schedule:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - run: dotnet restore backend/tools/Sensei.Backup/Sensei.Backup.csproj --locked-mode -m:1
+      - shell: pwsh
+        run: |
+          ./scripts/Publish-Backup.ps1 -OutputDirectory "$env:RUNNER_TEMP/Sensei backup tool"
+          ./scripts/Test-BackupSchedule.ps1 -ToolDirectory "$env:RUNNER_TEMP/Sensei backup tool" -ReportPath .tmp/backup-results/schedule.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backup-windows-schedule-evidence
+          path: .tmp/backup-results
