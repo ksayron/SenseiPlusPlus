@@ -23,6 +23,42 @@ minimum web-app requirements. It cannot be silently deferred to meet the estimat
 
 ## One-week planning constraint
 
+The owner additionally emphasized that mock interviews need substantial
+improvement. This is a core coursework requirement and a separate implementation
+workstream, not a final cosmetic task. The previous date-by-date estimate omitted
+this work and must not be treated as a credible commitment for the full scope.
+
+Usage is a hard planning constraint: the owner is nearly out of the current week's
+allowance and reports only about two resets remaining. Do not assume additional
+capacity or promise reset availability. Avoid repeated broad audits, speculative
+prototypes, unnecessary agent delegation and unrelated CI work. Use bounded tasks,
+targeted verification, committed handoffs and explicit completion evidence so work
+can resume without reconstructing the project.
+
+Recommended delivery priority under this constraint:
+
+1. Make one short pass over the existing interview flow, identify its largest
+   functional/quality gaps, and define a bounded improvement slice. Reuse existing
+   interview infrastructure. Do not silently choose its detailed behavior without
+   checking the current implementation and the owner's accepted interview goals.
+2. Deliver the required standalone app through the existing agent core and a
+   working local repository connection. Keep its first UI focused on the selected
+   demonstration flow.
+3. Complete the agreed minimum Work demonstration that fits the remaining budget.
+   The full #60–68 sequence below is a dependency map, not a promise to finish every
+   feature within the week. Any reduced Work scope must be explicit, not a hidden
+   substitution for the previously discussed product behavior.
+4. Reserve a final work block for integration failures, polishing, packaging,
+   report adaptation and rehearsal. Do not spend the entire remaining allowance
+   implementing features and leave no capacity for delivery.
+
+Plan the remaining usage in two broad implementation/finishing passes, with short
+saved state between them; these are budgeting intentions, not assumptions about
+provider reset dates. A substantially improved interview, a new standalone app,
+the full new B2B workflow and a polished submission are not a reliable one-week
+commitment under the stated allowance. Narrow optional breadth explicitly rather
+than promising that all of it fits.
+
 The earlier estimate of 60–90 focused hours excluding the standalone app does not
 establish that the full product backlog fits into one week. The app adds substantial
 work. Reserve roughly two days for whole-app fixes/polishing, report adaptation and
