@@ -159,7 +159,9 @@ provider-dependent acceptance on fixture evidence alone.
 - The generated mobile DTO subset was refreshed for the existing account-type and
   organization fields; its generator check and all 12 mobile core tests passed.
   Android CI setup explicitly requests `platform-tools`, avoiding the action's
-  obsolete `tools` default. An Android APK was not built locally.
+  obsolete `tools` default. Mobile CI runs from its SDK-pinned directory with exact
+  SDK selection, preventing the hosted runner's newer SDK/workload from changing
+  the implicit ILLink dependency under locked restore. An Android APK was not built locally.
 - Fourteen Work/GitLab browser scenarios passed at desktop and 320px widths, in
   English and Russian. The six GitLab scenarios passed again after the permission
   disclosure update; screenshots were inspected. These browser APIs were fixtures.
