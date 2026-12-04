@@ -474,5 +474,13 @@
   "Enter a valid email address.": "Enter a valid email address.",
   "Account details could not be accepted. Check the values and try again.": "Account details could not be accepted. Check the values and try again.",
   "This request has already been reviewed.": "This request has already been reviewed.",
-  "The resource changed after it was loaded. Reload it and retry.": "The resource changed after it was loaded. Reload it and retry."
+  "The resource changed after it was loaded. Reload it and retry.": "The resource changed after it was loaded. Reload it and retry.",
+  "Repository access": "Repository access",
+  "Access requires a connected GitLab identity with verified repository permissions. Observers cannot receive repository access.": "Access requires a connected GitLab identity with verified repository permissions. Observers cannot receive repository access.",
+  "Linked repository": "Linked repository",
+  "Project member": "Project member",
+  "Grant repository access": "Grant repository access",
+  "Repository access granted.": "Repository access granted.",
+  "Repositories available to this account": "Repositories available to this account",
+  "No repositories are available to this account.": "No repositories are available to this account."
 }

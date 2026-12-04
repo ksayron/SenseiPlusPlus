@@ -170,6 +170,32 @@ These checks do not establish real GitLab OAuth, custom-role or inherited-member
 behavior against the live demo. That acceptance remains pending app configuration
 and employee authorization. Issues 56 and 57 must remain open until it is recorded.
 
+## Live Burmalda configuration on 5 December 2026
+
+The employee connected GitLab and completed the company identity review. The
+existing Work session showed the approved connection to `@ksayronin`, with no
+pending reviews. Through the Sensei UI, the company manager registered the three
+`burmalda_dev` repositories (`burmalda-backend`, `burmalda-web`, `burmalda-infra`),
+linked them to one Burmalda project, and assigned the employee as Developer.
+
+The project page now exposes the existing repository grant endpoint and lists
+repositories available to the current account. Each grant checks the recipient's
+external permission before it succeeds. All three grants succeeded, and the
+account's accessible repository list contained all three correct GitLab remotes.
+The Settings permission refresh then returned **Repository access verified** for
+each repository, with five-minute expiration timestamps. These were live GitLab
+OAuth/API decisions, not provider fixtures. Repository source was not fetched,
+and no GitLab repository or ACL was modified.
+
+The added grant flow also passed four fixture browser cases (English/Russian,
+desktop/320px): rejected unverified grants, excluded Observers, successive strong
+version preconditions, and accessible repositories retained after reload. Client
+build, lint and all 68 unit/copy tests passed.
+
+Live public-membership removal, five-minute revocation, inherited/custom-role
+membership and disconnect/reconnect acceptance remain unverified. Keep the PR
+draft and issues open until those remaining provider-dependent checks are recorded.
+
 ## Official API references
 
 - [Authorization code, PKCE, refresh rotation and revocation](https://docs.gitlab.com/api/oauth2/)

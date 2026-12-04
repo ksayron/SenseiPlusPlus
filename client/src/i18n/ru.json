@@ -1190,5 +1190,13 @@
   "Enter a valid email address.": "Укажите корректный адрес почты.",
   "Account details could not be accepted. Check the values and try again.": "Не удалось принять данные учётной записи. Проверьте значения и повторите попытку.",
   "This request has already been reviewed.": "По этой заявке уже принято решение.",
-  "The resource changed after it was loaded. Reload it and retry.": "Данные изменились после загрузки. Обновите страницу и повторите действие."
+  "The resource changed after it was loaded. Reload it and retry.": "Данные изменились после загрузки. Обновите страницу и повторите действие.",
+  "Repository access": "Доступ к репозиториям",
+  "Access requires a connected GitLab identity with verified repository permissions. Observers cannot receive repository access.": "Для доступа нужен подключённый аккаунт GitLab с подтверждёнными правами на репозиторий. Наблюдателям нельзя предоставить доступ к репозиториям.",
+  "Linked repository": "Связанный репозиторий",
+  "Project member": "Участник проекта",
+  "Grant repository access": "Предоставить доступ к репозиторию",
+  "Repository access granted.": "Доступ к репозиторию предоставлен.",
+  "Repositories available to this account": "Репозитории, доступные этому аккаунту",
+  "No repositories are available to this account.": "Этому аккаунту недоступны репозитории."
 }
