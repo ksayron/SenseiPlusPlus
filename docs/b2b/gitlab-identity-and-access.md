@@ -192,9 +192,26 @@ desktop/320px): rejected unverified grants, excluded Observers, successive stron
 version preconditions, and accessible repositories retained after reload. Client
 build, lint and all 68 unit/copy tests passed.
 
-Live public-membership removal, five-minute revocation, inherited/custom-role
-membership and disconnect/reconnect acceptance remain unverified. Keep the PR
-draft and issues open until those remaining provider-dependent checks are recorded.
+Live follow-up confirmed inherited Owner membership: GitLab's backend repository
+member page showed `@ksayronin` inherited from Burmalda_Dev, with zero direct
+members, while Sensei's live permission refresh verified all three repositories.
+
+The attempted live disconnect was rejected with the recent-authentication error
+before changing the connection. The connection remained Connected, and the
+unexecuted confirmation was cancelled. Completing disconnect/reconnect requires a
+new Sensei sign-in. The available GitLab identity is the sole Burmalda group Owner;
+membership removal requires a second account controlling a disposable test project
+so the test cannot lock out group administration.
+
+Four focused PostgreSQL integration cases passed again with the simulated GitLab
+provider: five-minute expiry/public-read membership checks, refresh and revoked
+credentials/local disconnect, immediate local role removal with committed token
+rotation, and callback invalidation after disconnect. These do not establish live
+membership-removal or disconnect/reconnect acceptance.
+
+Live public-membership removal, five-minute revocation, custom-role membership and
+disconnect/reconnect remain unverified. Keep the PR draft and issues open until
+those remaining provider-dependent checks are recorded.
 
 ## Official API references
 
