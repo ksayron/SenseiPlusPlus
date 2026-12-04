@@ -195,7 +195,12 @@ public static class ExternalAuthenticationEndpoints
         metadata.RefreshedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(c.RequestAborted);
         await tx.CommitAsync(c.RequestAborted);
-        if (flow.Purpose is "signin" or "reauthenticate") await AuthenticationEndpoints.SignIn(signIn, account);
+        if (flow.Purpose is "signin" or "reauthenticate")
+        {
+            await tx.DisposeAsync();
+            account = await c.RequestServices.GetRequiredService<Sensei.Host.Onboarding.OnboardingService>().AutoEnroll(account, c.RequestAborted);
+            await AuthenticationEndpoints.SignIn(signIn, account);
+        }
         return Results.Redirect("/auth/result?returnPath=" + Uri.EscapeDataString(flow.ReturnPath));
     }
 

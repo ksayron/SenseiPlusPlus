@@ -1,5 +1,7 @@
 # Sensei++ administration
 
+Company request review, company/initial-manager creation and Admin domain verification are available under **Companies** for platform Admins. See [company onboarding and the real local click-through](../docs/b2b/company-onboarding.md). Organization managers use the main application's Work interface and do not receive platform staff authority.
+
 Separate React/TypeScript application for Editors and Admins. It shares the existing backend, account cookies, CSRF transport, and Sky interface primitives with the learner app. It has its own entry point, routes, development server, and production bundle; it does not register the learner service worker.
 
 Use the repository's Node 24 / npm 11.19 versions. Install both applications because the admin build imports shared interface primitives from `client/src`:

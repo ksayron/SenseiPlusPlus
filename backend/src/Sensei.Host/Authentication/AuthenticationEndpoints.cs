@@ -59,6 +59,7 @@ public static class AuthenticationEndpoints
             var account = await users.FindByEmailAsync(body.Email.Trim());
             var result = account is null ? SignInResult.Failed : await signIn.CheckPasswordSignInAsync(account, body.Password, lockoutOnFailure: true);
             if (!result.Succeeded) return HttpContract.Problem(c, "login_failed", 401, "Sign-in failed", "Check your email and password or try again later.");
+            account = await c.RequestServices.GetRequiredService<Sensei.Host.Onboarding.OnboardingService>().AutoEnroll(account!, c.RequestAborted);
             await SignIn(signIn, account!);
             c.Response.Headers.CacheControl = "no-store";
             return Results.Ok(Map(await db.Set<UserAccount>().SingleAsync(x => x.Id == account!.Id, c.RequestAborted)));

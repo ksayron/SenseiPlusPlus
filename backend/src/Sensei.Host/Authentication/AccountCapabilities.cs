@@ -26,6 +26,11 @@ public static class AccountCapabilities
         var account = await db.Set<UserAccount>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == owner, c.RequestAborted);
         // Existing test-owner fixtures can exercise profile creation. Real credentials always have a profile FK.
         if (account is null) { await next(c); return; }
+        if (await db.Set<Sensei.Host.Onboarding.PersonalWorkspaceMove>().AnyAsync(x => x.PrivateOwnerId == owner && x.State == "Pending", c.RequestAborted))
+        {
+            await HttpContract.Problem(c, "workspace_recovery_required", 401, "Sign in with the corporate email to recover the private workspace.").ExecuteAsync(c);
+            return;
+        }
         var workEndpoint = endpoint.Metadata.GetMetadata<WorkAccountEndpoint>() is not null;
         var auth = path.StartsWithSegments("/api/v1/auth") && !path.StartsWithSegments("/api/v1/auth/cli-consent");
         var name = endpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName ?? "";

@@ -1,5 +1,13 @@
 # Companies, projects and account separation
 
+## Onboarding delivery update — 4 December 2026
+
+Company requests, Admin review/direct creation, initial manager and employee provisioning, activation/sign-in and company/project management screens are now delivered locally. See [the onboarding guide, acceptance evidence and exact click-through steps](company-onboarding.md). The earlier slice descriptions below remain the historical #54/#36 foundation record.
+
+The accepted follow-up policy permits an existing Personal corporate email to move to Work after its owner accepts an invitation, or automatically after verified-mailbox matching on a platform-Admin-approved company domain. Unaccepted invitations leave Personal access unchanged. Private history is preserved in its original workspace and recovered through a verified personal email; company roles receive no private access. This supersedes the earlier blanket no-transition rule and the earlier statement that provisioning/activation UI is absent.
+
+The installed external repository provider still returns Unknown and withholds unverified access. The delivered #58 portion covers company/project management and repository metadata; GitLab-dependent access criteria remain incomplete before #56/#57. Review-card functionality is not included.
+
 Implementation scope for #54 and #36, reflecting the owner's 4 December 2026 clarification. This record supersedes historical team/curator/member proposals for this slice. It does not claim that the rest of B2B plan #53 has shipped.
 
 ## Account boundary
@@ -63,3 +71,13 @@ Bearer tests issue genuine OAuth tokens, then deliberately alter the account typ
 `OrganizationMigrationTests` migrates a disposable database to the previous schema, inserts a personal account, learning session, private code check and offline grant, then applies the new migration and compares retained records.
 
 `client/e2e-ui/work-accounts.spec.ts` exercises Work/Personal navigation, forbidden direct routes, material bookmarks, settings, language/theme variants, error recovery, empty projects and preservation of pending Personal records during account switching. Browser data is intercepted fixture data; these checks do not verify live GitLab, provisioning/email, or a deployed Work account. Final product acceptance remains the owner's manual review.
+
+### Verified locally on 4 December 2026
+
+- Host and client production builds passed; frontend lint passed. Vite still reports its existing large-bundle warning.
+- 99 backend unit tests and 68 frontend tests passed, including the translation and copy guards.
+- The complete PostgreSQL API run passed 143 of 144 cases. Its remaining authentication fixture assumed its topic was on the first catalogue page; that lookup now filters by its stable key, and the affected test passed a separate targeted rerun. No application code changed after that full run.
+- All ten organization/account/migration cases passed in the full run. Historical migration seeding and administration fixtures were updated for the current schema, valid reading-only packs and catalogue pagination without changing product behavior.
+- 66 distinct targeted browser scenarios passed across the existing profile, reading, agent and language flows plus the new Work-account flows. The corrected language cases and Work flows passed their final targeted reruns at desktop, tablet and 320px widths. Browser APIs were intercepted fixtures.
+- Representative English/Russian Work and account-settings screenshots were inspected at desktop and phone widths in the existing Sky appearance. The mechanical design detector returned no findings.
+- OpenAPI contains the account-type/company session fields and 14 organization route templates. Staged and unstaged diffs passed whitespace checks. No production migration, real company provisioning or GitLab integration was performed.

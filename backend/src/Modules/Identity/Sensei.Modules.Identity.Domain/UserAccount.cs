@@ -40,7 +40,16 @@ public sealed class UserAccount
         };
     }
 
-    // Trusted provisioning only; no public account-type or company conversion exists.
+    // Only the trusted onboarding service may relocate a private workspace's login.
+    // Its stable ID preserves all private records and offline ownership.
+    public void RelocateEmailForOnboarding(string email)
+    {
+        Validate(email, DisplayName, UiLocale, AnswerLanguage, TimeZone);
+        Email = email.Trim().ToLowerInvariant();
+        Version++;
+    }
+
+    // Trusted provisioning only; profile editing cannot change account type/company.
     public static UserAccount CreateWork(Guid organizationId, string email, string displayName,
         string uiLocale, string answerLanguage, string timeZone, DateTimeOffset now)
     {

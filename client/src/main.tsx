@@ -23,8 +23,14 @@ import { loadAppearance } from './theme/appearance'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { registerPwa } from './offline/pwa'
 import { startSync } from './offline/sync'
+import { CompanyRequestPage, CompanyActivationPage, CompanyInboxPage, CompanyTokenPage } from './work/CompanyOnboarding'
 
 const router = createBrowserRouter([
+  { path: '/company/request', element: <CompanyRequestPage /> },
+  { path: '/company/activate/:id', element: <CompanyActivationPage /> },
+  { path: '/company/invitations', element: <AuthGate><CompanyInboxPage /></AuthGate> },
+  { path: '/company/recover/:id', element: <AuthGate><CompanyTokenPage recovery /></AuthGate> },
+  { path: '/company/verify/:id', element: <AuthGate><CompanyTokenPage /></AuthGate> },
   { path: '/auth/result', element: <ExternalAuthenticationResult /> },
   { path: '/interview-room/:id', element: <GuestInterviewPage /> },
   { path: '/agent/authorize', element: <AuthGate><PersonalRoute><AgentConsentPage /></PersonalRoute></AuthGate> },

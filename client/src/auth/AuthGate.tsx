@@ -75,7 +75,7 @@ function SignInForm({ onSignedIn, onContinueOffline }: { onSignedIn: (account: A
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [appearance, updateAppearance] = useState(loadAppearance)
-  useEffect(() => { document.title = `${t(register ? 'Create account' : 'Sign in')} В· Sensei++` }, [register, locale])
+  useEffect(() => { document.title = `${t(register ? 'Create account' : 'Sign in')} · Sensei++` }, [register, locale])
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
@@ -100,7 +100,7 @@ function SignInForm({ onSignedIn, onContinueOffline }: { onSignedIn: (account: A
         <Button className="primary-button" type="submit" disabled={busy}>{busy ? t("Connecting…") : register ? t("Create account") : t("Sign in")}<ArrowRight size={18} /></Button>
       </form>
       <div className="auth-switch"><span>{register ? t("Already have an account?") : t("New to this installation?")}</span><Button variant="ghost" disabled={busy} onClick={() => { setRegister(!register); setError('') }}>{register ? t("Sign in") : t("Create account")}</Button></div>
-      <p className="auth-footnote">{t("Your password stays with this installation. Email verification and email recovery are not available yet.")}</p>
+      <p className="auth-footnote"><Link to="/company/request">{t('Request a company account')}</Link></p>
       {localStorage.getItem(LAST_OWNER) && <Button variant="ghost" onClick={onContinueOffline}>{t("Continue downloaded learning")}</Button>}
     </section></div>
   </main>

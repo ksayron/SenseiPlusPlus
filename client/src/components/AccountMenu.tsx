@@ -46,6 +46,9 @@ export function AccountMenu({ displayName, email, avatar, appearance, onToggleAp
             <Settings size={19} aria-hidden="true" />{t('Settings')}
           </Link>
           <div className="account-menu-divider" />
+          <Link className="account-menu-item" to="/company/invitations" onClick={() => setOpen(false)}>
+            <Settings size={19} aria-hidden="true" />{t('Company invitations')}
+          </Link>
           <Link className="account-menu-item account-menu-signout" to="/sign-out" onClick={() => setOpen(false)}>
             <LogOut size={19} aria-hidden="true" />{t('Sign out')}
           </Link>

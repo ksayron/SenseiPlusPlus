@@ -204,6 +204,7 @@ builder.Services.AddScoped<IStaffAudit, StaffAudit>();
 builder.Services.AddScoped<AdminContent>();
 builder.Services.AddScoped<AdminUsers>();
 builder.Services.AddScoped<AdminAnalytics>();
+builder.Services.AddScoped<Sensei.Host.Onboarding.OnboardingService>();
 builder.Services.AddAgentOAuth(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
@@ -308,6 +309,7 @@ app.MapDeveloperProfile();
 app.MapReading();
 app.MapKnowledgeHistory();
 app.MapAdministration();
+Sensei.Host.Onboarding.OnboardingEndpoints.MapCompanyOnboarding(app);
 
 app.MapOrganizationEndpoints();
 app.MapIdentityEndpoints();

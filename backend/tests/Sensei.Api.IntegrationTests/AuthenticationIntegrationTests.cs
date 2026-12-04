@@ -130,7 +130,7 @@ public sealed class AuthenticationIntegrationTests(PostgreSqlFixture fixture)
         using var factory = Factory(); using var a = Client(factory); using var b = Client(factory);
         await using (var scope = factory.Services.CreateAsyncScope()) await scope.ServiceProvider.GetRequiredService<LearningFixtures>().Seed();
         var account = await Register(a); await Register(b);
-        var topics = await a.GetFromJsonAsync<JsonElement>("/api/v1/learning/topics?limit=100");
+        var topics = await a.GetFromJsonAsync<JsonElement>("/api/v1/learning/topics?limit=100&search=value-reference-fixture");
         var concept = topics.GetProperty("items").EnumerateArray().Single(x => x.GetProperty("concept").GetProperty("key").GetString() == "value-reference-fixture").GetProperty("concept").GetProperty("id").GetGuid();
         var start = await Create(a, "/api/v1/learning/sessions", new { operationId = Guid.NewGuid(), setup = new { count = 3, conceptId = concept, types = new[] { "Prediction" } } });
         var session = start.GetProperty("session"); var id = session.GetProperty("id").GetGuid(); var item = session.GetProperty("items")[0].GetProperty("id").GetGuid();
