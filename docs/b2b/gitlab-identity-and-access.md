@@ -156,6 +156,10 @@ provider-dependent acceptance on fixture evidence alone.
   existing Personal records during schema upgrades.
 - Client build, lint and all 68 unit/copy tests passed. Vite retains its existing
   large-chunk warning.
+- The generated mobile DTO subset was refreshed for the existing account-type and
+  organization fields; its generator check and all 12 mobile core tests passed.
+  Android CI setup explicitly requests `platform-tools`, avoiding the action's
+  obsolete `tools` default. An Android APK was not built locally.
 - Fourteen Work/GitLab browser scenarios passed at desktop and 320px widths, in
   English and Russian. The six GitLab scenarios passed again after the permission
   disclosure update; screenshots were inspected. These browser APIs were fixtures.
