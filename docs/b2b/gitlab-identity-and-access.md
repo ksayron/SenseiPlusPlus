@@ -210,8 +210,12 @@ rotation, and callback invalidation after disconnect. These do not establish liv
 membership-removal or disconnect/reconnect acceptance.
 
 Live public-membership removal, five-minute revocation, custom-role membership and
-disconnect/reconnect remain unverified. Keep the PR draft and issues open until
-those remaining provider-dependent checks are recorded.
+disconnect/reconnect remain unverified. On 5 December the owner explicitly deferred
+these checks to prioritize submission and defense of the whole coursework project.
+They do not block that delivery path. Resume prerequisites and exact steps are in
+the [coursework delivery checklist](../uni/coursework-delivery-checklist.md#deferred-gitlab-live-checks-return-here-after-the-coursework-path-is-stable).
+Deferral does not establish a pass or complete the remaining acceptance scope;
+PR review/merge remains a separate decision.
 
 ## Official API references
 
