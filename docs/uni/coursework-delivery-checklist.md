@@ -13,13 +13,39 @@ The owner clarified that the application comes first: after its code and feature
 are settled, adapt the reused report to that final implementation. Report writing
 and diagrams are not the next implementation task.
 
-The binding scope is [the assignment sheet](Лист_Задания_Кучерук.docx).
-Its calendar lists report preparation on 15 December and submission/defense on
-21 December 2026; confirm any revised deadline before assigning daily work.
+The binding coursework baseline is [the assignment sheet](Лист_Задания_Кучерук.docx).
+The owner clarified that defenses will most likely occur on 14–18 December;
+21 December is the final date by which projects must already be submitted and
+defended. Plan against the earliest likely defense, 14 December, rather than using
+21 December as the development deadline. The standalone agent application is
+required for the selected project delivery, despite being outside the assignment's
+minimum web-app requirements. It cannot be silently deferred to meet the estimate.
+
+## One-week planning constraint
+
+The earlier estimate of 60–90 focused hours excluding the standalone app does not
+establish that the full product backlog fits into one week. The app adds substantial
+work. Reserve roughly two days for whole-app fixes/polishing, report adaptation and
+defense rehearsal; aim to freeze demonstrated features by 11–12 December.
+
+The next immediate slice combines the shell/protocol decision and a small working
+app prototype (#61) with repository matching (#59). Prove CLI/IDE launch, local
+agent communication and one Burmalda repository before expanding the UI. Then
+implement the smallest complete review-to-card path described below. Reuse the
+existing .NET agent core and web components where appropriate. Do not invent a
+framework choice or claim multiple operating systems have been verified.
+
+Scope decisions must be explicit: preserve the required app and end-to-end demo;
+propose postponing optional breadth such as additional OS packaging, advanced rule
+sources, custom-role acceptance and later research features. A one-week target is
+high risk until the app prototype and first real review run; reassess then. Report
+writing follows feature completion and must be ready before the actual defense.
 
 ## Next work, in order
 
-1. **Next implementation slice: local repository matching (#59).** Connect the
+1. **Next implementation slice: app prototype (#61) and repository matching (#59).**
+   Select the shell/local protocol through the bounded ADR and launch prototype,
+   then grow that prototype into the required standalone app (#62). Connect the
    existing local agent to Kaban's permitted Burmalda repositories. Normalize
    HTTPS/SSH remotes, resolve the correct company/project/repository, and reject
    unknown or unauthorized repositories without changing Git settings. The three
@@ -28,8 +54,8 @@ Its calendar lists report preparation on 15 December and submission/defense on
    and organization model access (#63) enable staged-code review (#64). Then connect
    finding resolution (#65), the single demo question (#66), editable summary and
    exact send preview (#67), and the final lead/observer card (#68). Reuse existing
-   agent/core functionality. The shell/protocol decision (#61) precedes a standalone
-   app (#62); do not silently select a new framework or rebuild all clients. This
+   agent/core functionality and the required app. Do not silently select a new
+   framework or rebuild all clients. This
    is the recommended sequence, not authorization to implement every issue at once.
 3. **Run one whole-application acceptance rehearsal and fix actual gaps.** Use
    separate Personal learner, Admin and Work accounts. Verify the mandatory
