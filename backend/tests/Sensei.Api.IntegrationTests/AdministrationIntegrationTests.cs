@@ -14,6 +14,7 @@ using Sensei.Modules.Identity.Domain;
 using Sensei.Modules.Learning.Api;
 using Sensei.Modules.Learning.Application;
 using Sensei.Modules.Learning.Domain;
+using Testcontainers.PostgreSql;
 
 namespace Sensei.Api.IntegrationTests;
 
@@ -190,8 +191,14 @@ public sealed class AdministrationIntegrationTests(PostgreSqlFixture fixture) : 
     [Fact]
     public async Task Last_active_administrator_cannot_be_demoted_suspended_or_banned()
     {
-        using var f = new SenseiWebApplicationFactory(fixture.ConnectionString, false); var (admin, identity) = await Account(f, StaffRole.Admin); using var c = admin;
-        var id = identity.GetProperty("id").GetGuid(); var listing = await Good(await c.GetAsync("/api/v1/admin/users?limit=100")); var self = listing.GetProperty("items").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == id);
+        // This is a whole-database invariant. Other company fixtures legitimately create
+        // platform administrators, so the shared database cannot represent "last Admin".
+        await using var postgres = new PostgreSqlBuilder("postgres:18-alpine").WithDatabase("last_admin").WithUsername("sensei").WithPassword("last_admin_fixture").Build();
+        await postgres.StartAsync();
+        using var f = new SenseiWebApplicationFactory(postgres.GetConnectionString(), false);
+        await using (var scope = f.Services.CreateAsyncScope()) await scope.ServiceProvider.GetRequiredService<SenseiDbContext>().Database.MigrateAsync();
+        var (admin, identity) = await Account(f, StaffRole.Admin); using var c = admin;
+        var id = identity.GetProperty("id").GetGuid(); var self = await FindResource(c, "/api/v1/admin/users", id);
         foreach (var change in new[] { new UserAccessRequest(StaffRole.Learner, false, false, null, ""), new(StaffRole.Admin, true, false, null, ""), new(StaffRole.Admin, false, true, null, "") })
         { var response = await Send(c, HttpMethod.Put, $"/api/v1/admin/users/{id}/access", change, self); Assert.Equal(HttpStatusCode.Conflict, response.StatusCode); Assert.Equal("last_administrator", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString()); }
         var (backup, _) = await Account(f, StaffRole.Admin); using var other = backup;

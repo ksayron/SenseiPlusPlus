@@ -2,6 +2,7 @@ using Sensei.Modules.Organizations.Api;
 using Sensei.Modules.Organizations.Application;
 using Sensei.Modules.Organizations.Infrastructure;
 using Sensei.Host.Authentication;
+using Sensei.Host.GitLab;
 using Sensei.Host.Administration;
 using Sensei.Host.Security;
 using Sensei.Host.Integrations;
@@ -71,15 +72,17 @@ builder.Services.AddOpenApi("v1", options =>
         var learning = path.StartsWith("api/v1/learning/", StringComparison.Ordinal) && !path.StartsWith("api/v1/learning/concepts", StringComparison.Ordinal);
         var knowledge = path.StartsWith("api/v1/evidence/knowledge", StringComparison.Ordinal);
         var organization = path.StartsWith("api/v1/organizations/", StringComparison.Ordinal);
+        var gitlab = organization && path.Contains("/gitlab/", StringComparison.Ordinal);
         if (!learning && !knowledge && !organization) return Task.CompletedTask;
         operation.Responses ??= new OpenApiResponses();
         operation.Parameters ??= new List<IOpenApiParameter>();
 
-        var mutation = context.Description.HttpMethod is "PUT" or "DELETE" || context.Description.HttpMethod == "POST" && (path.Contains("/sessions/", StringComparison.Ordinal) || path.EndsWith("/cancel", StringComparison.Ordinal));
+        var mutation = gitlab ? context.Description.HttpMethod == "PUT" && path.EndsWith("/configuration", StringComparison.Ordinal) :
+            context.Description.HttpMethod is "PUT" or "DELETE" || context.Description.HttpMethod == "POST" && (path.Contains("/sessions/", StringComparison.Ordinal) || path.EndsWith("/cancel", StringComparison.Ordinal));
         if (mutation) operation.Parameters.Add(new OpenApiParameter { Name = "If-Match", In = ParameterLocation.Header, Required = true, Schema = new OpenApiSchema { Type = JsonSchemaType.String } });
         foreach (var status in mutation ? new[] { "400", "404", "409", "412", "428" } : new[] { "400", "404", "409" })
             operation.Responses.TryAdd(status, new OpenApiResponse { Description = "Problem Details with code and traceId", Content = new Dictionary<string, OpenApiMediaType> { ["application/problem+json"] = new() { Schema = new OpenApiSchemaReference("ProblemDetails", context.Document) } } });
-        if (mutation || organization && (context.Description.HttpMethod == "POST" || operation.OperationId is "GetCurrentOrganization" or "GetOrganization" or "GetOrganizationProject" or "GetRegisteredRepository" or "GetAccessibleProjectRepository") || context.Description.HttpMethod == "POST" && (path.EndsWith("/sessions") || path.EndsWith("/goals") || path.EndsWith("/roadmap-enrollments") || path.EndsWith("/assessments")) || operation.OperationId is "GetLearningSession" or "GetAttemptAssessment")
+        if (mutation || organization && !gitlab && (context.Description.HttpMethod == "POST" || operation.OperationId is "GetCurrentOrganization" or "GetOrganization" or "GetOrganizationProject" or "GetRegisteredRepository" or "GetAccessibleProjectRepository") || operation.OperationId == "GetGitLabConfiguration" || context.Description.HttpMethod == "POST" && (path.EndsWith("/sessions") || path.EndsWith("/goals") || path.EndsWith("/roadmap-enrollments") || path.EndsWith("/assessments")) || operation.OperationId is "GetLearningSession" or "GetAttemptAssessment")
             foreach (var response in operation.Responses.Where(x => x.Key is "200" or "201" or "202").Select(x => x.Value).OfType<OpenApiResponse>())
             {
                 response.Headers ??= new Dictionary<string, IOpenApiHeader>();
@@ -190,6 +193,8 @@ builder.Services
     .AddEvidenceModule()
     .AddInterviewsModule()
     .AddInterviewRealtime();
+
+builder.Services.AddGitLabIntegration();
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<SenseiDbContext>("postgresql", tags: ["ready"]);
@@ -312,6 +317,7 @@ app.MapAdministration();
 Sensei.Host.Onboarding.OnboardingEndpoints.MapCompanyOnboarding(app);
 
 app.MapOrganizationEndpoints();
+app.MapGitLabIntegration();
 app.MapIdentityEndpoints();
 app.MapLearningEndpoints();
 app.MapLearningRuntime(endpoint =>

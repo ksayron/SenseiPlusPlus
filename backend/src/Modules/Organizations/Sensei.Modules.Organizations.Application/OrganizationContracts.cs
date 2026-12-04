@@ -17,6 +17,8 @@ public interface IExternalRepositoryPermissions
 public interface IOrganizationAccountAccess
 {
     Task<bool> ActiveAsync(Guid owner, CancellationToken ct);
+    Task<Guid?> OrganizationAsync(Guid owner, CancellationToken ct);
+    Task<IReadOnlyCollection<EmployeeView>> EmployeesAsync(Guid organization, CancellationToken ct);
 }
 
 public interface IOrganizationService

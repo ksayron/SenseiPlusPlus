@@ -36,9 +36,6 @@
           "Sensei.BuildingBlocks.Application": "[1.0.0, )"
         }
       },
-      "sensei.modules.identity.domain": {
-        "type": "Project"
-      },
       "sensei.modules.organizations.application": {
         "type": "Project",
         "dependencies": {

@@ -1,0 +1,138 @@
+import { useState, type FormEvent } from 'react'
+import { useAccount } from '../auth/AccountContext'
+import { ApiError, request } from '../api'
+import { useLoad } from '../learning/useLoad'
+import { intlLocale, t, useLocale } from '../i18n'
+import { Button } from '../components/ui/button'
+import { companySend, type Company } from './company-api'
+
+type Connection = { state: 'Disconnected' | 'Connected' | 'PendingReview' | 'ReconnectRequired'; username: string; providerUserId: number | null; lastError: string; configured: boolean }
+type Configuration = { enabled: boolean; clientId: string; hasSecret: boolean; versionToken: string; callbackUrl: string | null }
+type Pending = { ownerId: string; displayName: string; email: string; username: string; providerUserId: number; version: number }
+type Permission = { repositoryId: string; name: string; decision: string; error: string; checkedAt: string | null; expiresAt: string | null }
+const states = { Disconnected: 'GitLab is disconnected.', Connected: 'GitLab is connected.', PendingReview: 'GitLab identity is awaiting company manager review.', ReconnectRequired: 'GitLab authorization must be renewed.' }
+const outcomes: Record<string, string> = {
+  connected: 'GitLab is connected.', pending_review: 'GitLab identity is awaiting company manager review.', cancelled: 'GitLab connection was cancelled.',
+  identity_conflict: 'This GitLab identity conflicts with an existing connection. Contact the company manager.',
+  identity_inactive: 'This GitLab account is inactive. Check the account in GitLab.',
+  callback_invalid: 'The GitLab connection link expired or was already used. Connect again.',
+}
+function failure(error: unknown) {
+  if (error instanceof ApiError) {
+    if (error.code === 'gitlab_configuration_required') return 'GitLab is not configured for this company. Contact the company manager.'
+    if (error.status === 412) return 'GitLab settings changed. Reload and retry.'
+    if (error.status === 403) return 'Sign in again, then retry the GitLab action.'
+  }
+  return 'Could not complete the GitLab action. Try again.'
+}
+
+export function GitLabSettings() {
+  useLocale()
+  const account = useAccount()
+  const base = `/api/v1/organizations/${account.organizationId}/gitlab`
+  const connection = useLoad(() => request<Connection>(base + '/connection', undefined, true), base)
+  const company = useLoad(() => request<Company>('/api/v1/organizations/current', undefined, true), base)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState(() => {
+    const value = new URLSearchParams(window.location.search).get('gitlab')
+    return value ? outcomes[value] ?? 'Could not complete the GitLab action. Try again.' : ''
+  })
+  const [permissions, setPermissions] = useState<Permission[] | null>(null)
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false)
+  async function action(kind: 'connect' | 'disconnect' | 'sync') {
+    setBusy(true); setError(''); setNotice('')
+    try {
+      if (kind === 'connect') {
+        const result = await companySend<{ redirect: string }>(base + '/start', {})
+        window.location.assign(result.redirect)
+      } else if (kind === 'disconnect') {
+        const result = await companySend<{ providerRevocationConfirmed: boolean }>(base + '/connection', undefined, undefined, 'DELETE')
+        setPermissions(null); setConfirmDisconnect(false); connection.reload()
+        setNotice(result.providerRevocationConfirmed ? 'GitLab is disconnected.' : 'GitLab is disconnected from Sensei. Revocation in GitLab was not confirmed. Revoke access in GitLab Authorized applications.')
+      } else {
+        setPermissions(await companySend<Permission[]>(base + '/sync', {})); connection.reload(); setNotice('GitLab permission checks finished.')
+      }
+    } catch (e) { setError(failure(e)) }
+    finally { setBusy(false) }
+  }
+  return <section className="company-section gitlab-settings" aria-labelledby="gitlab-heading">
+    <h2 id="gitlab-heading">{t('GitLab connection')}</h2>
+    {connection.error ? <><p role="alert">{t('Could not load the GitLab connection.')}</p><Button onClick={connection.reload}>{t('Try again')}</Button></> : !connection.data ?
+      <p>{t('Loading GitLab connection…')}</p> : <>
+        <p>{t(states[connection.data.state] ?? states.Disconnected)}</p>
+        {connection.data.username && <p><a href={`https://gitlab.com/${encodeURIComponent(connection.data.username)}`} target="_blank" rel="noreferrer">@{connection.data.username}</a></p>}
+        {!connection.data.configured && <p>{t('GitLab is not configured for this company. Contact the company manager.')}</p>}
+        <p>{t('Sensei requests read-only GitLab API access to verify identity, confirmed emails and repository permissions. Repository source is not fetched. Permissions may be reused for five minutes.')}</p>
+        {connection.data.state === 'PendingReview' && <p>{t('The corporate email could not be matched to a confirmed GitLab email. The company manager must review the identity.')}</p>}
+        <div className="company-inline">
+          <Button disabled={busy || !connection.data.configured} onClick={() => void action('connect')}>{t(connection.data.state === 'Disconnected' ? 'Connect GitLab' : 'Renew GitLab authorization')}</Button>
+          {connection.data.state === 'Connected' && <Button variant="outline" disabled={busy} onClick={() => void action('sync')}>{t('Check GitLab permissions')}</Button>}
+          {connection.data.state !== 'Disconnected' && <Button variant="outline" disabled={busy} onClick={() => setConfirmDisconnect(true)}>{t('Disconnect GitLab')}</Button>}
+        </div>
+        {confirmDisconnect && <div className="gitlab-disconnect">
+          <p>{t('Disconnecting stops repository access through Sensei immediately. Reconnect GitLab to restore access.')}</p>
+          <div className="company-inline"><Button disabled={busy} onClick={() => void action('disconnect')}>{t('Confirm disconnect')}</Button><Button variant="outline" disabled={busy} onClick={() => setConfirmDisconnect(false)}>{t('Cancel')}</Button></div>
+        </div>}
+      </>}
+    {busy && <p>{t('Updating GitLab connection…')}</p>}
+    {notice && <p role="status">{t(notice)}</p>}{error && <p role="alert" className="company-error">{t(error)}</p>}
+    {permissions && (permissions.length === 0 ? <p>{t('No assigned repositories to check.')}</p> : <ul className="company-rows">{permissions.map(item => <li key={item.repositoryId}>
+      <span>{item.name}</span><strong>{t(item.decision === 'Allowed' ? 'Repository access verified.' : item.decision === 'Denied' ? 'GitLab denied repository access.' : 'Repository access could not be verified. Try again.')}</strong>
+      {item.expiresAt && <span>{t('Valid until {time}', { time: new Date(item.expiresAt).toLocaleString(intlLocale()) })}</span>}
+    </li>)}</ul>)}
+    {company.error && <><p role="alert">{t('Could not load company GitLab settings.')}</p><Button onClick={company.reload}>{t('Try again')}</Button></>}
+    {company.data?.isManager && <GitLabManager base={base} onChange={connection.reload} />}
+  </section>
+}
+
+function GitLabManager({ base, onChange }: { base: string; onChange: () => void }) {
+  const config = useLoad(() => request<Configuration>(base + '/configuration', undefined, true), base)
+  const pending = useLoad(() => request<Pending[]>(base + '/pending', undefined, true), base)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!config.data) return
+    const form = event.currentTarget; const fields = new FormData(form)
+    setBusy(true); setError(''); setNotice('')
+    try {
+      await companySend(base + '/configuration', { enabled: fields.has('enabled'), clientId: fields.get('clientId'), clientSecret: fields.get('clientSecret') || null }, config.data.versionToken, 'PUT')
+      form.reset(); config.reload(); pending.reload(); onChange(); setNotice('GitLab configuration saved. Employees must renew GitLab authorization.')
+    } catch (e) { setError(failure(e)) } finally { setBusy(false) }
+  }
+  async function review(event: FormEvent<HTMLFormElement>, row: Pending) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null
+    setBusy(true); setError(''); setNotice('')
+    try {
+      await companySend(base + `/pending/${row.ownerId}`, { approve: submitter?.value === 'approve', reason: fields.get('reason'), version: row.version })
+      pending.reload(); onChange(); setNotice('GitLab identity review saved.')
+    } catch (e) { setError(failure(e)) } finally { setBusy(false) }
+  }
+  return <div className="gitlab-manager">
+    <h3>{t('Company GitLab configuration')}</h3>
+    {config.error ? <><p role="alert">{t('Could not load company GitLab settings.')}</p><Button onClick={config.reload}>{t('Try again')}</Button></> : config.data && <form className="company-form" key={config.data.versionToken} onSubmit={event => void save(event)}>
+      <fieldset disabled={busy}>
+        <label className="company-checkbox"><input name="enabled" type="checkbox" defaultChecked={config.data.enabled} /><span>{t('Enable GitLab.com')}</span></label>
+        <label className="field"><span>{t('OAuth application ID')}</span><input name="clientId" defaultValue={config.data.clientId} maxLength={256} autoComplete="off" /></label>
+        <label className="field"><span>{t('OAuth application secret')}</span><input name="clientSecret" type="password" maxLength={4096} autoComplete="new-password" /></label>
+        {config.data.hasSecret && <p>{t('A secret is stored on the server. Leave the field empty to keep it.')}</p>}
+        <p>{t('Register this callback URL in the GitLab OAuth application:')}</p><code className="gitlab-callback">{config.data.callbackUrl ?? t('The host public origin is not configured.')}</code>
+        <p>{t('Saving configuration invalidates existing employee authorizations in Sensei.')}</p>
+        <Button type="submit">{t('Save GitLab configuration')}</Button>
+      </fieldset>
+    </form>}
+    <h3>{t('GitLab identities awaiting review')}</h3>
+    {pending.error ? <><p role="alert">{t('Could not load pending GitLab identities.')}</p><Button onClick={pending.reload}>{t('Try again')}</Button></> : !pending.data ? <p>{t('Loading GitLab identities…')}</p> : pending.data.length === 0 ? <p>{t('No GitLab identities awaiting review.')}</p> : <ul className="company-rows">{pending.data.map(row => <li key={row.ownerId}>
+      <strong>{row.displayName}</strong><span>{row.email}</span><span>@{row.username} · {row.providerUserId}</span>
+      <form className="company-form" onSubmit={event => void review(event, row)}><fieldset disabled={busy}>
+        <label className="field"><span>{t('Identity review reason')}</span><input name="reason" required maxLength={1000} /></label>
+        <p>{t('Approve only after checking that this employee owns the displayed GitLab identity. Approval does not grant repository permissions.')}</p>
+        <div className="company-inline"><Button type="submit" value="approve">{t('Approve identity')}</Button><Button variant="outline" type="submit" value="reject">{t('Reject identity')}</Button></div>
+      </fieldset></form>
+    </li>)}</ul>}
+    {notice && <p role="status">{t(notice)}</p>}{error && <p role="alert" className="company-error">{t(error)}</p>}
+  </div>
+}

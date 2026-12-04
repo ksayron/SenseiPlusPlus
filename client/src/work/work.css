@@ -44,4 +44,10 @@
 .company-delivery { overflow-wrap: anywhere; }
 .company-checkbox { display: flex; align-items: flex-start; gap: .75rem; }
 .company-checkbox input { min-height: 24px; width: 24px; }
+.gitlab-settings { margin-top: 2rem; }
+.gitlab-settings p { line-height: 1.6; }
+.gitlab-manager { margin-top: 2rem; }
+.gitlab-callback { display: block; overflow-wrap: anywhere; font-size: .875rem; }
+.gitlab-disconnect { margin-top: 1.5rem; }
+.gitlab-settings button { white-space: normal; height: auto; min-height: 44px; max-width: 100%; }
 @media (max-width: 600px) { .company-rows > li { flex-direction: column; align-items: stretch; } .company-form button, .company-tabs button { max-width: 100%; height: auto; min-height: 44px; white-space: normal; } .company-inline { align-items: stretch; } .company-public h1 { font-size: 1.75rem; overflow-wrap: anywhere; } }
