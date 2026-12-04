@@ -80,7 +80,7 @@ public static class RequestSecurity
     };
     private static string RequestArea(PathString path)
     {
-        foreach (var area in new[] { "auth", "identity", "learning", "work", "evidence", "experience" })
+        foreach (var area in new[] { "auth", "identity", "learning", "evidence", "agent", "interviews", "profile" })
             if (path.StartsWithSegments("/api/v1/" + area)) return area;
         return "other";
     }

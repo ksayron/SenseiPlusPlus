@@ -30,6 +30,19 @@ public sealed class AdministrationIntegrationTests(PostgreSqlFixture fixture) : 
         await using var scope = f.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<SenseiDbContext>().Set<AccountAccess>().Where(x => accounts.Contains(x.OwnerId)).ExecuteDeleteAsync();
     }
+    private static async Task<JsonElement> FindResource(HttpClient client, string path, Guid id)
+    {
+        string? cursor = null;
+        do
+        {
+            var page = await Good(await client.GetAsync(path + "?limit=100" + (cursor is null ? "" : "&cursor=" + Uri.EscapeDataString(cursor))));
+            foreach (var item in page.GetProperty("items").EnumerateArray())
+                if (item.GetProperty("id").GetGuid() == id) return item;
+            cursor = page.GetProperty("nextCursor").GetString();
+        } while (cursor is not null);
+        throw new InvalidOperationException("Fixture resource is missing from the complete catalogue.");
+    }
+
     private static HttpClient Client(WebApplicationFactory<Program> f) => f.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
     private static async Task Csrf(HttpClient c)
     {
@@ -100,7 +113,7 @@ public sealed class AdministrationIntegrationTests(PostgreSqlFixture fixture) : 
         using var f = new SenseiWebApplicationFactory(fixture.ConnectionString, false);
         var (editor, identity) = await Account(f, StaffRole.Editor); using var c = editor;
         var topic = await Topic(c); var definition = Definition(topic);
-        var incomplete = definition with { Scenarios = [] };
+        var incomplete = definition with { Lesson = [] }; // Reading-only packs may legitimately contain no exercises.
         var draft = await Good(await c.PostAsJsonAsync("/api/v1/admin/drafts", new DraftInput(incomplete), ContentJson.Options)); var id = draft.GetProperty("id").GetGuid();
         Assert.False((await Good(await c.GetAsync($"/api/v1/admin/drafts/{id}/validation"))).GetProperty("valid").GetBoolean());
         var saved = await Good(await Send(c, HttpMethod.Put, $"/api/v1/admin/drafts/{id}", new DraftInput(definition), draft));
@@ -132,13 +145,13 @@ public sealed class AdministrationIntegrationTests(PostgreSqlFixture fixture) : 
         var content = ContentJson.Read<OfflinePackContent>(oldDownload.Content); var exercise = content.Exercises.First(x => x.PackVersionId == packId && x.Type == ExerciseType.Prediction);
         var started = await Good(await c.PostAsJsonAsync("/api/v1/learning/sessions", new StartSessionRequest(Guid.NewGuid(), new(3, exercise.PrimaryConceptId, Types: [ExerciseType.Prediction])), ContentJson.Options));
         var session = started.GetProperty("session"); var sid = session.GetProperty("id").GetGuid(); var item = session.GetProperty("items")[0].GetProperty("id").GetGuid();
-        var packs = await Good(await staff.GetAsync("/api/v1/admin/packs?limit=100")); var pack = packs.GetProperty("items").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == packId);
+        var pack = await FindResource(staff, "/api/v1/admin/packs", packId);
         await Good(await Send(staff, HttpMethod.Post, $"/api/v1/admin/packs/{packId}/withdraw", null, pack));
         var freshDownload = (await c.GetFromJsonAsync<OfflinePack>("/api/v1/learning/offline-packs/personal-library", ContentJson.Options))!;
         Assert.DoesNotContain(ContentJson.Read<OfflinePackContent>(freshDownload.Content).Exercises, x => x.PackVersionId == packId);
         var answered = await Good(await Send(c, HttpMethod.Post, $"/api/v1/learning/sessions/{sid}/items/{item}/attempts", new ItemCommand(Guid.NewGuid(), ContentJson.Read<EvaluationDefinition>(exercise.EvaluationJson).Accepted[0]), session));
         Assert.Equal("Completed", answered.GetProperty("session").GetProperty("state").GetString());
-        var topics = await Good(await staff.GetAsync("/api/v1/admin/topics?limit=100")); var topic = topics.GetProperty("items").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == exercise.PrimaryConceptId);
+        var topic = await FindResource(staff, "/api/v1/admin/topics", exercise.PrimaryConceptId);
         var archived = await Good(await Send(staff, HttpMethod.Post, $"/api/v1/admin/topics/{exercise.PrimaryConceptId}/availability", new TopicAvailabilityInput(false), topic));
         Assert.True((await Good(await c.GetAsync($"/api/v1/learning/materials/{definition.VersionId("lesson")}"))).TryGetProperty("blocks", out _));
         var device = Guid.NewGuid(); await Good(await c.PostAsJsonAsync("/api/v1/sync/devices", new DeviceRequest(device)));

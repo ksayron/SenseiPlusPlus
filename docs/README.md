@@ -1,5 +1,9 @@
 # Sensei++ architecture and implementation design
 
+Current scope: [PRODUCT.md](../PRODUCT.md). Reflect and Experience have been removed, including their backend storage. The numbered design records and original inputs preserve earlier requirements; they are not a list of active features.
+
+The [account and organization model](b2b/organizations-and-accounts.md) records Personal/Work separation, direct project roles, repository access constraints and the implementation boundaries for #54/#36.
+
 The [separate administration application](37-admin-application.md) covers Editor/Admin access, authored content revisions, withdrawal and download retention, user restrictions, aggregate analytics, setup, and verification.
 
 The [demo developer profile](38-demo-developer-profile.md) prepares an isolated local account with three months of synthetic code-check history and explains how a new VS Code quiz changes its server-side knowledge estimates.
@@ -54,8 +58,7 @@ For local encrypted copies and tested recovery, see [PostgreSQL backup and recov
 | [Durable optional assessment](19-durable-attempt-assessments.md) | Separate assessment of saved attempts, leased PostgreSQL jobs, fenced recovery, exploratory revisions and deferred provider activation |
 | [Local evidence agent](20-local-evidence-agent.md) | Opt-in Windows Git watcher, protected local inbox, source retention and reviewed sanitized draft export |
 | [Authenticated evidence import](21-authenticated-evidence-import.md) | Browser PKCE consent, scoped CLI credentials, encrypted manual delivery and immutable import receipts |
-| [VS Code work capture](28-vscode-work-capture.md) | Opt-in selected Git capture, protected notes, sanitized review and manual Experience imports in Windows VS Code |
-| [Experience journal search](29-experience-journal-search.md) | Owner-scoped latest-revision search, concept/status/date filters and filtered pagination |
+| [VS Code work capture](28-vscode-work-capture.md) | Opt-in selected Git capture, protected notes, sanitized review and historical work capture in Windows VS Code; superseded by the extension README |
 | [Google/GitHub sign-in](22-external-authentication.md) | Optional provider authentication, explicit linking, connected profiles, HTTPS setup and passwordless confirmation |
 | [UI design documentation](ui/README.md) | Selected Coastal/cobalt SPA guidelines, visual identity, component handoff, and working demo reference |
 | [Original learning specification](inputs/learning-system-specification.md) | Unchanged user-supplied input; the discussion refinements are recorded in the learning system decision table |
@@ -83,7 +86,7 @@ For the first learning milestone, the critical checks are exercise interaction, 
 
 Learning phases are: **1 foundation; 2 adaptation; 3 intensive/exam; 4 offline; 5 integrations; 6 optional AI**. Phase 1 includes a topic workspace, six exercise types, immediate feedback, goals, mixed/scoped practice, evidence summaries and one test roadmap. Scheduled review, decay and dimensions wait for Phase 2. Deferred exam feedback waits for Phase 3.
 
-The broader product still includes reflection, explicit acknowledgement, factual approval, experience reuse, privacy/recovery and native/tooling/organization expansion. Their historical milestones are in [the broader roadmap](07-roadmap.md). They are not additional prerequisites for the first learning release. Automatic publication and compulsory comprehension gates remain outside the approved behavior.
+The current product includes learning, practice, code-understanding checks, interviews and a knowledge profile. Reflect and Experience are retired; historical plans below do not authorize or describe active journal workflows. Privacy/recovery and future organization work remain separate scopes. Their historical milestones are in [the broader roadmap](07-roadmap.md). They are not additional prerequisites for the first learning release. Automatic publication and compulsory comprehension gates remain outside the approved behavior.
 
 The immediate learning loop is **topic → optional material → fixed-count session → saved answer → deterministic feedback or labeled self-review → evidence/history → shared roadmap coverage**. Later schedules, integrations and clients reuse those facts. Content sourcing and production authoring are separate work; the runtime consumes versioned declarative content.
 

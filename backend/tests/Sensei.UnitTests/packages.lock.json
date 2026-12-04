@@ -227,9 +227,6 @@
       "sensei.modules.evidence.domain": {
         "type": "Project"
       },
-      "sensei.modules.experience.domain": {
-        "type": "Project"
-      },
       "sensei.modules.identity.domain": {
         "type": "Project"
       },
@@ -251,9 +248,6 @@
         }
       },
       "sensei.modules.learning.domain": {
-        "type": "Project"
-      },
-      "sensei.modules.workreflection.domain": {
         "type": "Project"
       },
       "Microsoft.EntityFrameworkCore": {

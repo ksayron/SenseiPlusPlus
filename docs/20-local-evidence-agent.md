@@ -1,5 +1,7 @@
 # Local evidence agent
 
+> Historical design/implementation record. Reflect and Experience are retired; their routes, workflows and journal storage are removed. Use [PRODUCT.md](../PRODUCT.md) for current scope and the current agent/extension READMEs for supported commands.
+
 Local foundation of [issue #34](https://github.com/ksayron/SenseiPlusPlus/issues/34), implemented on 3 October 2026. The requirements come from that issue, [the integration/privacy contract](04-flows-and-integrations.md), and [the security/storage direction](05-security-and-privacy.md). User-selected scope adds opt-in watching to the original command-triggered CLI direction.
 
 The agent runs separately from Sensei++ and works with the backend stopped. Collection and file export make no network or database calls. Browser sign-in and manually confirmed import are implemented separately in [the authenticated import guide](21-authenticated-evidence-import.md). AI, reflection sessions and IDE integration remain future work; #34 is partially delivered.

@@ -24,11 +24,11 @@ The standalone demo shares palette data but does not load the main application's
 
 ## Implemented character
 
-The default appearance uses white surfaces and bright sky actions with a dark label for contrast. A deeper blue lower edge gives buttons a physical press. Rounded Nunito type, cyan selected-navigation outlines, colored line icons, violet reflection accents, yellow experience accents, and the original robot provide the chosen cheerful character. Green remains a success color.
+The default appearance uses white surfaces and bright sky actions with a dark label for contrast. A deeper blue lower edge gives buttons a physical press. Rounded Nunito type, cyan selected-navigation outlines, colored line icons, violet and yellow accents, and the original robot provide the chosen cheerful character. Green remains a success color.
 
 The desktop sidebar is 248px. At intermediate widths it narrows; at 850px and below it becomes a top navigation region. Small screens stack the dashboard and hero, move the mentor above text, and use smaller circular path nodes. Exact mobile component sizes remain owned by `sky.css` during responsive refinement.
 
-The dashboard path's actions actually navigate to learning, reflection, and experience. It does not represent verified mastery, unlocked curriculum levels, or an XP system. Character art is decorative; nearby text carries meaning. Behavioral requirements for evidence and exact-version approval continue to apply.
+The dashboard path's actions actually navigate to learning, practice, and concept knowledge. It does not represent verified mastery, unlocked curriculum levels, or an XP system. Character art is decorative; nearby text carries meaning. Behavioral requirements for evidence and saved results continue to apply.
 
 ## Verification and evidence
 

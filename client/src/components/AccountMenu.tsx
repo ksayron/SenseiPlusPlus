@@ -1,3 +1,4 @@
+import { useAccount } from '../auth/AccountContext'
 import { useState } from 'react'
 import { Popover } from '@base-ui/react/popover'
 import { Languages, LogOut, Menu, Moon, Settings, UserRound } from 'lucide-react'
@@ -16,6 +17,7 @@ export function AccountMenu({ displayName, email, avatar, appearance, onToggleAp
   onToggleAppearance: () => void
 }) {
   const locale = useLocale()
+  const isWork = useAccount().accountType === 'Work'
   const [open, setOpen] = useState(false)
   return <Popover.Root open={open} onOpenChange={setOpen}>
     <Popover.Trigger className="account-menu-trigger" title={email} aria-label={t('Account menu for {name}', { name: displayName })}>
@@ -26,9 +28,9 @@ export function AccountMenu({ displayName, email, avatar, appearance, onToggleAp
     <Popover.Portal>
       <Popover.Positioner className="account-menu-positioner" side="bottom" align="end" sideOffset={8} collisionPadding={12}>
         <Popover.Popup className="account-menu-popup" aria-label={t('Account menu')}>
-          <Link className="account-menu-item" to="/profile" onClick={() => setOpen(false)}>
+          {!isWork && <Link className="account-menu-item" to="/profile" onClick={() => setOpen(false)}>
             <UserRound size={19} aria-hidden="true" />{t('Profile')}
-          </Link>
+          </Link>}
           <label className="account-menu-row account-menu-theme">
             <Moon size={19} aria-hidden="true" /><span>{t('Night appearance')}</span>
             <Switch className="account-menu-switch" checked={appearance === 'coastal-night'} onCheckedChange={onToggleAppearance} />

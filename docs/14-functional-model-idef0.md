@@ -1,5 +1,7 @@
 # Функциональные требования и модель IDEF0 информационной системы «Sensei++»
 
+> Historical design/implementation record. Reflect and Experience are retired; their routes, workflows and journal storage are removed. Use [PRODUCT.md](../PRODUCT.md) for current scope and the current agent/extension READMEs for supported commands.
+
 **Основной результат:** [редактируемая функциональная модель .drawio](models/Sensei-IDEF0.drawio).
 
 Модель содержит четыре страницы: «A-0 · Контекст», «A0 · Декомпозиция», «Требования · Покрытие» и «Потоки · Проверка». Первые две страницы образуют два уровня функциональной модели. Последние две являются справочными страницами, а не дополнительными уровнями декомпозиции. Блоки, стрелки, подписи и таблицы сохранены как отдельные редактируемые объекты diagrams.net.

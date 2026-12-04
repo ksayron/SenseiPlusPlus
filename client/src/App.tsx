@@ -1,9 +1,11 @@
+import { WorkPage } from './work/WorkPage'
 import { AccountMenu } from './components/AccountMenu'
 import { t, useLocale } from './i18n'
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
   BookOpen,
+  BriefcaseBusiness,
   Dumbbell,
   ChevronRight,
   CloudOff,
@@ -32,7 +34,7 @@ import { KnowledgeChangeList } from './learning/KnowledgeChanges'
 import { all } from './learning/api'
 import type { Topic } from './learning/contracts'
 
-type View = 'home' | 'learn' | 'practice' | 'interviews' | 'profile' | 'settings'
+type View = 'home' | 'learn' | 'practice' | 'interviews' | 'profile' | 'settings' | 'work'
 
 const viewMeta: Record<View, { label: string; eyebrow: string; title: string; icon: typeof Home }> = {
   home: { label: 'Home', eyebrow: 'Your workbench', title: 'Home', icon: Home },
@@ -40,6 +42,7 @@ const viewMeta: Record<View, { label: string; eyebrow: string; title: string; ic
   practice: { label: 'Practice', eyebrow: '', title: 'Practice', icon: Dumbbell },
   interviews: { label: 'Interviews', eyebrow: '', title: 'Interview practice', icon: Mic },
   profile: { label: 'Profile', eyebrow: '', title: 'Profile', icon: UserRound },
+  work: { label: 'Work', eyebrow: '', title: 'Work', icon: BriefcaseBusiness },
   settings: { label: 'Settings', eyebrow: '', title: 'Settings', icon: UserRound },
 }
 
@@ -55,10 +58,11 @@ const navigation: Array<{ view: View; icon: typeof Home }> = [
 function App() {
   const locale = useLocale();
   const account = useAccount()
+  const isWork = account.accountType === 'Work'
   const location = useLocation()
   const navigate = useNavigate()
   const segment = location.pathname.split('/')[1]
-  const view: View = ['learn', 'practice', 'interviews', 'profile', 'settings'].includes(segment) ? segment as View : 'home'
+  const view: View = ['learn', 'practice', 'interviews', 'profile', 'settings', 'work'].includes(segment) ? segment as View : 'home'
   const setView = (next: View) => navigate(next === 'home' ? '/' : `/${next}`)
   const [appearance, updateAppearance] = useState(loadAppearance)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -77,7 +81,7 @@ function App() {
       setOnline(true)
       const [conceptResult, profileResult] = await Promise.allSettled([
         all<Topic>('learning/topics'),
-        request<DeveloperProfile>('/api/v1/profile', undefined, true),
+        isWork ? Promise.resolve(null) : request<DeveloperProfile>('/api/v1/profile', undefined, true),
       ])
       if (conceptResult.status === 'fulfilled') setConcepts(conceptResult.value.map(topic => topic.concept))
       if (profileResult.status === 'fulfilled') setProfile(profileResult.value)
@@ -86,19 +90,23 @@ function App() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [account.id, isWork])
 
-  useEffect(() => { void reload() }, [reload, location.search])
+  useEffect(() => { setProfile(null); setConcepts([]); void reload() }, [reload, location.search])
   useEffect(() => {
     const updated = () => { void reload() }
     window.addEventListener('sensei-profile-updated', updated)
     return () => window.removeEventListener('sensei-profile-updated', updated)
   }, [reload])
   useEffect(() => {
+    if (isWork) {
+      if (location.pathname === '/' || ['practice', 'interviews', 'profile'].includes(segment) || location.pathname.startsWith('/learn/roadmaps/') || location.pathname.startsWith('/learn/sessions') || location.pathname === '/learn/session-setup' || location.pathname === '/learn/code-checks' || location.pathname === '/learn/offline') navigate('/learn', { replace: true })
+      return
+    }
     if (location.pathname === '/learn/offline') { navigate(`/settings${location.search}#accessability`, { replace: true }); return }
     if (location.pathname === '/learn/code-checks' || location.pathname === '/work') navigate(`/practice/code-checks${location.search}`, { replace: true })
     else if (/^\/learn\/(session-setup|sessions(?:\/|$))/.test(location.pathname)) navigate(`${location.pathname.replace('/learn/', '/practice/')}${location.search}${location.hash}`, { replace: true })
-  }, [location.pathname, location.search, navigate])
+  }, [isWork, segment, location.pathname, location.search, navigate])
   useEffect(() => {
     document.title = `${t(viewMeta[view].label)} · Sensei++`
     if (previousPath.current !== location.pathname) (headingRef.current ?? mainRef.current)?.focus({ preventScroll: true })
@@ -136,7 +144,7 @@ function App() {
           onClick={(event) => { if ((event.target as HTMLElement).closest('a')) setNavigationOpen(false) }}>
         <nav className="main-nav" aria-label={t("Main navigation")}>
           <p className="nav-caption">{t("Workspace")}</p>
-          {navigation.map(({ view: itemView, icon: Icon }) => (
+          {(isWork ? [{ view: 'learn' as View, icon: BookOpen }, { view: 'work' as View, icon: BriefcaseBusiness }] : navigation).map(({ view: itemView, icon: Icon }) => (
             <NavLink
               key={itemView}
               className={`nav-item ${view === itemView ? 'nav-item--active' : ''}`}
@@ -175,11 +183,12 @@ function App() {
 
           {online === false && view !== 'learn' && <OfflineNotice onRetry={() => void reload()} />}
 
-          {view === 'interviews' && <InterviewsPage />}
+          {isWork && view === 'work' && <WorkPage key={account.id} />}
+          {!isWork && view === 'interviews' && <InterviewsPage />}
           {view === 'settings' && <SettingsPage />}
-          {view === 'profile' && (location.pathname.startsWith('/profile/concepts/') ? <Routes><Route path="/profile/concepts/:id" element={<ConceptPage />} /></Routes> : <ProfilePage />)}
-          {view === 'practice' && <PracticePage />}
-          {view === 'home' && (
+          {!isWork && view === 'profile' && (location.pathname.startsWith('/profile/concepts/') ? <Routes><Route path="/profile/concepts/:id" element={<ConceptPage />} /></Routes> : <ProfilePage />)}
+          {!isWork && view === 'practice' && <PracticePage />}
+          {!isWork && view === 'home' && (
             <Dashboard
               loading={loading}
               concepts={activeConcepts}

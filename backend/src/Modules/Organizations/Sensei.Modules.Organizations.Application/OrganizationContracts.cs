@@ -1,0 +1,43 @@
+using Sensei.Modules.Organizations.Domain;
+
+namespace Sensei.Modules.Organizations.Application;
+
+public sealed record OrganizationView(Guid Id, string Name, bool IsManager, int Version);
+public sealed record ProjectView(Guid Id, string Name, string Summary, ProjectRole? Role, int Version);
+public sealed record EmployeeView(Guid Id, string DisplayName, string Email);
+public sealed record MembershipView(Guid Id, string DisplayName, ProjectRole Role);
+public sealed record RepositoryView(Guid Id, string Name, string Remote, int Version);
+public sealed record RepositoryLinkView(Guid Id, string Name);
+
+public enum ExternalRepositoryDecision { Unknown, Denied, Allowed }
+public interface IExternalRepositoryPermissions
+{
+    Task<ExternalRepositoryDecision> ReadAsync(Guid organization, Guid owner, Guid repository, CancellationToken ct);
+}
+public interface IOrganizationAccountAccess
+{
+    Task<bool> ActiveAsync(Guid owner, CancellationToken ct);
+}
+
+public interface IOrganizationService
+{
+    Task<OrganizationView> Current(Guid actor, CancellationToken ct);
+    Task<OrganizationView> Rename(Guid actor, Guid organization, string name, int version, CancellationToken ct);
+    Task<IReadOnlyCollection<EmployeeView>> Employees(Guid actor, Guid organization, Guid? project, CancellationToken ct);
+    Task<IReadOnlyCollection<ProjectView>> Projects(Guid actor, Guid organization, CancellationToken ct);
+    Task<ProjectView> Project(Guid actor, Guid organization, Guid project, CancellationToken ct);
+    Task<ProjectView> CreateProject(Guid actor, Guid organization, string name, string summary, CancellationToken ct);
+    Task<ProjectView> UpdateProject(Guid actor, Guid organization, Guid project, string name, string summary, int version, CancellationToken ct);
+    Task<IReadOnlyCollection<MembershipView>> Members(Guid actor, Guid organization, Guid project, CancellationToken ct);
+    Task<ProjectView> AssignMember(Guid actor, Guid organization, Guid project, Guid owner, ProjectRole role, int version, CancellationToken ct);
+    Task<ProjectView> RemoveMember(Guid actor, Guid organization, Guid project, Guid owner, int version, CancellationToken ct);
+    Task<IReadOnlyCollection<RepositoryView>> RegisteredRepositories(Guid actor, Guid organization, CancellationToken ct);
+    Task<RepositoryView> GetRegisteredRepository(Guid actor, Guid organization, Guid repository, CancellationToken ct);
+    Task<RepositoryView> RegisterRepository(Guid actor, Guid organization, string name, string remote, CancellationToken ct);
+    Task<RepositoryView> RenameRepository(Guid actor, Guid organization, Guid repository, string name, int version, CancellationToken ct);
+    Task<IReadOnlyCollection<RepositoryLinkView>> RepositoryLinks(Guid actor, Guid organization, Guid project, CancellationToken ct);
+    Task<ProjectView> LinkRepository(Guid actor, Guid organization, Guid project, Guid repository, bool link, int version, CancellationToken ct);
+    Task<ProjectView> AssignRepository(Guid actor, Guid organization, Guid project, Guid repository, Guid owner, bool grant, int version, CancellationToken ct);
+    Task<IReadOnlyCollection<RepositoryView>> Repositories(Guid actor, Guid organization, Guid project, CancellationToken ct);
+    Task<RepositoryView> Repository(Guid actor, Guid organization, Guid project, Guid repository, CancellationToken ct);
+}

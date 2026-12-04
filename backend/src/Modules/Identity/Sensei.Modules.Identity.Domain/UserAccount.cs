@@ -1,10 +1,14 @@
 namespace Sensei.Modules.Identity.Domain;
 
+public enum AccountType { Personal, Work }
+
 public sealed class UserAccount
 {
     private UserAccount() { }
 
     public Guid Id { get; private set; }
+    public AccountType AccountType { get; private set; } = AccountType.Personal;
+    public Guid? OrganizationId { get; private set; }
     public string Email { get; private set; } = string.Empty;
     public string DisplayName { get; private set; } = string.Empty;
     public string UiLocale { get; private set; } = string.Empty;
@@ -34,6 +38,17 @@ public sealed class UserAccount
             CreatedAt = now,
             Version = 1
         };
+    }
+
+    // Trusted provisioning only; no public account-type or company conversion exists.
+    public static UserAccount CreateWork(Guid organizationId, string email, string displayName,
+        string uiLocale, string answerLanguage, string timeZone, DateTimeOffset now)
+    {
+        if (organizationId == Guid.Empty) throw new ArgumentException("An organization is required.");
+        var user = Create(email, displayName, uiLocale, answerLanguage, timeZone, now);
+        user.AccountType = AccountType.Work;
+        user.OrganizationId = organizationId;
+        return user;
     }
 
     public void Update(

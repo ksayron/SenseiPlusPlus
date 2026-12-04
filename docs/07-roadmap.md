@@ -1,5 +1,7 @@
 # Roadmap, feasibility questions and requirement coverage
 
+> Historical design/implementation record. Reflect and Experience are retired; their routes, workflows and journal storage are removed. Use [PRODUCT.md](../PRODUCT.md) for current scope and the current agent/extension READMEs for supported commands.
+
 ## Current learning roadmap — 24 September 2026
 
 The learning phases are governed by [learning system](09-learning-system.md), [learning experience](10-learning-experience.md), and [learning delivery/verification](11-learning-delivery-plan.md). Those documents supersede the original learning sequence below. Phase 1 is delivered locally; the [implementation record](13-learning-implementation.md) captures its behavior, checks and limits. Later phases remain planned.

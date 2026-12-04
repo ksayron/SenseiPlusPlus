@@ -1,3 +1,4 @@
+import { useAccount } from '../auth/AccountContext'
 import { useEffect, useRef, useState } from 'react'
 import { Bookmark, Check, MapPin } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router-dom'
@@ -20,6 +21,7 @@ export function MaterialPage() {
 }
 
 function MaterialReaderPage({ detail }: { detail: ReadingDetail }) {
+  const isWork = useAccount().accountType === 'Work'
   const material = detail.material
   const location = useLocation()
   const [progress, setProgress] = useState(material.reading)
@@ -118,7 +120,7 @@ function MaterialReaderPage({ detail }: { detail: ReadingDetail }) {
       {progress.blockIndex > 0 && <Button variant="ghost" onClick={() => document.getElementById(`reading-block-${progress.blockIndex}`)?.scrollIntoView()}><MapPin size={17} />{t('Continue from saved place')}</Button>}
     </div>
     {error && <p role="alert">{t('Could not save reading state. Changes are not confirmed on the server.')} <Button variant="ghost" onClick={() => retry.current ? save(retry.current) : window.location.reload()}>{t('Try again')}</Button></p>}
-    <section className="material-concepts" aria-label={t('Concepts in this material')}><h2>{t('Concepts in this material')}</h2><ul>{material.concepts.map(concept => <li key={concept.id}><Link to={`/profile/concepts/${concept.id}`}>{conceptName(concept)}</Link></li>)}</ul></section>
+    <section className="material-concepts" aria-label={t('Concepts in this material')}><h2>{t('Concepts in this material')}</h2><ul>{material.concepts.map(concept => <li key={concept.id}>{isWork ? conceptName(concept) : <Link to={`/profile/concepts/${concept.id}`}>{conceptName(concept)}</Link>}</li>)}</ul></section>
     <div className="material-reading-content">{detail.blocks.map((block, index) => <section key={index} id={`reading-block-${index}`} data-reading-block={index} className="material-reading-block">
       {index === 0 && block.kind === 'heading' && block.text === material.title ? null : <MaterialBlocks blocks={[block]} headingLevel={2} />}
     </section>)}</div>

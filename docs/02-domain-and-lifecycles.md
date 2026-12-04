@@ -1,5 +1,7 @@
 # Domain, provenance and lifecycles
 
+> Historical design/implementation record. Reflect and Experience are retired; their routes, workflows and journal storage are removed. Use [PRODUCT.md](../PRODUCT.md) for current scope and the current agent/extension READMEs for supported commands.
+
 **Learning update, 24 September 2026:** the detailed [learning contract](09-learning-system.md) supersedes earlier learning-session examples here. Phase 1 has deterministic exercises and labeled self-review; dimensions/scheduling are Phase 2, full offline execution Phase 4 and optional learning AI Phase 6. Reflection, acknowledgement and experience lifecycles below remain broader product proposals, not implemented capabilities unless verified in code.
 
 ## Facts, claims and interpretations

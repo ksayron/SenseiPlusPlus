@@ -82,18 +82,17 @@ public sealed class SecurityIntegrationTests(PostgreSqlFixture fixture)
         await Register(client);
         client.DefaultRequestHeaders.Add("Authorization", "Bearer " + PrivateText);
         client.DefaultRequestHeaders.Add("X-Correlation-ID", PrivateText);
-        var created = await client.PostAsJsonAsync("/api/v1/work/episodes", new
-        { title = PrivateText, setting = "PersonalProject", eventDate = "2026-10-03", role = "Developer", summary = PrivateText });
+        var conceptId = await ContentTestFixtures.GoalConcept(factory);
+        var created = await client.PostAsJsonAsync("/api/v1/learning/goals", new { intention = PrivateText, conceptIds = new[] { conceptId } });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode); Headers(created);
         // Private input may be returned to its authenticated author; the diagnostic projection may not contain it.
         Assert.Contains(PrivateText, await created.Content.ReadAsStringAsync());
-        var list = await client.GetAsync("/api/v1/work/episodes?search=" + PrivateText); Headers(list);
+        var list = await client.GetAsync("/api/v1/learning/goals?search=" + PrivateText); Headers(list);
         var badJson = await client.PostAsync("/api/v1/auth/register?private=" + PrivateText,
             new StringContent("{\"" + PrivateText + "\": [}", Encoding.UTF8, "application/json"));
         Assert.Equal(HttpStatusCode.BadRequest, badJson.StatusCode); Headers(badJson);
         Assert.DoesNotContain(PrivateText, await badJson.Content.ReadAsStringAsync());
-        var badState = await client.PostAsJsonAsync("/api/v1/work/episodes", new
-        { title = PrivateText, setting = PrivateText, eventDate = "2026-10-03", role = "Developer", summary = PrivateText });
+        var badState = await client.PostAsJsonAsync("/api/v1/learning/goals", new { intention = PrivateText, conceptIds = Array.Empty<Guid>(), roadmapVersionId = PrivateText });
         Assert.Equal(HttpStatusCode.BadRequest, badState.StatusCode);
         Assert.DoesNotContain(PrivateText, await badState.Content.ReadAsStringAsync());
         var missing = await client.GetAsync("/api/v1/learning/" + PrivateText + "?answer=" + PrivateText);
@@ -104,7 +103,7 @@ public sealed class SecurityIntegrationTests(PostgreSqlFixture fixture)
         Assert.DoesNotContain(fixture.ConnectionString, sink.ToString());
         var requests = sink.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
             .Select(line => JsonSerializer.Deserialize<JsonElement>(line)).Where(row => row.GetProperty("request").ValueKind == JsonValueKind.Object).ToArray();
-        Assert.Contains(requests, row => row.GetProperty("request").GetProperty("Area").GetString() == "work");
+        Assert.Contains(requests, row => row.GetProperty("request").GetProperty("Area").GetString() == "learning");
         Assert.Contains(requests, row => row.GetProperty("request").GetProperty("Status").GetInt32() == 400);
         Assert.All(requests, row => Assert.True(Guid.TryParse(row.GetProperty("request").GetProperty("Trace").GetString(), out _)));
     }
@@ -128,7 +127,7 @@ public sealed class SecurityIntegrationTests(PostgreSqlFixture fixture)
     public async Task Header_policy_applies_to_unauthorized_and_antiforgery_rejections()
     {
         using var sink = new StringWriter(); using var factory = Factory(sink); using var client = Client(factory);
-        var anonymous = await client.GetAsync("/api/v1/work/episodes");
+        var anonymous = await client.GetAsync("/api/v1/learning/goals");
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode); Headers(anonymous);
         var rejected = await client.PostAsJsonAsync("/api/v1/auth/register", new { email = PrivateText, password = PrivateText });
         Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode); Headers(rejected);

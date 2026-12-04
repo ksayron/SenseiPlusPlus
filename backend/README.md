@@ -24,9 +24,7 @@ The initial modules are:
 
 - Identity and privacy (`UserAccount`)
 - Learning and content (`Concept`)
-- Work reflection (`WorkEpisode`)
 - Evidence and profile (`EvidenceObservation`)
-- Experience and presentation (`ExperienceEntry` with immutable revisions)
 
 ## PostgreSQL and migrations
 
@@ -57,7 +55,7 @@ docker compose down -v # destructive: removes the local database volume
 ```
 
 PostgreSQL uses one database with module schemas: `identity`, `learning`,
-`work_reflection`, `evidence`, and `experience`. In Development only, the host creates the
+`evidence`, and `interviews`. In Development only, the host creates the
 configured default owner if it is missing. Other environments receive no demo data.
 
 ## Build and run
@@ -80,9 +78,7 @@ The API exposes `/health` plus these initial CRUD roots:
 
 - `/api/v1/identity/users`
 - `/api/v1/learning/concepts`
-- `/api/v1/work/episodes`
 - `/api/v1/evidence/observations`
-- `/api/v1/experience/entries`
 
 Module endpoints require a signed-in account using the HttpOnly `sensei.session` cookie.
 Ownership comes from the authenticated principal; `X-Owner-Id` cannot select an account.
@@ -106,7 +102,7 @@ stale versions `412 Precondition Failed`; `409` remains for domain/resource conf
 Lists use `{ items, nextCursor }`, and errors use Problem Details with `code` and `traceId`.
 Numeric `expectedVersion` values remain internal application/domain details, not request-body fields.
 Delete operations
-preserve the documented lifecycles: concepts are deactivated, work/experience entries are
+preserve the documented lifecycles: concepts are deactivated, learning records are
 archived, and evidence observations are withdrawn.
 
 `/health` includes PostgreSQL readiness. The root endpoint reports `postgresql` as the active
@@ -114,3 +110,7 @@ persistence provider.
 
 The planned learning expansion is documented in [the learning system contract](../docs/09-learning-system.md).
 Sessions, exercises and scored knowledge projections described there are not implemented by that documentation change.
+
+## Retired journals
+
+Apply `RetireWorkJournals` to remove the obsolete journal tables and records. This deletion cannot be rolled back; older migrations remain unchanged so existing installations can upgrade. Learning, code checks, concept knowledge, identity and interviews are preserved. Retired API routes are not registered.

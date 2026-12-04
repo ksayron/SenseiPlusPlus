@@ -1,5 +1,7 @@
 # Learning delivery plan and verification
 
+> Historical design/implementation record. Reflect and Experience are retired; their routes, workflows and journal storage are removed. Use [PRODUCT.md](../PRODUCT.md) for current scope and the current agent/extension READMEs for supported commands.
+
 **Decision date: 24 September 2026. Status: documentation delivered; application implementation pending.**
 
 The authoritative behavior is in [learning architecture](09-learning-system.md) and [learner experience](10-learning-experience.md). This document translates it into ordered implementation increments, fixture requirements and acceptance evidence. It does not create GitHub issues, schedule work, or claim any application feature is complete.

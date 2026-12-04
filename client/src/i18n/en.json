@@ -276,5 +276,22 @@
   "Materials": "Materials",
   "Materials: {count}": "Materials: {count}",
   "Search results": "Search results",
-  "This material section is unavailable.": "This material section is unavailable."
+  "This material section is unavailable.": "This material section is unavailable.",
+  "Your practice is saved to your account. This connection cannot author content or import work.": "Your practice is saved to your account. This connection cannot author content or import work.",
+  "Watching stays local. Completed code checks are sent only when you sync them and contribute to your knowledge estimates.": "Watching stays local. Completed code checks are sent only when you sync them and contribute to your knowledge estimates.",
+  "Watching stays local. This connection can read the concept catalog; code check synchronization requires a new connection.": "Watching stays local. This connection can read the concept catalog; code check synchronization requires a new connection.",
+  "Projects": "Projects",
+  "Project lead": "Project lead",
+  "Developer": "Developer",
+  "Observer": "Observer",
+  "Organization manager": "Organization manager",
+  "Could not load company projects.": "Could not load company projects.",
+  "Loading projects…": "Loading projects…",
+  "No projects assigned.": "No projects assigned.",
+  "Work account": "Work account",
+  "Work accounts require a connection.": "Work accounts require a connection.",
+  "Account settings saved.": "Account settings saved.",
+  "Could not save account settings. Reload and try again.": "Could not save account settings. Reload and try again.",
+  "Could not load account settings.": "Could not load account settings.",
+  "Loading account settings…": "Loading account settings…"
 }

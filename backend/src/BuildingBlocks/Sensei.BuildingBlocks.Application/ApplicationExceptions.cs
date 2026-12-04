@@ -6,6 +6,8 @@ public sealed class DuplicateResourceException(string message) : Exception(messa
 
 public sealed class ResourceInUseException(string message) : Exception(message);
 
+public sealed class AccessDeniedException(string message = "Access denied.") : Exception(message);
+
 public static class VersionPrecondition
 {
     public static void RequireCurrent(int actualVersion, int expectedVersion)

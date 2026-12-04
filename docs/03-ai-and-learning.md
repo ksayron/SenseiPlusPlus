@@ -1,5 +1,7 @@
 # AI, learning and provider configuration
 
+> Historical design/implementation record. Reflect and Experience are retired; their routes, workflows and journal storage are removed. Use [PRODUCT.md](../PRODUCT.md) for current scope and the current agent/extension READMEs for supported commands.
+
 **Learning update, 24 September 2026:** core learning is AI-independent. The current [learning architecture](09-learning-system.md) and [experience](10-learning-experience.md) govern Phase 1. Scheduling/dimensions arrive in Phase 2, offline execution in Phase 4 and optional learning AI in Phase 6. Provider research below is dated 17 September and must be rechecked when optional inference is implemented; it is not a prerequisite or current endpoint recommendation for Phase 1.
 
 ## Where AI belongs

@@ -1,5 +1,7 @@
 # VS Code work capture — issue #35 increment
 
+> Historical design/implementation record. Reflect and Experience are retired; their routes, workflows and journal storage are removed. Use [PRODUCT.md](../PRODUCT.md) for current scope and the current agent/extension READMEs for supported commands.
+
 For the newer staged-code understanding quiz, OpenRouter settings, web synchronization and learning recommendations, see [the 26 November demo guide](33-code-understanding-demo.md). This document retains the original work-capture behavior and issue boundary.
 
 The first IDE adapter is **VS Code on Windows x64**, selected explicitly for this increment. The current machine has desktop VS Code and the existing collection/storage adapter already targets Windows. The installable VSIX adds automatic selected Git capture, local contribution review, system-browser sign-in, sanitized preview, exact confirmation and manual Experience import over the shared agent. It does not implement structured reflection-session start/resume; [issue #35](https://github.com/ksayron/SenseiPlusPlus/issues/35) remains partially delivered.

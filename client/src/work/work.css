@@ -1,0 +1,13 @@
+.work-page { display: grid; gap: 2rem; max-width: 68rem; }
+.work-company h2, .work-projects h2, .work-account-settings h2 { margin: 0 0 .75rem; }
+.work-company p { margin: 0; }
+.work-project-list { list-style: none; padding: 0; margin: 0; border-top: 2px solid var(--border); }
+.work-project-list li { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; padding: 1.25rem 0; border-bottom: 2px solid var(--border); }
+.work-project-list h3 { margin: 0 0 .5rem; font-size: 1.125rem; }
+.work-project-list p { margin: 0; max-width: 65ch; white-space: pre-wrap; }
+.work-page h2, .work-project-list h3, .work-project-list p, .work-account-settings p { overflow-wrap: anywhere; }
+.work-project-role { flex-shrink: 0; font-weight: 800; }
+.work-account-settings { max-width: 36rem; }
+.work-account-settings form { display: grid; justify-items: start; gap: 1rem; margin-top: 1.5rem; }
+.work-account-settings .field { width: 100%; }
+@media (max-width: 600px) { .work-project-list li { flex-direction: column; gap: .5rem; } }

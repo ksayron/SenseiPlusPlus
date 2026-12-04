@@ -1,5 +1,7 @@
 # Cost and operating model
 
+> Historical design/implementation record. Reflect and Experience are retired; their routes, workflows and journal storage are removed. Use [PRODUCT.md](../PRODUCT.md) for current scope and the current agent/extension READMEs for supported commands.
+
 **Research date: 17 September 2026. Currency: USD. Prototype requirement: no service spending before hosting.** Prices below are reference inputs retrieved from official sources. Workloads, token counts and operating targets are estimates. No services were purchased or provisioned.
 
 **Learning update, 24 September 2026:** Phase 1 requires no inference account, key or calls. The provider/hosting figures below are historical scenarios for optional later capabilities and have not been refreshed by the learning documentation change. Offline device execution arrives in Phase 4; [the learning contract](09-learning-system.md) governs the next milestone.

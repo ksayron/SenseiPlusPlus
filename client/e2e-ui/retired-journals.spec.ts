@@ -13,14 +13,14 @@ test('journals are absent from the client and old links open the knowledge profi
     if (path === '/api/v1/profile') return route.fulfill({ json: {
       account: { displayName: 'Demo developer', email: 'demo@example.test', createdAt: '2026-09-03T09:00:00Z' },
       focus: { specialization: 'Backend developer', stack: 'C#, .NET, PostgreSQL' },
-      statistics: { assessedTopics: 1, totalTopics: 2, codeChecks: 8, reflections: 4, experienceEntries: 4 },
+      statistics: { assessedTopics: 1, totalTopics: 2, codeChecks: 8 },
       topics: [{ id: 'collections', key: 'collections', name: 'Collections and the cost of an operation', estimate: .375, codeChecks: 2, learningFamilies: 0 }],
-      recentChecks: [], updatedAt: '2026-12-02T09:00:00Z'
+      recentChanges: [], updatedAt: '2026-12-02T09:00:00Z'
     } })
     return route.fulfill({ json: { items: [], nextCursor: null } })
   })
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Quick actions' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Learning tools' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Check your understanding of code', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'View topic estimates', exact: true })).toBeVisible()
   await expect(page.locator('a[href^="/reflect"], a[href^="/experience"]')).toHaveCount(0)
@@ -35,7 +35,7 @@ test('journals are absent from the client and old links open the knowledge profi
   for (const oldPath of ['/reflect', '/experience?entry=old-id', '/experience/old-entry', '/reflect/old-episode']) {
     await page.goto(oldPath)
     await expect(page).toHaveURL(/\/profile$/)
-    await expect(page.getByRole('heading', { name: 'Knowledge by topic', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Concept knowledge', exact: true })).toBeVisible()
     await expect(page.locator('.profile-activity > div')).toHaveCount(2)
     await expect(page.locator('.profile-activity')).not.toContainText('Reflections')
     await expect(page.locator('.profile-activity')).not.toContainText('Experience')

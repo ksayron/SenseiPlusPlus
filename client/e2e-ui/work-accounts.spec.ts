@@ -1,0 +1,122 @@
+import { readFileSync } from 'node:fs'
+const ru: Record<string, string> = JSON.parse(readFileSync(new URL('../src/i18n/ru.json', import.meta.url), 'utf8'))
+import { expect, test, type Page } from '@playwright/test'
+import { selectInterfaceLanguage, toggleNightAppearance } from './helpers/account-menu'
+
+async function setup(page: Page, locale: 'en' | 'ru') {
+  const control = { type: 'Work', fail: false, empty: false, offline: false, displayName: 'Work developer' }
+  const requests: string[] = []
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  const reading = { lastOpenedAt: null as string | null, isRead: false, isBookmarked: false, blockIndex: 0, version: 0 }
+  const concept = { id: 'c1', name: 'Cancellation', key: 'fixture', description: 'Passing cancellation to an operation.' }
+  const material = { id: 'material-1', title: 'Cancellation in practice', summary: 'Passing cancellation to an operation.', locale, concepts: [concept], reading }
+  await page.addInitScript(value => localStorage.setItem('sensei:locale:v1', value), locale)
+  await page.route('**/health', route => route.fulfill({ json: { status: 'healthy' } }))
+  await page.route('**/api/v1/**', async route => {
+    const request = route.request(); const path = new URL(request.url()).pathname.replace(/\/$/, '')
+    requests.push(path)
+    const account = { id: control.type === 'Work' ? 'work-owner' : 'personal-owner', displayName: control.type === 'Work' ? control.displayName : 'Personal developer', email: 'developer@example.test', uiLocale: locale, answerLanguage: 'en', timeZone: 'UTC', accountType: control.type, organizationId: control.type === 'Work' ? 'company-1' : null }
+    if (path === '/api/v1/auth/me') return control.offline ? route.abort('internetdisconnected') : route.fulfill({ json: account })
+    if (path === '/api/v1/auth/csrf') return route.fulfill({ json: { token: 'csrf' } })
+    if (path === '/api/v1/learning/reading-catalogue') return route.fulfill({ json: { topics: [], materials: [material] } })
+    if (path === '/api/v1/learning/retired-concepts') return route.fulfill({ json: { conceptIds: [] } })
+    if (path === '/api/v1/learning/reading-materials') return route.fulfill({ json: [material] })
+    if (path === '/api/v1/learning/reading-materials/material-1') return route.fulfill({ json: { material, blocks: [{ kind: 'heading', text: material.title }, { kind: 'paragraph', text: material.summary }] } })
+    if (path === '/api/v1/learning/material-views') { reading.version++; return route.fulfill({ json: {} }) }
+    if (path.endsWith('/material-1/state')) {
+      const body = request.postDataJSON(); if (body.action === 'bookmark') reading.isBookmarked = body.value
+      if (body.action === 'read') reading.isRead = body.value
+      reading.version++; return route.fulfill({ json: reading })
+    }
+    if (path === '/api/v1/organizations/current') return control.fail ? route.fulfill({ status: 503, json: { title: 'Unavailable' } }) : route.fulfill({ json: { id: 'company-1', name: 'Example Engineering Company', isManager: true } })
+    if (path === '/api/v1/organizations/company-1/projects') return route.fulfill({ json: { items: control.empty ? [] : [
+      { id: 'project-1', name: 'Purchasing platform', summary: 'Supplier quotations, purchase requests and contract approvals.', role: 'Lead' },
+      { id: 'project-2', name: 'Developer tools', summary: 'Repository integrations and review preparation.', role: 'Developer' },
+      { id: 'project-3', name: 'Shared services', summary: 'Read-only project summaries.', role: 'Observer' },
+    ], nextCursor: null } })
+    if (path === '/api/v1/identity/users/work-owner') {
+      if (request.method() === 'PUT') control.displayName = request.postDataJSON().displayName
+      return route.fulfill({ json: { ...account, versionToken: 'djE6MQ' } })
+    }
+    if (path === '/api/v1/profile') return route.fulfill({ json: { account, focus: { specialization: '', stack: '' }, statistics: { assessedTopics: 0, totalTopics: 0, codeChecks: 0 }, topics: [], recentChanges: [] } })
+    return route.fulfill({ json: { items: [], nextCursor: null } })
+  })
+  return { control, requests, errors }
+}
+
+for (const locale of ['en', 'ru'] as const) {
+  test(`work account has only knowledge, work and settings (${locale})`, async ({ page }, testInfo) => {
+    const fixture = await setup(page, locale)
+    await page.goto('/')
+    await expect(page).toHaveURL(/\/learn$/)
+    await expect(page.getByRole('heading', { name: locale === 'ru' ? ru['Learning materials'] : 'Learning materials', exact: true })).toBeVisible()
+    for (const route of ['/practice', '/profile', '/interviews', '/learn/roadmaps/old', '/agent/authorize?request=old']) {
+      await page.goto(route); await expect(page).toHaveURL(/\/learn$/)
+    }
+    await page.goto('/learn/materials/material-1')
+    await expect(page.getByRole('heading', { name: 'Cancellation in practice', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: locale === 'ru' ? ru['Add bookmark'] : 'Add bookmark', exact: true }).click()
+    await expect(page.getByRole('button', { name: locale === 'ru' ? ru['Remove bookmark'] : 'Remove bookmark', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.material-concepts a')).toHaveCount(0)
+    await page.goto('/work')
+    await expect(page.getByRole('heading', { name: 'Example Engineering Company' })).toBeVisible()
+    await expect(page.locator('.work-project-list li')).toHaveCount(3)
+    await expect(page.locator('.work-project-role')).toHaveText(locale === 'ru' ? ['Лид проекта', 'Разработчик', 'Наблюдатель'] : ['Project lead', 'Developer', 'Observer'])
+    await expect(page.locator('.main-nav a[href="/practice"], .main-nav a[href="/interviews"], .main-nav a[href="/profile"]')).toHaveCount(0)
+    await page.screenshot({ path: testInfo.outputPath(`work-${locale}.png`), fullPage: true })
+    await toggleNightAppearance(page)
+    await page.screenshot({ path: testInfo.outputPath(`work-night-${locale}.png`), fullPage: true })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.goto('/settings')
+    await expect(page.getByRole('heading', { name: locale === 'ru' ? 'Рабочий аккаунт' : 'Work account', exact: true })).toBeVisible()
+    await expect(page.locator('.offline-page')).toHaveCount(0)
+    await page.getByRole('textbox', { name: locale === 'ru' ? ru['Display name'] : 'Display name' }).fill('Updated work developer')
+    await page.getByRole('button', { name: locale === 'ru' ? 'Сохранить изменения' : 'Save changes', exact: true }).click()
+    await expect(page.getByRole('status')).toContainText(locale === 'ru' ? 'Настройки аккаунта сохранены.' : 'Account settings saved.')
+    await page.screenshot({ path: testInfo.outputPath(`work-settings-${locale}.png`), fullPage: true })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    expect(fixture.requests).not.toContain('/api/v1/profile')
+    expect(fixture.requests.some(path => /\/(sessions|code-checks|knowledge-changes|sync)(\/|$)/.test(path))).toBe(false)
+    expect(fixture.errors).toEqual([])
+  })
+}
+
+test('work projects recover from errors and render a factual empty state', async ({ page }) => {
+  const fixture = await setup(page, 'en'); fixture.control.fail = true
+  await page.goto('/work'); await expect(page.getByRole('alert')).toHaveText('Could not load company projects.')
+  fixture.control.fail = false; fixture.control.empty = true
+  await page.getByRole('button', { name: 'Try again' }).click(); await expect(page.getByText('No projects assigned.', { exact: true })).toBeVisible()
+  await selectInterfaceLanguage(page, 'ru'); await expect(page.getByText('Нет назначенных проектов.', { exact: true })).toBeVisible()
+})
+
+test('switching to work preserves personal pending records and cannot unlock them as a work session', async ({ page }) => {
+  const fixture = await setup(page, 'en'); fixture.control.type = 'Personal'
+  await page.goto('/learn')
+  await page.evaluate(async () => {
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open('sensei-offline', 2)
+      request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains('workspaces')) request.result.createObjectStore('workspaces', { keyPath: 'owner' }) }
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const tx = request.result.transaction('workspaces', 'readwrite')
+        tx.objectStore('workspaces').put({ owner: 'personal-owner', enabled: true, activePack: '', account: { id: 'personal-owner', displayName: 'Personal developer', accountType: 'Personal' }, operations: [{ id: 'pending-private-answer', payload: { answer: 'Private draft' } }], packs: [] })
+        tx.oncomplete = () => { request.result.close(); localStorage.setItem('sensei-offline-owner', 'personal-owner'); resolve() }
+      }
+    })
+  })
+  fixture.control.type = 'Work'; await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await page.goto('/work'); await expect(page.locator('.work-project-list li')).toHaveCount(3)
+  expect(await page.evaluate(() => localStorage.getItem('sensei-offline-owner'))).toBeNull()
+  const pending = () => page.evaluate(async () => new Promise<string>((resolve, reject) => {
+    const request = indexedDB.open('sensei-offline', 2)
+    request.onerror = () => reject(request.error)
+    request.onsuccess = () => { const value = request.result.transaction('workspaces').objectStore('workspaces').get('personal-owner'); value.onsuccess = () => { resolve(value.result.operations[0].payload.answer); request.result.close() } }
+  }))
+  expect(await pending()).toBe('Private draft')
+  fixture.control.offline = true; await page.reload()
+  await expect(page.getByRole('heading', { name: 'Could not connect', exact: true })).toBeVisible()
+  await expect(page.locator('.work-page')).toHaveCount(0); expect(await pending()).toBe('Private draft')
+  fixture.control.offline = false; fixture.control.type = 'Personal'; await page.goto('/learn')
+  await expect(page.locator('.main-nav a[href="/practice"]')).toHaveCount(1); expect(await pending()).toBe('Private draft')
+})

@@ -10,6 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../Modules/Organizations/Sensei.Modules.Organizations.Api/Sensei.Modules.Organizations.Api.csproj" />
+    <ProjectReference Include="../Modules/Organizations/Sensei.Modules.Organizations.Infrastructure/Sensei.Modules.Organizations.Infrastructure.csproj" />
     <ProjectReference Include="../Modules/Interviews/Sensei.Modules.Interviews.Api/Sensei.Modules.Interviews.Api.csproj" />
     <ProjectReference Include="../Modules/Interviews/Sensei.Modules.Interviews.Infrastructure/Sensei.Modules.Interviews.Infrastructure.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />

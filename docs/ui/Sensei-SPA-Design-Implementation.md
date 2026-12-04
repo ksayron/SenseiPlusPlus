@@ -49,7 +49,6 @@ Screenshots under `spa-screenshots/` record populated fixture-based pages at des
 - [Today — Coastal desktop](spa-screenshots/desktop-coastal-today.png)
 - [Today — Coastal Night desktop](spa-screenshots/desktop-coastal-night-today.png)
 - [Material — Coastal Night phone, 320px](spa-screenshots/phone-coastal-night-material.png)
-- [Experience — Coastal phone, 320px](spa-screenshots/phone-coastal-experience.png)
 - [Saved exercise input — Coastal Night desktop](spa-screenshots/session-desktop-coastal-night.png)
 
 The [standalone gallery](Sensei-UI-Demo.md) remains available for component states and experimental palettes. Product screens use the selected light/night pair.

@@ -23,7 +23,7 @@ React + TypeScript learning workbench for the Sensei++ modular-monolith API.
 
 See [local authentication and recovery](../docs/16-local-authentication.md). Existing development profiles receive no default password; use the documented interactive recovery command to access their preserved data. Hosted sign-up and recovery policy remain separate work.
 
-Reflect and Experience were removed from the learner client on 2 December 2026. Their old URLs redirect to `/profile`; the app no longer loads or edits those journals. Existing backend endpoints, demo seed data and stored records remain intact pending a separate backend cleanup.
+Reflect and Experience are retired across the web client, backend and local tooling. Their old web URLs redirect to `/profile`; retired APIs return 404. The `RetireWorkJournals` migration deletes the old journal tables and their stored records. The standalone UI demo contains only the component gallery.
 
 ## Run locally
 

@@ -1,3 +1,5 @@
+import { WorkAccountSettings } from '../work/WorkAccountSettings'
+import { useAccount } from '../auth/AccountContext'
 import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { ConnectionsPage } from '../agent/AgentPages'
@@ -8,10 +10,12 @@ import './settings.css'
 export function SettingsPage() {
   useLocale()
   const { hash } = useLocation()
+  const isWork = useAccount().accountType === 'Work'
   const accessibility = useRef<HTMLElement>(null)
   useEffect(() => {
     if (hash === '#accessability') accessibility.current?.scrollIntoView()
   }, [hash])
+  if (isWork) return <WorkAccountSettings />
   return <div className="settings-page">
     <ConnectionsPage embedded />
     <section id="accessability" ref={accessibility} className="learning settings-accessibility" aria-labelledby="accessability-title">

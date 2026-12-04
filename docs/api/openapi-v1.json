@@ -69,6 +69,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -116,6 +119,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -136,6 +142,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -176,6 +185,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -196,6 +208,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -216,6 +231,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -247,6 +265,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -268,6 +289,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -329,6 +353,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -428,6 +455,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -449,6 +479,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -489,6 +522,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -558,6 +594,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -643,6 +682,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -712,6 +754,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -744,6 +789,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -904,6 +952,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -939,6 +990,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -981,6 +1035,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -1002,6 +1059,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -1053,6 +1113,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -1357,6 +1420,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -1419,6 +1485,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -1537,6 +1606,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -1655,6 +1727,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -1773,6 +1848,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -1794,6 +1872,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -1856,6 +1937,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -1896,6 +1980,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -1947,6 +2034,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -1998,6 +2088,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2030,6 +2123,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2051,6 +2147,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2091,6 +2190,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2132,6 +2234,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2180,6 +2285,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2220,6 +2328,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2252,6 +2363,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2301,6 +2415,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2340,6 +2457,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2372,6 +2492,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2423,6 +2546,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2471,6 +2597,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2503,6 +2632,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2544,6 +2676,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2585,6 +2720,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2617,6 +2755,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2672,6 +2813,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2723,6 +2867,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2770,6 +2917,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2833,6 +2983,2787 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/current": {
+      "get": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "GetCurrentOrganization",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization}": {
+      "get": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "GetOrganization",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "UpdateOrganization",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Strong ETag of the resource's current version, including double quotes. Required for this mutation.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization}/employees": {
+      "get": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "ListOrganizationEmployees",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size from 1 to 100; defaults to 25.",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Opaque nextCursor from the preceding page. Keep owner and filters unchanged.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelopeOfEmployeeView"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization}/projects": {
+      "get": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "ListOrganizationProjects",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size from 1 to 100; defaults to 25.",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Opaque nextCursor from the preceding page. Keep owner and filters unchanged.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelopeOfProjectResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "CreateOrganizationProject",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization}/projects/{project}": {
+      "get": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "GetOrganizationProject",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "UpdateOrganizationProject",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Strong ETag of the resource's current version, including double quotes. Required for this mutation.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization}/projects/{project}/members": {
+      "get": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "ListProjectMembers",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size from 1 to 100; defaults to 25.",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Opaque nextCursor from the preceding page. Keep owner and filters unchanged.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelopeOfMembershipView"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization}/projects/{project}/members/{owner}": {
+      "put": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "AssignProjectMember",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Strong ETag of the resource's current version, including double quotes. Required for this mutation.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembershipInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "RemoveProjectMember",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Strong ETag of the resource's current version, including double quotes. Required for this mutation.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization}/projects/{project}/repository-links": {
+      "get": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "ListProjectRepositoryLinks",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size from 1 to 100; defaults to 25.",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Opaque nextCursor from the preceding page. Keep owner and filters unchanged.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelopeOfRepositoryLinkView"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization}/projects/{project}/repository-links/{repository}": {
+      "put": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "LinkProjectRepository",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Strong ETag of the resource's current version, including double quotes. Required for this mutation.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "UnlinkProjectRepository",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Strong ETag of the resource's current version, including double quotes. Required for this mutation.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization}/projects/{project}/repositories/{repository}/members/{owner}": {
+      "put": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "AssignProjectRepository",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Strong ETag of the resource's current version, including double quotes. Required for this mutation.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "RevokeProjectRepository",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Strong ETag of the resource's current version, including double quotes. Required for this mutation.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization}/projects/{project}/repositories": {
+      "get": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "ListAccessibleProjectRepositories",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size from 1 to 100; defaults to 25.",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Opaque nextCursor from the preceding page. Keep owner and filters unchanged.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelopeOfRepositoryResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization}/projects/{project}/repositories/{repository}": {
+      "get": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "GetAccessibleProjectRepository",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization}/repositories": {
+      "get": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "ListRegisteredRepositories",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size from 1 to 100; defaults to 25.",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Opaque nextCursor from the preceding page. Keep owner and filters unchanged.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelopeOfRepositoryResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "RegisterOrganizationRepository",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepositoryInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{organization}/repositories/{repository}": {
+      "get": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "GetRegisteredRepository",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Organizations"
+        ],
+        "operationId": "RenameOrganizationRepository",
+        "parameters": [
+          {
+            "name": "organization",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Strong ETag of the resource's current version, including double quotes. Required for this mutation.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositoryResource"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2910,6 +5841,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -2973,6 +5907,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -3030,6 +5967,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -3143,6 +6083,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -3241,6 +6184,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -3318,6 +6264,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -3388,6 +6337,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -3445,6 +6397,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -3558,6 +6513,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -3646,6 +6604,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -3697,6 +6658,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -3748,6 +6712,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -3833,6 +6800,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -3902,6 +6872,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -3971,6 +6944,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -4074,6 +7050,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -4146,6 +7125,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -4228,6 +7210,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -4297,6 +7282,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -4378,6 +7366,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -4459,6 +7450,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -4548,6 +7542,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -4641,6 +7638,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -4721,6 +7721,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -4793,6 +7796,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -4874,6 +7880,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -5001,6 +8010,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -5128,6 +8140,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -5255,6 +8270,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -5382,6 +8400,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -5518,6 +8539,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -5654,6 +8678,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -5790,6 +8817,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -5926,6 +8956,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -6062,6 +9095,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -6141,6 +9177,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -6213,6 +9252,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -6316,6 +9358,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -6404,6 +9449,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -6489,6 +9537,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -6614,6 +9665,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -6720,6 +9774,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -6805,6 +9862,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -6874,6 +9934,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -6959,6 +10022,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -7044,6 +10110,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -7169,6 +10238,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -7218,6 +10290,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -7267,6 +10342,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -7305,6 +10383,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -7333,6 +10414,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -7384,6 +10468,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -7442,6 +10529,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -7520,6 +10610,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -7626,6 +10719,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -7718,6 +10814,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -7795,6 +10894,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -7920,6 +11022,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -7997,6 +11102,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8075,6 +11183,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8132,6 +11243,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8220,6 +11334,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8335,6 +11452,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8356,6 +11476,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8396,6 +11519,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8417,6 +11543,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8449,6 +11578,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8488,6 +11620,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8520,6 +11655,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8561,6 +11699,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8602,6 +11743,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8653,6 +11797,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8712,6 +11859,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8754,6 +11904,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8786,6 +11939,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8845,6 +12001,9 @@
           },
           "401": {
             "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
           }
         },
         "security": [
@@ -8864,7 +12023,9 @@
           "displayName",
           "uiLocale",
           "answerLanguage",
-          "timeZone"
+          "timeZone",
+          "accountType",
+          "organizationId"
         ],
         "type": "object",
         "properties": {
@@ -8886,8 +12047,22 @@
           },
           "timeZone": {
             "type": "string"
+          },
+          "accountType": {
+            "$ref": "#/components/schemas/AccountType"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           }
         }
+      },
+      "AccountType": {
+        "enum": [
+          "Personal",
+          "Work"
+        ]
       },
       "ActivityReceipt": {
         "required": [
@@ -9685,6 +12860,26 @@
             ]
           },
           "note": {
+            "type": "string"
+          }
+        }
+      },
+      "EmployeeView": {
+        "required": [
+          "id",
+          "displayName",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
             "type": "string"
           }
         }
@@ -10890,6 +14085,37 @@
           }
         }
       },
+      "MembershipInput": {
+        "required": [
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/ProjectRole"
+          }
+        }
+      },
+      "MembershipView": {
+        "required": [
+          "id",
+          "displayName",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/ProjectRole"
+          }
+        }
+      },
       "MutationResource": {
         "required": [
           "outcomeId",
@@ -11005,6 +14231,41 @@
           }
         }
       },
+      "OrganizationInput": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "OrganizationResource": {
+        "required": [
+          "id",
+          "name",
+          "isManager",
+          "versionToken"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isManager": {
+            "type": "boolean"
+          },
+          "versionToken": {
+            "type": "string"
+          }
+        }
+      },
       "PageEnvelopeOfAssessmentJobResource": {
         "required": [
           "items",
@@ -11035,6 +14296,25 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ConceptResource"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PageEnvelopeOfEmployeeView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmployeeView"
             }
           },
           "nextCursor": {
@@ -11138,6 +14418,44 @@
           }
         }
       },
+      "PageEnvelopeOfMembershipView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MembershipView"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PageEnvelopeOfProjectResource": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectResource"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "PageEnvelopeOfPublishedPack": {
         "required": [
           "items",
@@ -11149,6 +14467,44 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PublishedPack"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PageEnvelopeOfRepositoryLinkView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepositoryLinkView"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PageEnvelopeOfRepositoryResource": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepositoryResource"
             }
           },
           "nextCursor": {
@@ -11368,6 +14724,67 @@
             "description": "Request trace identifier for diagnostics."
           }
         }
+      },
+      "ProjectInput": {
+        "required": [
+          "name",
+          "summary"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        }
+      },
+      "ProjectResource": {
+        "required": [
+          "id",
+          "name",
+          "summary",
+          "role",
+          "versionToken"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "role": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/ProjectRole"
+              }
+            ]
+          },
+          "versionToken": {
+            "type": "string"
+          }
+        }
+      },
+      "ProjectRole": {
+        "enum": [
+          "Lead",
+          "Developer",
+          "Observer",
+          null
+        ]
       },
       "PublishedPack": {
         "required": [
@@ -11687,6 +15104,61 @@
           },
           "kind": {
             "$ref": "#/components/schemas/RelationKind"
+          }
+        }
+      },
+      "RepositoryInput": {
+        "required": [
+          "name",
+          "remote"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "remote": {
+            "type": "string"
+          }
+        }
+      },
+      "RepositoryLinkView": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "RepositoryResource": {
+        "required": [
+          "id",
+          "name",
+          "remote",
+          "versionToken"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "remote": {
+            "type": "string"
+          },
+          "versionToken": {
+            "type": "string"
           }
         }
       },
@@ -12745,6 +16217,9 @@
     },
     {
       "name": "Administration"
+    },
+    {
+      "name": "Organizations"
     },
     {
       "name": "Identity"

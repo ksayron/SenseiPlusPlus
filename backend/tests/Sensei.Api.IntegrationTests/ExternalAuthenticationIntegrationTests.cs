@@ -127,18 +127,19 @@ public sealed class ExternalAuthenticationIntegrationTests(PostgreSqlFixture fix
         var account = await client.GetFromJsonAsync<JsonElement>("/api/v1/auth/me"); var owner = account.GetProperty("id").GetGuid();
         Assert.Equal(identity.Email, account.GetProperty("email").GetString());
         Assert.False((await client.GetFromJsonAsync<JsonElement>("/api/v1/auth/methods")).GetProperty("hasPassword").GetBoolean());
-        var response = await client.PostAsJsonAsync("/api/v1/work/episodes", new { title = "Owned before another login", setting = "PersonalProject", eventDate = "2026-10-04", role = "Developer", summary = "Stable provider ID" });
+        var conceptId = await ContentTestFixtures.GoalConcept(factory);
+        var response = await client.PostAsJsonAsync("/api/v1/learning/goals", new { intention = "Owned before another login", conceptIds = new[] { conceptId } });
         // Refresh CSRF after the principal changed.
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         await Csrf(client);
-        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/v1/work/episodes", new { title = "Owned before another login", setting = "PersonalProject", eventDate = "2026-10-04", role = "Developer", summary = "Stable provider ID" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/v1/learning/goals", new { intention = "Owned before another login", conceptIds = new[] { conceptId } })).StatusCode);
         await Logout(client);
         var changed = identity with { Name = "Renamed profile", Email = $"changed-{Guid.NewGuid():N}@example.test", Username = "renamed-profile", Verified = false };
         Success(await Flow(factory, client, provider, changed));
         var again = await client.GetFromJsonAsync<JsonElement>("/api/v1/auth/me");
         Assert.Equal(owner, again.GetProperty("id").GetGuid()); Assert.Equal(identity.Email, again.GetProperty("email").GetString());
         Assert.Equal(identity.Name, again.GetProperty("displayName").GetString());
-        Assert.Single((await client.GetFromJsonAsync<JsonElement>("/api/v1/work/episodes")).GetProperty("items").EnumerateArray());
+        Assert.Single((await client.GetFromJsonAsync<JsonElement>("/api/v1/learning/goals")).GetProperty("items").EnumerateArray());
         var methods = await client.GetFromJsonAsync<JsonElement>("/api/v1/auth/methods");
         var profile = Assert.Single(methods.GetProperty("profiles").EnumerateArray());
         Assert.Equal("Renamed profile", profile.GetProperty("displayName").GetString());
@@ -314,12 +315,13 @@ public sealed class ExternalAuthenticationIntegrationTests(PostgreSqlFixture fix
         var identity = Identity("GitHub"); Success(await Flow(factory, client, "GitHub", identity, "link"));
         await Csrf(client);
         Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync("/api/v1/auth/external/GitHub/start", new { purpose = "link", returnPath = "/connections" })).StatusCode);
-        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/v1/work/episodes", new { title = "Keep after disconnect", setting = "PersonalProject", eventDate = "2026-10-04", role = "Developer", summary = "Preserve owner" })).StatusCode);
+        var conceptId = await ContentTestFixtures.GoalConcept(factory);
+        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/v1/learning/goals", new { intention = "Keep after disconnect", conceptIds = new[] { conceptId } })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync("/api/v1/auth/external/GitHub/disconnect", new { })).StatusCode);
         var methods = await client.GetFromJsonAsync<JsonElement>("/api/v1/auth/methods");
         Assert.True(methods.GetProperty("hasPassword").GetBoolean()); Assert.Empty(methods.GetProperty("profiles").EnumerateArray());
         Assert.Equal(owner, (await client.GetFromJsonAsync<JsonElement>("/api/v1/auth/me")).GetProperty("id").GetGuid());
-        Assert.Single((await client.GetFromJsonAsync<JsonElement>("/api/v1/work/episodes")).GetProperty("items").EnumerateArray());
+        Assert.Single((await client.GetFromJsonAsync<JsonElement>("/api/v1/learning/goals")).GetProperty("items").EnumerateArray());
     }
 
     [Fact]

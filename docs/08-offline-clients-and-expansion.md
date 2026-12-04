@@ -1,5 +1,9 @@
 # Offline learning, native clients and product expansion
 
+The current [account and organization implementation](b2b/organizations-and-accounts.md) separates Personal and Work accounts and uses direct project memberships without teams. Company management is separate from platform Editor/Admin authority; the linked record defines the delivered scope and supersedes historical organization-role proposals below.
+
+> Historical design/implementation record. Reflect and Experience are retired; their routes, workflows and journal storage are removed. Use [PRODUCT.md](../PRODUCT.md) for current scope and the current agent/extension READMEs for supported commands.
+
 **Added 17 September 2026; learning delivery timing revised 24 September 2026.** Useful offline learning remains an architectural product requirement. The agreed [learning phases](09-learning-system.md#delivery-phases) place working packs, local execution and synchronization in **Phase 4**, after the web learning foundation. Phase 1 establishes stable fact IDs, pinned content versions and retry-safe operations; it does not implement a service worker, local answer database or disconnected restart guarantee. Native apps, CLI/IDE and enterprise capabilities remain expansion tracks.
 
 ## Offline product contract

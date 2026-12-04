@@ -7,18 +7,9 @@ const concept = {
   locale: 'en', difficulty: 'Intermediate', isActive: true, createdAt: '2026-10-01T09:00:00Z', versionToken: 'v1',
 }
 const topic = { concept, relations: [], materialVersions: ['material-1'], availableFamilies: 3 }
-const episode = {
-  id: 'episode-1', title: 'Made webhook retries observable', setting: 'PersonalProject', eventDate: '2026-10-01',
-  role: 'Backend developer', summary: 'Traced duplicate delivery and documented the retry boundary.', isArchived: false,
-}
 const observation = {
   id: 'signal-1', conceptId: concept.id, aspect: 'Explained retry limits from memory',
   signalKind: 'Explanation', sourceKind: 'Declaration', assistance: 'None', status: 'Active', observedAt: '2026-10-01T09:00:00Z',
-}
-const experience = {
-  id: 'entry-1', isArchived: false, revisions: [{ number: 1, title: 'A safer retry boundary',
-    context: 'Investigated duplicated webhooks and made delivery failures inspectable.', role: 'Designed and implemented the retry policy',
-    impactState: 'Qualitative', conceptIds: [concept.id], approvalState: 'Draft' }],
 }
 
 async function fixtures(page: Page) {
@@ -46,9 +37,7 @@ async function fixtures(page: Page) {
     let items: unknown[] = []
     if (path === '/api/v1/learning/concepts') items = [concept]
     if (path === '/api/v1/learning/topics') items = [topic]
-    if (path === '/api/v1/work/episodes') items = [episode]
     if (path === '/api/v1/evidence/observations') items = [observation]
-    if (path === '/api/v1/experience/entries') items = [experience]
     return route.fulfill({ json: { items, nextCursor: null } })
   })
 }

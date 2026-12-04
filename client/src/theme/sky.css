@@ -127,26 +127,19 @@ h1, h2, h3 { font-weight: 800; letter-spacing: -.02em; text-wrap: balance; }
 .path-step h3 { margin: 0 0 5px; font-size: 1rem; }
 .path-step p { color: var(--muted-foreground); font-size: .875rem; line-height: 1.45; margin: 0; }
 .path-library { display: flex; justify-content: center; gap: 8px; align-items: center; border-top: 2px solid var(--border); padding-top: 18px; font-weight: 800; font-size: .875rem; text-decoration: none; }
-.panel, .concept-card, .timeline-card, .experience-card, .collection-toolbar, .learning-panel, .learning-card { border-width: 2px; }
+.panel, .concept-card, .collection-toolbar, .learning-panel, .learning-card { border-width: 2px; }
 .panel-header { border-bottom: 0; padding: 18px 20px 8px; }
 .panel-header > div > span { display: none; }
 .panel-header h2 { font-size: 1.125rem; }
 .panel-header button { padding: 0; text-decoration: none; color: var(--link-color); }
-.reflection-item { padding: 16px 20px 22px; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; }
-.reflection-item > svg { display: none; }
-.reflection-date { background: var(--violet-surface); color: var(--violet-ink); }
-.reflection-date span { color: inherit; }
-.reflection-item h3 { margin: 5px 0; font-size: 1rem; }
-.reflection-item p { font-size: .875rem; }
 .signal-rank { font-family: var(--font-ui); font-weight: 800; background: var(--accent); color: var(--link-color); }
 .signal-rank--2 { background: var(--violet-surface); color: var(--violet-ink); }
 .signal-rank--3 { background: var(--orange-surface); color: var(--orange-ink); }
 .prompt-card { border: 2px solid color-mix(in srgb, var(--guidance-foreground) 25%, var(--guidance)); gap: 12px; padding: 20px; }
 .prompt-card span { font-weight: 800; font-size: .875rem; }
 .prompt-card p { margin-top: 5px; }
-.journal-count strong { color: var(--violet-ink); font-weight: 800; }
 .big-empty { border: 2px solid var(--border); }
-.difficulty, .tag-row span, .timeline-meta span { font-weight: 700; }
+.difficulty, .tag-row span { font-weight: 700; }
 
 .learning-nav { gap: 8px; border-bottom: 2px solid var(--border); }
 .learning-nav a { text-decoration: none; border: 2px solid transparent; font-size: .875rem; font-weight: 800; }

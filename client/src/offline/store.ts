@@ -60,12 +60,13 @@ export async function update<T>(owner: string, change: (value: Workspace) => T, 
   })
 }
 export function newWorkspace(account: Account): Workspace {
+  if (account.accountType === 'Work' || account.organizationId) throw new Error('Work accounts require a connection.')
   return { owner: account.id, account, deviceId: crypto.randomUUID(), sequence: 0, enabled: true, activePack: '', packs: [], server: emptySnapshot(), operations: [], acknowledgedOperations: [], cursor: null, lastSync: null, serverTime: null, localTimeAtSync: 0, error: '', persistent: false, assets: {} }
 }
 export async function offlineAccount(): Promise<Account | null> {
   const owner = localStorage.getItem(LAST_OWNER)
   if (!owner) return null
-  try { const value = await workspace(owner); return value?.enabled && value.activePack ? value.account : null } catch { return null }
+  try { const value = await workspace(owner); return value?.enabled && value.activePack && value.account.accountType !== 'Work' && !value.account.organizationId ? value.account : null } catch { return null }
 }
 export async function forget(owner: string, exported = false) {
   await update(owner, value => {

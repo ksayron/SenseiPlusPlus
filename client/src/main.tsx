@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { PersonalRoute } from './auth/PersonalRoute'
 import { AgentConsentPage, ConnectionsRedirect } from './agent/AgentPages'
 import { AuthGate, SignOutPage } from './auth/AuthGate'
 import { ExternalAuthenticationResult } from './auth/ExternalAuthentication'
@@ -26,7 +27,7 @@ import { startSync } from './offline/sync'
 const router = createBrowserRouter([
   { path: '/auth/result', element: <ExternalAuthenticationResult /> },
   { path: '/interview-room/:id', element: <GuestInterviewPage /> },
-  { path: '/agent/authorize', element: <AuthGate><AgentConsentPage /></AuthGate> },
+  { path: '/agent/authorize', element: <AuthGate><PersonalRoute><AgentConsentPage /></PersonalRoute></AuthGate> },
   { path: '/connections', element: <ConnectionsRedirect /> },
   { path: '/sign-out', element: <AuthGate><SignOutPage /></AuthGate> },
   { path: '/evidence/*', element: <Navigate to="/profile" replace /> },

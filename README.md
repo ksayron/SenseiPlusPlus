@@ -4,7 +4,7 @@ The [separate administration app](admin-client/README.md) provides Editor conten
 
 The [offline PWA implementation](docs/26-offline-learning.md) adds downloaded practice, durable device saves, goals/roadmaps, profile priorities, review scheduling and owner-scoped synchronization. Launch the built client with `./scripts/Start-Local.ps1 -Service Client -Offline`, then enable it in **Learn → Offline library**.
 
-Sensei++ helps developers turn learning and engineering work into retained understanding, visible growth, and credible accounts of their experience.
+Sensei++ provides technical materials, practical exercises, code-understanding checks, interviews and a knowledge profile.
 
 The [native Android client](mobile/README.md) adds browser sign-in, topic reading, practice sessions, and account-scoped device recovery. Build/install with `./scripts/Build-Mobile.ps1`; use `./scripts/Start-MobileLocal.ps1` for the local emulator profile.
 
@@ -24,9 +24,9 @@ The [original learning specification](docs/inputs/learning-system-specification.
 The optional [free-only AI gateway](docs/17-free-only-ai-gateway.md) has offline adapters and pilot tooling. AI configuration and live provider review are deferred; core learning does not call it.
 The [durable assessment pipeline](docs/19-durable-attempt-assessments.md) supports a separate optional request after saving an attempt, with PostgreSQL recovery and attributed exploratory feedback. The shipped route policy remains unavailable while provider activation is deferred.
 
-The [local evidence agent](docs/20-local-evidence-agent.md) provides an opt-in Windows CLI watcher, protected evidence inbox, contribution notes and reviewed sanitized draft export. Collection runs without the backend. [Authenticated import](docs/21-authenticated-evidence-import.md) adds browser consent, an encrypted submission queue and manual sync into an unassessed Experience draft. The [Windows VS Code extension](docs/28-vscode-work-capture.md) adds automatic selected work capture and in-editor review over that shared agent.
+The [local agent](agent-spp/README.md) and [Windows VS Code extension](extensions/vscode/README.md) provide staged-code understanding checks, protected local answers and explicit synchronization of completed results.
 
-The [`backend`](backend/README.md) contains the modular-monolith host and domain-aware module CRUDs. The [`client`](client/README.md) is a responsive React + TypeScript workbench for learning, reflection, evidence, and revisioned experience.
+The [`backend`](backend/README.md) contains the modular-monolith host and domain-aware module CRUDs. The [`client`](client/README.md) is a responsive React + TypeScript workbench for learning, practice, interviews and concept knowledge.
 
 The [`agent-spp`](agent-spp/README.md) contains the agent's own .NET solution, CLI, portable capture core, Windows storage adapter, synchronization adapter and tests. Open `agent-spp/AgentSpp.sln` to work on it independently. The dependency-free transport contracts shared by the agent and backend live in `shared/Sensei.Client.Contracts`.
 

@@ -1,5 +1,7 @@
 # Authenticated local evidence import
 
+> Historical design/implementation record. Reflect and Experience are retired; their routes, workflows and journal storage are removed. Use [PRODUCT.md](../PRODUCT.md) for current scope and the current agent/extension READMEs for supported commands.
+
 The Windows CLI can capture, annotate, preview, confirm, queue, manually synchronize, and open an imported Experience draft. This increment advances issues [33](https://github.com/ksayron/SenseiPlusPlus/issues/33) and [34](https://github.com/ksayron/SenseiPlusPlus/issues/34); neither is fully delivered. Collection remains independent of the server, OAuth, PostgreSQL and AI. Watching never sends evidence.
 
 ## Setup

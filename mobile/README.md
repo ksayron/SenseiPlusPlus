@@ -73,7 +73,7 @@ Drafts are saved to SQLite as they change. A mutation and its operation ID are j
 
 An uncertain request blocks further mutations for the same session until retried. Rejected/conflicting requests require **Reload server version and keep draft**, followed by review and an explicit new action. Reauthentication preserves the original owner's drafts. Signing out retains local work under its owner and clears private views; it never sends another owner's journal under a new login.
 
-This is connected learning with local recovery. Downloaded libraries, airplane-mode practice, the offline sync engine, Windows/iOS builds, reflection/experience workflows, AI activation and store publication are outside this increment. The curated background-worker pack remains Draft.
+This is connected learning with local recovery. Downloaded libraries, airplane-mode practice, the offline sync engine, Windows/iOS builds, AI activation and store publication are outside this increment. The curated background-worker pack remains Draft.
 
 See [the implementation and verification record](../docs/27-native-android-client.md) for measured results, screenshots and platform limits.
 

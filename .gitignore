@@ -2,6 +2,7 @@
 **/obj/
 .vs/
 .tmp/
+/.local/
 .env
 .env.*
 !.env.example

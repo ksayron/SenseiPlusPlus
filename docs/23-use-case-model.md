@@ -1,5 +1,7 @@
 # Лабораторная работа 4 — UML диаграмма прецедентов Sensei++
 
+> Historical design/implementation record. Reflect and Experience are retired; their routes, workflows and journal storage are removed. Use [PRODUCT.md](../PRODUCT.md) for current scope and the current agent/extension READMEs for supported commands.
+
 Разработана модель вариантов использования планируемой информационной системы Sensei++. Она показывает цели трёх ролей, их иерархию, взаимодействие с публичными прецедентами и обязательные либо условные связи между прецедентами. Модель описывает целевое поведение системы и не оценивает готовность программного кода.
 
 **Тема:** Объектно-ориентированное моделирование. UML — диаграммы поведения.

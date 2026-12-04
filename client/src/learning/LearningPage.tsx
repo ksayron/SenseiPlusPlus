@@ -1,3 +1,4 @@
+import { useAccount } from '../auth/AccountContext'
 import { t, useLocale, plural } from '../i18n'
 import { Button } from "../components/ui/button";
 import { ui } from "./uiMessages";
@@ -43,6 +44,7 @@ export function ErrorNotice({ error }: { error?: string }) {
 }
 export function LearningPage() {
   useLocale();
+  const isWork = useAccount().accountType === 'Work';
   const [owner, setOwner] = useState(getOwnerId);
   const catalog = useLoad(catalogueTopics, owner);
   useEffect(() => {
@@ -59,10 +61,10 @@ export function LearningPage() {
       <nav className="learning-nav" aria-label={ui.learning}>
         <NavLink to="/learn" end>{ui.learningHome}</NavLink>
         <NavLink to="/learn/materials">{t("Material library")}</NavLink>
-        {catalog.data?.some(topic => topic.availableFamilies > 0) && <NavLink to="/practice/session-setup">{ui.dailyPractice}</NavLink>}
+        {!isWork && catalog.data?.some(topic => topic.availableFamilies > 0) && <NavLink to="/practice/session-setup">{ui.dailyPractice}</NavLink>}
         <NavLink to="/learn/bookmarks">{t("Bookmarks")}</NavLink>
       </nav>
-      <OfflineStatus />
+      {!isWork && <OfflineStatus />}
       <Routes>
         <Route path="/learn" element={<ReadingHome />} />
         <Route path="/learn/materials" element={<MaterialLibrary />} />
@@ -70,7 +72,7 @@ export function LearningPage() {
         <Route path="/learn/bookmarks" element={<BookmarksPage />} />
         <Route path="/learn/topics" element={<Navigate to="/learn/materials" replace />} />
         <Route path="/learn/topics/:id" element={<MaterialSectionRedirect />} />
-        <Route path="/learn/roadmaps/:id" element={<RoadmapWorkspace />} />
+        {!isWork && <Route path="/learn/roadmaps/:id" element={<RoadmapWorkspace />} />}
         <Route
           path="*"
           element={

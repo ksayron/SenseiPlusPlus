@@ -21,7 +21,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const generation = useRef(0)
   const accept = useCallback((next: Account | null) => {
     generation.current++
-    setAuthenticatedOwner(next?.id ?? '')
+    if (next?.accountType === 'Work') localStorage.removeItem(LAST_OWNER)
+    setAuthenticatedOwner(next?.id ?? '', next?.accountType ?? 'Personal')
     setAccount(next)
     setPending(false)
     setError('')
@@ -33,7 +34,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       if (version === generation.current) {
         if (localStorage.getItem('sensei-local-locked') === next.id) accept(null)
         else {
-          if ((await workspace(next.id).catch(() => undefined))?.enabled) localStorage.setItem(LAST_OWNER, next.id)
+          if (next.accountType !== 'Work' && (await workspace(next.id).catch(() => undefined))?.enabled) localStorage.setItem(LAST_OWNER, next.id)
           else if (localStorage.getItem(LAST_OWNER) !== next.id) localStorage.removeItem(LAST_OWNER)
           if (version === generation.current) accept(next)
         }
@@ -57,13 +58,14 @@ export function AuthGate({ children }: { children: ReactNode }) {
     const focused = () => { void refresh() }
     if (channel) channel.onmessage = changed
     window.addEventListener('focus', focused)
+    window.addEventListener('sensei-account-updated', focused)
     window.addEventListener('sensei-session-expired', expired)
     window.addEventListener('sensei-online-sign-in', signIn)
-    return () => { generation.current++; channel?.close(); window.removeEventListener('focus', focused); window.removeEventListener('sensei-session-expired', expired); window.removeEventListener('sensei-online-sign-in', signIn) }
+    return () => { generation.current++; channel?.close(); window.removeEventListener('focus', focused); window.removeEventListener('sensei-account-updated', focused); window.removeEventListener('sensei-session-expired', expired); window.removeEventListener('sensei-online-sign-in', signIn) }
   }, [accept, refresh])
   if (pending) return <main className="auth-shell"><div className="page-language"><LanguagePicker /></div><p role="status">{t("Checking sign-in…")}</p></main>
   if (error && !account) return <main className="auth-shell"><div className="page-language"><LanguagePicker /></div><section className="auth-form-panel"><h1>{t("Could not connect")}</h1><p role="alert">{t(error)}</p><Button onClick={() => void refresh()}>{t("Retry connection")}</Button></section></main>
-  if (!account) return <SignInForm onSignedIn={next => { localStorage.removeItem('sensei-local-locked'); resetCsrf(); accept(next); void workspace(next.id).then(value => { if (value?.enabled) localStorage.setItem(LAST_OWNER, next.id) }).catch(() => undefined); notifyAccounts() }} onContinueOffline={() => { void offlineAccount().then(next => { if (next) accept(next) }) }} />
+  if (!account) return <SignInForm onSignedIn={next => { localStorage.removeItem('sensei-local-locked'); resetCsrf(); accept(next); void workspace(next.id).then(value => { if (next.accountType !== 'Work' && value?.enabled) localStorage.setItem(LAST_OWNER, next.id) }).catch(() => undefined); notifyAccounts() }} onContinueOffline={() => { void offlineAccount().then(next => { if (next) accept(next) }) }} />
   return <AccountContext.Provider key={account.id} value={account}><div>{error && <div className="auth-connection-notice" role="alert">{t(error)}<Button variant="ghost" onClick={() => void refresh()}>{t("Retry connection")}</Button></div>}{children}</div></AccountContext.Provider>
 }
 
@@ -73,7 +75,7 @@ function SignInForm({ onSignedIn, onContinueOffline }: { onSignedIn: (account: A
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [appearance, updateAppearance] = useState(loadAppearance)
-  useEffect(() => { document.title = `${t(register ? 'Create account' : 'Sign in')} · Sensei++` }, [register, locale])
+  useEffect(() => { document.title = `${t(register ? 'Create account' : 'Sign in')} В· Sensei++` }, [register, locale])
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const data = new FormData(event.currentTarget)

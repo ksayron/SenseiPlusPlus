@@ -66,7 +66,7 @@ public sealed class MobileAuthenticationIntegrationTests(PostgreSqlFixture fixtu
         var profile = await native.GetFromJsonAsync<JsonElement>("/api/v1/auth/me"); Assert.Equal(owner, profile.GetProperty("id").GetGuid());
         Assert.Equal(HttpStatusCode.OK, (await native.GetAsync("/api/v1/learning/topics")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await native.PostAsJsonAsync("/api/v1/learning/session-previews", new { count = 3 })).StatusCode);
-        foreach (var path in new[] { "/api/v1/learning/concepts", "/api/v1/learning/offline-packs", "/api/v1/work/episodes", "/api/v1/evidence/observations", "/api/v1/auth/connections" })
+        foreach (var path in new[] { "/api/v1/learning/concepts", "/api/v1/learning/offline-packs", "/api/v1/evidence/observations", "/api/v1/auth/connections" })
             Assert.Equal(HttpStatusCode.Unauthorized, (await native.GetAsync(path)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await native.GetAsync("/api/v1/agent/profile")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await native.PostAsJsonAsync("/api/v1/learning/concept-relations", new { })).StatusCode);

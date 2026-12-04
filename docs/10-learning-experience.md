@@ -1,5 +1,7 @@
 # Learning experience: screens, interactions and recovery
 
+> Historical design/implementation record. Reflect and Experience are retired; their routes, workflows and journal storage are removed. Use [PRODUCT.md](../PRODUCT.md) for current scope and the current agent/extension READMEs for supported commands.
+
 **Decision date: 24 September 2026. Status: agreed Phase 1 experience, planned rather than implemented.**
 
 **Current library refinement, 3 December 2026:** the owner's later decision supersedes

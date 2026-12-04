@@ -12,7 +12,7 @@ Start with the root [DESIGN.md](../../DESIGN.md) and [Sky implementation notes](
 | [SPA Design Guidelines](Sensei-SPA-Design-Guidelines.md) | Historical Coastal/cobalt palette, typography, responsive shell, component states, and adoption rules. |
 | [Visual Identity and UI Guidelines](Sensei-Visual-Identity-and-UI-Guidelines.md) | Living Campus personality, illustration language, product distinctions, and shared identity. |
 | [Codex UI Implementation Handoff](Sensei-Codex-UI-Implementation-Handoff.md) | Workflow for implementing and verifying the reusable kit and authorized screens. |
-| [UI Demo](Sensei-UI-Demo.md) | Running the standalone reflection/gallery reference, current code locations, and verification limits. |
+| [UI Demo](Sensei-UI-Demo.md) | Running the standalone component gallery, current code locations, and verification limits. |
 | [SPA Design Implementation](Sensei-SPA-Design-Implementation.md) | Applied routes, shared theme sources, verification results and screenshots of the working application. |
 
 Native application design remains a separate scope. Historical screenshots and demo palettes are not acceptance evidence for the new Sky interface.

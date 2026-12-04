@@ -1,5 +1,7 @@
 # Learning subsystem: architecture and implementation contract
 
+> Historical design/implementation record. Reflect and Experience are retired; their routes, workflows and journal storage are removed. Use [PRODUCT.md](../PRODUCT.md) for current scope and the current agent/extension READMEs for supported commands.
+
 **Decision date: 24 September 2026. Status: agreed design, not implemented by this documentation change.**
 
 This document specifies the first learning milestone and the contracts needed for later expansion. Read it with [learner experience](10-learning-experience.md) and [delivery and verification](11-learning-delivery-plan.md). The [original supplied specification](inputs/learning-system-specification.md) is preserved byte-for-byte. Where it differs from the decisions below, this document governs the new learning work.

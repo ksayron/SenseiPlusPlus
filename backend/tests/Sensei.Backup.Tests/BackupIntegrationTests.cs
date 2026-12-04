@@ -193,7 +193,7 @@ public sealed class BackupIntegrationTests(BackupFixture fixture)
             }
             using var restored = new BackupFactory(fixture.Engine.Database.ForDatabase(recovered.Database));
             using var old = Client(restored, false); old.DefaultRequestHeaders.Add("Cookie", owner.Cookie);
-            Assert.Equal(HttpStatusCode.Unauthorized, (await old.GetAsync("/api/v1/experience/entries", ct)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await old.GetAsync("/api/v1/learning/goals", ct)).StatusCode);
             using var newA = Client(restored); using var newB = Client(restored);
             async Task Login(HttpClient client, string email)
             {
@@ -201,8 +201,10 @@ public sealed class BackupIntegrationTests(BackupFixture fixture)
                 Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/v1/auth/login", new { email, password = Password }, ct)).StatusCode);
             }
             await Login(newA, owner.Email); await Login(newB, other.Email);
-            Assert.Equal(HttpStatusCode.OK, (await newA.GetAsync($"/api/v1/experience/entries/{goalId}", ct)).StatusCode);
-            Assert.Equal(HttpStatusCode.NotFound, (await newB.GetAsync($"/api/v1/experience/entries/{goalId}", ct)).StatusCode);
+            var ownGoals = await newA.GetFromJsonAsync<JsonElement>("/api/v1/learning/goals", ct);
+            var otherGoals = await newB.GetFromJsonAsync<JsonElement>("/api/v1/learning/goals", ct);
+            Assert.Contains(ownGoals.GetProperty("items").EnumerateArray(), x => x.GetProperty("id").GetGuid() == goalId);
+            Assert.DoesNotContain(otherGoals.GetProperty("items").EnumerateArray(), x => x.GetProperty("id").GetGuid() == goalId);
             Assert.Equal(HttpStatusCode.OK, (await newA.GetAsync($"/api/v1/learning/attempts/{attemptId}", ct)).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await newB.GetAsync($"/api/v1/learning/attempts/{attemptId}", ct)).StatusCode);
             using var staleCli = Client(restored, false); staleCli.DefaultRequestHeaders.Authorization = new("Bearer", tokens.GetProperty("access_token").GetString());
@@ -211,7 +213,7 @@ public sealed class BackupIntegrationTests(BackupFixture fixture)
                 { ["grant_type"] = "refresh_token", ["client_id"] = AgentOAuth.ClientId, ["refresh_token"] = tokens.GetProperty("refresh_token").GetString()! }), ct);
             Assert.Equal(HttpStatusCode.BadRequest, refresh.StatusCode);
             Assert.Equal("target_exists", (await Assert.ThrowsAsync<BackupException>(() => fixture.Engine.Recover(receipt.Id, fixture.Identity, false, ct))).Code);
-            Assert.Equal(HttpStatusCode.OK, (await a.GetAsync("/api/v1/experience/entries", ct)).StatusCode); // Source authentication was untouched.
+            Assert.Equal(HttpStatusCode.OK, (await a.GetAsync("/api/v1/learning/goals", ct)).StatusCode); // Source authentication was untouched.
             Assert.Equal(HttpStatusCode.OK, (await mobile.GetAsync("/api/v1/auth/me", ct)).StatusCode);
             if (Environment.GetEnvironmentVariable("SENSEI_BACKUP_TEST_REPORT") is { } reportPath)
             {

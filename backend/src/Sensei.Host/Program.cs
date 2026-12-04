@@ -1,3 +1,6 @@
+using Sensei.Modules.Organizations.Api;
+using Sensei.Modules.Organizations.Application;
+using Sensei.Modules.Organizations.Infrastructure;
 using Sensei.Host.Authentication;
 using Sensei.Host.Administration;
 using Sensei.Host.Security;
@@ -67,7 +70,8 @@ builder.Services.AddOpenApi("v1", options =>
         var path = context.Description.RelativePath ?? "";
         var learning = path.StartsWith("api/v1/learning/", StringComparison.Ordinal) && !path.StartsWith("api/v1/learning/concepts", StringComparison.Ordinal);
         var knowledge = path.StartsWith("api/v1/evidence/knowledge", StringComparison.Ordinal);
-        if (!learning && !knowledge) return Task.CompletedTask;
+        var organization = path.StartsWith("api/v1/organizations/", StringComparison.Ordinal);
+        if (!learning && !knowledge && !organization) return Task.CompletedTask;
         operation.Responses ??= new OpenApiResponses();
         operation.Parameters ??= new List<IOpenApiParameter>();
 
@@ -75,7 +79,7 @@ builder.Services.AddOpenApi("v1", options =>
         if (mutation) operation.Parameters.Add(new OpenApiParameter { Name = "If-Match", In = ParameterLocation.Header, Required = true, Schema = new OpenApiSchema { Type = JsonSchemaType.String } });
         foreach (var status in mutation ? new[] { "400", "404", "409", "412", "428" } : new[] { "400", "404", "409" })
             operation.Responses.TryAdd(status, new OpenApiResponse { Description = "Problem Details with code and traceId", Content = new Dictionary<string, OpenApiMediaType> { ["application/problem+json"] = new() { Schema = new OpenApiSchemaReference("ProblemDetails", context.Document) } } });
-        if (mutation || context.Description.HttpMethod == "POST" && (path.EndsWith("/sessions") || path.EndsWith("/goals") || path.EndsWith("/roadmap-enrollments") || path.EndsWith("/assessments")) || operation.OperationId is "GetLearningSession" or "GetAttemptAssessment")
+        if (mutation || organization && (context.Description.HttpMethod == "POST" || operation.OperationId is "GetCurrentOrganization" or "GetOrganization" or "GetOrganizationProject" or "GetRegisteredRepository" or "GetAccessibleProjectRepository") || context.Description.HttpMethod == "POST" && (path.EndsWith("/sessions") || path.EndsWith("/goals") || path.EndsWith("/roadmap-enrollments") || path.EndsWith("/assessments")) || operation.OperationId is "GetLearningSession" or "GetAttemptAssessment")
             foreach (var response in operation.Responses.Where(x => x.Key is "200" or "201" or "202").Select(x => x.Value).OfType<OpenApiResponse>())
             {
                 response.Headers ??= new Dictionary<string, IOpenApiHeader>();
@@ -114,7 +118,7 @@ builder.Services.AddOpenApi("v1", options =>
     foreach (var entry in path.Value.Operations ?? [])
     {
         var op = entry.Value;
-        var agentEndpoint = path.Key.StartsWith("/api/v1/agent/", StringComparison.Ordinal) || path.Key.StartsWith("/api/v1/experience/imports", StringComparison.Ordinal);
+        var agentEndpoint = path.Key.StartsWith("/api/v1/agent/", StringComparison.Ordinal);
         var anonymous = path.Key is "/" or "/health" or "/api/v1/auth/csrf" or "/api/v1/auth/login" or "/api/v1/auth/register" or "/api/v1/auth/providers" or "/api/v1/auth/external/challenge" or "/api/v1/auth/external/complete" ||
             path.Key.StartsWith("/api/v1/auth/external/", StringComparison.Ordinal) && path.Key.EndsWith("/start", StringComparison.Ordinal);
         if (!anonymous)
@@ -124,6 +128,7 @@ builder.Services.AddOpenApi("v1", options =>
                 op.Security.Add(new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("MobileBearer", document)] = [] });
             op.Responses ??= new OpenApiResponses();
             op.Responses.TryAdd("401", new OpenApiResponse { Description = "Sign in required" });
+            op.Responses.TryAdd("403", new OpenApiResponse { Description = "Account type or capability does not permit this operation" });
         }
         if (!agentEndpoint && entry.Key != HttpMethod.Get && path.Key.StartsWith("/api/", StringComparison.Ordinal))
         {
@@ -169,6 +174,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 builder.Services.AddSenseiPersistence(
     builder.Configuration,
+    typeof(OrganizationInfrastructure).Assembly,
     typeof(IdentityInfrastructure).Assembly,
     typeof(LearningInfrastructure).Assembly,
 
@@ -178,6 +184,7 @@ builder.Services.AddSenseiPersistence(
     typeof(Program).Assembly);
 
 builder.Services
+    .AddOrganizationsModule()
     .AddIdentityModule()
     .AddLearningModule()
     .AddEvidenceModule()
@@ -192,6 +199,7 @@ builder.Services.AddScoped<Sensei.Modules.Interviews.Application.IInterviewLearn
 builder.Services.AddScoped<Sensei.Modules.Evidence.Application.IEvidenceSourceAccess, EvidenceSourceAccess>();
 
 builder.Services.AddSenseiAuthentication(builder.Environment, builder.Configuration);
+builder.Services.AddScoped<IOrganizationAccountAccess, OrganizationAccountAccess>();
 builder.Services.AddScoped<IStaffAudit, StaffAudit>();
 builder.Services.AddScoped<AdminContent>();
 builder.Services.AddScoped<AdminUsers>();
@@ -211,6 +219,7 @@ app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
         BadHttpRequestException => ("validation_failed", StatusCodes.Status400BadRequest, "Validation failed"),
         ApiContractException api => (api.Code, api.StatusCode, api.Title),
         ArgumentException => ("validation_failed", StatusCodes.Status400BadRequest, "Validation failed"),
+        AccessDeniedException => ("access_denied", StatusCodes.Status403Forbidden, "Access denied"),
         ResourceNotFoundException => ("resource_not_found", StatusCodes.Status404NotFound, "Resource not found"),
         DuplicateResourceException => ("resource_conflict", StatusCodes.Status409Conflict, "Resource conflict"),
         ResourceInUseException => ("resource_in_use", StatusCodes.Status409Conflict, "Resource is in use"),
@@ -289,6 +298,7 @@ app.Use(async (c, next) =>
 });
 app.Use(StaffAccess.ValidateRequest);
 app.Use(AuthenticationSetup.ValidateCsrf);
+app.Use(AccountCapabilities.ValidateRequest);
 app.Use(RequestSecurity.BoundBody);
 app.MapSenseiAuthentication();
 app.MapExternalAuthentication();
@@ -299,6 +309,7 @@ app.MapReading();
 app.MapKnowledgeHistory();
 app.MapAdministration();
 
+app.MapOrganizationEndpoints();
 app.MapIdentityEndpoints();
 app.MapLearningEndpoints();
 app.MapLearningRuntime(endpoint =>

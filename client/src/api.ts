@@ -9,9 +9,12 @@ import type {
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 let accountId = ''
+let accountType: 'Personal' | 'Work' = 'Personal'
+export const getAccountType = () => accountType
 let csrfToken: Promise<string> | null = null
 export const getOwnerId = () => accountId
-export const setAuthenticatedOwner = (id: string) => {
+export const setAuthenticatedOwner = (id: string, type: 'Personal' | 'Work' = 'Personal') => {
+  accountType = type
   if (accountId === id) return
   accountId = id
   csrfToken = null

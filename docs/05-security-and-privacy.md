@@ -1,5 +1,7 @@
 # Security, privacy and data ownership
 
+> Historical design/implementation record. Reflect and Experience are retired; their routes, workflows and journal storage are removed. Use [PRODUCT.md](../PRODUCT.md) for current scope and the current agent/extension READMEs for supported commands.
+
 **Learning update, 24 September 2026:** [Phase 1 learning](09-learning-system.md) is local and AI-independent. Provider, offline and organization controls below apply when those later capabilities are enabled; they are not dependencies of deterministic practice. Full offline execution is Phase 4.
 
 **Authentication update, 3 October 2026:** local email/password accounts, cookies, antiforgery and authenticated owner context are implemented. See [the implementation and recovery guide](16-local-authentication.md); hosted recovery, account export/deletion and later-client policies below remain planned.

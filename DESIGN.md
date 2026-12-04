@@ -119,14 +119,14 @@ components:
 
 Sensei++ uses the creator's explicit Duolingo reference: a white learning canvas, rounded bold typography, outlined navigation, tactile raised controls, and friendly character moments. Sky blue replaces green as the primary brand color. The robot mentor is Sensei++'s own generated asset, rather than a copied Duolingo character or logo.
 
-The interface makes study and reflection approachable while preserving the product's factual distinctions. Encouraging visual language must not imply that a navigation step proves competence or that model feedback approves an experience claim. This system describes the main web application; the standalone component gallery retains its earlier composition.
+The interface makes study and practice approachable while preserving the product's factual distinctions. Encouraging visual language must not imply that a navigation step proves competence or that model feedback certifies a knowledge estimate. This system describes the main web application; the standalone component gallery retains its earlier composition.
 
 **Key Characteristics:**
 - White canvas and bright sky-blue actions.
 - Rounded Nunito text in Latin and Cyrillic.
 - Solid raised edges that respond to a press.
 - Colorful outlined navigation and an original blue robot mentor.
-- Honest, distinct learning and experience states.
+- Honest, distinct learning and knowledge states.
 
 This document supersedes the historical Coastal and cobalt identity for new main-app work. Product scope remains governed by [PRODUCT.md](PRODUCT.md) and its source requirements. Token primitives above are normative for the default Sky appearance; the live dark palette is owned by `client/src/theme/palettes.ts` and dark structural overrides by `client/src/theme/sky.css`.
 
@@ -140,7 +140,7 @@ Sky Blue marks primary actions and the learning path entry. Deep Sky Label suppl
 
 ### Secondary
 
-Soft Violet identifies reflection accents. The brighter violet path node uses its dedicated deep label. Sunny Yellow identifies the experience path node; warm guidance surfaces support prompts and explanation. These colors support the blue identity rather than competing primary actions.
+Soft Violet identifies practice accents. The brighter violet path node uses its dedicated deep label. Sunny Yellow identifies the knowledge path node; warm guidance surfaces support prompts and explanation. These colors support the blue identity rather than competing primary actions.
 
 ### Neutral
 
@@ -200,7 +200,7 @@ Panels are white with a two-pixel neutral border and the panel radius. Panel hea
 
 ### Learning Path
 
-The dashboard's three circular nodes lead to learning, reflection, and experience. A neutral vertical connector and alternating offsets make the route playful. The nodes are navigation links through the product workflow, not assessed mastery levels, locked prerequisites, an XP track, or a completion claim.
+The dashboard's three circular nodes lead to learning, practice, and knowledge. A neutral vertical connector and alternating offsets make the route playful. The nodes are navigation links through the product workflow, not assessed mastery levels, locked prerequisites, an XP track, or a completion claim.
 
 ### Mentor
 
@@ -213,7 +213,7 @@ The blue robot in `client/src/assets/sensei-mentor.png` appears in the sidebar, 
 - **Do** preserve the dark primary label and visible keyboard focus.
 - **Do** use Nunito for Latin and Cyrillic interface copy and DM Mono for code.
 - **Do** pair raised controls with their short pressed state.
-- **Do** label learning and experience status according to actual stored evidence.
+- **Do** label learning and knowledge status according to actual stored evidence.
 
 ### Don't:
 - **Don't** restore the superseded Coastal/cobalt identity as the main-app baseline.

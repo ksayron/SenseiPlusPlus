@@ -50,7 +50,7 @@ public sealed class AuthenticationIntegrationTests(PostgreSqlFixture fixture)
     {
         using var factory = Factory(); using var anonymous = Client(factory);
         anonymous.DefaultRequestHeaders.Add("X-Owner-Id", Guid.NewGuid().ToString());
-        foreach (var path in new[] { "/api/v1/work/episodes", "/api/v1/evidence/observations", "/api/v1/experience/entries", "/api/v1/learning/sessions", "/api/v1/learning/concepts", "/api/v1/identity/users" })
+        foreach (var path in new[] { "/api/v1/evidence/observations", "/api/v1/learning/sessions", "/api/v1/learning/concepts", "/api/v1/identity/users" })
             Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(path)).StatusCode);
         var badCsrf = await anonymous.PostAsJsonAsync("/api/v1/auth/register", new { email = "csrf@example.test", password = Password, displayName = "CSRF" });
         Assert.Equal(HttpStatusCode.BadRequest, badCsrf.StatusCode);
@@ -58,8 +58,8 @@ public sealed class AuthenticationIntegrationTests(PostgreSqlFixture fixture)
         using var client = Client(factory); var account = await Register(client);
         var owner = account.GetProperty("id").GetGuid();
         client.DefaultRequestHeaders.Add("X-Owner-Id", Guid.NewGuid().ToString());
-        var episode = await Create(client, "/api/v1/work/episodes", new { title = "Private context", setting = "PersonalProject", eventDate = "2026-10-03", role = "Developer", summary = "Only this account" });
-        Assert.Equal(owner, episode.GetProperty("ownerId").GetGuid());
+        var profile = await client.GetFromJsonAsync<JsonElement>("/api/v1/auth/me");
+        Assert.Equal(owner, profile.GetProperty("id").GetGuid());
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync("/api/v1/identity/users", new { email = "unowned@example.test", displayName = "Other", uiLocale = "en", answerLanguage = "en", timeZone = "UTC" })).StatusCode);
         client.DefaultRequestHeaders.Remove("X-CSRF-Token");
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/v1/auth/logout", new { })).StatusCode);
@@ -72,16 +72,14 @@ public sealed class AuthenticationIntegrationTests(PostgreSqlFixture fixture)
     }
 
     [Fact]
-    public async Task Two_real_accounts_cannot_read_mutate_approve_or_reference_each_others_records()
+    public async Task Two_real_accounts_cannot_read_mutate_or_reference_each_others_records()
     {
         using var factory = Factory(); using var a = Client(factory); using var b = Client(factory);
         var accountA = await Register(a); var accountB = await Register(b);
         var concept = await ContentTestFixtures.Topic(factory, new { key = $"auth-{Guid.NewGuid():N}", name = "Isolation", description = "Security test", locale = "en", difficulty = "Beginner" });
         var conceptId = concept.GetProperty("id").GetGuid();
-        var episode = await Create(a, "/api/v1/work/episodes", new { title = "Private searchable title", setting = "PersonalProject", eventDate = "2026-10-03", role = "Owner", summary = "Private supplied source" });
-        var entry = await Create(a, "/api/v1/experience/entries", new { title = "Private story", setting = "PersonalProject", context = "Private context", role = "Developer", actions = "Investigated", alternatives = "", outcome = "", impactState = "Unknown", conceptIds = new[] { conceptId } });
         var observation = await Create(a, "/api/v1/evidence/observations", new { conceptId, aspect = "Exposure", signalKind = "ProfessionalExposure", sourceKind = "Declaration", sourceId = Guid.NewGuid(), assistance = "None", conditions = "Private" });
-        foreach (var (path, resource) in new[] { ("work/episodes", episode), ("experience/entries", entry), ("evidence/observations", observation) })
+        foreach (var (path, resource) in new[] { ("evidence/observations", observation) })
         {
             var id = resource.GetProperty("id").GetGuid();
             b.DefaultRequestHeaders.Remove("X-Owner-Id"); b.DefaultRequestHeaders.Add("X-Owner-Id", accountA.GetProperty("id").GetString());
@@ -92,17 +90,12 @@ public sealed class AuthenticationIntegrationTests(PostgreSqlFixture fixture)
             var list = await b.GetFromJsonAsync<JsonElement>($"/api/v1/{path}?search=Private");
             Assert.Empty(list.GetProperty("items").EnumerateArray());
         }
-        using var approval = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/experience/entries/{entry.GetProperty("id").GetGuid()}/revisions/1/approval");
-        approval.Headers.TryAddWithoutValidation("If-Match", $"\"{entry.GetProperty("versionToken").GetString()}\"");
-        Assert.Equal(HttpStatusCode.NotFound, (await b.SendAsync(approval)).StatusCode);
-        var foreignSource = await b.PostAsJsonAsync("/api/v1/evidence/observations", new { conceptId, aspect = "Forged", signalKind = "ProfessionalExposure", sourceKind = "ApprovedExperienceRevision", sourceId = entry.GetProperty("id").GetGuid(), assistance = "None", conditions = "Cross owner" });
-        Assert.Equal(HttpStatusCode.NotFound, foreignSource.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await b.GetAsync($"/api/v1/identity/users/{accountA.GetProperty("id").GetGuid()}")).StatusCode);
         var profiles = await b.GetFromJsonAsync<JsonElement>("/api/v1/identity/users");
         Assert.Equal(accountB.GetProperty("id").GetGuid(), profiles.GetProperty("items")[0].GetProperty("id").GetGuid());
         b.DefaultRequestHeaders.Add("X-Expected-Owner", accountA.GetProperty("id").GetString());
         Assert.Equal(HttpStatusCode.Conflict, (await b.GetAsync("/api/v1/learning/sessions")).StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, (await b.PostAsJsonAsync("/api/v1/work/episodes", new { title = "Stale tab private input", setting = "PersonalProject", eventDate = "2026-10-03", role = "Owner", summary = "Must not be sent to the new account" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await b.PostAsJsonAsync("/api/v1/learning/goals", new { intention = "Stale tab private input", conceptIds = Array.Empty<Guid>() })).StatusCode);
         b.DefaultRequestHeaders.Remove("X-Expected-Owner");
         // Future surfaces must remain unavailable, including when a caller spoofs the selector.
         foreach (var path in new[] { "/api/v1/ai/jobs", "/api/v1/identity/export" }) Assert.Equal(HttpStatusCode.NotFound, (await b.GetAsync(path)).StatusCode);
@@ -176,7 +169,8 @@ public sealed class AuthenticationIntegrationTests(PostgreSqlFixture fixture)
     {
         using var factory = Factory(); using var client = Client(factory);
         var account = await Register(client); var id = account.GetProperty("id").GetGuid();
-        await Create(client, "/api/v1/work/episodes", new { title = "Retain after recovery", setting = "PersonalProject", eventDate = "2026-10-03", role = "Owner", summary = "Recovery keeps data" });
+        var conceptId = await ContentTestFixtures.GoalConcept(factory);
+        await Create(client, "/api/v1/learning/goals", new { intention = "Retain after recovery", conceptIds = new[] { conceptId } });
         const string newPassword = "New-Local-Password2!";
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -187,6 +181,6 @@ public sealed class AuthenticationIntegrationTests(PostgreSqlFixture fixture)
         await Csrf(client);
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/v1/auth/login", new { email = account.GetProperty("email").GetString(), password = newPassword })).StatusCode);
         Assert.Equal(id, (await client.GetFromJsonAsync<JsonElement>("/api/v1/auth/me")).GetProperty("id").GetGuid());
-        Assert.Single((await client.GetFromJsonAsync<JsonElement>("/api/v1/work/episodes")).GetProperty("items").EnumerateArray());
+        Assert.Single((await client.GetFromJsonAsync<JsonElement>("/api/v1/learning/goals")).GetProperty("items").EnumerateArray());
     }
 }

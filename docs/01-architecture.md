@@ -1,5 +1,7 @@
 # Architecture and material alternatives
 
+> Historical design/implementation record. Reflect and Experience are retired; their routes, workflows and journal storage are removed. Use [PRODUCT.md](../PRODUCT.md) for current scope and the current agent/extension READMEs for supported commands.
+
 **Learning update, 24 September 2026:** [Learning system](09-learning-system.md) governs the next milestone. Its core is AI-independent; full offline execution is Phase 4 and optional learning AI is Phase 6. The stack/provider comparisons below originate in the 17 September research, not a fresh dependency or provider audit. Current project/lock files determine the actual implementation versions; this documentation change does not upgrade them.
 
 ## Recommended system

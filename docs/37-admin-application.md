@@ -1,5 +1,7 @@
 # Separate administration application
 
+The current [account and organization implementation](b2b/organizations-and-accounts.md) separates Personal and Work accounts and uses direct project memberships without teams. Company management is separate from platform Editor/Admin authority; the linked record defines the delivered scope and supersedes historical organization-role proposals below.
+
 The staff application lives in `admin-client`, with its own build and URL. The learner application contains no topic creation/editing/archive controls, content authoring, user administration, aggregate analytics, or staff links, including when an Admin signs in. Personal goals, reflection, evidence, profile preferences, and experience approval remain learner functions.
 
 ## Access

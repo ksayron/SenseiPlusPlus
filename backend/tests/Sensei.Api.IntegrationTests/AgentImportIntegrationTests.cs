@@ -174,7 +174,7 @@ public sealed class AgentImportIntegrationTests(PostgreSqlFixture fixture)
     public async Task Redirects_plain_PKCE_password_recovery_and_absolute_grant_expiry_are_rejected()
     {
         using var f = new SenseiWebApplicationFactory(fixture.ConnectionString, testOwners: false); using var browser = Client(f); using var cli = Client(f, false); var owner = await Register(browser);
-        var query = new Dictionary<string, string?> { ["client_id"] = AgentOAuth.ClientId, ["redirect_uri"] = "https://unregistered.example/callback", ["response_type"] = "code", ["scope"] = "openid professional-events:read", ["code_challenge"] = new string('x', 43), ["code_challenge_method"] = "S256" };
+        var query = new Dictionary<string, string?> { ["client_id"] = AgentOAuth.ClientId, ["redirect_uri"] = "https://unregistered.example/callback", ["response_type"] = "code", ["scope"] = "openid concepts:read", ["code_challenge"] = new string('x', 43), ["code_challenge_method"] = "S256" };
         Assert.Equal(HttpStatusCode.BadRequest, (await browser.GetAsync(QueryHelpers.AddQueryString("/connect/authorize", query))).StatusCode);
         query["redirect_uri"] = "http://localhost:51111/"; query["code_challenge_method"] = "plain";
         var plain = await browser.GetAsync(QueryHelpers.AddQueryString("/connect/authorize", query));

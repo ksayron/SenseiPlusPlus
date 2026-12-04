@@ -16,7 +16,7 @@ namespace Sensei.Host.Authentication;
 public sealed record RegisterRequest(string Email, string Password, string DisplayName, string UiLocale = "en", string AnswerLanguage = "en", string TimeZone = "UTC");
 public sealed record LoginRequest(string Email, string Password);
 public sealed record ReauthenticateRequest(string Password);
-public sealed record AccountSession(Guid Id, string Email, string DisplayName, string UiLocale, string AnswerLanguage, string TimeZone);
+public sealed record AccountSession(Guid Id, string Email, string DisplayName, string UiLocale, string AnswerLanguage, string TimeZone, AccountType AccountType, Guid? OrganizationId);
 public sealed record CsrfToken(string Token);
 
 public static class AuthenticationEndpoints
@@ -95,7 +95,7 @@ public static class AuthenticationEndpoints
         await signIn.SignInWithClaimsAsync(account, isPersistent: false,
             [new Claim(AuthenticationSetup.AuthTimeClaim, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture))]);
     }
-    private static AccountSession Map(UserAccount p) => new(p.Id, p.Email, p.DisplayName, p.UiLocale, p.AnswerLanguage, p.TimeZone);
+    private static AccountSession Map(UserAccount p) => new(p.Id, p.Email, p.DisplayName, p.UiLocale, p.AnswerLanguage, p.TimeZone, p.AccountType, p.OrganizationId);
     private static IResult IdentityFailure(HttpContext c, IdentityResult result) =>
         HttpContract.Problem(c, "validation_failed", 400, "Account cannot be registered", string.Join(" ", result.Errors.Select(x => x.Code switch
         {

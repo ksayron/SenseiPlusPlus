@@ -1,4 +1,4 @@
-import { ApiError, getOwnerId, request } from '../api'
+import { ApiError, getOwnerId, getAccountType, request } from '../api'
 import type { Account } from '../auth/AccountContext'
 import { changed, LAST_OWNER, newWorkspace, update, workspace } from './store'
 import type { Pack, PackContent, Receipt, Snapshot, Workspace } from './types'
@@ -21,9 +21,10 @@ export async function verifyPack(pack: Pack) {
   return content
 }
 async function verifyOwner(owner: string) {
+  if (getAccountType() === 'Work') throw new ApiError('Work accounts require a connection.', 403)
   if (getOwnerId() !== owner) throw new Error('Account changed. This account’s work was not sent.')
   const account = await request<Account>('/api/v1/auth/me')
-  if (getOwnerId() !== owner || account.id !== owner) throw new ApiError('Sign in to the original account before synchronizing its work.', 401)
+  if (getOwnerId() !== owner || account.id !== owner || account.accountType === 'Work' || account.organizationId) throw new ApiError('Sign in to the original account before synchronizing its work.', 401)
 }
 export async function download(account: Account) {
   const owner = account.id
@@ -60,6 +61,7 @@ export async function download(account: Account) {
   await synchronize(owner)
 }
 export function synchronize(owner = getOwnerId()): Promise<void> {
+  if (getAccountType() === 'Work') return Promise.resolve()
   if (running.has(owner)) return running.get(owner)!
   const promise = run(owner).finally(() => { running.delete(owner); changed() })
   running.set(owner, promise); changed()

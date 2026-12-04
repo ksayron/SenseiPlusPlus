@@ -18,40 +18,9 @@ The web **Learn → Code checks** page shows recent checks, concept impact, comb
 
 See the [complete demo guide](../../docs/33-code-understanding-demo.md).
 
-## Selected work capture
-
-Automatically collect stable **saved Git changes** within explicitly selected paths. Review your contribution in VS Code, then preview and queue a sanitized draft. A separate manual sync imports it into Sensei++ Experience as **Client reported · Not assessed**.
-
-## Install and start
-
-Requires desktop VS Code 1.100+, Windows x64 and Git on PATH. The Windows VSIX bundles its .NET agent and runtime; no SDK is required. Use **Extensions: Install from VSIX**, then open a trusted local Git workspace.
-
-1. Run **Sensei++: Set Up Selected Work Capture**.
-2. Choose your workspace folder, explicit paths relative to the Git root (separated by semicolons), work setting and source policy. Review the scope before enabling.
-3. Save changes. The agent polls every five seconds and verifies stable changes before adding a snapshot. Open the **Sensei++ / Work Inbox** activity view to review.
-4. Add contribution notes. **Saved locally** means the agent has acknowledged an encrypted write. Unsaved edits remain in the open form; resolve save failures before closing it.
-5. Sign in using the system browser, inspect **Preview sanitized draft**, then **Queue this reviewed draft**.
-6. Run **Sensei++: Sync Selected Confirmed Drafts**, select the exact queued items, and open the resulting Experience draft.
-
-Capture and queuing never upload evidence. The backend import accepts only reviewed prose, optional concept IDs and coarse event data. Code, repository paths and commit identities have no upload fields. Review all prose for sensitive material.
-
-## Capture controls
-
-- **Pause or Resume Capture** persists the choice for each repository. Enabled capture resumes when that trusted local workspace reopens. Closing VS Code stops its bridge; no service is installed.
-- Metadata is the default. Retained diffs require explicit opt-in, use Windows CurrentUser DPAPI, and expire after 30 days. Expiry runs when the agent is active. Same-user processes and administrators are outside this protection boundary.
-- Registrations, notes, credentials and monitoring preferences share the CLI's `%LOCALAPPDATA%\Sensei++\LocalAgent` store. Changing capture scope through the CLI requires renewed confirmation in IDE setup.
-- Only one watcher owns a store. **Another watcher is running** allows review but does not promise capture for this window. Stop the other watcher yourself or pause its capture before retrying here.
-- Snapshots group by repository and change kind. Older snapshots and their notes remain. **Recapture saved changes**, then **Copy notes to latest snapshot**, deliberately copies notes and requires another review.
-- Incomplete, unsupported or stale working snapshots cannot be imported. Narrow the selected paths or resolve unsupported content and recapture. Untracked files are marked unreviewed; unsaved editor buffers are excluded.
-- A conflict preserves the current form. Copy any unsaved prose you need, then **Reload saved notes** to resolve it. The extension never overwrites a newer revision automatically.
-
 ## Offline and authentication
 
-Local capture/review works with the backend stopped. Failed sync leaves local items pending or delivery-unknown. Reconnect never sends them automatically. Sign back into their original server/account before manual synchronization. Receipt reconciliation avoids duplicate imports when the server accepted a request but its response was lost.
-
-Use **Inspect Queued Drafts** to inspect status, cancel pending local delivery, or open an imported draft. Cancellation cannot delete an accepted server entry. **Sign Out** removes local credentials; if remote revocation fails, revoke the connection in the web application.
-
-Remote/WSL/container workspaces, browser VS Code, virtual filesystems, other operating systems and additional IDEs are not supported in this increment. Freeform reflection sessions, AI work summaries, time tracking and Marketplace publication remain follow-up work. The code-check workflow above is separate from unscored Experience drafts.
+Answers are protected locally with Windows DPAPI. Completed checks synchronize only after an explicit action. Failed synchronization preserves local results for retry. Sign in to the original account before retrying. Signing out removes local credentials; use web settings to revoke a connection.
 
 ## Development and packaging
 

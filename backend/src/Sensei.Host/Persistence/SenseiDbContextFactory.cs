@@ -5,6 +5,7 @@ using Sensei.Modules.Evidence.Infrastructure;
 using Sensei.Modules.Identity.Infrastructure;
 using Sensei.Modules.Learning.Infrastructure;
 using Sensei.Modules.Interviews.Infrastructure;
+using Sensei.Modules.Organizations.Infrastructure;
 
 namespace Sensei.Host.Persistence;
 
@@ -19,6 +20,7 @@ public sealed class SenseiDbContextFactory : IDesignTimeDbContextFactory<SenseiD
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsAssembly("Sensei.Host"))
             .Options;
         var assemblies = new SenseiModelAssemblies([
+            typeof(OrganizationInfrastructure).Assembly,
             typeof(IdentityInfrastructure).Assembly,
             typeof(LearningInfrastructure).Assembly,
 

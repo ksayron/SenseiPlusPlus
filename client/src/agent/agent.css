@@ -18,6 +18,7 @@
 .agent-boundary svg { flex-shrink: 0; margin-top: 5px; color: var(--primary); }
 .agent-boundary p { margin: 0; }
 .agent-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.agent-actions > button { max-width: 100%; height: auto; min-height: 44px; white-space: normal; }
 .agent-connection-list header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .agent-connection-list h2 { margin: 0; }
 .connection-date, .connection-boundary { color: var(--muted-foreground); font-size: .875rem; }

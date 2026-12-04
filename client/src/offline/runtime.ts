@@ -1,5 +1,5 @@
 import type { Goal, Item, Mutation, Session, Setup } from '../learning/contracts'
-import { ApiError, getOwnerId } from '../api'
+import { ApiError, getOwnerId, getAccountType } from '../api'
 import { LAST_OWNER, update, workspace } from './store'
 import { evaluate, schedule, select, versionNumber, versionToken } from './policy'
 import { emptySnapshot, type Evaluation, type Exercise, type ItemAction, type Operation, type PackContent, type Projection, type Workspace } from './types'
@@ -265,6 +265,7 @@ export async function resolveOperation(operationId: string, keep: boolean) {
 }
 
 export async function offlineRequest<T>(path: string, body?: unknown, version?: string, method = 'GET'): Promise<{ value: T } | null> {
+  if (getAccountType() === 'Work') return null
   const owner = getOwnerId()
   if (!owner) return null
   // Online catalogue reads never need to deserialize a downloaded workspace.
