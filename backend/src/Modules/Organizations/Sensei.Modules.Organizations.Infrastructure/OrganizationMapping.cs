@@ -16,6 +16,8 @@ internal sealed class UnavailableRepositoryPermissions : IExternalRepositoryPerm
 {
     public Task<ExternalRepositoryDecision> ReadAsync(Guid organization, Guid owner, Guid repository, CancellationToken ct)
         => Task.FromResult(ExternalRepositoryDecision.Unknown);
+    public Task<ExternalRepositoryPermission> InspectAsync(Guid organization, Guid owner, Guid repository, CancellationToken ct)
+        => Task.FromResult(new ExternalRepositoryPermission(ExternalRepositoryDecision.Unknown, "GitLab.com", "provider_not_configured"));
 }
 internal static class OrganizationMapping
 {

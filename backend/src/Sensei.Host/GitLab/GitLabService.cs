@@ -223,6 +223,32 @@ public sealed class GitLabService(SenseiDbContext db, TransactionRunner tx, GitL
         return decision;
     }, ct);
 
+    // Roster reads validate stored verification, but never refresh another employee's tokens
+    // or contact GitLab. Only the existing permission check/sync paths can verify access.
+    public Task<ExternalRepositoryPermission> InspectPermission(Guid company, Guid owner, Guid repository, CancellationToken ct) => Run(company, async () =>
+    {
+        await Work(owner, company, ct);
+        const string source = "GitLab.com";
+        var settings = await db.Set<GitLabConfiguration>().AsNoTracking().SingleOrDefaultAsync(x => x.OrganizationId == company && x.Enabled, ct);
+        if (settings is null) return new ExternalRepositoryPermission(ExternalRepositoryDecision.Unknown, source, "provider_not_configured");
+        var connection = await db.Set<GitLabConnection>().AsNoTracking().SingleOrDefaultAsync(x => x.OrganizationId == company && x.OwnerId == owner, ct);
+        if (connection?.State != "Connected" || connection.Instance != GitLabApi.Origin || connection.ProviderUserId is null)
+            return new ExternalRepositoryPermission(ExternalRepositoryDecision.Unknown, source, "connection_required");
+        var registered = await db.Set<RegisteredRepository>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == repository && x.OrganizationId == company, ct);
+        if (registered is null) return new ExternalRepositoryPermission(ExternalRepositoryDecision.Unknown, source, "verification_required");
+        if (GitLabApi.RepositoryPath(registered.Remote) is null)
+            return new ExternalRepositoryPermission(ExternalRepositoryDecision.Denied, source, "unsupported_repository");
+        var cached = await db.Set<GitLabPermission>().AsNoTracking().SingleOrDefaultAsync(x => x.OrganizationId == company && x.OwnerId == owner && x.RepositoryId == repository, ct);
+        if (cached is null || cached.ConnectionVersion != connection.Version || cached.ConfigurationVersion != settings.Version || cached.CheckedAt > Now)
+            return new ExternalRepositoryPermission(ExternalRepositoryDecision.Unknown, source, "verification_required");
+        if (cached.Decision == nameof(ExternalRepositoryDecision.Unknown))
+            return new ExternalRepositoryPermission(ExternalRepositoryDecision.Unknown, source, "provider_unavailable", cached.CheckedAt);
+        if (cached.CheckedAt is null || cached.ExpiresAt is null || cached.ExpiresAt <= Now)
+            return new ExternalRepositoryPermission(ExternalRepositoryDecision.Unknown, source, "verification_expired", cached.CheckedAt, cached.ExpiresAt);
+        var decision = cached.Decision == nameof(ExternalRepositoryDecision.Allowed) ? ExternalRepositoryDecision.Allowed : ExternalRepositoryDecision.Denied;
+        return new ExternalRepositoryPermission(decision, source, decision == ExternalRepositoryDecision.Denied ? "permission_denied" : "", cached.CheckedAt, cached.ExpiresAt);
+    }, ct);
+
     public async Task<GitLabPermissionView[]> Synchronize(Guid owner, Guid company, CancellationToken ct)
     {
         await Work(owner, company, ct);
@@ -240,6 +266,11 @@ public sealed class GitLabService(SenseiDbContext db, TransactionRunner tx, GitL
 // by a subsequent denied project assignment. Never resolves another employee's token.
 public sealed class GitLabRepositoryPermissions(IServiceScopeFactory scopes) : IExternalRepositoryPermissions
 {
+    public async Task<ExternalRepositoryPermission> InspectAsync(Guid organization, Guid owner, Guid repository, CancellationToken ct)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GitLabService>().InspectPermission(organization, owner, repository, ct);
+    }
     public async Task<ExternalRepositoryDecision> ReadAsync(Guid organization, Guid owner, Guid repository, CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();

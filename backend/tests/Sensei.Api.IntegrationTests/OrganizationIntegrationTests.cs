@@ -34,6 +34,8 @@ public sealed class OrganizationIntegrationTests(PostgreSqlFixture fixture)
         public ConcurrentDictionary<(Guid, Guid), ExternalRepositoryDecision> Values { get; } = new();
         public Task<ExternalRepositoryDecision> ReadAsync(Guid organization, Guid owner, Guid repository, CancellationToken ct)
             => Task.FromResult(Values.GetValueOrDefault((owner, repository), ExternalRepositoryDecision.Unknown));
+        public async Task<ExternalRepositoryPermission> InspectAsync(Guid organization, Guid owner, Guid repository, CancellationToken ct)
+            => new(await ReadAsync(organization, owner, repository, ct), "GitLab.com", "", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMinutes(5));
     }
     private sealed class Factory(string connection, Permissions permissions) : SenseiWebApplicationFactory(connection, testOwners: false)
     {
@@ -271,6 +273,53 @@ public sealed class OrganizationIntegrationTests(PostgreSqlFixture fixture)
     }
 
     [Fact]
+    public async Task Project_leads_select_registered_names_and_manage_an_isolated_access_roster()
+    {
+        await using var h = new Harness(fixture.ConnectionString); var c = await h.Seed("Access roster"); var other = await h.Seed("Other company");
+        using var manager = await h.Login(c.People[0]); using var lead = await h.Login(c.People[1]);
+        using var developer = await h.Login(c.People[2]); using var observer = await h.Login(c.People[3]); using var outsider = await h.Login(other.People[0]);
+        var p = await CreateProject(manager, c, "Product"); var q = await CreateProject(manager, c, "Separate product");
+        await Assign(manager, manager, c, p, c.People[1], "Lead"); await Assign(manager, manager, c, p, c.People[2], "Developer"); await Assign(manager, manager, c, p, c.People[3], "Observer");
+        var registered = await manager.PostAsJsonAsync($"/api/v1/organizations/{c.Id}/repositories", new { name = "Registered repository", remote = "git@gitlab.com:private/product.git" });
+        await Success(registered); var r = (await Json(registered)).GetProperty("id").GetGuid();
+        var options = await lead.GetFromJsonAsync<JsonElement>(Project(c, p) + "/repository-options");
+        var option = Assert.Single(options.GetProperty("items").EnumerateArray());
+        Assert.Equal(r, option.GetProperty("id").GetGuid()); Assert.False(option.TryGetProperty("remote", out _));
+        Assert.Equal(HttpStatusCode.Forbidden, (await lead.GetAsync($"/api/v1/organizations/{c.Id}/repositories")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await lead.PostAsJsonAsync($"/api/v1/organizations/{c.Id}/repositories", new { name = "Denied", remote = "https://gitlab.com/x/y" })).StatusCode);
+        await Success(await Change(lead, manager, c, p, $"/repository-links/{r}"));
+        var url = Project(c, p) + $"/repositories/{r}/access";
+        foreach (var actor in new[] { developer, observer })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, (await actor.GetAsync(url)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await actor.GetAsync(Project(c, p) + "/repository-options")).StatusCode);
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await lead.GetAsync(Project(c, q) + "/repository-options")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync(Project(c, q) + $"/repositories/{r}/access")).StatusCode);
+        h.Permissions.Values[(c.People[2].Id, r)] = ExternalRepositoryDecision.Allowed;
+        await Success(await Change(lead, manager, c, p, $"/repositories/{r}/members/{c.People[2].Id}"));
+        async Task<JsonElement> Row()
+        {
+            var response = await lead.GetAsync(url); await Success(response); Assert.True(response.Headers.CacheControl!.NoStore);
+            var json = await Json(response); return json.GetProperty("items").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == c.People[2].Id);
+        }
+        var allowed = await Row(); Assert.True(allowed.GetProperty("assigned").GetBoolean()); Assert.True(allowed.GetProperty("effectiveAccess").GetBoolean());
+        Assert.False(allowed.TryGetProperty("email", out _)); Assert.False(allowed.TryGetProperty("remote", out _));
+        Assert.Equal("GitLab.com", allowed.GetProperty("permission").GetProperty("source").GetString());
+        foreach (var decision in new[] { ExternalRepositoryDecision.Denied, ExternalRepositoryDecision.Unknown })
+        {
+            h.Permissions.Values[(c.People[2].Id, r)] = decision;
+            var denied = await Row(); Assert.True(denied.GetProperty("assigned").GetBoolean()); Assert.False(denied.GetProperty("effectiveAccess").GetBoolean());
+        }
+        // Revocation needs no fresh external grant, and is scoped to this project.
+        await Success(await Change(lead, manager, c, p, $"/repositories/{r}/members/{c.People[2].Id}", delete: true));
+        Assert.False((await Row()).GetProperty("assigned").GetBoolean());
+        await Assign(manager, manager, c, p, c.People[1], "Developer");
+        Assert.Equal(HttpStatusCode.Forbidden, (await lead.GetAsync(url)).StatusCode);
+    }
+
+    [Fact]
     public async Task Revoked_lead_cannot_finish_a_mutation_waiting_for_the_company_lock()
     {
         await using var h = new Harness(fixture.ConnectionString); var c = await h.Seed("Concurrent roles"); using var manager = await h.Login(c.People[0]); using var lead = await h.Login(c.People[1]);
@@ -281,7 +330,12 @@ public sealed class OrganizationIntegrationTests(PostgreSqlFixture fixture)
         var pending = Change(lead, manager, c, p, $"/members/{c.People[2].Id}", new { role = "Lead" }, version: version);
         var deadline = DateTime.UtcNow.AddSeconds(15); var waiting = false;
         while (DateTime.UtcNow < deadline && !waiting)
-        { waiting = await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event = 'advisory'").SingleAsync() > 0; if (!waiting) await Task.Delay(30); }
+        {
+            // Activity snapshots can be retained for this transaction; observe the new waiter each poll.
+            await db.Database.ExecuteSqlRawAsync("SELECT pg_stat_clear_snapshot()");
+            waiting = await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE datname = current_database() AND wait_event = 'advisory'").SingleAsync() > 0;
+            if (!waiting) await Task.Delay(30);
+        }
         Assert.True(waiting, "The mutation did not wait for the company lock.");
         db.Remove(await db.Set<ProjectMembership>().SingleAsync(x => x.ProjectId == p && x.OwnerId == c.People[1].Id));
         (await db.Set<ProductProject>().SingleAsync(x => x.Id == p)).Touch(); await db.SaveChangesAsync(); await transaction.CommitAsync();

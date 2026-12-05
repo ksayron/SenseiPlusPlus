@@ -1,5 +1,9 @@
 # Companies, projects and account separation
 
+## Project access delivery update — 5 December 2026
+
+Issue #58 completes lead linking of manager-registered repositories and the per-project assignment/permission roster. See [project access behavior, API and verification](project-access.md). The accepted model still has direct project membership and no team entity. GitLab permission checks retain the existing five-minute policy and live-provider acceptance boundary.
+
 ## Onboarding delivery update — 4 December 2026
 
 Company requests, Admin review/direct creation, initial manager and employee provisioning, activation/sign-in and company/project management screens are now delivered locally. See [the onboarding guide, acceptance evidence and exact click-through steps](company-onboarding.md). The earlier slice descriptions below remain the historical #54/#36 foundation record.

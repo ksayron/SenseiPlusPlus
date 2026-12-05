@@ -92,4 +92,6 @@ Evidence is retained in `.local/onboarding-evidence.json`, `.local/onboarding-tr
 
 ## Remaining B2B work
 
+The [#58 project access completion](project-access.md) adds lead repository linking, assignment removal and a safe roster with current GitLab verification source/freshness. It extends the management screens described here; local agent remote matching remains #59.
+
 #58's onboarding delivery covers company/project management and repository metadata configuration. The separate [#56/#57 GitLab delivery](gitlab-identity-and-access.md) adds employee OAuth connections, identity review and effective permission checks; live provider acceptance remains pending. Review cards, reviewer projections, agent/review workflows, permanent Personal/Work account linking and cross-employer portability are not delivered by these changes. No issue is complete solely on fixture evidence.

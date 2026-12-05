@@ -139,6 +139,11 @@ public sealed class GitLabIntegrationTests(PostgreSqlFixture fixture)
         }
         public async Task<T[]> Rows<T>() where T : class
         { await using var scope = Factory.Services.CreateAsyncScope(); return await scope.ServiceProvider.GetRequiredService<SenseiDbContext>().Set<T>().AsNoTracking().ToArrayAsync(); }
+        public async Task<ExternalRepositoryPermission> Inspect()
+        {
+            await using var scope = Factory.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<IExternalRepositoryPermissions>().InspectAsync(Company, Users[1].Id, Repository, default);
+        }
         public async ValueTask DisposeAsync() => await Factory.DisposeAsync();
     }
     private static async Task Csrf(HttpClient c)
@@ -189,6 +194,37 @@ public sealed class GitLabIntegrationTests(PostgreSqlFixture fixture)
         h.Remote.Download = false; Assert.Equal(ExternalRepositoryDecision.Denied, await h.Permission(true)); Assert.Equal(ExternalRepositoryDecision.Denied, await h.Permission());
         h.Remote.Download = true; h.Remote.Malformed = true; Assert.Equal(ExternalRepositoryDecision.Unknown, await h.Permission(true));
     }
+    [Fact]
+    public async Task Roster_verification_rejects_expired_disconnected_and_changed_configuration_without_provider_calls()
+    {
+        await using var h = new Harness(fixture.ConnectionString); await h.Seed();
+        using var manager = await h.Login(0); using var employee = await h.Login(1);
+        Assert.Equal("provider_not_configured", (await h.Inspect()).Reason);
+        await h.Configure(manager); Assert.Equal("connection_required", (await h.Inspect()).Reason);
+        await h.Connect(employee, 1); Assert.Equal("verification_required", (await h.Inspect()).Reason);
+        Assert.Equal(ExternalRepositoryDecision.Allowed, await h.Permission()); var calls = h.Remote.GraphCalls;
+        var verified = await h.Inspect(); Assert.Equal(ExternalRepositoryDecision.Allowed, verified.Decision);
+        Assert.NotNull(verified.ExpiresAt);
+        // PostgreSQL stores microseconds; DateTimeOffset also carries sub-microsecond ticks.
+        Assert.InRange((h.Clock.Now.AddMinutes(5) - verified.ExpiresAt.Value).Duration(), TimeSpan.Zero, TimeSpan.FromTicks(9));
+        h.Clock.Now += TimeSpan.FromMinutes(5);
+        var expired = await h.Inspect(); Assert.Equal(ExternalRepositoryDecision.Unknown, expired.Decision); Assert.Equal("verification_expired", expired.Reason);
+        Assert.Equal(calls, h.Remote.GraphCalls);
+        Assert.Equal(ExternalRepositoryDecision.Allowed, await h.Permission());
+        await h.Configure(manager); Assert.Equal("connection_required", (await h.Inspect()).Reason);
+        await h.Connect(employee, 1);
+        Assert.Equal(ExternalRepositoryDecision.Allowed, await h.Permission());
+        await Good(await employee.DeleteAsync(h.Base + "/connection"));
+        Assert.Equal("Allowed", (await h.Rows<GitLabPermission>()).Single(x => x.OwnerId == h.Users[1].Id).Decision);
+        var disconnected = await h.Inspect(); Assert.Equal(ExternalRepositoryDecision.Unknown, disconnected.Decision); Assert.Null(disconnected.ExpiresAt);
+        await h.Connect(employee, 1); Assert.Equal(ExternalRepositoryDecision.Allowed, await h.Permission());
+        var settings = await manager.GetFromJsonAsync<JsonElement>(h.Base + "/configuration");
+        using var disable = new HttpRequestMessage(HttpMethod.Put, h.Base + "/configuration") { Content = JsonContent.Create(new { enabled = false, clientId = "fixture-client", clientSecret = (string?)null }) };
+        disable.Headers.IfMatch.Add(new EntityTagHeaderValue('"' + settings.GetProperty("versionToken").GetString() + '"'));
+        await Good(await manager.SendAsync(disable)); Assert.Equal("provider_not_configured", (await h.Inspect()).Reason);
+        Assert.Equal("Allowed", (await h.Rows<GitLabPermission>()).Single(x => x.OwnerId == h.Users[1].Id).Decision);
+    }
+
     [Fact]
     public async Task Refresh_rotation_is_serialized_across_scopes_and_revocation_or_local_disconnect_invalidates_grants()
     {
