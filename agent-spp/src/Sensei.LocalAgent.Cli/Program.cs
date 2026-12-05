@@ -37,6 +37,11 @@ try
     }
     var store = new FileAgentStore(stateRoot, new WindowsContentProtector());
     var submissions = new SubmissionService( new SyncStore(store, stateRoot), new AgentConnection());
+    if (actual.FirstOrDefault() == "work-knowledge")
+    {
+        await WorkKnowledgeCommands.Run(actual.ToArray(), store, submissions, Console.Out, cancel.Token);
+        return 0;
+    }
     if (actual.FirstOrDefault() == "review-rules-demo")
     {
         await ReviewRulesDemo.Run(actual.ToArray(), store, Console.Out, cancel.Token);

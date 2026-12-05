@@ -16,10 +16,11 @@ public sealed class StaffAccess(SenseiDbContext db, TimeProvider clock, IHostEnv
     public const string TestRoleClaim = "sensei:test-staff-role";
     public Task<bool> Blocked(Guid owner, CancellationToken ct = default)
         => IsBlocked(db, owner, clock.GetUtcNow(), ct);
-    public static Task<bool> IsBlocked(SenseiDbContext db, Guid owner, DateTimeOffset now, CancellationToken ct = default)
+    public static async Task<bool> IsBlocked(SenseiDbContext db, Guid owner, DateTimeOffset now, CancellationToken ct = default)
     {
-        return db.Set<AccountAccess>().AnyAsync(x => x.OwnerId == owner &&
-            (x.Suspended || x.Banned && (x.BanUntil == null || x.BanUntil > now)), ct);
+        return await db.Set<AccountAccess>().AnyAsync(x => x.OwnerId == owner &&
+            (x.Suspended || x.Banned && (x.BanUntil == null || x.BanUntil > now)), ct) ||
+            await db.Set<Sensei.Host.AccountLinks.WorkOffboarding>().AnyAsync(x => x.OwnerId == owner, ct);
     }
     public async Task<StaffRole> Role(ClaimsPrincipal principal, CancellationToken ct = default)
     {

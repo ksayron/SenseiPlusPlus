@@ -6,6 +6,7 @@ import { t, useLocale } from '../i18n'
 import { Button } from '../components/ui/button'
 import './work.css'
 import { GitLabSettings } from './GitLabSettings'
+import { AccountLinkPanel } from '../settings/AccountLinkPanel'
 
 type AccountSettings = { displayName: string; versionToken: string }
 export function WorkAccountSettings() {
@@ -35,5 +36,6 @@ export function WorkAccountSettings() {
       </form>}
     {status && <p role="status">{t(status)}</p>}{error && <p role="alert">{t(error)}</p>}
     <GitLabSettings />
+    <AccountLinkPanel />
   </section>
 }

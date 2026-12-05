@@ -185,8 +185,8 @@ function App() {
 
           {isWork && view === 'work' && <WorkPage key={account.id} />}
           {!isWork && view === 'interviews' && <InterviewsPage />}
-          {view === 'settings' && <SettingsPage />}
-          {!isWork && view === 'profile' && (location.pathname.startsWith('/profile/concepts/') ? <Routes><Route path="/profile/concepts/:id" element={<ConceptPage />} /></Routes> : <ProfilePage />)}
+          {view === 'settings' && <SettingsPage key={account.id} />}
+          {!isWork && view === 'profile' && (location.pathname.startsWith('/profile/concepts/') ? <Routes key={account.id}><Route path="/profile/concepts/:id" element={<ConceptPage />} /></Routes> : <ProfilePage key={account.id} />)}
           {!isWork && view === 'practice' && <PracticePage />}
           {!isWork && view === 'home' && (
             <Dashboard

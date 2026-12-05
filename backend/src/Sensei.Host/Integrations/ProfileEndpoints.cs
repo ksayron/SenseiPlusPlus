@@ -31,6 +31,8 @@ public static class ProfileEndpoints
                     select contribution).ToArrayAsync(ct);
                 var changes = await KnowledgeHistory.Read(db, owner, null, ct);
                 var technologies = await WorkStack.Read(db, owner, ct);
+                var retainedWork = await Sensei.Host.AccountLinks.WorkKnowledgeProjection.Concepts(db, owner, ct);
+                var retainedTechnologies = Sensei.Host.AccountLinks.WorkKnowledgeProjection.Technologies(retainedWork);
                 var children = await db.Set<ConceptRelation>().AsNoTracking().Where(x => x.Kind == RelationKind.PartOf).Select(x => x.TargetId).ToArrayAsync(ct);
                 var published = await db.Set<LearningPackVersion>().Where(x => x.State == PublicationState.Published && x.WithdrawnAt == null).Select(x => x.Id).ToArrayAsync(ct);
                 var materialIds = await db.Set<MaterialLocalization>().Where(x => x.Available && (x.PackVersionId == null || published.Contains(x.PackVersionId.Value))).Select(x => new { x.Id, x.ConceptId, x.MaterialId }).ToArrayAsync(ct);
@@ -47,8 +49,9 @@ public static class ProfileEndpoints
                 return Results.Ok(new
                 {
                     account = new { account.DisplayName, account.Email, account.CreatedAt, account.Version, avatar = focus?.Avatar ?? "robot" },
-                    focus = new { specialization = focus?.Specialization ?? "", stack = string.Join(", ", technologies.Select(x => x.Name)) },
+                    focus = new { specialization = focus?.Specialization ?? "", stack = string.Join(", ", technologies.Select(x => x.Name).Concat(retainedTechnologies.Select(x => x.Name)).Distinct().Order()) },
                     technologies,
+                    retainedTechnologies,
                     specializations = DeveloperSpecializations.All,
                     statistics = new
                     {

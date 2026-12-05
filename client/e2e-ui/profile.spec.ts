@@ -46,7 +46,7 @@ test('profile filters concept estimates without treating folders or unknown conc
   await page.getByRole('button', { name: 'Refresh profile' }).click()
   await expect(page.locator('.profile-topic').filter({ hasText: 'Collections' })).toContainText('58%')
   await selectInterfaceLanguage(page, 'ru')
-  await expect(page.getByRole('heading', { name: 'Знания по концептам', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Оценки по практике', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 

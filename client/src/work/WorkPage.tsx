@@ -10,6 +10,8 @@ import { CompanyField, CompanyNotice, CompanySection, Delivery } from './Company
 import { companySend, formValues, roleLabels, type Company, type Project, type Employee, type Invitation } from './company-api'
 import { ProjectManagement } from './ProjectManagement'
 import { PrivateRecoveryPanel } from './CompanyOnboarding'
+import { KnowledgeTransferPolicy } from './KnowledgeTransferPolicy'
+import { useConfirmedAction } from '../settings/useConfirmedAction'
 import './work.css'
 
 export function WorkPage() {
@@ -33,6 +35,7 @@ export function WorkPage() {
   return <div className="work-page">
     <section className="work-company"><h2>{company.name}</h2>{company.isManager && <p>{t('Organization manager')}</p>}<Link to="/company/invitations">{t('Company invitations')}</Link></section>
     <PrivateRecoveryPanel />
+    {company.isManager && <KnowledgeTransferPolicy company={company.id} />}
     {company.isManager && <nav className="company-tabs" aria-label={t('Company management')}>{['projects', 'employees', 'repositories'].map(value => <Button key={value} variant={tab === value ? 'default' : 'secondary'} aria-pressed={tab === value} onClick={() => { setTab(value); setSelected('') }}>{t({ projects: 'Projects', employees: 'Employees', repositories: 'Repository registry' }[value])}</Button>)}</nav>}
     {tab === 'employees' ? <Employees company={company} /> : tab === 'repositories' ? <RepositoryRegistry company={company} /> : <>
     <section className="work-projects" aria-labelledby="work-projects-title">
@@ -51,6 +54,9 @@ export function WorkPage() {
 function Employees({ company }: { company: Company }) {
   const state = useLoad(async () => ({ people: await all<Employee>(`organizations/${company.id}/employees`), invitations: await request<Invitation[]>(`/api/v1/organizations/${company.id}/invitations`, undefined, true) }), company.id)
   const [error, setError] = useState(''), [busy, setBusy] = useState(false)
+  const account = useAccount(), offboarding = useConfirmedAction()
+  const offboarded = useLoad(() => request<{ ownerIds: string[] }>(`/api/v1/organizations/${company.id}/offboarded-employees`, undefined, true), company.id)
+  const [ending, setEnding] = useState<Employee | null>(null)
   async function provision(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setError('')
     const form = e.currentTarget
@@ -60,7 +66,11 @@ function Employees({ company }: { company: Company }) {
     setBusy(true); setError(''); try { await companySend(`/api/v1/organizations/${company.id}/invitations/${i.id}/reissue`, {}, i.versionToken); state.reload() } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
   return <CompanySection title="Employees"><form className="company-form" onSubmit={e => void provision(e)}><fieldset disabled={busy}><CompanyField label="Employee name" name="displayName" /><CompanyField label="Employee email" name="email" type="email" maxLength={256} /><p>{t('An existing Personal account receives an invitation. Approved company domains enroll verified accounts automatically.')}</p><Button type="submit">{t('Add employee')}</Button></fieldset></form><CompanyNotice error={error || state.error} />
-    <ul className="company-rows">{state.data?.people.map(p => <li key={p.id}><strong>{p.displayName}</strong><span>{p.email}</span></li>)}</ul>
+    <ul className="company-rows">{state.data?.people.map(p => <li key={p.id}><strong>{p.displayName}</strong><span>{p.email}</span>{offboarded.data?.ownerIds?.includes(p.id) ? <span>{t('Work account permanently offboarded.')}</span> : p.id !== account.id && <Button variant="secondary" disabled={offboarding.busy} onClick={() => setEnding(p)}>{t('Permanently offboard employee')}</Button>}</li>)}</ul>
+    {ending && <div className="link-confirmation"><h3>{t('Permanently offboard this Work account?')}</h3><p>{ending.displayName} · {ending.email}</p><p>{t('This ends Work access and the Personal link. Saved Personal records remain. This action cannot be undone.')}</p><div className="link-actions">
+      <Button disabled={offboarding.busy} onClick={() => void offboarding.run(async () => { await request(`/api/v1/organizations/${company.id}/employees/${ending.id}/offboard`, { method: 'POST' }, true); setEnding(null); offboarded.reload(); state.reload() })}>{t('Permanently offboard employee')}</Button>
+      <Button variant="ghost" disabled={offboarding.busy} onClick={() => setEnding(null)}>{t('Cancel')}</Button></div></div>}
+    {offboarding.error && <p role="alert">{offboarding.error}</p>}{offboarding.confirmation}
     <h3>{t('Invitations and activation')}</h3>{state.data?.invitations.length === 0 && <p>{t('No invitations yet.')}</p>}
     <ul className="company-rows">{state.data?.invitations.map(i => <li key={i.id}><strong>{i.displayName}</strong><span>{i.email}</span><span>{t(i.state)}</span>{['Pending', 'Expired'].includes(i.state) && <Delivery value={i} />}{['Pending', 'Expired'].includes(i.state) && <Button variant="secondary" disabled={busy} onClick={() => void reissue(i)}>{t('Reissue activation link')}</Button>}</li>)}</ul>
   </CompanySection>

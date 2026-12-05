@@ -186,6 +186,11 @@ public sealed class CodeQuizService(FileAgentStore store, SubmissionService subm
         var value = e.GetProperty(name).GetString();
         return !string.IsNullOrWhiteSpace(value) && value.Length <= max ? value : throw new AgentException("openrouter_invalid_response");
     }
+    // The Work host can reuse this agent's configured model without creating a Personal assessor.
+    public Task<(JsonElement Output, string Model)> CompletePrivateKnowledge(string instruction, object data, CancellationToken ct)
+        => Complete(instruction, data, ct);
+    public string PrivateKnowledgeModelRecipient() => handler is null ? "Codex CLI" : "OpenRouter";
+
     private async Task<(JsonElement Output, string Model)> Complete(string instruction, object data, CancellationToken ct, int maxTokens = 7000)
     {
         if (handler is null) return await CompleteWithCodex(instruction, data, ct);

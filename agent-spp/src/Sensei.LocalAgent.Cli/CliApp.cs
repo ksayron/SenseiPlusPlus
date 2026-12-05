@@ -10,6 +10,10 @@ public sealed class CliApp(SubmissionService synchronization, TextWriter output)
         auth login --server URL [--allow-insecure-loopback]
         auth status | auth logout
         concepts
+        work-knowledge connect --server URL --request JSON [--allow-insecure-loopback]
+        work-knowledge poll|refresh|submit --review ID
+        work-knowledge assess --review ID --family ID --evidence JSON --lead-report JSON
+                              [--revision NUMBER --replaces REPORT_ID]
         review-rules-demo --repository PATH --rules EXPORTED_JSON [--context RELATIVE_PATH]
                                       Offline rule snapshot demo; no model call or code sending
         review-rules-demo-provide --pass ID --request ID --file UTF8_TEXT_FILE

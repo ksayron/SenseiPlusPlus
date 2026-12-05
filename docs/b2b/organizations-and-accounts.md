@@ -1,5 +1,9 @@
 # Companies, projects and account separation
 
+## Personal/Work linking and portable knowledge — 5 December 2026
+
+Issues #70/#71 now have an accepted ADR and local implementation of explicit replaceable account links, company policy, scoped review-agent consent, confirmed private assessment transfer, separate Work-derived estimates and retained history. See [the decision, API, usable review path and acceptance boundaries](personal-work-knowledge.md). This supersedes the future-tense linking paragraph below; full Work review/exercise generation and lead cards remain separate work.
+
 ## Project access delivery update — 5 December 2026
 
 Issue #58 completes lead linking of manager-registered repositories and the per-project assignment/permission roster. See [project access behavior, API and verification](project-access.md). The accepted model still has direct project membership and no team entity. GitLab permission checks retain the existing five-minute policy and live-provider acceptance boundary.

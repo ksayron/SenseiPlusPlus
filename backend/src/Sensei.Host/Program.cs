@@ -6,6 +6,7 @@ using Sensei.Host.GitLab;
 using Sensei.Host.Administration;
 using Sensei.Host.Security;
 using Sensei.Host.Integrations;
+using Sensei.Host.AccountLinks;
 using Sensei.Modules.Interviews.Api;
 using Sensei.Modules.Interviews.Infrastructure;
 using OpenIddict.Validation.AspNetCore;
@@ -117,16 +118,18 @@ builder.Services.AddOpenApi("v1", options =>
     document.Components.SecuritySchemes["SessionCookie"] = new OpenApiSecurityScheme { Type = SecuritySchemeType.ApiKey, In = ParameterLocation.Cookie, Name = "sensei.session" };
     document.Components.SecuritySchemes["MobileBearer"] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", Description = "Android public client; account:read, learning:read or learning:practice on explicitly permitted operations only." };
     document.Components.SecuritySchemes["AgentBearer"] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", Description = "Scoped CLI access token; browser cookies are not accepted on agent routes." };
+    document.Components.SecuritySchemes["ReviewKnowledgeCapability"] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", Description = "Short-lived owner-approved review capability. Reads only the involved current Work-derived values and stages a private report for separate confirmation. Cookies and ordinary CLI tokens are not accepted." };
     foreach (var path in document.Paths)
     foreach (var entry in path.Value.Operations ?? [])
     {
         var op = entry.Value;
         var agentEndpoint = path.Key.StartsWith("/api/v1/agent/", StringComparison.Ordinal);
-        var anonymous = path.Key is "/" or "/health" or "/api/v1/auth/csrf" or "/api/v1/auth/login" or "/api/v1/auth/register" or "/api/v1/auth/providers" or "/api/v1/auth/external/challenge" or "/api/v1/auth/external/complete" ||
+        var anonymous = path.Key.StartsWith("/connect/work-knowledge/", StringComparison.Ordinal) || path.Key is "/" or "/health" or "/api/v1/auth/csrf" or "/api/v1/auth/login" or "/api/v1/auth/register" or "/api/v1/auth/providers" or "/api/v1/auth/external/challenge" or "/api/v1/auth/external/complete" ||
             path.Key.StartsWith("/api/v1/auth/external/", StringComparison.Ordinal) && path.Key.EndsWith("/start", StringComparison.Ordinal);
         if (!anonymous)
         {
-            op.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(agentEndpoint ? "AgentBearer" : "SessionCookie", document)] = [] }];
+            var scheme = path.Key.StartsWith("/api/v1/agent/work-knowledge/", StringComparison.Ordinal) ? "ReviewKnowledgeCapability" : agentEndpoint ? "AgentBearer" : "SessionCookie";
+            op.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(scheme, document)] = [] }];
             if (op.OperationId is { } operationId && (operationId == "GetCurrentAccount" || MobileAuthentication.ReadOperations.Contains(operationId) || MobileAuthentication.PracticeOperations.Contains(operationId)))
                 op.Security.Add(new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("MobileBearer", document)] = [] });
             op.Responses ??= new OpenApiResponses();
@@ -211,6 +214,7 @@ builder.Services.AddScoped<AdminUsers>();
 builder.Services.AddScoped<AdminAnalytics>();
 builder.Services.AddScoped<Sensei.Host.Onboarding.OnboardingService>();
 builder.Services.AddAgentOAuth(builder.Configuration, builder.Environment);
+builder.Services.AddAccountLinks();
 
 var app = builder.Build();
 
@@ -311,6 +315,7 @@ app.MapExternalAuthentication();
 app.MapAgentOAuth();
 app.MapCodeQuizzes();
 app.MapDeveloperProfile();
+app.MapAccountLinks();
 app.MapReading();
 app.MapKnowledgeHistory();
 app.MapAdministration();
