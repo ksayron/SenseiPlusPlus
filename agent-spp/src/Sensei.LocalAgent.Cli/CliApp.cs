@@ -9,6 +9,13 @@ public sealed class CliApp(SubmissionService synchronization, TextWriter output)
         Sensei++ local code-understanding agent
         auth login --server URL [--allow-insecure-loopback]
         auth status | auth logout
+        work-auth login --server URL [--allow-insecure-loopback]
+        work-auth status | work-auth logout
+        work-model preview --project ID --repository ID
+        work-model preview --pass ID
+        work-model run --pass ID --confirm-recipient REVISION [--retry-unknown]
+        work-model status --pass ID
+        Work model probe sends fixed synthetic text only; no repository source is read.
         concepts
         work-knowledge connect --server URL --request JSON [--allow-insecure-loopback]
         work-knowledge poll|refresh|submit --review ID

@@ -1035,6 +1035,48 @@ namespace Sensei.Host.Persistence.Migrations
                     b.ToTable("gitlab_repository_identities", "organizations");
                 });
 
+            modelBuilder.Entity("Sensei.Host.ModelConnections.CompanyModelConnection", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("CredentialRevision")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("ProtectedKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("RecipientRevision")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("OrganizationId");
+
+                    b.ToTable("model_connections", "organizations", t =>
+                        {
+                            t.HasCheckConstraint("ck_model_connection_enabled", "NOT \"Enabled\" OR (length(\"Endpoint\") > 0 AND length(\"Model\") > 0 AND length(\"ProtectedKey\") > 0)");
+
+                            t.HasCheckConstraint("ck_model_connection_revisions", "\"Version\" > 0 AND \"RecipientRevision\" >= 0 AND \"CredentialRevision\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Sensei.Host.Onboarding.CompanyDomain", b =>
                 {
                     b.Property<string>("Domain")
@@ -4285,6 +4327,15 @@ namespace Sensei.Host.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("OrganizationId", "RepositoryId")
                         .HasPrincipalKey("OrganizationId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Host.ModelConnections.CompanyModelConnection", b =>
+                {
+                    b.HasOne("Sensei.Modules.Organizations.Domain.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

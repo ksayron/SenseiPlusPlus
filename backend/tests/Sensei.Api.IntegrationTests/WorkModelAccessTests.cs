@@ -1,0 +1,235 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Configuration;
+using Sensei.LocalAgent.Sync;
+using Sensei.BuildingBlocks.Persistence;
+using Sensei.Host.Authentication;
+using Sensei.Host.ModelConnections;
+using Sensei.Modules.Identity.Domain;
+using Sensei.Modules.Identity.Infrastructure;
+using Sensei.Modules.Organizations.Application;
+using Sensei.Modules.Organizations.Domain;
+
+namespace Sensei.Api.IntegrationTests;
+
+[Collection(PostgreSqlCollection.Name)]
+public sealed class WorkModelAccessTests(PostgreSqlFixture fixture)
+{
+    private const string Password = "Work-Model-Test1!";
+    private const string Key = "work-model-secret-fixture";
+    private sealed class Permissions : IExternalRepositoryPermissions
+    {
+        public ExternalRepositoryDecision Decision = ExternalRepositoryDecision.Allowed;
+        public int Checks;
+        public Task<ExternalRepositoryDecision> ReadAsync(Guid o, Guid u, Guid r, CancellationToken ct) { Checks++; return Task.FromResult(Decision); }
+        public Task<ExternalRepositoryPermission> InspectAsync(Guid o, Guid u, Guid r, CancellationToken ct) => Task.FromResult(new ExternalRepositoryPermission(Decision, "GitLab.com", "", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMinutes(5)));
+    }
+    private sealed class Factory(string connection, Permissions permissions, Uri? native = null, string? ring = null) : SenseiWebApplicationFactory(connection, testOwners: false)
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            if (native is not null)
+            {
+                builder.UseEnvironment("Development");
+                // OAuth is configured while the minimal host is built; these must be host settings,
+                // rather than configuration callbacks that run after AddAgentOAuth has read them.
+                builder.UseSetting("AgentOAuth:Issuer", native.AbsoluteUri).UseSetting("AgentOAuth:WebOrigin", native.AbsoluteUri)
+                    .UseSetting("AgentOAuth:AllowInsecureLoopback", "true").UseSetting("ModelCredentials:KeyRingPath", ring!);
+            }
+            builder.ConfigureTestServices(s => { s.RemoveAll<IExternalRepositoryPermissions>(); s.AddSingleton<IExternalRepositoryPermissions>(permissions); });
+        }
+    }
+    private sealed class Harness : IAsyncDisposable
+    {
+        public readonly Permissions Permissions = new();
+        public readonly Factory Factory;
+        public Guid Company, Project, Repository;
+        public UserAccount Employee = null!, Manager = null!;
+        private readonly Uri origin;
+        private readonly string? ring;
+        public Harness(string connection, bool native = false)
+        {
+            origin = new("https://localhost");
+            if (native)
+            {
+                using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0); listener.Start();
+                origin = new($"http://localhost:{((IPEndPoint)listener.LocalEndpoint).Port}/");
+                ring = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "sensei-work-native-" + Guid.NewGuid().ToString("N"));
+            }
+            Factory = new(connection, Permissions, native ? origin : null, ring);
+            if (native) Factory.UseKestrel(origin.Port);
+        }
+        public HttpClient Client(bool cookies = true) => ring is not null
+            ? new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = cookies }) { BaseAddress = origin }
+            : Factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = origin, AllowAutoRedirect = false, HandleCookies = cookies });
+        public async Task Seed()
+        {
+            await using var scope = Factory.Services.CreateAsyncScope(); var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+            var org = Organization.Create("Work model fixture", DateTimeOffset.UtcNow); Company = org.Id;
+            Manager = UserAccount.CreateWork(Company, $"manager-{Guid.NewGuid():N}@example.test", "Manager", "en", "en", "UTC", DateTimeOffset.UtcNow);
+            Employee = UserAccount.CreateWork(Company, $"employee-{Guid.NewGuid():N}@example.test", "Employee", "en", "en", "UTC", DateTimeOffset.UtcNow);
+            var project = ProductProject.Create(Company, "Project", "", DateTimeOffset.UtcNow); Project = project.Id;
+            var repo = RegisteredRepository.Register(Company, "Repository", "https://gitlab.com/example/repository.git", DateTimeOffset.UtcNow); Repository = repo.Id;
+            db.AddRange(org, Manager, Employee, project, repo, OrganizationManager.Assign(Company, Manager.Id),
+                ProjectMembership.Assign(Company, Project, Employee.Id, ProjectRole.Developer), ProjectRepository.Link(Company, Project, Repository), RepositoryAssignment.Assign(Company, Project, Repository, Employee.Id));
+            await db.SaveChangesAsync();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<LoginAccount>>();
+            foreach (var u in new[] { Manager, Employee }) Assert.True((await users.CreateAsync(new LoginAccount { Id = u.Id, UserName = u.Email, Email = u.Email, EmailConfirmed = true }, Password)).Succeeded);
+            db.Add(new CompanyModelConnection { OrganizationId = Company, Endpoint = "https://model.test/v1/chat/completions", Model = "fixture", Enabled = true, RecipientRevision = 1, CredentialRevision = 1, ProtectedKey = scope.ServiceProvider.GetRequiredService<ModelCredentialProtection>().Protect(Company, Key) });
+            await db.SaveChangesAsync();
+        }
+        public async Task<HttpClient> Login(UserAccount u)
+        {
+            var c = Client(); await Csrf(c); Assert.Equal(HttpStatusCode.OK, (await c.PostAsJsonAsync("/api/v1/auth/login", new { u.Email, Password })).StatusCode); await Csrf(c); return c;
+        }
+        public string Path => $"/api/v1/agent/work/organizations/{Company}/projects/{Project}/repositories/{Repository}";
+        public async ValueTask DisposeAsync()
+        {
+            await Factory.DisposeAsync();
+            if (ring is not null && System.IO.Path.GetFullPath(ring).StartsWith(System.IO.Path.GetFullPath(System.IO.Path.GetTempPath()) + "sensei-work-native-", StringComparison.OrdinalIgnoreCase) && Directory.Exists(ring)) Directory.Delete(ring, true);
+        }
+    }
+    private static async Task Csrf(HttpClient c)
+    { var j = await c.GetFromJsonAsync<JsonElement>("/api/v1/auth/csrf"); c.DefaultRequestHeaders.Remove("X-CSRF-Token"); c.DefaultRequestHeaders.Add("X-CSRF-Token", j.GetProperty("token").GetString()); }
+    private static string Authorization(string scopes, string verifier) => QueryHelpers.AddQueryString("/connect/authorize", new Dictionary<string, string?> {
+        ["client_id"] = AgentOAuth.ClientId, ["redirect_uri"] = "http://localhost:51111/", ["response_type"] = "code", ["scope"] = scopes,
+        ["code_challenge"] = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))), ["code_challenge_method"] = "S256", ["state"] = "fixture-state", ["nonce"] = "fixture-nonce" });
+    private static async Task<JsonElement> Authorize(HttpClient browser, HttpClient cli, bool work = true)
+    {
+        var verifier = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+        var initial = await browser.GetAsync(Authorization(string.Join(' ', work ? AgentOAuth.WorkScopes : AgentOAuth.AllowedScopes), verifier));
+        Assert.Equal(HttpStatusCode.Redirect, initial.StatusCode);
+        Assert.Equal(work ? "/agent/work/authorize" : "/agent/authorize", initial.Headers.Location!.AbsolutePath);
+        var ticket = QueryHelpers.ParseQuery(initial.Headers.Location.Query)["request"].ToString();
+        var path = $"/api/v1/auth/{(work ? "work-cli-consent" : "cli-consent")}/{ticket}";
+        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync(path)).StatusCode);
+        var otherConsent = await browser.GetAsync($"/api/v1/auth/{(work ? "cli-consent" : "work-cli-consent")}/{ticket}");
+        Assert.Contains(otherConsent.StatusCode, new[] { HttpStatusCode.NotFound, HttpStatusCode.Forbidden });
+        var csrf = browser.DefaultRequestHeaders.GetValues("X-CSRF-Token").Single(); browser.DefaultRequestHeaders.Remove("X-CSRF-Token");
+        Assert.Equal(HttpStatusCode.BadRequest, (await browser.PostAsJsonAsync(path, new { approve = true })).StatusCode); browser.DefaultRequestHeaders.Add("X-CSRF-Token", csrf);
+        var consent = await browser.PostAsJsonAsync(path, new { approve = true }); Assert.Equal(HttpStatusCode.OK, consent.StatusCode);
+        var grant = await browser.GetAsync((await consent.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("redirect").GetString()); Assert.Equal(HttpStatusCode.Redirect, grant.StatusCode);
+        var callback = QueryHelpers.ParseQuery(grant.Headers.Location!.Query); Assert.Equal("fixture-state", callback["state"]);
+        var token = await cli.PostAsync("/connect/token", new FormUrlEncodedContent(new Dictionary<string, string> { ["grant_type"] = "authorization_code", ["client_id"] = AgentOAuth.ClientId, ["redirect_uri"] = "http://localhost:51111/", ["code"] = callback["code"].ToString(), ["code_verifier"] = verifier }));
+        Assert.Equal(HttpStatusCode.OK, token.StatusCode); var result = await token.Content.ReadFromJsonAsync<JsonElement>();
+        cli.DefaultRequestHeaders.Authorization = new("Bearer", result.GetProperty("access_token").GetString()); return result;
+    }
+    private static async Task<JsonElement> Json(HttpResponseMessage r)
+    { Assert.True(r.IsSuccessStatusCode, $"{r.StatusCode}: {await r.Content.ReadAsStringAsync()}"); return await r.Content.ReadFromJsonAsync<JsonElement>(); }
+
+    [WindowsNativeFact]
+    [Trait("Journey", "NativeAgentJourneyTests")]
+    public async Task NativeAgentJourneyTests_Work_PKCE_callback_refresh_and_logout_use_real_loopback_sockets()
+    {
+        await using var h = new Harness(fixture.ConnectionString, native: true); await h.Seed(); using var browser = await h.Login(h.Employee);
+        Assert.Equal("Development", h.Factory.Services.GetRequiredService<Microsoft.Extensions.Hosting.IHostEnvironment>().EnvironmentName);
+        Assert.Equal(browser.BaseAddress!.AbsoluteUri, h.Factory.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<OpenIddict.Server.OpenIddictServerOptions>>().Value.Issuer!.AbsoluteUri);
+        using var discoveryClient = new HttpClient();
+        var discovery = await discoveryClient.GetAsync(new Uri(browser.BaseAddress!, ".well-known/openid-configuration"));
+        var configuration = await Json(discovery);
+        Assert.Equal(browser.BaseAddress!.AbsoluteUri, configuration.GetProperty("issuer").GetString());
+        var transport = new AgentConnection(async (uri, ct) =>
+        {
+            Assert.Contains("work%3Amodel%3Ainvoke", uri.ToString(), StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("/connect/authorize", uri.AbsolutePath);
+            Assert.Equal(browser.BaseAddress!.Authority, uri.Authority);
+            var initial = await browser.GetAsync(uri, ct); Assert.True(initial.StatusCode == HttpStatusCode.Redirect, $"{initial.StatusCode}: {await initial.Content.ReadAsStringAsync(ct)}");
+            var ticket = QueryHelpers.ParseQuery(initial.Headers.Location!.Query)["request"].ToString();
+            var consent = await Json(await browser.PostAsJsonAsync($"/api/v1/auth/work-cli-consent/{ticket}", new { approve = true }, ct));
+            var grant = await browser.GetAsync(consent.GetProperty("redirect").GetString(), ct); Assert.Equal(HttpStatusCode.Redirect, grant.StatusCode);
+            using var callback = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+            await callback.GetAsync(grant.Headers.Location!, ct);
+        }, TimeSpan.FromSeconds(40), work: true);
+        var connection = await transport.Login(browser.BaseAddress!.AbsoluteUri, true, default);
+        Assert.True(connection.Work); Assert.Equal(h.Employee.Id, connection.OwnerId); Assert.Equal(h.Company, connection.OrganizationId);
+        var refreshed = await transport.Refresh(connection, default); Assert.NotEqual(connection.RefreshToken, refreshed.RefreshToken);
+        await transport.Logout(refreshed, default);
+        using var cli = h.Client(false); cli.DefaultRequestHeaders.Authorization = new("Bearer", refreshed.AccessToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cli.GetAsync(h.Path + "/model-connection")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Work_grant_is_separate_refreshable_revocable_and_cookie_cannot_issue_credentials()
+    {
+        await using var h = new Harness(fixture.ConnectionString); await h.Seed(); using var browser = await h.Login(h.Employee); using var cli = h.Client(false);
+        var tokens = await Authorize(browser, cli);
+        Assert.Equal(h.Company, (await cli.GetFromJsonAsync<JsonElement>("/api/v1/agent/work/profile")).GetProperty("organizationId").GetGuid());
+        Assert.Equal(HttpStatusCode.Forbidden, (await cli.GetAsync("/api/v1/agent/concepts")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.PostAsJsonAsync(h.Path + "/model-credential", new { expectedRecipientRevision = 1, requestId = Guid.NewGuid() })).StatusCode);
+        var refreshed = await Json(await cli.PostAsync("/connect/token", new FormUrlEncodedContent(new Dictionary<string, string> { ["grant_type"] = "refresh_token", ["client_id"] = AgentOAuth.ClientId, ["refresh_token"] = tokens.GetProperty("refresh_token").GetString()! })));
+        cli.DefaultRequestHeaders.Authorization = new("Bearer", refreshed.GetProperty("access_token").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await cli.GetAsync(h.Path + "/model-connection")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await cli.PostAsync("/connect/revoke", new FormUrlEncodedContent(new Dictionary<string, string> { ["client_id"] = AgentOAuth.ClientId, ["token"] = refreshed.GetProperty("refresh_token").GetString()! }))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cli.GetAsync(h.Path + "/model-connection")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Each_issuance_checks_current_access_rotation_destination_and_disabled_state()
+    {
+        await using var h = new Harness(fixture.ConnectionString); await h.Seed(); using var browser = await h.Login(h.Employee); using var cli = h.Client(false); await Authorize(browser, cli);
+        var metadata = await Json(await cli.GetAsync(h.Path + "/model-connection")); Assert.DoesNotContain(Key, metadata.GetRawText());
+        async Task<HttpResponseMessage> Issue(int revision = 1) => await cli.PostAsJsonAsync(h.Path + "/model-credential", new { expectedRecipientRevision = revision, requestId = Guid.NewGuid() });
+        var first = await Issue(); Assert.Equal("no-store", first.Headers.CacheControl?.ToString()); Assert.Equal(Key, (await Json(first)).GetProperty("apiKey").GetString());
+        await using (var scope = h.Factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>(); var p = scope.ServiceProvider.GetRequiredService<ModelCredentialProtection>();
+            await db.Set<CompanyModelConnection>().Where(x => x.OrganizationId == h.Company).ExecuteUpdateAsync(u => u.SetProperty(x => x.ProtectedKey, p.Protect(h.Company, "rotated-work-fixture")).SetProperty(x => x.CredentialRevision, 2));
+        }
+        Assert.Equal("rotated-work-fixture", (await Json(await Issue())).GetProperty("apiKey").GetString());
+        h.Permissions.Decision = ExternalRepositoryDecision.Denied; Assert.Equal(HttpStatusCode.Forbidden, (await Issue()).StatusCode);
+        h.Permissions.Decision = ExternalRepositoryDecision.Allowed;
+        await using (var scope = h.Factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+            await db.Set<CompanyModelConnection>().Where(x => x.OrganizationId == h.Company).ExecuteUpdateAsync(u => u.SetProperty(x => x.Model, "changed").SetProperty(x => x.RecipientRevision, 2));
+        }
+        var changed = await Issue(); Assert.Equal(HttpStatusCode.Conflict, changed.StatusCode); Assert.Contains("model_recipient_changed", await changed.Content.ReadAsStringAsync()); Assert.DoesNotContain("rotated-work-fixture", await changed.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, (await Issue(2)).StatusCode);
+        await using (var scope = h.Factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+            await db.Set<CompanyModelConnection>().Where(x => x.OrganizationId == h.Company).ExecuteUpdateAsync(u => u.SetProperty(x => x.Enabled, false));
+        }
+        Assert.Equal(HttpStatusCode.Conflict, (await Issue(2)).StatusCode);
+        await using (var scope = h.Factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+            await db.Set<RepositoryAssignment>().Where(x => x.OwnerId == h.Employee.Id).ExecuteDeleteAsync();
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await Issue(2)).StatusCode); Assert.True(h.Permissions.Checks >= 7);
+    }
+
+    [Fact]
+    public async Task Manager_has_no_repository_bypass_and_personal_tokens_cannot_call_work_routes()
+    {
+        await using var h = new Harness(fixture.ConnectionString); await h.Seed(); using var manager = await h.Login(h.Manager); using var cli = h.Client(false); await Authorize(manager, cli);
+        Assert.Equal(HttpStatusCode.NotFound, (await cli.GetAsync(h.Path + "/model-connection")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await cli.GetAsync(h.Path.Replace(h.Company.ToString(), Guid.NewGuid().ToString()) + "/model-connection")).StatusCode);
+        using var personal = h.Client(); await Csrf(personal);
+        Assert.Equal(HttpStatusCode.Created, (await personal.PostAsJsonAsync("/api/v1/auth/register", new { email = $"personal-{Guid.NewGuid():N}@example.test", Password, displayName = "Personal" })).StatusCode); await Csrf(personal);
+        using var personalCli = h.Client(false); await Authorize(personal, personalCli, false);
+        Assert.Equal(HttpStatusCode.Forbidden, (await personalCli.GetAsync(h.Path + "/model-connection")).StatusCode);
+        var wrong = await personal.GetAsync(Authorization(string.Join(' ', AgentOAuth.WorkScopes), new string('a', 43)));
+        var ticket = QueryHelpers.ParseQuery(wrong.Headers.Location!.Query)["request"].ToString();
+        Assert.Equal(HttpStatusCode.Forbidden, (await personal.PostAsJsonAsync($"/api/v1/auth/work-cli-consent/{ticket}", new { approve = true })).StatusCode);
+        var mixed = await manager.GetAsync(Authorization(string.Join(' ', AgentOAuth.WorkScopes) + " concepts:read", new string('a', 43)));
+        Assert.Equal(HttpStatusCode.Redirect, mixed.StatusCode); Assert.Contains("error=invalid_request", mixed.Headers.Location!.ToString());
+    }
+}
+
+public sealed class WindowsNativeFactAttribute : FactAttribute
+{
+    public WindowsNativeFactAttribute() { if (!OperatingSystem.IsWindows()) Skip = "Native Windows callback journey runs in the Windows agent job."; }
+}

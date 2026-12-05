@@ -3,6 +3,7 @@ using Sensei.Modules.Organizations.Application;
 using Sensei.Modules.Organizations.Infrastructure;
 using Sensei.Host.Authentication;
 using Sensei.Host.GitLab;
+using Sensei.Host.ModelConnections;
 using Sensei.Host.Administration;
 using Sensei.Host.Security;
 using Sensei.Host.Integrations;
@@ -83,7 +84,7 @@ builder.Services.AddOpenApi("v1", options =>
         if (mutation) operation.Parameters.Add(new OpenApiParameter { Name = "If-Match", In = ParameterLocation.Header, Required = true, Schema = new OpenApiSchema { Type = JsonSchemaType.String } });
         foreach (var status in mutation ? new[] { "400", "404", "409", "412", "428" } : new[] { "400", "404", "409" })
             operation.Responses.TryAdd(status, new OpenApiResponse { Description = "Problem Details with code and traceId", Content = new Dictionary<string, OpenApiMediaType> { ["application/problem+json"] = new() { Schema = new OpenApiSchemaReference("ProblemDetails", context.Document) } } });
-        if (mutation || organization && !gitlab && (context.Description.HttpMethod == "POST" || operation.OperationId is "GetCurrentOrganization" or "GetOrganization" or "GetOrganizationProject" or "GetRegisteredRepository" or "GetAccessibleProjectRepository") || operation.OperationId == "GetGitLabConfiguration" || context.Description.HttpMethod == "POST" && (path.EndsWith("/sessions") || path.EndsWith("/goals") || path.EndsWith("/roadmap-enrollments") || path.EndsWith("/assessments")) || operation.OperationId is "GetLearningSession" or "GetAttemptAssessment")
+        if (mutation || organization && !gitlab && (context.Description.HttpMethod == "POST" || operation.OperationId is "GetCurrentOrganization" or "GetOrganization" or "GetOrganizationProject" or "GetRegisteredRepository" or "GetAccessibleProjectRepository") || operation.OperationId is "GetGitLabConfiguration" or "GetCompanyModelConnection" || context.Description.HttpMethod == "POST" && (path.EndsWith("/sessions") || path.EndsWith("/goals") || path.EndsWith("/roadmap-enrollments") || path.EndsWith("/assessments")) || operation.OperationId is "GetLearningSession" or "GetAttemptAssessment")
             foreach (var response in operation.Responses.Where(x => x.Key is "200" or "201" or "202").Select(x => x.Value).OfType<OpenApiResponse>())
             {
                 response.Headers ??= new Dictionary<string, IOpenApiHeader>();
@@ -198,6 +199,7 @@ builder.Services
     .AddInterviewRealtime();
 
 builder.Services.AddGitLabIntegration();
+builder.Services.AddCompanyModelConnections();
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<SenseiDbContext>("postgresql", tags: ["ready"]);
@@ -217,6 +219,8 @@ builder.Services.AddAgentOAuth(builder.Configuration, builder.Environment);
 builder.Services.AddAccountLinks();
 
 var app = builder.Build();
+// Validate dedicated model-key protection before accepting requests.
+_ = app.Services.GetRequiredService<ModelCredentialProtection>();
 
 app.Use(RequestSecurity.HeadersAndDiagnostics);
 
@@ -323,6 +327,7 @@ Sensei.Host.Onboarding.OnboardingEndpoints.MapCompanyOnboarding(app);
 
 app.MapOrganizationEndpoints();
 app.MapGitLabIntegration();
+app.MapCompanyModelConnections();
 app.MapIdentityEndpoints();
 app.MapLearningEndpoints();
 app.MapLearningRuntime(endpoint =>

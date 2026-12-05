@@ -30,6 +30,13 @@ public sealed class SubmissionService(SyncStore store, IAgentTransport transport
         store.Locked(() => { if (store.ReadConnection() != current) throw new AgentException("account_changed"); store.Connection(updated); return 0; });
         return updated;
     }
+    public async Task<Connection> ActiveWork(CancellationToken ct)
+    {
+        using var held = store.SyncLock();
+        var connection = await Active(ct);
+        if (!connection.Work || connection.OrganizationId is null) throw new AgentException("work_sign_in_required");
+        return connection;
+    }
     public async Task<AgentConcept[]> Concepts(CancellationToken ct)
     { using var held = store.SyncLock(); return await transport.Concepts(await Active(ct), ct); }
     public async Task<AgentConcept[]> CodeQuizConcepts(CancellationToken ct)

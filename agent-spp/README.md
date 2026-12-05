@@ -1,5 +1,11 @@
 # Sensei++ local agent
 
+Issue #63 adds a separate `work-auth` login and `work-model preview/run/status`
+synthetic connectivity probe with repository-authorized, RAM-only company keys.
+See [company model access](../docs/b2b/model-connection.md) for commands, destination
+confirmation, recovery and the remaining provider/VPN acceptance. This does not
+resolve local remotes or implement a full Work review.
+
 Issue #60 also provides an explicit offline [project review-rules demo](../docs/b2b/review-rules.md):
 `review-rules-demo --repository PATH --rules EXPORTED_JSON [--context RELATIVE_PATH]`
 and `review-rules-demo-provide --pass ID --request ID --file UTF8_TEXT_FILE`.

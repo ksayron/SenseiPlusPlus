@@ -28,9 +28,10 @@ public sealed class AgentConnection : IAgentTransport
 {
     private readonly Func<Uri, CancellationToken, Task>? browserLauncher;
     private readonly TimeSpan authenticationTimeout = TimeSpan.FromMinutes(5);
-    public AgentConnection() { }
-    internal AgentConnection(Func<Uri, CancellationToken, Task> browserLauncher, TimeSpan? authenticationTimeout = null)
-    { this.browserLauncher = browserLauncher; this.authenticationTimeout = authenticationTimeout ?? TimeSpan.FromMinutes(5); }
+    private readonly bool work;
+    public AgentConnection(bool work = false) { this.work = work; }
+    internal AgentConnection(Func<Uri, CancellationToken, Task> browserLauncher, TimeSpan? authenticationTimeout = null, bool work = false)
+    { this.browserLauncher = browserLauncher; this.authenticationTimeout = authenticationTimeout ?? TimeSpan.FromMinutes(5); this.work = work; }
     public static Uri Server(string value, bool allowInsecure)
     {
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0 || uri.AbsolutePath != "/" ||
@@ -58,11 +59,12 @@ public sealed class AgentConnection : IAgentTransport
                     context.HandleRequest();
                 }));
             }
-            o.AddRegistration(new OpenIddictClientRegistration
+            var registration = new OpenIddictClientRegistration
             {
                 RegistrationId = "sensei", Issuer = issuer, ClientId = "sensei-local-agent", RedirectUri = new Uri("http://localhost/"),
-                Scopes = { "openid", "profile", "offline_access", "concepts:read", "code-checks:write" }
-            });
+            };
+            registration.Scopes.UnionWith(work ? ["openid", "profile", "offline_access", "work:model:invoke"] : new[] { "openid", "profile", "offline_access", "concepts:read", "code-checks:write" });
+            o.AddRegistration(registration);
         });
         return builder.Build();
     }
@@ -77,6 +79,11 @@ public sealed class AgentConnection : IAgentTransport
             var challenge = await client.ChallengeInteractivelyAsync(new() { RegistrationId = "sensei", CancellationToken = timeout.Token });
             var result = await client.AuthenticateInteractivelyAsync(new() { Nonce = challenge.Nonce, CancellationToken = timeout.Token });
             var provisional = new Connection(issuer.AbsoluteUri, Guid.Empty, "", result.BackchannelAccessToken!, result.RefreshToken!, DateTimeOffset.UtcNow.AddMinutes(4), allowInsecure);
+            if (work)
+            {
+                var identity = await Get<WorkAgentProfile>(provisional, "api/v1/agent/work/profile", timeout.Token) ?? throw new TransportException("invalid_work_profile");
+                return provisional with { OwnerId = identity.OwnerId, DisplayName = identity.DisplayName, OrganizationId = identity.OrganizationId, Work = true };
+            }
             var profile = await Get<AgentProfile>(provisional, "api/v1/agent/profile", timeout.Token);
             return provisional with { OwnerId = profile!.OwnerId, DisplayName = profile.DisplayName };
         }
@@ -84,12 +91,19 @@ public sealed class AgentConnection : IAgentTransport
     }
     public async Task<Connection> Refresh(Connection connection, CancellationToken ct)
     {
+        if (connection.Work != work) throw new AgentException("account_changed");
         using var host = Host(connection, Server(connection.Issuer, connection.AllowInsecureLoopback)); await host.StartAsync(ct);
         try
         {
             var result = await host.Services.GetRequiredService<OpenIddictClientService>().AuthenticateWithRefreshTokenAsync(new()
             { RegistrationId = "sensei", RefreshToken = connection.RefreshToken, CancellationToken = ct });
             var updated = connection with { AccessToken = result.AccessToken!, RefreshToken = result.RefreshToken ?? connection.RefreshToken, AccessExpiresAt = DateTimeOffset.UtcNow.AddMinutes(4) };
+            if (work)
+            {
+                var identity = await Get<WorkAgentProfile>(updated, "api/v1/agent/work/profile", ct) ?? throw new TransportException("invalid_work_profile");
+                if (identity.OwnerId != connection.OwnerId || identity.OrganizationId != connection.OrganizationId) throw new AgentException("account_changed");
+                return updated;
+            }
             var profile = await Get<AgentProfile>(updated, "api/v1/agent/profile", ct);
             if (profile!.OwnerId != connection.OwnerId) throw new AgentException("account_changed");
             return updated;
