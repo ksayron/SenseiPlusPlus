@@ -15,7 +15,7 @@ export function WorkAgentConnections() {
   const action = useConfirmedAction()
   const date = (value: string) => new Date(value).toLocaleString(intlLocale())
   return <section aria-labelledby="work-agent-connections"><h3 id="work-agent-connections">{t('Work agent connections')}</h3>
-    {state.error ? <><p role="alert">{t('Could not load connections. Reconnect and retry.')}</p><Button onClick={state.reload}>{t('Try again')}</Button></> : !state.data ? <p role="status">{t('Loading…')}</p> : state.data.length === 0 ? <p>{t('No Work agent connections.')}</p> :
+    {state.error ? <><p role="alert">{t('Could not load connections. Reconnect and retry.')}</p><Button onClick={state.reload}>{t('Try again')}</Button></> : !state.data ? <p role="status">{t('Loading Work agent connections…')}</p> : state.data.length === 0 ? <p>{t('No Work agent connections.')}</p> :
       <div className="agent-connection-list">{state.data.map(item => <article className="agent-panel" key={item.id}>
         <p>{t('Connected ')}{date(item.createdAt)}{t(' · Expires ')}{date(item.expiresAt)}</p>
         <p>{t(item.revoked ? 'Revoked' : new Date(item.expiresAt) <= new Date() ? 'Expired' : 'Connected')}</p>

@@ -1410,5 +1410,6 @@
   "The model key stays in process memory. This connection does not grant access to Personal history or company management.": "Ключ модели остаётся в памяти процесса. Это подключение не предоставляет доступ к личной истории и управлению компанией.",
   "Signing out stops local requests. A copied shared key remains valid until the company revokes it at the provider.": "Выход останавливает локальные запросы. Скопированный общий ключ действует, пока компания не отзовёт его у провайдера.",
   "Work agent connections": "Подключения рабочего агента",
-  "No Work agent connections.": "Подключений рабочего агента нет."
+  "No Work agent connections.": "Подключений рабочего агента нет.",
+  "Loading Work agent connections…": "Загрузка подключений рабочего агента…"
 }

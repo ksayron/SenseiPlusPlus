@@ -695,5 +695,6 @@
   "The model key stays in process memory. This connection does not grant access to Personal history or company management.": "The model key stays in process memory. This connection does not grant access to Personal history or company management.",
   "Signing out stops local requests. A copied shared key remains valid until the company revokes it at the provider.": "Signing out stops local requests. A copied shared key remains valid until the company revokes it at the provider.",
   "Work agent connections": "Work agent connections",
-  "No Work agent connections.": "No Work agent connections."
+  "No Work agent connections.": "No Work agent connections.",
+  "Loading Work agent connections…": "Loading Work agent connections…"
 }
