@@ -10,7 +10,12 @@ namespace Sensei.Host.Persistence;
 
 internal sealed class LearningKnowledgeAdapter(KnowledgeService knowledge, Sensei.BuildingBlocks.Persistence.SenseiDbContext db) : ILearningKnowledge
 {
-    public async Task<string> WorkStack(Guid owner, CancellationToken ct) => string.Join(", ", (await Integrations.WorkStack.Read(db, owner, ct)).Select(x => x.Name));
+    public async Task<string> WorkStack(Guid owner, CancellationToken ct)
+    {
+        var retained = await Sensei.Host.AccountLinks.WorkKnowledgeProjection.Concepts(db, owner, ct);
+        return string.Join(", ", (await Integrations.WorkStack.Read(db, owner, ct)).Select(x => x.Name)
+            .Concat(Sensei.Host.AccountLinks.WorkKnowledgeProjection.Technologies(retained).Select(x => x.Name)).Distinct());
+    }
     public async Task Stage(ResultEvidence r, CancellationToken ct)
     {
         try { await knowledge.StageAsync(new(r.OwnerId, r.ResultId, r.AttemptId, r.FamilyId, r.SessionId, r.ConceptIds, r.Score, r.SelfReview, r.Assisted, r.AnswerAware, r.ReceivedAt), ct); }

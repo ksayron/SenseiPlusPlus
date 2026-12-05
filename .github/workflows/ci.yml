@@ -163,6 +163,9 @@ jobs:
     name: mobile-core
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: mobile
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -171,16 +174,19 @@ jobs:
           cache: true
           cache-dependency-path: mobile/**/packages*.lock.json
       - name: Verify mobile transport contracts
-        run: python3 mobile/tools/generate-contracts.py --check
+        run: python3 tools/generate-contracts.py --check
       - name: Restore locked recovery tests
-        run: dotnet restore mobile/tests/Sensei.Mobile.Tests --locked-mode
+        run: dotnet restore tests/Sensei.Mobile.Tests --locked-mode
       - name: Test native client core
-        run: dotnet test mobile/tests/Sensei.Mobile.Tests --configuration Release --no-restore
+        run: dotnet test tests/Sensei.Mobile.Tests --configuration Release --no-restore
 
   mobile-android:
     name: mobile-android
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -191,14 +197,16 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - name: Install API 36
         run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
       - name: Install MAUI Android workload
         run: dotnet workload install maui-android --skip-manifest-update
       - name: Restore locked Android dependencies
-        run: dotnet restore mobile/src/Sensei.Mobile --locked-mode
+        run: dotnet restore src/Sensei.Mobile --locked-mode
       - name: Build native Android APK
-        run: dotnet build mobile/src/Sensei.Mobile --configuration Debug --no-restore -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME"
+        run: dotnet build src/Sensei.Mobile --configuration Debug --no-restore -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME"
       - uses: actions/upload-artifact@v4
         with:
           name: sensei-android-debug

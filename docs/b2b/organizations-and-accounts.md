@@ -1,12 +1,20 @@
 # Companies, projects and account separation
 
+## Personal/Work linking and portable knowledge — 5 December 2026
+
+Issues #70/#71 now have an accepted ADR and local implementation of explicit replaceable account links, company policy, scoped review-agent consent, confirmed private assessment transfer, separate Work-derived estimates and retained history. See [the decision, API, usable review path and acceptance boundaries](personal-work-knowledge.md). This supersedes the future-tense linking paragraph below; full Work review/exercise generation and lead cards remain separate work.
+
+## Project access delivery update — 5 December 2026
+
+Issue #58 completes lead linking of manager-registered repositories and the per-project assignment/permission roster. See [project access behavior, API and verification](project-access.md). The accepted model still has direct project membership and no team entity. GitLab permission checks retain the existing five-minute policy and live-provider acceptance boundary.
+
 ## Onboarding delivery update — 4 December 2026
 
 Company requests, Admin review/direct creation, initial manager and employee provisioning, activation/sign-in and company/project management screens are now delivered locally. See [the onboarding guide, acceptance evidence and exact click-through steps](company-onboarding.md). The earlier slice descriptions below remain the historical #54/#36 foundation record.
 
 The accepted follow-up policy permits an existing Personal corporate email to move to Work after its owner accepts an invitation, or automatically after verified-mailbox matching on a platform-Admin-approved company domain. Unaccepted invitations leave Personal access unchanged. Private history is preserved in its original workspace and recovered through a verified personal email; company roles receive no private access. This supersedes the earlier blanket no-transition rule and the earlier statement that provisioning/activation UI is absent.
 
-The installed external repository provider still returns Unknown and withholds unverified access. The delivered #58 portion covers company/project management and repository metadata; GitLab-dependent access criteria remain incomplete before #56/#57. Review-card functionality is not included.
+The GitLab.com provider now implements employee OAuth identity connections, audited pending mappings and five-minute effective repository permissions. See [the GitLab contract and live acceptance boundary](gitlab-identity-and-access.md). Without configured authorization it returns Unknown and withholds access. Live GitLab OAuth acceptance is still pending; fixture success does not complete that criterion. Review-card functionality is not included.
 
 Implementation scope for #54 and #36, reflecting the owner's 4 December 2026 clarification. This record supersedes historical team/curator/member proposals for this slice. It does not claim that the rest of B2B plan #53 has shipped.
 
@@ -40,7 +48,7 @@ Company-level PostgreSQL transaction locks serialize configuration and membershi
 
 The additive `OrganizationsAndAccountTypes` migration creates the organization schema and account columns. Composite company/project/repository foreign keys prevent cross-company joins. Two explicit PostgreSQL composite foreign keys bind manager/project-member `(owner_id, organization_id)` to the unique identity `(id, organization_id)` index. They are migration SQL because making the nullable identity company column an EF alternate key would incorrectly disallow Personal accounts. Both composite constraints must be retained in later schema work. Repository assignments depend on both project membership and repository links; removing either removes the associated assignments.
 
-Repository read access is the intersection of active Work identity, direct project membership, a non-Observer role, direct project/repository assignment and an `Allowed` decision from `IExternalRepositoryPermissions`. Organization/project leadership alone is insufficient. External `Denied` and `Unknown` decisions withhold access; every read reevaluates the provider. Production currently installs an Unknown provider, so no unverified code access is granted. GitLab integration and freshness/revocation policy remain #56-57. These APIs serve permitted repository metadata, not repository source files.
+Repository read access is the intersection of active Work identity, direct project membership, a non-Observer role, direct project/repository assignment and an `Allowed` decision from `IExternalRepositoryPermissions`. Organization/project leadership alone is insufficient. External `Denied` and `Unknown` decisions withhold access; every read calls the provider, which may reuse a verified GitLab decision for at most five minutes. GitLab.com requires effective membership and code-download permission even for public repositories. Local Work restrictions and disconnect apply immediately. These APIs serve permitted repository metadata, not repository source files.
 
 Managers can administer the company repository registry as configuration metadata without receiving source access. Leads can inspect their linked repository IDs/names. Observers see only safe project metadata, never rosters or repository configuration. Downgrading a member to Observer removes direct repository assignments, so later promotion cannot silently revive a previous grant. Private attempts, local drafts and final review cards are not included in these response types; #68 owns the future card projections.
 

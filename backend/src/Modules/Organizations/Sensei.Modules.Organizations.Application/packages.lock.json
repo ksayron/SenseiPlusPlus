@@ -5,6 +5,9 @@
       "sensei.buildingblocks.application": {
         "type": "Project"
       },
+      "sensei.client.contracts": {
+        "type": "Project"
+      },
       "sensei.modules.organizations.domain": {
         "type": "Project"
       }

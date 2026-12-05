@@ -79,7 +79,7 @@ export function ExternalAuthenticationResult() {
   </section></main>
 }
 
-export function AccountConfirmation({ methods, onConfirmed, onCancel }: { methods: AuthenticationMethods; onConfirmed: () => Promise<void>; onCancel: () => void }) {
+export function AccountConfirmation({ methods, onConfirmed, onCancel, returnPath = '/connections' }: { methods: AuthenticationMethods; onConfirmed: () => Promise<void>; onCancel: () => void; returnPath?: string }) {
   useLocale();
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -93,7 +93,7 @@ export function AccountConfirmation({ methods, onConfirmed, onCancel }: { method
   }
   const providerConfirm = async (provider: string) => {
     setBusy(true); setError('')
-    try { await startExternal(provider, 'reauthenticate', '/connections') }
+    try { await startExternal(provider, 'reauthenticate', returnPath) }
     catch (err) { setError(err instanceof Error ? err.message : 'Could not confirm your account.'); setBusy(false) }
   }
   return <section className="agent-panel" aria-labelledby="confirm-account-title"><h2 id="confirm-account-title">{t("Confirm your account")}</h2>

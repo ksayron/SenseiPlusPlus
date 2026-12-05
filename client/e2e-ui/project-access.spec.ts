@@ -1,0 +1,130 @@
+import { readFileSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+const ru: Record<string, string> = JSON.parse(readFileSync(new URL('../src/i18n/ru.json', import.meta.url), 'utf8'))
+const en: Record<string, string> = JSON.parse(readFileSync(new URL('../src/i18n/en.json', import.meta.url), 'utf8'))
+
+async function setup(page: Page, locale: 'en' | 'ru' = 'en') {
+  const control = { linked: false, assigned: true, role: 'Lead', version: 1, fail: false, conflict: false, denyGrant: false, writes: 0,
+    expiry: new Date(Date.now() + 240_000).toISOString() }
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.addInitScript(value => localStorage.setItem('sensei:locale:v1', value), locale)
+  const text = (key: string) => locale === 'ru' ? ru[key] ?? key : en[key] ?? key
+  const project = () => ({ id: 'product', name: 'Purchasing platform', summary: 'Supplier quotations and approvals.', role: control.role, versionToken: `version-${control.version}` })
+  const members = [
+    { id: 'lead', displayName: 'Alex Morgan', role: 'Lead' },
+    { id: 'developer', displayName: 'Blair — разработчик корпоративной платформы', role: 'Developer' },
+    { id: 'expired', displayName: 'Casey', role: 'Developer' },
+    { id: 'observer', displayName: 'Robin', role: 'Observer' },
+  ]
+  await page.route('**/health', route => route.fulfill({ json: { status: 'healthy' } }))
+  await page.route('**/api/v1/**', async route => {
+    const request = route.request(), path = new URL(request.url()).pathname.replace(/\/$/, '')
+    const account = { id: 'lead', displayName: 'Alex Morgan', email: 'lead@example.test', accountType: 'Work', organizationId: 'company', uiLocale: locale, answerLanguage: 'en', timeZone: 'UTC' }
+    const envelope = (items: unknown[]) => route.fulfill({ json: { items, nextCursor: null } })
+    if (path === '/api/v1/auth/me') return route.fulfill({ json: account })
+    if (path === '/api/v1/auth/csrf') return route.fulfill({ json: { token: 'csrf' } })
+    if (path === '/api/v1/organizations/current') return route.fulfill({ json: { id: 'company', name: 'Example Engineering', isManager: false, versionToken: 'company-1' } })
+    if (path === '/api/v1/organizations/company/projects') return envelope([project()])
+    if (path === '/api/v1/organizations/company/employees') return envelope(members.map(member => ({ ...member, email: `${member.id}@example.test` })))
+    if (path === '/api/v1/organizations/company/projects/product') return control.fail
+      ? route.fulfill({ status: 403, json: { title: 'Access denied' } }) : route.fulfill({ json: project() })
+    if (path.endsWith('/members') && request.method() === 'GET') return envelope(members)
+    if (path.endsWith('/repository-options')) return envelope([{ id: 'repo', name: 'Platform monorepo' }])
+    if (path.endsWith('/review-rules')) return route.fulfill({ json: { versionToken: project().versionToken, rules: { schemaVersion: 1, organizationId: 'company', projectId: 'product', revision: 0,
+      settings: { instruction: '', guidelines: '', useCodeStyleFile: false, allowRepositoryContext: false, wikiLinks: [] }, createdBy: null, createdAt: null } } })
+    if (path.endsWith('/repository-links')) return envelope(control.linked ? [{ id: 'repo', name: 'Platform monorepo' }] : [])
+    if (path.endsWith('/repositories')) return envelope(control.linked && control.role !== 'Observer' && new Date(control.expiry).getTime() > Date.now()
+      ? [{ id: 'repo', name: 'Platform monorepo', remote: 'https://gitlab.com/example/platform.git', permissionExpiresAt: control.expiry }] : [])
+    if (path.endsWith('/access')) return envelope(members.map(member => ({
+      ...member, active: true, assigned: member.id === 'observer' ? false : member.id === 'developer' ? control.assigned : true,
+      permission: { source: 'GitLab.com', decision: member.id === 'lead' ? 'Allowed' : member.id === 'developer' ? 'Denied' : 'Unknown',
+        reason: member.id === 'developer' ? 'permission_denied' : member.id === 'expired' ? 'verification_expired' : 'connection_required',
+        checkedAt: new Date(Date.now() - 60_000).toISOString(), expiresAt: member.id === 'lead' ? control.expiry : null },
+      effectiveAccess: member.id === 'lead',
+    })))
+    if (request.method() !== 'GET' && /\/(repository-links|repositories)\/repo/.test(path)) {
+      control.writes++
+      if (control.denyGrant && request.method() === 'PUT' && path.endsWith('/members/developer'))
+        return route.fulfill({ status: 403, json: { detail: 'Repository permission is not verified.' } })
+      if (control.conflict) { control.conflict = false; control.version++; return route.fulfill({ status: 412, json: { title: 'Precondition failed' } }) }
+      if (path.endsWith('/repository-links/repo')) control.linked = request.method() !== 'DELETE'
+      if (path.endsWith('/members/developer')) control.assigned = request.method() !== 'DELETE'
+      control.version++; return route.fulfill({ json: project() })
+    }
+    return envelope([])
+  })
+  const open = async () => { await page.goto('/work'); await page.getByRole('button', { name: 'Purchasing platform', exact: true }).click() }
+  return { control, errors, text, open }
+}
+
+for (const locale of ['en', 'ru'] as const) {
+  test(`lead links a registered repository and removes a denied assignment (${locale})`, async ({ page }, testInfo) => {
+    const { control, errors, text, open } = await setup(page, locale)
+    await open()
+    await expect(page.getByRole('button', { name: text('Repository registry'), exact: true })).toHaveCount(0)
+    await page.getByRole('button', { name: text('Link repository'), exact: true }).click()
+    const table = page.getByRole('table', { name: 'Platform monorepo' })
+    await expect(table).toBeVisible()
+    await expect(table.getByRole('rowheader')).toHaveCount(4)
+    await page.locator('.repository-picker select').focus()
+    await page.keyboard.press('Tab')
+    await expect(table.getByRole('button', { name: text('Remove assignment for {name}').replace('{name}', 'Alex Morgan'), exact: true })).toBeFocused()
+    await expect(table.getByText(text('GitLab denied repository access.'), { exact: true })).toBeVisible()
+    await expect(table.getByText(text('GitLab check expired.'), { exact: true })).toBeVisible()
+    await expect(table.getByText(text('Source: {source}').replace('{source}', 'GitLab.com'), { exact: true })).toHaveCount(4)
+    const denied = table.getByRole('row').filter({ has: page.getByText('Blair — разработчик корпоративной платформы', { exact: true }) })
+    await denied.getByRole('button', { name: text('Remove assignment for {name}').replace('{name}', 'Blair — разработчик корпоративной платформы'), exact: true }).click()
+    await expect(denied.getByRole('cell').first()).toContainText(text('Not assigned'))
+    expect(control.writes).toBe(2)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: testInfo.outputPath(`project-access-${locale}.png`), fullPage: true })
+    control.denyGrant = true
+    await denied.getByRole('button', { name: text('Grant repository access to {name}').replace('{name}', 'Blair — разработчик корпоративной платформы'), exact: true }).click()
+    await expect(page.getByRole('alert')).toHaveText(text('Repository permission is not verified.'))
+    await expect(denied.getByRole('cell').first()).toContainText(text('Not assigned'))
+    expect(control.writes).toBe(3)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.getByRole('button', { name: text('Unlink repository'), exact: true }).click()
+    await expect(page.getByText(text('Unlinking removes repository assignments in this project.'), { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: text('Confirm unlink repository'), exact: true }).click()
+    await expect(table).toHaveCount(0)
+    expect(errors).toEqual([])
+  })
+}
+
+test('focus revalidation clears privileged data after role revocation or failed reads', async ({ page }) => {
+  const fixture = await setup(page); fixture.control.linked = true
+  await fixture.open(); await expect(page.getByRole('table')).toBeVisible()
+  fixture.control.role = 'Developer'
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.getByRole('table')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Save project', exact: true })).toHaveCount(0)
+  fixture.control.role = 'Lead'
+  await page.getByRole('button', { name: 'Refresh project', exact: true }).click()
+  await expect(page.getByRole('table')).toBeVisible()
+  fixture.control.fail = true
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.getByRole('table')).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveText('Could not load project. Refresh the project to try again.')
+})
+
+test('stale project mutations refresh data without replaying the write', async ({ page }) => {
+  const fixture = await setup(page); fixture.control.linked = true; fixture.control.conflict = true
+  await fixture.open(); const table = page.getByRole('table')
+  await table.getByRole('button', { name: 'Remove assignment for Blair — разработчик корпоративной платформы', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('Project changed. Review the current data before trying again.')
+  await expect(table.getByRole('button', { name: 'Remove assignment for Blair — разработчик корпоративной платформы', exact: true })).toBeEnabled()
+  expect(fixture.control.writes).toBe(1); expect(fixture.control.assigned).toBe(true)
+})
+
+test('verification expiry stops showing available access and refresh preserves form input', async ({ page }) => {
+  const fixture = await setup(page); fixture.control.linked = true; fixture.control.expiry = new Date(Date.now() + 2500).toISOString()
+  await fixture.open(); const table = page.getByRole('table')
+  await expect(table.getByText('Available', { exact: true })).toBeVisible()
+  await page.getByLabel('Project name', { exact: true }).fill('Unsaved project name')
+  await expect(table.getByText('Available', { exact: true })).toHaveCount(0, { timeout: 8000 })
+  await expect(page.getByText('https://gitlab.com/example/platform.git', { exact: true })).toHaveCount(0)
+  await expect(page.getByLabel('Project name', { exact: true })).toHaveValue('Unsaved project name')
+  await expect(table.getByText('GitLab check expired.', { exact: true })).toHaveCount(2)
+})

@@ -1,18 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using Sensei.BuildingBlocks.Application;
 using Sensei.BuildingBlocks.Persistence;
-using Sensei.Modules.Identity.Domain;
 using Sensei.Modules.Organizations.Application;
 using Sensei.Modules.Organizations.Domain;
 
 namespace Sensei.Modules.Organizations.Infrastructure;
 
-internal sealed class OrganizationService(SenseiDbContext db, TransactionRunner tx,
+internal sealed partial class OrganizationService(SenseiDbContext db, TransactionRunner tx,
     IOrganizationAccountAccess accounts, IExternalRepositoryPermissions external, TimeProvider clock) : IOrganizationService
 {
     private async Task RequireActor(Guid actor, Guid organization, CancellationToken ct)
     {
-        if (!await db.Set<UserAccount>().AnyAsync(x => x.Id == actor && x.AccountType == AccountType.Work && x.OrganizationId == organization, ct)
+        if (await accounts.OrganizationAsync(actor, ct) != organization
             || !await accounts.ActiveAsync(actor, ct)) throw new ResourceNotFoundException();
     }
     private Task<bool> IsManager(Guid actor, Guid organization, CancellationToken ct) =>
@@ -33,7 +32,7 @@ internal sealed class OrganizationService(SenseiDbContext db, TransactionRunner 
     }
     private async Task RequireEmployee(Guid organization, Guid owner, CancellationToken ct)
     {
-        if (!await db.Set<UserAccount>().AnyAsync(x => x.Id == owner && x.OrganizationId == organization && x.AccountType == AccountType.Work, ct)
+        if (await accounts.OrganizationAsync(owner, ct) != organization
             || !await accounts.ActiveAsync(owner, ct)) throw new ResourceNotFoundException();
     }
     // The company lock orders all membership/configuration mutations. Authorization is read only after it is held.
@@ -45,7 +44,7 @@ internal sealed class OrganizationService(SenseiDbContext db, TransactionRunner 
 
     public async Task<OrganizationView> Current(Guid actor, CancellationToken ct)
     {
-        var organization = await db.Set<UserAccount>().Where(x => x.Id == actor && x.AccountType == AccountType.Work).Select(x => x.OrganizationId).SingleOrDefaultAsync(ct) ?? throw new ResourceNotFoundException();
+        var organization = await accounts.OrganizationAsync(actor, ct) ?? throw new ResourceNotFoundException();
         await RequireActor(actor, organization, ct);
         var value = await db.Set<Organization>().SingleAsync(x => x.Id == organization, ct);
         return new(value.Id, value.Name, await IsManager(actor, organization, ct), value.Version);
@@ -60,8 +59,7 @@ internal sealed class OrganizationService(SenseiDbContext db, TransactionRunner 
     public async Task<IReadOnlyCollection<EmployeeView>> Employees(Guid actor, Guid organization, Guid? project, CancellationToken ct)
     {
         if (project is { } id) await Accessible(actor, organization, id, true, ct); else await RequireManager(actor, organization, ct);
-        var users = await db.Set<UserAccount>().Where(x => x.OrganizationId == organization && x.AccountType == AccountType.Work).OrderBy(x => x.Id)
-            .Select(x => new EmployeeView(x.Id, x.DisplayName, x.Email)).ToArrayAsync(ct);
+        var users = await accounts.EmployeesAsync(organization, ct);
         var active = new List<EmployeeView>();
         foreach (var user in users) if (await accounts.ActiveAsync(user.Id, ct)) active.Add(user);
         return active;
@@ -94,9 +92,10 @@ internal sealed class OrganizationService(SenseiDbContext db, TransactionRunner 
     public async Task<IReadOnlyCollection<MembershipView>> Members(Guid actor, Guid organization, Guid project, CancellationToken ct)
     {
         await Accessible(actor, organization, project, true, ct);
-        return await (from m in db.Set<ProjectMembership>() join u in db.Set<UserAccount>() on m.OwnerId equals u.Id
-            where m.ProjectId == project && m.OrganizationId == organization orderby m.OwnerId
-            select new MembershipView(m.OwnerId, u.DisplayName, m.Role)).ToArrayAsync(ct);
+        var employees = await accounts.EmployeesAsync(organization, ct);
+        var members = await db.Set<ProjectMembership>().AsNoTracking().Where(m => m.ProjectId == project && m.OrganizationId == organization).OrderBy(m => m.OwnerId).ToArrayAsync(ct);
+        return (from m in members join employee in employees on m.OwnerId equals employee.Id
+            select new MembershipView(m.OwnerId, employee.DisplayName, m.Role)).ToArray();
     }
     public Task<ProjectView> AssignMember(Guid actor, Guid organization, Guid project, Guid owner, ProjectRole role, int version, CancellationToken ct) =>
         Change(actor, organization, project, version, async p =>
@@ -146,6 +145,35 @@ internal sealed class OrganizationService(SenseiDbContext db, TransactionRunner 
             if (!link && existing is not null) db.Remove(existing);
             p.Touch();
         }, ct);
+    public async Task<IReadOnlyCollection<RepositoryLinkView>> RepositoryOptions(Guid actor, Guid organization, Guid project, CancellationToken ct)
+    {
+        await Accessible(actor, organization, project, true, ct);
+        return await db.Set<RegisteredRepository>().AsNoTracking().Where(x => x.OrganizationId == organization)
+            .OrderBy(x => x.Id).Select(x => new RepositoryLinkView(x.Id, x.Name)).ToArrayAsync(ct);
+    }
+    public async Task<IReadOnlyCollection<RepositoryAccessView>> RepositoryAccess(Guid actor, Guid organization, Guid project, Guid repository, CancellationToken ct)
+    {
+        await Accessible(actor, organization, project, true, ct);
+        if (!await db.Set<ProjectRepository>().AnyAsync(x => x.OrganizationId == organization && x.ProjectId == project && x.RepositoryId == repository, ct))
+            throw new ResourceNotFoundException();
+        var members = await Members(actor, organization, project, ct);
+        var assigned = await db.Set<RepositoryAssignment>().AsNoTracking()
+            .Where(x => x.OrganizationId == organization && x.ProjectId == project && x.RepositoryId == repository).Select(x => x.OwnerId).ToArrayAsync(ct);
+        var result = new List<RepositoryAccessView>();
+        foreach (var member in members)
+        {
+            var active = await accounts.ActiveAsync(member.Id, ct);
+            var permission = active ? await external.InspectAsync(organization, member.Id, repository, ct)
+                : new ExternalRepositoryPermission(ExternalRepositoryDecision.Unknown, "GitLab.com", "account_inactive");
+            var hasAssignment = assigned.Contains(member.Id);
+            result.Add(new(member.Id, member.DisplayName, member.Role, active, hasAssignment, permission,
+                active && member.Role != ProjectRole.Observer && hasAssignment && permission.Decision == ExternalRepositoryDecision.Allowed
+                && permission.ExpiresAt > clock.GetUtcNow()));
+        }
+        // Recheck after collecting permission data: an intervening role change must not return a privileged roster.
+        await Accessible(actor, organization, project, true, ct);
+        return result;
+    }
     public Task<ProjectView> AssignRepository(Guid actor, Guid organization, Guid project, Guid repository, Guid owner, bool grant, int version, CancellationToken ct) =>
         Change(actor, organization, project, version, async p =>
         {
@@ -169,7 +197,13 @@ internal sealed class OrganizationService(SenseiDbContext db, TransactionRunner 
             where grant.OrganizationId == organization && grant.ProjectId == project && grant.OwnerId == actor orderby r.Id
             select new RepositoryView(r.Id, r.Name, r.Remote, r.Version)).ToArrayAsync(ct);
         var allowed = new List<RepositoryView>();
-        foreach (var r in candidates) if (await external.ReadAsync(organization, actor, r.Id, ct) == ExternalRepositoryDecision.Allowed) allowed.Add(r);
+        foreach (var r in candidates)
+        {
+            if (await external.ReadAsync(organization, actor, r.Id, ct) != ExternalRepositoryDecision.Allowed) continue;
+            var permission = await external.InspectAsync(organization, actor, r.Id, ct);
+            if (permission.Decision == ExternalRepositoryDecision.Allowed && permission.ExpiresAt > clock.GetUtcNow())
+                allowed.Add(r with { PermissionExpiresAt = permission.ExpiresAt });
+        }
         return allowed;
     }
     public async Task<RepositoryView> Repository(Guid actor, Guid organization, Guid project, Guid repository, CancellationToken ct)

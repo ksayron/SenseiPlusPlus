@@ -2,9 +2,11 @@ using Sensei.Modules.Organizations.Api;
 using Sensei.Modules.Organizations.Application;
 using Sensei.Modules.Organizations.Infrastructure;
 using Sensei.Host.Authentication;
+using Sensei.Host.GitLab;
 using Sensei.Host.Administration;
 using Sensei.Host.Security;
 using Sensei.Host.Integrations;
+using Sensei.Host.AccountLinks;
 using Sensei.Modules.Interviews.Api;
 using Sensei.Modules.Interviews.Infrastructure;
 using OpenIddict.Validation.AspNetCore;
@@ -71,15 +73,17 @@ builder.Services.AddOpenApi("v1", options =>
         var learning = path.StartsWith("api/v1/learning/", StringComparison.Ordinal) && !path.StartsWith("api/v1/learning/concepts", StringComparison.Ordinal);
         var knowledge = path.StartsWith("api/v1/evidence/knowledge", StringComparison.Ordinal);
         var organization = path.StartsWith("api/v1/organizations/", StringComparison.Ordinal);
+        var gitlab = organization && path.Contains("/gitlab/", StringComparison.Ordinal);
         if (!learning && !knowledge && !organization) return Task.CompletedTask;
         operation.Responses ??= new OpenApiResponses();
         operation.Parameters ??= new List<IOpenApiParameter>();
 
-        var mutation = context.Description.HttpMethod is "PUT" or "DELETE" || context.Description.HttpMethod == "POST" && (path.Contains("/sessions/", StringComparison.Ordinal) || path.EndsWith("/cancel", StringComparison.Ordinal));
+        var mutation = gitlab ? context.Description.HttpMethod == "PUT" && path.EndsWith("/configuration", StringComparison.Ordinal) :
+            context.Description.HttpMethod is "PUT" or "DELETE" || context.Description.HttpMethod == "POST" && (path.Contains("/sessions/", StringComparison.Ordinal) || path.EndsWith("/cancel", StringComparison.Ordinal));
         if (mutation) operation.Parameters.Add(new OpenApiParameter { Name = "If-Match", In = ParameterLocation.Header, Required = true, Schema = new OpenApiSchema { Type = JsonSchemaType.String } });
         foreach (var status in mutation ? new[] { "400", "404", "409", "412", "428" } : new[] { "400", "404", "409" })
             operation.Responses.TryAdd(status, new OpenApiResponse { Description = "Problem Details with code and traceId", Content = new Dictionary<string, OpenApiMediaType> { ["application/problem+json"] = new() { Schema = new OpenApiSchemaReference("ProblemDetails", context.Document) } } });
-        if (mutation || organization && (context.Description.HttpMethod == "POST" || operation.OperationId is "GetCurrentOrganization" or "GetOrganization" or "GetOrganizationProject" or "GetRegisteredRepository" or "GetAccessibleProjectRepository") || context.Description.HttpMethod == "POST" && (path.EndsWith("/sessions") || path.EndsWith("/goals") || path.EndsWith("/roadmap-enrollments") || path.EndsWith("/assessments")) || operation.OperationId is "GetLearningSession" or "GetAttemptAssessment")
+        if (mutation || organization && !gitlab && (context.Description.HttpMethod == "POST" || operation.OperationId is "GetCurrentOrganization" or "GetOrganization" or "GetOrganizationProject" or "GetRegisteredRepository" or "GetAccessibleProjectRepository") || operation.OperationId == "GetGitLabConfiguration" || context.Description.HttpMethod == "POST" && (path.EndsWith("/sessions") || path.EndsWith("/goals") || path.EndsWith("/roadmap-enrollments") || path.EndsWith("/assessments")) || operation.OperationId is "GetLearningSession" or "GetAttemptAssessment")
             foreach (var response in operation.Responses.Where(x => x.Key is "200" or "201" or "202").Select(x => x.Value).OfType<OpenApiResponse>())
             {
                 response.Headers ??= new Dictionary<string, IOpenApiHeader>();
@@ -114,16 +118,18 @@ builder.Services.AddOpenApi("v1", options =>
     document.Components.SecuritySchemes["SessionCookie"] = new OpenApiSecurityScheme { Type = SecuritySchemeType.ApiKey, In = ParameterLocation.Cookie, Name = "sensei.session" };
     document.Components.SecuritySchemes["MobileBearer"] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", Description = "Android public client; account:read, learning:read or learning:practice on explicitly permitted operations only." };
     document.Components.SecuritySchemes["AgentBearer"] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", Description = "Scoped CLI access token; browser cookies are not accepted on agent routes." };
+    document.Components.SecuritySchemes["ReviewKnowledgeCapability"] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer", Description = "Short-lived owner-approved review capability. Reads only the involved current Work-derived values and stages a private report for separate confirmation. Cookies and ordinary CLI tokens are not accepted." };
     foreach (var path in document.Paths)
     foreach (var entry in path.Value.Operations ?? [])
     {
         var op = entry.Value;
         var agentEndpoint = path.Key.StartsWith("/api/v1/agent/", StringComparison.Ordinal);
-        var anonymous = path.Key is "/" or "/health" or "/api/v1/auth/csrf" or "/api/v1/auth/login" or "/api/v1/auth/register" or "/api/v1/auth/providers" or "/api/v1/auth/external/challenge" or "/api/v1/auth/external/complete" ||
+        var anonymous = path.Key.StartsWith("/connect/work-knowledge/", StringComparison.Ordinal) || path.Key is "/" or "/health" or "/api/v1/auth/csrf" or "/api/v1/auth/login" or "/api/v1/auth/register" or "/api/v1/auth/providers" or "/api/v1/auth/external/challenge" or "/api/v1/auth/external/complete" ||
             path.Key.StartsWith("/api/v1/auth/external/", StringComparison.Ordinal) && path.Key.EndsWith("/start", StringComparison.Ordinal);
         if (!anonymous)
         {
-            op.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(agentEndpoint ? "AgentBearer" : "SessionCookie", document)] = [] }];
+            var scheme = path.Key.StartsWith("/api/v1/agent/work-knowledge/", StringComparison.Ordinal) ? "ReviewKnowledgeCapability" : agentEndpoint ? "AgentBearer" : "SessionCookie";
+            op.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(scheme, document)] = [] }];
             if (op.OperationId is { } operationId && (operationId == "GetCurrentAccount" || MobileAuthentication.ReadOperations.Contains(operationId) || MobileAuthentication.PracticeOperations.Contains(operationId)))
                 op.Security.Add(new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("MobileBearer", document)] = [] });
             op.Responses ??= new OpenApiResponses();
@@ -191,6 +197,8 @@ builder.Services
     .AddInterviewsModule()
     .AddInterviewRealtime();
 
+builder.Services.AddGitLabIntegration();
+
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<SenseiDbContext>("postgresql", tags: ["ready"]);
 
@@ -206,6 +214,7 @@ builder.Services.AddScoped<AdminUsers>();
 builder.Services.AddScoped<AdminAnalytics>();
 builder.Services.AddScoped<Sensei.Host.Onboarding.OnboardingService>();
 builder.Services.AddAgentOAuth(builder.Configuration, builder.Environment);
+builder.Services.AddAccountLinks();
 
 var app = builder.Build();
 
@@ -306,12 +315,14 @@ app.MapExternalAuthentication();
 app.MapAgentOAuth();
 app.MapCodeQuizzes();
 app.MapDeveloperProfile();
+app.MapAccountLinks();
 app.MapReading();
 app.MapKnowledgeHistory();
 app.MapAdministration();
 Sensei.Host.Onboarding.OnboardingEndpoints.MapCompanyOnboarding(app);
 
 app.MapOrganizationEndpoints();
+app.MapGitLabIntegration();
 app.MapIdentityEndpoints();
 app.MapLearningEndpoints();
 app.MapLearningRuntime(endpoint =>

@@ -5,6 +5,7 @@ using Sensei.BuildingBlocks.Api;
 using Sensei.BuildingBlocks.Application;
 using Sensei.Modules.Organizations.Application;
 using Sensei.Modules.Organizations.Domain;
+using Sensei.Client.Contracts;
 
 namespace Sensei.Modules.Organizations.Api;
 
@@ -14,13 +15,14 @@ public sealed record MembershipInput(ProjectRole Role);
 public sealed record RepositoryInput(string Name, string Remote);
 public sealed record OrganizationResource(Guid Id, string Name, bool IsManager, string VersionToken);
 public sealed record ProjectResource(Guid Id, string Name, string Summary, ProjectRole? Role, string VersionToken);
-public sealed record RepositoryResource(Guid Id, string Name, string Remote, string VersionToken);
+public sealed record RepositoryResource(Guid Id, string Name, string Remote, string VersionToken, DateTimeOffset? PermissionExpiresAt);
+public sealed record ReviewRulesResource(ProjectReviewRules Rules, string VersionToken);
 
 public static class OrganizationEndpoints
 {
     private static OrganizationResource Map(OrganizationView x) => new(x.Id, x.Name, x.IsManager, HttpContract.VersionToken(x.Version));
     private static ProjectResource Map(ProjectView x) => new(x.Id, x.Name, x.Summary, x.Role, HttpContract.VersionToken(x.Version));
-    private static RepositoryResource Map(RepositoryView x) => new(x.Id, x.Name, x.Remote, HttpContract.VersionToken(x.Version));
+    private static RepositoryResource Map(RepositoryView x) => new(x.Id, x.Name, x.Remote, HttpContract.VersionToken(x.Version), x.PermissionExpiresAt);
     private static IResult ProjectResult(HttpContext c, ProjectView value) => HttpContract.OkVersioned(c.Response, Map(value), value.Version);
 
     public static IEndpointRouteBuilder MapOrganizationEndpoints(this IEndpointRouteBuilder endpoints)
@@ -36,6 +38,15 @@ public static class OrganizationEndpoints
         g.MapGet("/{organization:guid}/employees", async (Guid organization, Guid? project, int? limit, string? cursor, HttpContext c, IOrganizationService s, CancellationToken ct) =>
             Results.Ok(HttpContract.Page(await s.Employees(c.OwnerId(), organization, project, ct), limit, cursor, $"employees:{c.OwnerId()}:{organization}:{project}", x => x.Id.ToString(), x => x.Id))).WithName("ListOrganizationEmployees").Produces<PageEnvelope<EmployeeView>>();
         var projects = g.MapGroup("/{organization:guid}/projects");
+        projects.MapGet("/{project:guid}/review-rules", async (Guid organization, Guid project, HttpContext c, IOrganizationService s, CancellationToken ct) =>
+        { var value = await s.ReviewRules(c.OwnerId(), organization, project, ct); return HttpContract.OkVersioned(c.Response, new ReviewRulesResource(value.Rules, HttpContract.VersionToken(value.Version)), value.Version); })
+            .WithName("GetProjectReviewRules").Produces<ReviewRulesResource>();
+        projects.MapPut("/{project:guid}/review-rules", async (Guid organization, Guid project, ReviewRulesSettings body, HttpContext c, IOrganizationService s, CancellationToken ct) =>
+        { var value = await s.SaveReviewRules(c.OwnerId(), organization, project, body, HttpContract.RequireVersion(c.Request), ct); return HttpContract.OkVersioned(c.Response, new ReviewRulesResource(value.Rules, HttpContract.VersionToken(value.Version)), value.Version); })
+            .WithName("SaveProjectReviewRules").Produces<ReviewRulesResource>();
+        projects.MapGet("/{project:guid}/review-rules/history", async (Guid organization, Guid project, int? limit, string? cursor, HttpContext c, IOrganizationService s, CancellationToken ct) =>
+            Results.Ok(HttpContract.Page(await s.ReviewRulesHistory(c.OwnerId(), organization, project, ct), limit, cursor, $"review-rules:{c.OwnerId()}:{organization}:{project}", x => x.Revision.ToString("D10"), x => Guid.Parse($"00000000-0000-0000-0000-{x.Revision:D12}"))))
+            .WithName("ListProjectReviewRulesHistory").Produces<PageEnvelope<ProjectReviewRules>>();
         projects.MapGet("/", async (Guid organization, int? limit, string? cursor, HttpContext c, IOrganizationService s, CancellationToken ct) =>
             Results.Ok(HttpContract.Page((await s.Projects(c.OwnerId(), organization, ct)).Select(Map).ToArray(), limit, cursor, $"projects:{c.OwnerId()}:{organization}", x => x.Id.ToString(), x => x.Id))).WithName("ListOrganizationProjects").Produces<PageEnvelope<ProjectResource>>();
         projects.MapPost("/", async (Guid organization, ProjectInput body, HttpContext c, IOrganizationService s, CancellationToken ct) =>
@@ -53,6 +64,14 @@ public static class OrganizationEndpoints
             Results.Ok(HttpContract.Page(await s.RepositoryLinks(c.OwnerId(), organization, project, ct), limit, cursor, $"repository-links:{c.OwnerId()}:{organization}:{project}", x => x.Id.ToString(), x => x.Id))).WithName("ListProjectRepositoryLinks").Produces<PageEnvelope<RepositoryLinkView>>();
         projects.MapPut("/{project:guid}/repository-links/{repository:guid}", async (Guid organization, Guid project, Guid repository, HttpContext c, IOrganizationService s, CancellationToken ct) =>
             ProjectResult(c, await s.LinkRepository(c.OwnerId(), organization, project, repository, true, HttpContract.RequireVersion(c.Request), ct))).WithName("LinkProjectRepository").Produces<ProjectResource>();
+        projects.MapGet("/{project:guid}/repository-options", async (Guid organization, Guid project, int? limit, string? cursor, HttpContext c, IOrganizationService s, CancellationToken ct) =>
+            Results.Ok(HttpContract.Page(await s.RepositoryOptions(c.OwnerId(), organization, project, ct), limit, cursor, $"repository-options:{c.OwnerId()}:{organization}:{project}", x => x.Id.ToString(), x => x.Id))).WithName("ListProjectRepositoryOptions").Produces<PageEnvelope<RepositoryLinkView>>();
+        projects.MapGet("/{project:guid}/repositories/{repository:guid}/access", async (Guid organization, Guid project, Guid repository, int? limit, string? cursor, HttpContext c, IOrganizationService s, CancellationToken ct) =>
+        {
+            c.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(HttpContract.Page(await s.RepositoryAccess(c.OwnerId(), organization, project, repository, ct), limit, cursor,
+                $"repository-access:{c.OwnerId()}:{organization}:{project}:{repository}", x => x.Id.ToString(), x => x.Id));
+        }).WithName("ListProjectRepositoryAccess").Produces<PageEnvelope<RepositoryAccessView>>();
         projects.MapDelete("/{project:guid}/repository-links/{repository:guid}", async (Guid organization, Guid project, Guid repository, HttpContext c, IOrganizationService s, CancellationToken ct) =>
             ProjectResult(c, await s.LinkRepository(c.OwnerId(), organization, project, repository, false, HttpContract.RequireVersion(c.Request), ct))).WithName("UnlinkProjectRepository").Produces<ProjectResource>();
         projects.MapPut("/{project:guid}/repositories/{repository:guid}/members/{owner:guid}", async (Guid organization, Guid project, Guid repository, Guid owner, HttpContext c, IOrganizationService s, CancellationToken ct) =>

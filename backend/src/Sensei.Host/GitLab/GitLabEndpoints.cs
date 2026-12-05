@@ -1,0 +1,56 @@
+using Sensei.BuildingBlocks.Api;
+using Sensei.Host.Authentication;
+using Sensei.Modules.Organizations.Application;
+
+namespace Sensei.Host.GitLab;
+
+public static class GitLabEndpoints
+{
+    public static IServiceCollection AddGitLabIntegration(this IServiceCollection services)
+    {
+        services.AddHttpClient<GitLabApi>(client => { client.Timeout = TimeSpan.FromSeconds(10); client.MaxResponseContentBufferSize = 1024 * 1024; })
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddScoped<GitLabService>();
+        services.AddSingleton<IExternalRepositoryPermissions, GitLabRepositoryPermissions>();
+        return services;
+    }
+    public static void MapGitLabIntegration(this WebApplication app)
+    {
+        var g = app.MapGroup("/api/v1/organizations/{company:guid}/gitlab").RequireAuthorization().WithMetadata(new WorkAccountEndpoint()).WithTags("GitLab Work integration");
+        g.MapGet("/configuration", async (Guid company, HttpContext c, GitLabService s, CancellationToken ct) =>
+        {
+            var value = await s.Configuration(c.OwnerId(), company, ct);
+            c.Response.Headers.ETag = '"' + value.VersionToken + '"'; return Results.Ok(value);
+        }).WithName("GetGitLabConfiguration").Produces<GitLabConfigurationView>();
+        g.MapPut("/configuration", async (Guid company, GitLabConfigInput input, HttpContext c, GitLabService s, CancellationToken ct) =>
+        {
+            var version = await s.Configure(c.OwnerId(), company, input, HttpContract.RequireVersion(c.Request), ct);
+            return HttpContract.OkVersioned(c.Response, new { VersionToken = HttpContract.VersionToken(version) }, version);
+        })
+            .RequireAuthorization(AuthenticationSetup.RecentPolicy).WithName("ConfigureGitLab");
+        g.MapGet("/connection", async (Guid company, HttpContext c, GitLabService s, CancellationToken ct) => Results.Ok(await s.Status(c.OwnerId(), company, ct))).WithName("GetGitLabConnection").Produces<GitLabConnectionView>();
+        g.MapPost("/start", async (Guid company, HttpContext c, GitLabService s, CancellationToken ct) =>
+        {
+            var flow = await s.Start(c.OwnerId(), company, ct);
+            c.Response.Cookies.Append("sensei.gitlab." + flow.Id, flow.Binding, new CookieOptions { HttpOnly = true, Secure = s.Callback(company)!.StartsWith("https://", StringComparison.Ordinal), SameSite = SameSiteMode.Lax,
+                Path = $"/api/v1/organizations/{company}/gitlab/callback", MaxAge = TimeSpan.FromMinutes(10), IsEssential = true });
+            return Results.Ok(new { flow.Redirect });
+        }).RequireAuthorization(AuthenticationSetup.RecentPolicy).RequireRateLimiting("LocalAuthentication").WithName("StartGitLabConnection");
+        g.MapGet("/callback", async (Guid company, HttpContext c, GitLabService s, CancellationToken ct) =>
+        {
+            c.Response.Headers.CacheControl = "no-store"; c.Response.Headers["Referrer-Policy"] = "no-referrer";
+            var state = c.Request.Query["state"].ToString();
+            var binding = state.Length == 43 ? c.Request.Cookies["sensei.gitlab." + state] : null;
+            var result = await s.Complete(c.OwnerId(), company, state, binding, c.Request.Query["code"].ToString(), c.Request.Query["error"].ToString(), ct);
+            if (state.Length == 43) c.Response.Cookies.Delete("sensei.gitlab." + state, new CookieOptions { Path = $"/api/v1/organizations/{company}/gitlab/callback" });
+            return Results.Redirect("/settings?gitlab=" + Uri.EscapeDataString(result));
+        }).RequireRateLimiting("LocalAuthentication").WithName("CompleteGitLabConnection");
+        g.MapDelete("/connection", async (Guid company, HttpContext c, GitLabService s, CancellationToken ct) => Results.Ok(new { ProviderRevocationConfirmed = await s.Disconnect(c.OwnerId(), company, ct) }))
+            .RequireAuthorization(AuthenticationSetup.RecentPolicy).WithName("DisconnectGitLab");
+        g.MapPost("/sync", async (Guid company, HttpContext c, GitLabService s, CancellationToken ct) => Results.Ok(await s.Synchronize(c.OwnerId(), company, ct)))
+            .RequireRateLimiting("LocalAuthentication").WithName("SynchronizeGitLabPermissions").Produces<GitLabPermissionView[]>();
+        g.MapGet("/pending", async (Guid company, HttpContext c, GitLabService s, CancellationToken ct) => Results.Ok(await s.Pending(c.OwnerId(), company, ct))).WithName("ListPendingGitLabMappings").Produces<GitLabPendingView[]>();
+        g.MapPost("/pending/{owner:guid}", async (Guid company, Guid owner, GitLabReviewInput input, HttpContext c, GitLabService s, CancellationToken ct) =>
+        { await s.Review(c.OwnerId(), company, owner, input, ct); return Results.NoContent(); }).RequireAuthorization(AuthenticationSetup.RecentPolicy).WithName("ReviewGitLabMapping");
+    }
+}

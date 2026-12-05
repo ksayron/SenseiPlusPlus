@@ -11,12 +11,14 @@ import { ProfileEditor } from './ProfileEditor'
 import { specializationLabel } from './specializations'
 import { ConceptKnowledgeList } from './ConceptKnowledge'
 import './profile.css'
+import { WorkKnowledgePanel } from '../settings/WorkKnowledgePanel'
 
 export type ProfileConcept = { id: string; key: string; name: string; description?: string; isFolder?: boolean; estimate: number | null; codeChecks: number; learningFamilies: number }
 export type DeveloperProfile = {
   account: { displayName: string; email: string; createdAt: string; avatar?: string; version?: number }
   focus: { specialization: string; stack: string }
   technologies?: { name: string; checkIds: string[] }[]
+  retainedTechnologies?: { name: string; reportIds: string[] }[]
   specializations?: string[]
   statistics: { assessedTopics: number; totalTopics: number; codeChecks: number }
   topics: ProfileConcept[]
@@ -54,6 +56,7 @@ export function ProfilePage() {
       <p>{t('Detected from code snippets in active synced checks. This list describes technology use, not proficiency.')}</p>
       {data.technologies?.length ? <ul>{data.technologies.map(technology => <li key={technology.name}><strong>{technology.name}</strong>
         <Link to={`/practice/code-checks?check=${technology.checkIds[0]}`}>{t('View source check')}</Link></li>)}</ul> : <Link to="/practice/code-checks">{t('Open work checks')}</Link>}
+      {!!data.retainedTechnologies?.length && <ul>{data.retainedTechnologies.map(technology => <li key={technology.name}><strong>{technology.name}</strong><a href="#retained-work-knowledge">{t('View Work-derived results')}</a></li>)}</ul>}
     </section>
     {state.error && <p className="form-error" role="alert">{t('Your profile could not be refreshed. Showing the last loaded results.')} <Button variant="ghost" onClick={state.reload}>{t('Try again')}</Button></p>}
     <dl className="profile-activity" aria-label={t('Your activity')}>
@@ -62,7 +65,7 @@ export function ProfilePage() {
     </dl>
     <div className="profile-layout">
       <section className="profile-knowledge" aria-labelledby="profile-knowledge-title">
-        <header><h2 id="profile-knowledge-title">{t('Concept knowledge')}</h2></header>
+        <header><h2 id="profile-knowledge-title">{t('Practice estimates')}</h2></header>
         <ConceptKnowledgeList concepts={data.topics} />
       </section>
       <aside className="profile-aside">
@@ -71,6 +74,7 @@ export function ProfilePage() {
         </section>
       </aside>
     </div>
+    <WorkKnowledgePanel concepts={data.topics} />
     <Button className="profile-refresh" variant="ghost" onClick={state.reload}><RefreshCw size={16} />{t('Refresh profile')}</Button>
     <p className="profile-updated">{t('Server snapshot · {time}', { time: date(data.updatedAt, { hour: '2-digit', minute: '2-digit' }) })}</p>
   </div>

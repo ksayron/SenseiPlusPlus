@@ -1210,6 +1210,7 @@
         "type": "Project",
         "dependencies": {
           "Sensei.BuildingBlocks.Application": "[1.0.0, )",
+          "Sensei.Client.Contracts": "[1.0.0, )",
           "Sensei.Modules.Organizations.Domain": "[1.0.0, )"
         }
       },
@@ -1220,7 +1221,6 @@
         "type": "Project",
         "dependencies": {
           "Sensei.BuildingBlocks.Persistence": "[1.0.0, )",
-          "Sensei.Modules.Identity.Domain": "[1.0.0, )",
           "Sensei.Modules.Organizations.Application": "[1.0.0, )"
         }
       },

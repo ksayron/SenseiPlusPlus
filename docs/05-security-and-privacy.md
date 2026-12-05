@@ -1,5 +1,9 @@
 # Security, privacy and data ownership
 
+**Project rules, 5 December 2026:** [Review rules and context boundaries](b2b/review-rules.md)
+separate immutable authored revisions from current authorization and outbound
+restrictions. Neither code, rules nor supplied answers can expand permissions.
+
 > Historical design/implementation record. Reflect and Experience are retired; their routes, workflows and journal storage are removed. Use [PRODUCT.md](../PRODUCT.md) for current scope and the current agent/extension READMEs for supported commands.
 
 **Learning update, 24 September 2026:** [Phase 1 learning](09-learning-system.md) is local and AI-independent. Provider, offline and organization controls below apply when those later capabilities are enabled; they are not dependencies of deterministic practice. Full offline execution is Phase 4.

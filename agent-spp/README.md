@@ -1,5 +1,12 @@
 # Sensei++ local agent
 
+Issue #60 also provides an explicit offline [project review-rules demo](../docs/b2b/review-rules.md):
+`review-rules-demo --repository PATH --rules EXPORTED_JSON [--context RELATIVE_PATH]`
+and `review-rules-demo-provide --pass ID --request ID --file UTF8_TEXT_FILE`.
+It saves protected snapshots and context requests without calling a model or
+sending code. Exported configuration is not authenticated Work authorization;
+full Work review remains a separate integration.
+
 Windows CLI for staged-code understanding checks, protected local answers and manual result synchronization. This is a separate solution from the backend; collection works with the backend stopped.
 
 Open `AgentSpp.sln` in your IDE. From the repository root:
@@ -24,5 +31,7 @@ The dependency-free transport contracts live in `../shared/Sensei.Client.Contrac
 The pinned SDK is in `global.json`; package versions and build policy are owned by this solution. Git must be on PATH. Production CLI storage requires Windows. No repositories are registered automatically, and watching never submits contributions.
 
 See [the code-understanding demo](../docs/33-code-understanding-demo.md) for authentication, review and synchronization.
+
+Issues #70/#71 add `work-knowledge connect`, `poll`, `assess`, `refresh` and `submit` for the same review agent's separate private knowledge output. The [account-linking and portable assessment ADR](../docs/b2b/personal-work-knowledge.md) documents browser consent, required graded evidence, protected local storage and exact Personal confirmation. This is a real assessment/transfer contract; the complete Work exercise and lead-report workflow remains a separate integration.
 
 The [Windows VS Code adapter](../docs/28-vscode-work-capture.md) invokes the same core through `bridge`, a versioned local JSON-lines protocol. It provides in-editor code checks, protected answers and explicit result synchronization. See [`extensions/vscode`](../extensions/vscode/README.md) for VSIX build and installation.

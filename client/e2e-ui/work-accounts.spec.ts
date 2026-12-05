@@ -39,6 +39,9 @@ async function setup(page: Page, locale: 'en' | 'ru') {
       if (request.method() === 'PUT') control.displayName = request.postDataJSON().displayName
       return route.fulfill({ json: { ...account, versionToken: 'djE6MQ' } })
     }
+    if (path.endsWith('/gitlab/connection')) return route.fulfill({ json: { state: 'Disconnected', configured: false, username: '', lastError: '' } })
+    if (path.endsWith('/gitlab/configuration')) return route.fulfill({ json: { enabled: false, clientId: '', hasSecret: false, versionToken: 'djE6MQ', callbackUrl: null } })
+    if (path.endsWith('/gitlab/pending')) return route.fulfill({ json: [] })
     if (path === '/api/v1/profile') return route.fulfill({ json: { account, focus: { specialization: '', stack: '' }, statistics: { assessedTopics: 0, totalTopics: 0, codeChecks: 0 }, topics: [], recentChanges: [] } })
     return route.fulfill({ json: { items: [], nextCursor: null } })
   })

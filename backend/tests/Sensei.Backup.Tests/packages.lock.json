@@ -1081,7 +1081,9 @@
           "Sensei.Modules.Interviews.Api": "[1.0.0, )",
           "Sensei.Modules.Interviews.Infrastructure": "[1.0.0, )",
           "Sensei.Modules.Learning.Api": "[1.0.0, )",
-          "Sensei.Modules.Learning.Infrastructure": "[1.0.0, )"
+          "Sensei.Modules.Learning.Infrastructure": "[1.0.0, )",
+          "Sensei.Modules.Organizations.Api": "[1.0.0, )",
+          "Sensei.Modules.Organizations.Infrastructure": "[1.0.0, )"
         }
       },
       "sensei.modules.evidence.api": {
@@ -1182,6 +1184,30 @@
           "Sensei.BuildingBlocks.Persistence": "[1.0.0, )",
           "Sensei.Modules.Learning.Application": "[1.0.0, )",
           "Sensei.Modules.Learning.Domain": "[1.0.0, )"
+        }
+      },
+      "sensei.modules.organizations.api": {
+        "type": "Project",
+        "dependencies": {
+          "Sensei.BuildingBlocks.Api": "[1.0.0, )",
+          "Sensei.Modules.Organizations.Application": "[1.0.0, )"
+        }
+      },
+      "sensei.modules.organizations.application": {
+        "type": "Project",
+        "dependencies": {
+          "Sensei.BuildingBlocks.Application": "[1.0.0, )",
+          "Sensei.Modules.Organizations.Domain": "[1.0.0, )"
+        }
+      },
+      "sensei.modules.organizations.domain": {
+        "type": "Project"
+      },
+      "sensei.modules.organizations.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "Sensei.BuildingBlocks.Persistence": "[1.0.0, )",
+          "Sensei.Modules.Organizations.Application": "[1.0.0, )"
         }
       },
       "Microsoft.AspNetCore.Authentication.OpenIdConnect": {

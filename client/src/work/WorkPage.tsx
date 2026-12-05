@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAccount } from '../auth/AccountContext'
 import { request } from '../api'
@@ -8,7 +8,10 @@ import { t, useLocale } from '../i18n'
 import { Button } from '../components/ui/button'
 import { CompanyField, CompanyNotice, CompanySection, Delivery } from './CompanyControls'
 import { companySend, formValues, roleLabels, type Company, type Project, type Employee, type Invitation } from './company-api'
+import { ProjectManagement } from './ProjectManagement'
 import { PrivateRecoveryPanel } from './CompanyOnboarding'
+import { KnowledgeTransferPolicy } from './KnowledgeTransferPolicy'
+import { useConfirmedAction } from '../settings/useConfirmedAction'
 import './work.css'
 
 export function WorkPage() {
@@ -32,6 +35,7 @@ export function WorkPage() {
   return <div className="work-page">
     <section className="work-company"><h2>{company.name}</h2>{company.isManager && <p>{t('Organization manager')}</p>}<Link to="/company/invitations">{t('Company invitations')}</Link></section>
     <PrivateRecoveryPanel />
+    {company.isManager && <KnowledgeTransferPolicy company={company.id} />}
     {company.isManager && <nav className="company-tabs" aria-label={t('Company management')}>{['projects', 'employees', 'repositories'].map(value => <Button key={value} variant={tab === value ? 'default' : 'secondary'} aria-pressed={tab === value} onClick={() => { setTab(value); setSelected('') }}>{t({ projects: 'Projects', employees: 'Employees', repositories: 'Repository registry' }[value])}</Button>)}</nav>}
     {tab === 'employees' ? <Employees company={company} /> : tab === 'repositories' ? <RepositoryRegistry company={company} /> : <>
     <section className="work-projects" aria-labelledby="work-projects-title">
@@ -50,6 +54,9 @@ export function WorkPage() {
 function Employees({ company }: { company: Company }) {
   const state = useLoad(async () => ({ people: await all<Employee>(`organizations/${company.id}/employees`), invitations: await request<Invitation[]>(`/api/v1/organizations/${company.id}/invitations`, undefined, true) }), company.id)
   const [error, setError] = useState(''), [busy, setBusy] = useState(false)
+  const account = useAccount(), offboarding = useConfirmedAction()
+  const offboarded = useLoad(() => request<{ ownerIds: string[] }>(`/api/v1/organizations/${company.id}/offboarded-employees`, undefined, true), company.id)
+  const [ending, setEnding] = useState<Employee | null>(null)
   async function provision(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setError('')
     const form = e.currentTarget
@@ -59,45 +66,16 @@ function Employees({ company }: { company: Company }) {
     setBusy(true); setError(''); try { await companySend(`/api/v1/organizations/${company.id}/invitations/${i.id}/reissue`, {}, i.versionToken); state.reload() } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
   return <CompanySection title="Employees"><form className="company-form" onSubmit={e => void provision(e)}><fieldset disabled={busy}><CompanyField label="Employee name" name="displayName" /><CompanyField label="Employee email" name="email" type="email" maxLength={256} /><p>{t('An existing Personal account receives an invitation. Approved company domains enroll verified accounts automatically.')}</p><Button type="submit">{t('Add employee')}</Button></fieldset></form><CompanyNotice error={error || state.error} />
-    <ul className="company-rows">{state.data?.people.map(p => <li key={p.id}><strong>{p.displayName}</strong><span>{p.email}</span></li>)}</ul>
+    <ul className="company-rows">{state.data?.people.map(p => <li key={p.id}><strong>{p.displayName}</strong><span>{p.email}</span>{offboarded.data?.ownerIds?.includes(p.id) ? <span>{t('Work account permanently offboarded.')}</span> : p.id !== account.id && <Button variant="secondary" disabled={offboarding.busy} onClick={() => setEnding(p)}>{t('Permanently offboard employee')}</Button>}</li>)}</ul>
+    {ending && <div className="link-confirmation"><h3>{t('Permanently offboard this Work account?')}</h3><p>{ending.displayName} · {ending.email}</p><p>{t('This ends Work access and the Personal link. Saved Personal records remain. This action cannot be undone.')}</p><div className="link-actions">
+      <Button disabled={offboarding.busy} onClick={() => void offboarding.run(async () => { await request(`/api/v1/organizations/${company.id}/employees/${ending.id}/offboard`, { method: 'POST' }, true); setEnding(null); offboarded.reload(); state.reload() })}>{t('Permanently offboard employee')}</Button>
+      <Button variant="ghost" disabled={offboarding.busy} onClick={() => setEnding(null)}>{t('Cancel')}</Button></div></div>}
+    {offboarding.error && <p role="alert">{offboarding.error}</p>}{offboarding.confirmation}
     <h3>{t('Invitations and activation')}</h3>{state.data?.invitations.length === 0 && <p>{t('No invitations yet.')}</p>}
     <ul className="company-rows">{state.data?.invitations.map(i => <li key={i.id}><strong>{i.displayName}</strong><span>{i.email}</span><span>{t(i.state)}</span>{['Pending', 'Expired'].includes(i.state) && <Delivery value={i} />}{['Pending', 'Expired'].includes(i.state) && <Button variant="secondary" disabled={busy} onClick={() => void reissue(i)}>{t('Reissue activation link')}</Button>}</li>)}</ul>
   </CompanySection>
 }
-type Member = { id: string; displayName: string; role: keyof typeof roleLabels }
 type Repo = { id: string; name: string; remote: string; versionToken: string }
-function ProjectManagement({ company, projectId, changed, left }: { company: Company; projectId: string; changed: () => void; left: () => void }) {
-  const account = useAccount(), base = `/api/v1/organizations/${company.id}/projects/${projectId}`
-  const state = useLoad(async () => {
-    const project = await request<Project>(base, undefined, true), manage = company.isManager || project.role === 'Lead'
-    return { project, manage, members: manage ? await all<Member>(`${base.slice(8)}/members`) : [], employees: manage ? await all<Employee>(`organizations/${company.id}/employees?project=${projectId}`) : [], links: manage ? await all<Repo>(`organizations/${company.id}/projects/${projectId}/repository-links`) : [], repos: company.isManager ? await all<Repo>(`organizations/${company.id}/repositories`) : [] }
-  }, projectId)
-  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [status, setStatus] = useState(''), [leaving, setLeaving] = useState(false)
-  const newestVersion = useRef<string | undefined>(undefined)
-  async function mutate(path: string, body: unknown, method = 'PUT', leave = false) {
-    if (!state.data) return; setBusy(true); setError(''); setStatus('')
-    try { const updated = await companySend<Project>(base + path, body, newestVersion.current ?? state.data.project.versionToken, method); newestVersion.current = updated.versionToken; changed(); if (leave) left(); else { state.reload(); setStatus('Project saved.') } }
-    catch (e) { setError((e as Error).message) } finally { setBusy(false) }
-  }
-  if (!state.data) return <section><CompanyNotice error={state.error} /><p role="status">{t('Loading project…')}</p></section>
-  const { project, manage, members, employees, links, repos } = state.data
-  const leads = members.filter(m => m.role === 'Lead').length
-  return <CompanySection title="Project details"><h3>{project.name}</h3><CompanyNotice error={error || state.error} status={status} /><Button variant="ghost" disabled={busy} onClick={() => { newestVersion.current = undefined; setError(''); state.reload() }}>{t('Refresh project')}</Button>
-    {manage && <>
-      <form className="company-form" key={project.versionToken} onSubmit={e => { e.preventDefault(); void mutate('', formValues(e.currentTarget)) }}><fieldset disabled={busy}><CompanyField label="Project name" name="name" value={project.name} /><CompanyField label="Project summary" name="summary" value={project.summary} maxLength={2000} required={false} /><Button type="submit">{t('Save project')}</Button></fieldset></form>
-      <h3>{t('Direct project assignments')}</h3>
-      {leads === 0 && <p role="status">{t('This project has no leads. The organization manager can appoint a lead.')}</p>}
-      <ul className="company-rows">{members.map(m => <li key={m.id}><strong>{m.displayName}</strong><form className="company-inline" onSubmit={e => { e.preventDefault(); void mutate(`/members/${m.id}`, { role: new FormData(e.currentTarget).get('role') }) }}><label className="field"><span>{t('Project role')}</span><select aria-label={t('Project role')} name="role" defaultValue={m.role} key={m.role} disabled={busy}>{Object.entries(roleLabels).map(([v, label]) => <option key={v} value={v}>{t(label)}</option>)}</select></label><Button variant="secondary" type="submit" disabled={busy}>{t('Save role')}</Button></form><Button variant="ghost" disabled={busy} onClick={() => void mutate(`/members/${m.id}`, undefined, 'DELETE', m.id === account.id && !company.isManager)}>{t('Remove from project')}</Button></li>)}</ul>
-      <form className="company-form" onSubmit={e => { e.preventDefault(); const data = new FormData(e.currentTarget); void mutate(`/members/${data.get('owner')}`, { role: data.get('role') }) }}><fieldset disabled={busy || employees.length === 0}>
-        <label className="field"><span>{t('Employee')}</span><select aria-label={t('Employee')} name="owner" required>{employees.filter(p => !members.some(m => m.id === p.id)).map(p => <option value={p.id} key={p.id}>{p.displayName} · {p.email}</option>)}</select></label><label className="field"><span>{t('Project role')}</span><select aria-label={t('Project role')} name="role" defaultValue="Developer">{Object.entries(roleLabels).map(([v, label]) => <option value={v} key={v}>{t(label)}</option>)}</select></label><Button type="submit">{t('Assign to project')}</Button></fieldset></form>
-      <p>{t('Several leads are allowed. To replace a lead, appoint another lead, then remove the former lead or let them leave.')}</p>
-      <h3>{t('Linked repositories')}</h3><p>{t('Links register metadata. Repository access remains denied until external permissions are verified.')}</p>
-      <ul className="company-rows">{links.map(r => <li key={r.id}><span>{r.name}</span><Button variant="secondary" disabled={busy} onClick={() => void mutate(`/repository-links/${r.id}`, undefined, 'DELETE')}>{t('Unlink repository')}</Button></li>)}</ul>
-      {company.isManager && repos.length > 0 && <form className="company-inline" onSubmit={e => { e.preventDefault(); void mutate(`/repository-links/${new FormData(e.currentTarget).get('repository')}`, {}) }}><label className="field"><span>{t('Registered repository')}</span><select aria-label={t('Registered repository')} name="repository">{repos.filter(r => !links.some(l => l.id === r.id)).map(r => <option value={r.id} key={r.id}>{r.name}</option>)}</select></label><Button type="submit" disabled={busy}>{t('Link repository')}</Button></form>}
-    </>}
-    {project.role && <div className="company-leave">{leaving ? <><p>{t('Leaving removes your project access. If no leads remain, only the organization manager can appoint a lead.')}</p><Button disabled={busy} onClick={() => void mutate(`/members/${account.id}`, undefined, 'DELETE', true)}>{t('Confirm leave project')}</Button><Button variant="ghost" onClick={() => setLeaving(false)}>{t('Cancel')}</Button></> : <Button variant="secondary" onClick={() => setLeaving(true)}>{t('Leave project')}</Button>}</div>}
-  </CompanySection>
-}
 function RepositoryRegistry({ company }: { company: Company }) {
   const state = useLoad(() => all<Repo>(`organizations/${company.id}/repositories`), company.id)
   const [error, setError] = useState(''), [busy, setBusy] = useState(false)
