@@ -11,6 +11,7 @@ import { companySend, formValues, roleLabels, type Company, type Project, type E
 import { ProjectManagement } from './ProjectManagement'
 import { PrivateRecoveryPanel } from './CompanyOnboarding'
 import { KnowledgeTransferPolicy } from './KnowledgeTransferPolicy'
+import { ModelConnectionSettings } from './ModelConnectionSettings'
 import { useConfirmedAction } from '../settings/useConfirmedAction'
 import './work.css'
 
@@ -36,8 +37,8 @@ export function WorkPage() {
     <section className="work-company"><h2>{company.name}</h2>{company.isManager && <p>{t('Organization manager')}</p>}<Link to="/company/invitations">{t('Company invitations')}</Link></section>
     <PrivateRecoveryPanel />
     {company.isManager && <KnowledgeTransferPolicy company={company.id} />}
-    {company.isManager && <nav className="company-tabs" aria-label={t('Company management')}>{['projects', 'employees', 'repositories'].map(value => <Button key={value} variant={tab === value ? 'default' : 'secondary'} aria-pressed={tab === value} onClick={() => { setTab(value); setSelected('') }}>{t({ projects: 'Projects', employees: 'Employees', repositories: 'Repository registry' }[value])}</Button>)}</nav>}
-    {tab === 'employees' ? <Employees company={company} /> : tab === 'repositories' ? <RepositoryRegistry company={company} /> : <>
+    {company.isManager && <nav className="company-tabs" aria-label={t('Company management')}>{['projects', 'employees', 'repositories', 'model'].map(value => <Button key={value} variant={tab === value ? 'default' : 'secondary'} aria-pressed={tab === value} onClick={() => { setTab(value); setSelected('') }}>{t({ projects: 'Projects', employees: 'Employees', repositories: 'Repository registry', model: 'Model connection' }[value])}</Button>)}</nav>}
+    {tab === 'model' && company.isManager ? <ModelConnectionSettings company={company.id} /> : tab === 'employees' ? <Employees company={company} /> : tab === 'repositories' ? <RepositoryRegistry company={company} /> : <>
     <section className="work-projects" aria-labelledby="work-projects-title">
       <h2 id="work-projects-title">{t('Projects')}</h2>
       {projects.length ? <ul className="work-project-list">{projects.map(project => <li key={project.id}>

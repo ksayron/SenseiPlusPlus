@@ -1,5 +1,10 @@
 # Security, privacy and data ownership
 
+**Company model settings, 5 December 2026:** [Company model connection](b2b/model-connection.md)
+defines manager-only configuration, encrypted storage with a dedicated protected key
+ring, rotation limits and recovery. This first slice does not issue keys to agents
+or send model requests; those later operations follow the accepted direct-device design.
+
 **Project rules, 5 December 2026:** [Review rules and context boundaries](b2b/review-rules.md)
 separate immutable authored revisions from current authorization and outbound
 restrictions. Neither code, rules nor supplied answers can expand permissions.
