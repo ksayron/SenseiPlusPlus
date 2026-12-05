@@ -34,6 +34,7 @@ const router = createBrowserRouter([
   { path: '/auth/result', element: <ExternalAuthenticationResult /> },
   { path: '/interview-room/:id', element: <GuestInterviewPage /> },
   { path: '/agent/authorize', element: <AuthGate><PersonalRoute><AgentConsentPage /></PersonalRoute></AuthGate> },
+  { path: '/agent/work/authorize', element: <AuthGate><AgentConsentPage work /></AuthGate> },
   { path: '/connections', element: <ConnectionsRedirect /> },
   { path: '/sign-out', element: <AuthGate><SignOutPage /></AuthGate> },
   { path: '/evidence/*', element: <Navigate to="/profile" replace /> },

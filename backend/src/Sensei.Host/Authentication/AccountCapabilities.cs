@@ -34,7 +34,8 @@ public static class AccountCapabilities
         var workEndpoint = endpoint.Metadata.GetMetadata<WorkAccountEndpoint>() is not null;
         var auth = path.StartsWithSegments("/api/v1/auth") && !path.StartsWithSegments("/api/v1/auth/cli-consent");
         var name = endpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName ?? "";
-        var shared = auth || WorkReading.Contains(name);
+        var workAuthorization = path == "/connect/authorize" && c.Request.Query["scope"].ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(AgentOAuth.WorkModelScope);
+        var shared = auth || workAuthorization || WorkReading.Contains(name);
         var denied = account.AccountType == AccountType.Personal ? workEndpoint : !workEndpoint && !shared;
         if (denied)
         {

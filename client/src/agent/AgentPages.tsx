@@ -19,7 +19,7 @@ export function ConnectionsRedirect() {
   return <Navigate to={`/settings${search}${hash}`} replace />
 }
 
-export function AgentConsentPage() {
+export function AgentConsentPage({ work = false }: { work?: boolean }) {
   useLocale();
   const account = useAccount()
   const ticket = new URLSearchParams(window.location.search).get('request') ?? ''
@@ -27,24 +27,28 @@ export function AgentConsentPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   useEffect(() => {
+    if (work && account.accountType !== 'Work') return
     let active = true
-    request<Consent>(`/api/v1/auth/cli-consent/${encodeURIComponent(ticket)}`).then(value => { if (active) setConsent(value) }).catch(() => { if (active) setError('This connection request has expired. Start sign-in again from the app or CLI.') })
+    request<Consent>(`/api/v1/auth/${work ? 'work-cli-consent' : 'cli-consent'}/${encodeURIComponent(ticket)}`).then(value => { if (active) setConsent(value) }).catch(() => { if (active) setError('This connection request has expired. Start sign-in again from the app or CLI.') })
     return () => { active = false }
-  }, [ticket])
+  }, [ticket, work, account.accountType])
   const mobile = consent?.clientName === "Sensei++ Android"
   const decide = async (approve: boolean) => {
     setBusy(true); setError('')
     try {
-      const result = await request<{ redirect: string }>(`/api/v1/auth/cli-consent/${encodeURIComponent(ticket)}`, { method: 'POST', body: JSON.stringify({ approve }) }, true)
+      const result = await request<{ redirect: string }>(`/api/v1/auth/${work ? 'work-cli-consent' : 'cli-consent'}/${encodeURIComponent(ticket)}`, { method: 'POST', body: JSON.stringify({ approve }) }, true)
       if (!result.redirect.startsWith('/connect/authorize?')) throw new Error('Invalid authorization response')
       window.location.assign(result.redirect)
     } catch { setError('Could not complete this connection. Retry sign-in from the app or CLI.'); setBusy(false) }
   }
+  if (work && account.accountType !== 'Work') return <main className="agent-shell"><p role="alert">{t('A Work account is required. Sign out, then restart Work sign-in from the CLI.')}</p><Link to="/sign-out">{t('Sign out')}</Link></main>
   return <main className="agent-shell"><div className="page-language"><LanguagePicker /></div><Link className="agent-back" to="/">{t("Sensei++ / Connections")}</Link><section className="agent-panel">
-    <p className="eyebrow">{t("A deliberate connection")}</p><ShieldCheck size={36} /><h1>{mobile ? t("Connect Sensei++ on Android") : t("Connect your local evidence agent")}</h1>
+    {!work && <p className="eyebrow">{t("A deliberate connection")}</p>}<ShieldCheck size={36} /><h1>{work ? t('Connect Work agent') : mobile ? t("Connect Sensei++ on Android") : t("Connect your local evidence agent")}</h1>
     <p>{t("Signed in as ")}<strong>{account.email}</strong>{t(". Connect only the sign-in you just started.")}</p>
     {consent && <><h2>{consent.clientName}</h2><ul className="agent-permissions">{consent.scopes.some(scope => scope === 'openid' || scope === 'profile') && <li>{t("Identify your account and read your display name.")}</li>}{consent.scopes.includes('learning:read') && <li>{t("Browse learning material and read your saved practice.")}</li>}{consent.scopes.includes('learning:practice') && <li>{t("Save answers, use hints, and complete your practice sessions.")}</li>}{consent.scopes.includes('account:read') && <li>{t("Read your account profile.")}</li>}{consent.scopes.includes('concepts:read') && <li>{t("Read the concept catalog.")}</li>}{consent.scopes.includes('code-checks:write') && <li>{t("Sync completed code checks and update your knowledge estimates and learning recommendations.")}</li>}{consent.scopes.includes('offline_access') && <li>{t("Stay connected until you sign out, revoke access or the connection expires.")}</li>}</ul>
-      <div className="agent-boundary"><CloudOff size={20} /><p>{mobile ? t("Your practice is saved to your account. This connection cannot author content or import work.") : consent.scopes.includes('code-checks:write') ? t("Watching stays local. Completed code checks are sent only when you sync them and contribute to your knowledge estimates.") : t("Watching stays local. This connection can read the concept catalog; code check synchronization requires a new connection.")}</p></div>
+      {work && <p>{t('Obtain the company model key only for repositories you can access. Model requests go directly from the device to the company-configured endpoint.')}</p>}
+      {work && <p>{t('Signing out stops local requests. A copied shared key remains valid until the company revokes it at the provider.')}</p>}
+      <div className="agent-boundary"><CloudOff size={20} /><p>{work ? t('The model key stays in process memory. This connection does not grant access to Personal history or company management.') : mobile ? t("Your practice is saved to your account. This connection cannot author content or import work.") : consent.scopes.includes('code-checks:write') ? t("Watching stays local. Completed code checks are sent only when you sync them and contribute to your knowledge estimates.") : t("Watching stays local. This connection can read the concept catalog; code check synchronization requires a new connection.")}</p></div>
       <div className="agent-actions"><Button disabled={busy} className="primary-button" onClick={() => void decide(true)}>{busy ? t("Connecting…") : t("Allow this connection")}<ArrowRight size={17} /></Button><Button disabled={busy} variant="ghost" onClick={() => void decide(false)}>{t("Decline")}</Button></div></>}
     {error && <p role="alert">{t(error)}</p>}
   </section></main>

@@ -1403,5 +1403,12 @@
   "Enter a model ID of up to 160 characters without control characters.": "Введите идентификатор модели длиной до 160 символов без управляющих символов.",
   "Enter an API key without spaces or control characters, up to 4096 characters.": "Введите API-ключ длиной до 4096 символов без пробелов и управляющих символов.",
   "A readable API key is required to enable this connection. Replace the key or leave the connection disabled.": "Для включения подключения нужен API-ключ, который удаётся расшифровать. Замените ключ или оставьте подключение отключённым.",
-  "Could not save the model connection. Check the settings and try again.": "Не удалось сохранить подключение модели. Проверьте настройки и повторите попытку."
+  "Could not save the model connection. Check the settings and try again.": "Не удалось сохранить подключение модели. Проверьте настройки и повторите попытку.",
+  "A Work account is required. Sign out, then restart Work sign-in from the CLI.": "Нужен рабочий аккаунт. Выйдите и начните вход в рабочий аккаунт заново из CLI.",
+  "Connect Work agent": "Подключение рабочего агента",
+  "Obtain the company model key only for repositories you can access. Model requests go directly from the device to the company-configured endpoint.": "Получать ключ модели компании только для доступных репозиториев. Запросы к модели отправляются напрямую с устройства на адрес, настроенный компанией.",
+  "The model key stays in process memory. This connection does not grant access to Personal history or company management.": "Ключ модели остаётся в памяти процесса. Это подключение не предоставляет доступ к личной истории и управлению компанией.",
+  "Signing out stops local requests. A copied shared key remains valid until the company revokes it at the provider.": "Выход останавливает локальные запросы. Скопированный общий ключ действует, пока компания не отзовёт его у провайдера.",
+  "Work agent connections": "Подключения рабочего агента",
+  "No Work agent connections.": "Подключений рабочего агента нет."
 }

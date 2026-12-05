@@ -688,5 +688,12 @@
   "Enter a model ID of up to 160 characters without control characters.": "Enter a model ID of up to 160 characters without control characters.",
   "Enter an API key without spaces or control characters, up to 4096 characters.": "Enter an API key without spaces or control characters, up to 4096 characters.",
   "A readable API key is required to enable this connection. Replace the key or leave the connection disabled.": "A readable API key is required to enable this connection. Replace the key or leave the connection disabled.",
-  "Could not save the model connection. Check the settings and try again.": "Could not save the model connection. Check the settings and try again."
+  "Could not save the model connection. Check the settings and try again.": "Could not save the model connection. Check the settings and try again.",
+  "A Work account is required. Sign out, then restart Work sign-in from the CLI.": "A Work account is required. Sign out, then restart Work sign-in from the CLI.",
+  "Connect Work agent": "Connect Work agent",
+  "Obtain the company model key only for repositories you can access. Model requests go directly from the device to the company-configured endpoint.": "Obtain the company model key only for repositories you can access. Model requests go directly from the device to the company-configured endpoint.",
+  "The model key stays in process memory. This connection does not grant access to Personal history or company management.": "The model key stays in process memory. This connection does not grant access to Personal history or company management.",
+  "Signing out stops local requests. A copied shared key remains valid until the company revokes it at the provider.": "Signing out stops local requests. A copied shared key remains valid until the company revokes it at the provider.",
+  "Work agent connections": "Work agent connections",
+  "No Work agent connections.": "No Work agent connections."
 }

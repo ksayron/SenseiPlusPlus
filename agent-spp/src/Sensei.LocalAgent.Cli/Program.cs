@@ -37,6 +37,12 @@ try
     }
     var store = new FileAgentStore(stateRoot, new WindowsContentProtector());
     var submissions = new SubmissionService( new SyncStore(store, stateRoot), new AgentConnection());
+    if (actual.FirstOrDefault() == "work-auth")
+    {
+        var work = new SubmissionService(new SyncStore(store, stateRoot, work: true), new AgentConnection(work: true));
+        await new SyncCommands(work, Console.Out).Run(new[] { "auth" }.Concat(actual.Skip(1)).ToArray(), cancel.Token);
+        return 0;
+    }
     if (actual.FirstOrDefault() == "work-knowledge")
     {
         await WorkKnowledgeCommands.Run(actual.ToArray(), store, submissions, Console.Out, cancel.Token);

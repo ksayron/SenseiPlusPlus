@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { selectInterfaceLanguage, toggleNightAppearance } from './helpers/account-menu'
 
 async function setup(page: Page, locale: 'en' | 'ru') {
-  const control = { type: 'Work', fail: false, empty: false, offline: false, displayName: 'Work developer' }
+  const control = { type: 'Work', fail: false, empty: false, offline: false, displayName: 'Work developer', hasAgent: false, revoked: false, confirmed: false }
   const requests: string[] = []
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
@@ -19,6 +19,15 @@ async function setup(page: Page, locale: 'en' | 'ru') {
     const account = { id: control.type === 'Work' ? 'work-owner' : 'personal-owner', displayName: control.type === 'Work' ? control.displayName : 'Personal developer', email: 'developer@example.test', uiLocale: locale, answerLanguage: 'en', timeZone: 'UTC', accountType: control.type, organizationId: control.type === 'Work' ? 'company-1' : null }
     if (path === '/api/v1/auth/me') return control.offline ? route.abort('internetdisconnected') : route.fulfill({ json: account })
     if (path === '/api/v1/auth/csrf') return route.fulfill({ json: { token: 'csrf' } })
+    if (path === '/api/v1/auth/connections') return route.fulfill({ json: control.hasAgent ? [{ id: 'work-agent', createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 86400000).toISOString(), revoked: control.revoked }] : [] })
+    if (path === '/api/v1/auth/reauthentication') return route.fulfill({ status: control.confirmed ? 204 : 403 })
+    if (path === '/api/v1/auth/methods') return route.fulfill({ json: { hasPassword: true, profiles: [] } })
+    if (path === '/api/v1/auth/reauthenticate') { control.confirmed = true; return route.fulfill({ status: 204 }) }
+    if (path === '/api/v1/auth/connections/work-agent/revoke') {
+      expect(control.confirmed).toBe(true)
+      expect(request.headers()['x-csrf-token']).toBe('csrf')
+      control.revoked = true; return route.fulfill({ status: 204 })
+    }
     if (path === '/api/v1/learning/reading-catalogue') return route.fulfill({ json: { topics: [], materials: [material] } })
     if (path === '/api/v1/learning/retired-concepts') return route.fulfill({ json: { conceptIds: [] } })
     if (path === '/api/v1/learning/reading-materials') return route.fulfill({ json: [material] })
@@ -49,6 +58,21 @@ async function setup(page: Page, locale: 'en' | 'ru') {
 }
 
 for (const locale of ['en', 'ru'] as const) {
+  test(`Work agent can be revoked after account confirmation (${locale})`, async ({ page }, info) => {
+    const f = await setup(page, locale); f.control.hasAgent = true
+    const text = (key: string) => locale === 'ru' ? ru[key] ?? key : key
+    await page.goto('/settings')
+    await expect(page.getByRole('heading', { name: text('Work agent connections'), exact: true })).toBeVisible()
+    await page.getByRole('button', { name: text('Revoke connection'), exact: true }).click()
+    await expect(page.getByRole('heading', { name: text('Confirm your account'), exact: true })).toBeVisible()
+    await page.getByLabel(text('Account password'), { exact: true }).fill('fixture password')
+    await page.getByRole('button', { name: text('Confirm with password'), exact: true }).click()
+    await expect(page.getByText(text('Revoked'), { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: text('Revoke connection'), exact: true })).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    expect(f.errors).toEqual([])
+    await page.screenshot({ path: `.tmp/issue63-work-consent/${info.project.name}-revoke-${locale}.png`, fullPage: true })
+  })
   test(`work account has only knowledge, work and settings (${locale})`, async ({ page }, testInfo) => {
     const fixture = await setup(page, locale)
     await page.goto('/')

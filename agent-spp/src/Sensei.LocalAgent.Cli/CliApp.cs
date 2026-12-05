@@ -9,6 +9,8 @@ public sealed class CliApp(SubmissionService synchronization, TextWriter output)
         Sensei++ local code-understanding agent
         auth login --server URL [--allow-insecure-loopback]
         auth status | auth logout
+        work-auth login --server URL [--allow-insecure-loopback]
+        work-auth status | work-auth logout
         concepts
         work-knowledge connect --server URL --request JSON [--allow-insecure-loopback]
         work-knowledge poll|refresh|submit --review ID
