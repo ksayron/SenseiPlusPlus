@@ -11,10 +11,14 @@
       "sensei.buildingblocks.application": {
         "type": "Project"
       },
+      "sensei.client.contracts": {
+        "type": "Project"
+      },
       "sensei.modules.organizations.application": {
         "type": "Project",
         "dependencies": {
           "Sensei.BuildingBlocks.Application": "[1.0.0, )",
+          "Sensei.Client.Contracts": "[1.0.0, )",
           "Sensei.Modules.Organizations.Domain": "[1.0.0, )"
         }
       },

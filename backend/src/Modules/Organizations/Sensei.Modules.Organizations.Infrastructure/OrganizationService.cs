@@ -6,7 +6,7 @@ using Sensei.Modules.Organizations.Domain;
 
 namespace Sensei.Modules.Organizations.Infrastructure;
 
-internal sealed class OrganizationService(SenseiDbContext db, TransactionRunner tx,
+internal sealed partial class OrganizationService(SenseiDbContext db, TransactionRunner tx,
     IOrganizationAccountAccess accounts, IExternalRepositoryPermissions external, TimeProvider clock) : IOrganizationService
 {
     private async Task RequireActor(Guid actor, Guid organization, CancellationToken ct)

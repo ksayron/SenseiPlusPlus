@@ -55,6 +55,18 @@ internal sealed class ProjectConfiguration : IEntityTypeConfiguration<ProductPro
         b.ToTable("projects", "organizations", t => t.HasCheckConstraint("ck_project_version", "version >= 1"));
     }
 }
+internal sealed class ReviewRulesRevisionConfiguration : IEntityTypeConfiguration<ProjectReviewRulesRevision>
+{
+    public void Configure(EntityTypeBuilder<ProjectReviewRulesRevision> b)
+    {
+        b.HasKey(x => new { x.ProjectId, x.Revision });
+        b.Property(x => x.SettingsJson).HasColumnType("jsonb");
+        b.HasOne<ProductProject>().WithMany().HasForeignKey(x => new { x.OrganizationId, x.ProjectId })
+            .HasPrincipalKey(x => new { x.OrganizationId, x.Id }).OnDelete(DeleteBehavior.Restrict);
+        OrganizationMapping.Base(b, "review_rules_revisions");
+        b.ToTable("review_rules_revisions", "organizations", t => t.HasCheckConstraint("ck_review_rules_revision", "revision >= 1"));
+    }
+}
 internal sealed class MembershipConfiguration : IEntityTypeConfiguration<ProjectMembership>
 {
     public void Configure(EntityTypeBuilder<ProjectMembership> b)

@@ -1,4 +1,5 @@
 using Sensei.Modules.Organizations.Domain;
+using Sensei.Client.Contracts;
 
 namespace Sensei.Modules.Organizations.Application;
 
@@ -8,6 +9,7 @@ public sealed record EmployeeView(Guid Id, string DisplayName, string Email);
 public sealed record MembershipView(Guid Id, string DisplayName, ProjectRole Role);
 public sealed record RepositoryView(Guid Id, string Name, string Remote, int Version, DateTimeOffset? PermissionExpiresAt = null);
 public sealed record RepositoryLinkView(Guid Id, string Name);
+public sealed record ReviewRulesView(ProjectReviewRules Rules, int Version);
 
 public enum ExternalRepositoryDecision { Unknown, Denied, Allowed }
 public sealed record ExternalRepositoryPermission(ExternalRepositoryDecision Decision, string Source, string Reason,
@@ -29,6 +31,9 @@ public interface IOrganizationAccountAccess
 
 public interface IOrganizationService
 {
+    Task<ReviewRulesView> ReviewRules(Guid actor, Guid organization, Guid project, CancellationToken ct);
+    Task<IReadOnlyCollection<ProjectReviewRules>> ReviewRulesHistory(Guid actor, Guid organization, Guid project, CancellationToken ct);
+    Task<ReviewRulesView> SaveReviewRules(Guid actor, Guid organization, Guid project, ReviewRulesSettings settings, int version, CancellationToken ct);
     Task<OrganizationView> Current(Guid actor, CancellationToken ct);
     Task<OrganizationView> Rename(Guid actor, Guid organization, string name, int version, CancellationToken ct);
     Task<IReadOnlyCollection<EmployeeView>> Employees(Guid actor, Guid organization, Guid? project, CancellationToken ct);

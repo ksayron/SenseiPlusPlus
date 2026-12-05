@@ -8,6 +8,7 @@ import { CompanyField, CompanyNotice, CompanySection } from './CompanyControls'
 import { companySend, formValues, roleLabels, type Company, type Project, type Employee } from './company-api'
 import { RepositoryAccess, type RepositoryAccessData, type RepositoryAccessRow, type RepositoryLink } from './RepositoryAccess'
 import { useLiveProject } from './useLiveProject'
+import { ProjectReviewRules } from './ProjectReviewRules'
 
 type Member = { id: string; displayName: string; role: keyof typeof roleLabels }
 type Repo = { id: string; name: string; remote: string; permissionExpiresAt?: string | null }
@@ -76,6 +77,7 @@ export function ProjectManagement({ company, projectId, changed, left }: {
     <CompanyNotice error={error} status={status} />
     <Button variant="ghost" disabled={busy} onClick={() => { setError(''); state.reload() }}>{t('Refresh project')}</Button>
     {state.checking && <p role="status">{t('Checking project access…')}</p>}
+    <ProjectReviewRules base={base} manage={manage} disabled={busy} onSaved={() => { state.reload(); changed() }} />
     {manage && <>
       <form className="company-form" key={project.versionToken} onSubmit={saveProject}><fieldset disabled={busy}>
         <CompanyField label="Project name" name="name" value={project.name} /><CompanyField label="Project summary" name="summary" value={project.summary} maxLength={2000} required={false} />

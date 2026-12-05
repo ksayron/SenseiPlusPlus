@@ -101,6 +101,68 @@ public sealed class OrganizationIntegrationTests(PostgreSqlFixture fixture)
         => await Success(await Change(actor, manager, c, project, $"/members/{employee.Id}", new { role }));
 
     [Fact]
+    public async Task Project_review_rules_enforce_authority_preconditions_and_append_only_history()
+    {
+        await using var h = new Harness(fixture.ConnectionString);
+        var c = await h.Seed("Review rules"); var other = await h.Seed("Other review company");
+        using var manager = await h.Login(c.People[0]); using var lead = await h.Login(c.People[1]);
+        using var developer = await h.Login(c.People[2]); using var observer = await h.Login(c.People[3]);
+        using var stranger = await h.Login(other.People[0]);
+        var project = await CreateProject(manager, c, "Review product");
+        await Assign(manager, manager, c, project, c.People[1], "Lead");
+        await Assign(manager, manager, c, project, c.People[2], "Developer");
+        await Assign(manager, manager, c, project, c.People[3], "Observer");
+        var url = Project(c, project) + "/review-rules";
+        var initial = await lead.GetAsync(url); await Success(initial);
+        var empty = (await Json(initial)).GetProperty("rules");
+        Assert.Equal(0, empty.GetProperty("revision").GetInt32());
+        Assert.False(empty.GetProperty("settings").GetProperty("allowRepositoryContext").GetBoolean());
+        var token = initial.Headers.ETag!.ToString();
+        object Settings(string text) => new { instruction = text, guidelines = "Use explicit null checks.", useCodeStyleFile = true,
+            allowRepositoryContext = false, wikiLinks = new[] { new { title = "Architecture", url = "https://wiki.example.test/architecture" } } };
+        async Task<HttpResponseMessage> Save(HttpClient client, string text, string? version)
+        {
+            using var message = new HttpRequestMessage(HttpMethod.Put, url) { Content = JsonContent.Create(Settings(text)) };
+            if (version is not null) message.Headers.TryAddWithoutValidation("If-Match", version);
+            return await client.SendAsync(message);
+        }
+        Assert.Equal(HttpStatusCode.PreconditionRequired, (await Save(lead, "Missing token", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Save(developer, "Unauthorized", token)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Save(observer, "Unauthorized", token)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await developer.GetAsync(url + "/history")).StatusCode);
+        await Success(await observer.GetAsync(url));
+
+        var competing = await Task.WhenAll(Save(lead, "Lead revision", token), Save(manager, "Manager revision", token));
+        Assert.Single(competing, x => x.IsSuccessStatusCode);
+        Assert.Single(competing, x => x.StatusCode == HttpStatusCode.PreconditionFailed);
+        var first = (await Json(competing.Single(x => x.IsSuccessStatusCode))).GetProperty("rules");
+        Assert.Equal(1, first.GetProperty("revision").GetInt32());
+        var refreshed = await lead.GetAsync(url); await Success(refreshed);
+        Assert.True(refreshed.Headers.CacheControl!.NoStore);
+        await Success(await Save(manager, "Second revision", refreshed.Headers.ETag!.ToString()));
+        var history = await manager.GetFromJsonAsync<JsonElement>(url + "/history?limit=1");
+        var historical = history.GetProperty("items")[0];
+        Assert.Equal(first.GetProperty("settings").GetRawText(), historical.GetProperty("settings").GetRawText());
+        Assert.Equal(first.GetProperty("createdBy").GetGuid(), historical.GetProperty("createdBy").GetGuid());
+        Assert.Equal(1, historical.GetProperty("revision").GetInt32());
+        Assert.InRange(Math.Abs((first.GetProperty("createdAt").GetDateTimeOffset() - historical.GetProperty("createdAt").GetDateTimeOffset()).Ticks), 0, 9);
+        Assert.Equal(JsonValueKind.String, history.GetProperty("nextCursor").ValueKind);
+        var next = await manager.GetFromJsonAsync<JsonElement>(url + "/history?limit=1&cursor=" + Uri.EscapeDataString(history.GetProperty("nextCursor").GetString()!));
+        Assert.Equal("Second revision", next.GetProperty("items")[0].GetProperty("settings").GetProperty("instruction").GetString());
+        var current = await lead.GetAsync(url);
+        await Assign(manager, manager, c, project, c.People[1], "Developer");
+        Assert.Equal(HttpStatusCode.Forbidden, (await Save(lead, "Demoted lead", current.Headers.ETag!.ToString())).StatusCode);
+        var after = await manager.GetFromJsonAsync<JsonElement>(url);
+        Assert.Equal(2, after.GetProperty("rules").GetProperty("revision").GetInt32());
+        using var bad = new HttpRequestMessage(HttpMethod.Put, url) { Content = JsonContent.Create(new {
+            instruction = "Rules", guidelines = "", useCodeStyleFile = false, allowRepositoryContext = true,
+            wikiLinks = new[] { new { title = "Invalid URL", url = "file:///secrets" } } }) };
+        bad.Headers.TryAddWithoutValidation("If-Match", await Version(manager, c, project));
+        Assert.Equal(HttpStatusCode.BadRequest, (await manager.SendAsync(bad)).StatusCode);
+    }
+
+    [Fact]
     public async Task Work_reading_and_bookmarks_are_private_and_never_create_estimates()
     {
         await using var h = new Harness(fixture.ConnectionString);

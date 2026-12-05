@@ -1,5 +1,12 @@
 # Sensei++ local agent
 
+Issue #60 also provides an explicit offline [project review-rules demo](../docs/b2b/review-rules.md):
+`review-rules-demo --repository PATH --rules EXPORTED_JSON [--context RELATIVE_PATH]`
+and `review-rules-demo-provide --pass ID --request ID --file UTF8_TEXT_FILE`.
+It saves protected snapshots and context requests without calling a model or
+sending code. Exported configuration is not authenticated Work authorization;
+full Work review remains a separate integration.
+
 Windows CLI for staged-code understanding checks, protected local answers and manual result synchronization. This is a separate solution from the backend; collection works with the backend stopped.
 
 Open `AgentSpp.sln` in your IDE. From the repository root:

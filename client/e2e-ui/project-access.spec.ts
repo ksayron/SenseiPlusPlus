@@ -31,6 +31,8 @@ async function setup(page: Page, locale: 'en' | 'ru' = 'en') {
       ? route.fulfill({ status: 403, json: { title: 'Access denied' } }) : route.fulfill({ json: project() })
     if (path.endsWith('/members') && request.method() === 'GET') return envelope(members)
     if (path.endsWith('/repository-options')) return envelope([{ id: 'repo', name: 'Platform monorepo' }])
+    if (path.endsWith('/review-rules')) return route.fulfill({ json: { versionToken: project().versionToken, rules: { schemaVersion: 1, organizationId: 'company', projectId: 'product', revision: 0,
+      settings: { instruction: '', guidelines: '', useCodeStyleFile: false, allowRepositoryContext: false, wikiLinks: [] }, createdBy: null, createdAt: null } } })
     if (path.endsWith('/repository-links')) return envelope(control.linked ? [{ id: 'repo', name: 'Platform monorepo' }] : [])
     if (path.endsWith('/repositories')) return envelope(control.linked && control.role !== 'Observer' && new Date(control.expiry).getTime() > Date.now()
       ? [{ id: 'repo', name: 'Platform monorepo', remote: 'https://gitlab.com/example/platform.git', permissionExpiresAt: control.expiry }] : [])

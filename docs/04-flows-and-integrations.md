@@ -1,5 +1,9 @@
 # User flows, interfaces and integration direction
 
+**Project rules, 5 December 2026:** [Issue #60 delivery](b2b/review-rules.md) adds
+versioned Work rules, source precedence and the local snapshot/context demo.
+Full Work review and wiki fetching remain separate integrations.
+
 > Historical design/implementation record. Reflect and Experience are retired; their routes, workflows and journal storage are removed. Use [PRODUCT.md](../PRODUCT.md) for current scope and the current agent/extension READMEs for supported commands.
 
 **Learning update, 24 September 2026:** [Learning experience](10-learning-experience.md) is authoritative for the next milestone. The broader reflection/journal/integration journeys below remain future product design. Learning uses no AI in Phase 1; offline storage/sync is Phase 4.
