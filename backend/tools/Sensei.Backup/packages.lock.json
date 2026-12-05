@@ -829,6 +829,7 @@
         "type": "Project",
         "dependencies": {
           "Sensei.BuildingBlocks.Application": "[1.0.0, )",
+          "Sensei.Client.Contracts": "[1.0.0, )",
           "Sensei.Modules.Organizations.Domain": "[1.0.0, )"
         }
       },
