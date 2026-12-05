@@ -269,7 +269,6 @@ request, provider quota spending or corporate VPN verification was performed.
   were visually inspected in RU/EN at narrow and desktop sizes. Browser API responses
   here are fixtures; the separate real manager UI/restart acceptance above still applies.
 
-The runbook and implementation are ready for review. The issue remains open and
-the PR remains draft while live provider, rotation/revocation and corporate VPN
-acceptance are pending. No production/provider key or local acceptance artifact
-is included in the commits.
+The issue remains open while live provider, rotation/revocation and corporate VPN
+acceptance are pending; merging the implementation does not complete those checks.
+No production/provider key or local acceptance artifact is included in the commits.

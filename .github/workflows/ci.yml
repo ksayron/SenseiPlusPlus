@@ -100,6 +100,9 @@ jobs:
     env:
       ConnectionStrings__Sensei: Host=localhost;Port=5432;Database=sensei;Username=sensei;Password=sensei_local_dev
       SENSEI_OFFLINE_TEST_POSTGRES: Host=localhost;Port=5432;Database=sensei;Username=sensei;Password=sensei_local_dev
+      ModelCredentials__KeyRingPath: ${{ runner.temp }}/sensei-model-key-ring
+      ModelCredentials__CertificatePath: ${{ runner.temp }}/sensei-model-credentials.pfx
+      ModelCredentials__CertificatePassword: ci-model-protection-only
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -116,6 +119,10 @@ jobs:
         working-directory: client
       - run: npx playwright install --with-deps chromium
         working-directory: client
+      - name: Create disposable model credential protection for browser hosts
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=Sensei browser test protection" -keyout "$RUNNER_TEMP/sensei-model-credentials.key" -out "$RUNNER_TEMP/sensei-model-credentials.crt"
+          openssl pkcs12 -export -inkey "$RUNNER_TEMP/sensei-model-credentials.key" -in "$RUNNER_TEMP/sensei-model-credentials.crt" -out "$ModelCredentials__CertificatePath" -passout env:ModelCredentials__CertificatePassword
       - run: npm run test:e2e
         working-directory: client
       - run: npm run build

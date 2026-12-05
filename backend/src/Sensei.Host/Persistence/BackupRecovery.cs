@@ -10,6 +10,7 @@ using Sensei.Modules.Learning.Domain;
 using Sensei.Modules.Learning.Infrastructure;
 using Sensei.Modules.Evidence.Infrastructure;
 using Sensei.Modules.Interviews.Infrastructure;
+using Sensei.Modules.Organizations.Infrastructure;
 
 namespace Sensei.Host.Persistence;
 
@@ -24,6 +25,7 @@ public static class BackupRecovery
         new DbContextOptionsBuilder<SenseiDbContext>().UseNpgsql(connectionString,
             o => o.MigrationsAssembly(typeof(BackupRecovery).Assembly.FullName)).UseOpenIddict().Options,
         new SenseiModelAssemblies([
+            typeof(OrganizationInfrastructure).Assembly,
             typeof(IdentityInfrastructure).Assembly, typeof(LearningInfrastructure).Assembly,
             typeof(EvidenceInfrastructure).Assembly,
             typeof(InterviewInfrastructure).Assembly, typeof(BackupRecovery).Assembly]));
