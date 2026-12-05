@@ -46,6 +46,7 @@ public sealed class FileAgentStore
         return Path.Combine(root, relative);
     }
     public T? ReadDocument<T>(string relative) => Read<T>(relative);
+    public IDisposable WorkModelLock(Guid id) => Acquire($"work-model-{id:N}.lock", "work_model_already_running");
     public void WriteDocument<T>(string relative, T value) => Write(relative, value);
     private T? Read<T>(string relative)
     {

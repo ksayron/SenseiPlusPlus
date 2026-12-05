@@ -37,10 +37,11 @@ try
     }
     var store = new FileAgentStore(stateRoot, new WindowsContentProtector());
     var submissions = new SubmissionService( new SyncStore(store, stateRoot), new AgentConnection());
-    if (actual.FirstOrDefault() == "work-auth")
+    if (actual.FirstOrDefault() is "work-auth" or "work-model")
     {
         var work = new SubmissionService(new SyncStore(store, stateRoot, work: true), new AgentConnection(work: true));
-        await new SyncCommands(work, Console.Out).Run(new[] { "auth" }.Concat(actual.Skip(1)).ToArray(), cancel.Token);
+        if (actual[0] == "work-auth") await new SyncCommands(work, Console.Out).Run(new[] { "auth" }.Concat(actual.Skip(1)).ToArray(), cancel.Token);
+        else await WorkModelCommands.Run(actual.ToArray(), store, work, Console.Out, cancel.Token);
         return 0;
     }
     if (actual.FirstOrDefault() == "work-knowledge")
@@ -80,8 +81,8 @@ try
     return await new CliApp(submissions, Console.Out).Run(actual.ToArray(), cancel.Token);
 }
 catch (OperationCanceledException) { return 0; }
-catch (Exception ex) when (ex is AgentException or IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException or ArgumentException or System.Text.Json.JsonException or TransportException or HttpRequestException or OpenIddict.Abstractions.OpenIddictExceptions.ProtocolException)
+catch (Exception ex) when (ex is WorkModelException or AgentException or IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException or ArgumentException or System.Text.Json.JsonException or TransportException or HttpRequestException or OpenIddict.Abstractions.OpenIddictExceptions.ProtocolException)
 {
-    Console.Error.WriteLine(ex is AgentException a ? a.Code : "agent_operation_failed");
+    Console.Error.WriteLine(ex is WorkModelException work ? work.Code : ex is AgentException a ? a.Code : "agent_operation_failed");
     return 2;
 }

@@ -5,6 +5,8 @@ using Sensei.BuildingBlocks.Persistence;
 using Sensei.Host.Administration;
 using Sensei.Modules.Organizations.Application;
 using Sensei.Modules.Organizations.Domain;
+using Sensei.Client.Contracts;
+using System.Security.Cryptography;
 
 namespace Sensei.Host.ModelConnections;
 
@@ -20,7 +22,7 @@ public sealed record ModelConnectionView(string Endpoint, string Model, bool Ena
     int RecipientRevision, int CredentialRevision, string VersionToken);
 
 public sealed class CompanyModelService(SenseiDbContext db, TransactionRunner tx, IOrganizationAccountAccess accounts,
-    ModelCredentialProtection protection, IStaffAudit audit)
+    ModelCredentialProtection protection, IStaffAudit audit, IOrganizationService organizations, TimeProvider clock)
 {
     private async Task Manager(Guid actor, Guid company, CancellationToken ct)
     {
@@ -64,6 +66,49 @@ public sealed class CompanyModelService(SenseiDbContext db, TransactionRunner tx
             $"enabled={row.Enabled}; version={row.Version}; recipientRevision={row.RecipientRevision}; credentialRevision={row.CredentialRevision}", ct);
         return View(company, row);
     }, ct);
+
+    private async Task<CompanyModelConnection> AuthorizedConnection(Guid actor, Guid company, Guid project, Guid repository, CancellationToken ct)
+    {
+        await tx.LockAsync($"organization:{company}", ct);
+        await organizations.Repository(actor, company, project, repository, ct);
+        if (!await db.Set<ProjectRepository>().AnyAsync(x => x.OrganizationId == company && x.ProjectId == project && x.RepositoryId == repository, ct))
+            throw new ResourceNotFoundException();
+        return await db.Set<CompanyModelConnection>().AsNoTracking().SingleOrDefaultAsync(x => x.OrganizationId == company, ct)
+            ?? throw new ApiContractException("model_connection_unavailable", 409, "Model connection unavailable", "The company manager must configure the model connection.");
+    }
+    public Task<WorkModelMetadata> Metadata(Guid actor, Guid company, Guid project, Guid repository, CancellationToken ct) => tx.RunAsync(async () =>
+    {
+        var row = await AuthorizedConnection(actor, company, project, repository, ct);
+        return new WorkModelMetadata(company, project, repository, row.Endpoint, row.Model, row.RecipientRevision, row.Enabled && protection.Readable(company, row.ProtectedKey));
+    }, ct);
+
+    public async Task<WorkModelCredential> Issue(Guid actor, Guid company, Guid project, Guid repository, WorkModelRequest request, CancellationToken ct)
+    {
+        try
+        {
+            return await tx.RunAsync(async () =>
+            {
+                var row = await AuthorizedConnection(actor, company, project, repository, ct);
+                if (request.RequestId == Guid.Empty || request.ExpectedRecipientRevision < 1) throw Invalid("request_invalid");
+                if (!row.Enabled) throw new ApiContractException("model_connection_disabled", 409, "Model connection disabled", "The company model connection is disabled.");
+                if (row.RecipientRevision != request.ExpectedRecipientRevision) throw new ApiContractException("model_recipient_changed", 409, "Model recipient changed", "Preview and confirm the current endpoint and model before sending.");
+                string key;
+                try { key = protection.Unprotect(company, row.ProtectedKey); }
+                catch (CryptographicException) { throw new ApiContractException("model_key_unavailable", 503, "Model key unavailable", "The company manager must replace the stored key or restore its protection."); }
+                await audit.Record("ModelCredentialIssued", "Organization", company, "Company model connection",
+                    $"project={project}; repository={repository}; request={request.RequestId}; recipientRevision={row.RecipientRevision}; credentialRevision={row.CredentialRevision}", ct);
+                return new WorkModelCredential { OrganizationId = company, ProjectId = project, RepositoryId = repository, Endpoint = row.Endpoint,
+                    Model = row.Model, RecipientRevision = row.RecipientRevision, CredentialRevision = row.CredentialRevision, ApiKey = key,
+                    DispatchBefore = clock.GetUtcNow().AddSeconds(30) };
+            }, ct);
+        }
+        catch (Exception error) when (error is ApiContractException or AccessDeniedException or ResourceNotFoundException)
+        {
+            await audit.Record("ModelCredentialDenied", "Organization", company, "Company model connection", $"project={project}; repository={repository}; request={request.RequestId}", ct);
+            await db.CommitAsync(ct);
+            throw;
+        }
+    }
 
     private static ApiContractException Invalid(string code) => new("model_connection_" + code, 400, "Invalid model connection", "Check the model connection settings.");
     internal static string Endpoint(string? input)

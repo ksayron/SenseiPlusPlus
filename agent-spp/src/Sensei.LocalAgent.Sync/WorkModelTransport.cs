@@ -1,0 +1,93 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Sensei.Client.Contracts;
+using Sensei.LocalAgent.Core;
+
+namespace Sensei.LocalAgent.Sync;
+
+public sealed class WorkModelException(string code, bool unknown = false, int? retryAfterSeconds = null) : Exception(code)
+{
+    public string Code { get; } = code;
+    public bool Unknown { get; } = unknown;
+    public int? RetryAfterSeconds { get; } = retryAfterSeconds;
+}
+
+public sealed class WorkModelTransport(HttpMessageHandler? handler = null)
+{
+    private HttpClient Client() => handler is null ? new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) : new(handler, disposeHandler: false);
+    private static string Path(Connection c, Guid project, Guid repository) => $"api/v1/agent/work/organizations/{c.OrganizationId}/projects/{project}/repositories/{repository}";
+    private async Task<T> Backend<T>(Connection c, string path, object? body, CancellationToken ct)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct); deadline.CancelAfter(TimeSpan.FromSeconds(30)); ct = deadline.Token;
+        using var client = Client(); client.BaseAddress = AgentConnection.Server(c.Issuer, c.AllowInsecureLoopback); client.Timeout = TimeSpan.FromSeconds(30);
+        using var request = new HttpRequestMessage(body is null ? HttpMethod.Get : HttpMethod.Post, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", c.AccessToken);
+        if (body is not null) request.Content = JsonContent.Create(body, options: CodeQuizContract.Json);
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (!response.IsSuccessStatusCode)
+        {
+            if (response.StatusCode == HttpStatusCode.TooManyRequests) throw new WorkModelException("work_model_access_rate_limited", retryAfterSeconds: 60);
+            if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                using var error = JsonDocument.Parse(await Bounded(response, ct));
+                if (error.RootElement.TryGetProperty("code", out var code) && code.GetString() == "model_recipient_changed") throw new WorkModelException("work_model_recipient_changed");
+            }
+            throw new WorkModelException(response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound ? "work_access_denied_sign_in_or_check_assignments" : "work_model_access_unavailable");
+        }
+        return JsonSerializer.Deserialize<T>(await Bounded(response, ct), CodeQuizContract.Json) ?? throw new WorkModelException("work_model_invalid_access_response");
+    }
+    public Task<WorkModelMetadata> Metadata(Connection c, Guid project, Guid repository, CancellationToken ct) => Backend<WorkModelMetadata>(c, Path(c, project, repository) + "/model-connection", null, ct);
+    public Task<WorkModelCredential> Issue(Connection c, Guid project, Guid repository, WorkModelRequest request, CancellationToken ct) => Backend<WorkModelCredential>(c, Path(c, project, repository) + "/model-credential", request, ct);
+
+    public async Task<string> Complete(WorkModelCredential credential, string instruction, string text, CancellationToken ct)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct); deadline.CancelAfter(TimeSpan.FromSeconds(120)); ct = deadline.Token;
+        if (!Uri.TryCreate(credential.Endpoint, UriKind.Absolute, out var uri) || uri.Scheme != "https" || uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0)
+            throw new WorkModelException("work_model_invalid_destination");
+        if (credential.DispatchBefore <= DateTimeOffset.UtcNow || string.IsNullOrEmpty(credential.ApiKey)) throw new WorkModelException("work_model_credential_expired_reauthorize");
+        var body = JsonSerializer.SerializeToUtf8Bytes(new { model = credential.Model, messages = new[] { new { role = "system", content = instruction }, new { role = "user", content = text } }, stream = false, max_tokens = 256 });
+        if (body.Length > 64 * 1024) throw new WorkModelException("work_model_request_too_large");
+        using var client = Client(); client.Timeout = TimeSpan.FromSeconds(120);
+        using var request = new HttpRequestMessage(HttpMethod.Post, uri);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", credential.ApiKey);
+        request.Content = new ByteArrayContent(body); request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        try
+        {
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+            if (!response.IsSuccessStatusCode)
+            {
+                var seconds = response.Headers.RetryAfter?.Delta?.TotalSeconds ?? (response.Headers.RetryAfter?.Date - DateTimeOffset.UtcNow)?.TotalSeconds ?? 60;
+                throw new WorkModelException(response.StatusCode switch
+                {
+                    HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "work_model_key_rejected_contact_manager",
+                    HttpStatusCode.PaymentRequired => "work_model_quota_unavailable_contact_manager",
+                    HttpStatusCode.TooManyRequests => "work_model_rate_limited",
+                    _ => "work_model_unavailable"
+                }, retryAfterSeconds: response.StatusCode == HttpStatusCode.TooManyRequests ? (int)Math.Clamp(seconds, 1, 3600) : null);
+            }
+            var bytes = await Bounded(response, ct);
+            if (System.Text.Encoding.UTF8.GetString(bytes).Contains(credential.ApiKey, StringComparison.Ordinal)) throw new WorkModelException("work_model_credential_echo_rejected");
+            using var document = JsonDocument.Parse(bytes);
+            var choice = document.RootElement.GetProperty("choices")[0];
+            if (choice.TryGetProperty("finish_reason", out var finish) && finish.GetString() is not (null or "stop")) throw new WorkModelException("work_model_output_incomplete");
+            var output = choice.GetProperty("message").GetProperty("content").GetString();
+            if (string.IsNullOrWhiteSpace(output)) throw new WorkModelException("work_model_empty_output");
+            if (output.Contains(credential.ApiKey, StringComparison.Ordinal)) throw new WorkModelException("work_model_credential_echo_rejected");
+            return output;
+        }
+        catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException)
+        { throw new WorkModelException("work_model_invalid_output"); }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
+        { throw new WorkModelException("work_model_outcome_unknown_explicit_retry_required", unknown: true); }
+    }
+    private static async Task<byte[]> Bounded(HttpResponseMessage response, CancellationToken ct)
+    {
+        await using var stream = await response.Content.ReadAsStreamAsync(ct); using var buffer = new MemoryStream();
+        var bytes = new byte[8192]; int count;
+        while ((count = await stream.ReadAsync(bytes, ct)) != 0)
+        { if (buffer.Length + count > 256 * 1024) throw new WorkModelException("work_model_response_too_large"); buffer.Write(bytes, 0, count); }
+        return buffer.ToArray();
+    }
+}

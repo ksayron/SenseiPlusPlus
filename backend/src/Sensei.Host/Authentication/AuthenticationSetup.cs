@@ -109,7 +109,11 @@ public static class AuthenticationSetup
                     PermitLimit = env.IsEnvironment("Testing") ? 2000 : env.IsDevelopment() ? 200 : 20,
                     Window = TimeSpan.FromMinutes(1), QueueLimit = 0
                 }));
-            o.OnRejected = (context, _) => new ValueTask(HttpContract.Problem(context.HttpContext, "rate_limit_exceeded", 429, "Too many sign-in requests", "Wait a minute before trying again.").ExecuteAsync(context.HttpContext));
+            o.AddPolicy("WorkModels", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? context.Connection.RemoteIpAddress?.ToString() ?? "local", _ => new FixedWindowRateLimiterOptions
+                { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            o.OnRejected = (context, _) => new ValueTask(HttpContract.Problem(context.HttpContext, "rate_limit_exceeded", 429,
+                context.HttpContext.Request.Path.StartsWithSegments("/api/v1/agent/work") ? "Too many model access requests" : "Too many sign-in requests", "Wait a minute before trying again.").ExecuteAsync(context.HttpContext));
         });
         return services;
     }

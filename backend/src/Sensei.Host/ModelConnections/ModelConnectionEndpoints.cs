@@ -1,5 +1,6 @@
 using Sensei.BuildingBlocks.Api;
 using Sensei.Host.Authentication;
+using Sensei.Client.Contracts;
 
 namespace Sensei.Host.ModelConnections;
 
@@ -29,5 +30,17 @@ public static class ModelConnectionEndpoints
             c.Response.Headers.ETag = '"' + value.VersionToken + '"';
             return Results.Ok(value);
         }).RequireAuthorization(AuthenticationSetup.RecentPolicy).WithName("ConfigureCompanyModelConnection").Produces<ModelConnectionView>();
+        var native = app.MapGroup("/api/v1/agent/work/organizations/{company:guid}/projects/{project:guid}/repositories/{repository:guid}")
+            .RequireAuthorization(AgentOAuth.WorkModelPolicy).WithMetadata(new AgentBearerEndpoint(), new WorkAccountEndpoint()).WithTags("Work model access");
+        native.MapGet("/model-connection", async (Guid company, Guid project, Guid repository, HttpContext c, CompanyModelService service, CancellationToken ct) =>
+        {
+            c.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(await service.Metadata(c.OwnerId(), company, project, repository, ct));
+        }).WithName("GetWorkModelConnection").Produces<WorkModelMetadata>();
+        native.MapPost("/model-credential", async (Guid company, Guid project, Guid repository, WorkModelRequest request, HttpContext c, CompanyModelService service, CancellationToken ct) =>
+        {
+            c.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(await service.Issue(c.OwnerId(), company, project, repository, request, ct));
+        }).RequireRateLimiting("WorkModels").WithName("IssueWorkModelCredential").Produces<WorkModelCredential>();
     }
 }
