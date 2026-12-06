@@ -3,6 +3,8 @@ namespace Sensei.Client.Contracts;
 public sealed record WorkAgentProfile(Guid OwnerId, string DisplayName, Guid OrganizationId);
 public sealed record WorkModelMetadata(Guid OrganizationId, Guid ProjectId, Guid RepositoryId, string Endpoint, string Model, int RecipientRevision, bool Enabled);
 public sealed record WorkModelRequest(int ExpectedRecipientRevision, Guid RequestId);
+public sealed record WorkRepositoryChoice(Guid OrganizationId, Guid ProjectId, string ProjectName, Guid RepositoryId, string Name, string Remote);
+public sealed record WorkQuizContext(WorkRepositoryChoice Repository, ProjectReviewRules Rules, AgentConcept[] Concepts, WorkModelMetadata Model, DateTimeOffset AccessExpiresAt);
 
 // Only the dedicated server/native exchange serializes this object. No generated secret-bearing ToString.
 public sealed class WorkModelCredential : IDisposable

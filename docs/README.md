@@ -1,5 +1,9 @@
 # Sensei++ architecture and implementation design
 
+[Local repository matching](b2b/repository-matching.md) documents #59's explicit Work repository selection, remote normalization, workspace boundaries and access checks.
+
+The [Windows local React agent client](47-local-agent-react-client.md) records the accepted #61/#62 architecture, startup, shared Practice UI, protected source snapshots and verification boundaries.
+
 Current scope: [PRODUCT.md](../PRODUCT.md). Reflect and Experience have been removed, including their backend storage. The numbered design records and original inputs preserve earlier requirements; they are not a list of active features.
 
 The [account and organization model](b2b/organizations-and-accounts.md) records Personal/Work separation, direct project roles, repository access constraints and the implementation boundaries for #54/#36.

@@ -2,6 +2,13 @@
 
 Version 0.2 adds **code-understanding checks**: preview the current staged feature, generate four grounded questions through Codex CLI, save your answers locally, get feedback, and sync the completed result into your Sensei++ knowledge profile and learning recommendations.
 
+## Open the local React client
+
+**Sensei++: Open agent UI in browser** opens the bundled agent's React SPA for the
+selected trusted local Windows repository. Its VS Code terminal keeps the host
+alive; Ctrl+C stops it. It shares protected quiz history with the existing
+webview. See [the local-client ADR and verification](../../docs/47-local-agent-react-client.md).
+
 ## Check a new feature
 
 1. Open a trusted local Git project on Windows x64 and stage the feature you want to understand.
@@ -40,6 +47,6 @@ $env:SENSEI_TEST_VSIX = (Resolve-Path artifacts/sensei-work-capture-0.2.3-win32-
 npm run test:integration
 ```
 
-The runner installs into an isolated extensions directory/profile, creates a disposable repository/store outside Git, and checks real extension-host capture and recovery. Fixtures remain in the OS temp directory for inspection. No real user repository is registered by tests. Test process environment overrides for agent/store are accepted only in nonproduction extension modes.
+The runner installs into an isolated extensions directory/profile, creates a disposable repository/store outside Git, and checks the current staged-quiz adapter and command registration across restart. Fixtures remain in the OS temp directory for inspection. No real user repository or model account is used by tests. Test process environment overrides for agent/store are accepted only in nonproduction extension modes.
 
 See the repository's `docs/28-vscode-work-capture.md` for protocol and validation details.

@@ -8,7 +8,7 @@ namespace Sensei.LocalAgent.Cli;
 
 /// <summary>Local, bounded, credential-free transport. Domain decisions stay in Core/Sync.</summary>
 public sealed class IdeBridge(FileAgentStore store, SubmissionService submissions,
-    TextReader input, TextWriter output)
+    TextReader input, TextWriter output, SubmissionService? work = null)
 {
     public const int ProtocolVersion = 1;
     public const int MaxRequestChars = 64 * 1024;
@@ -17,16 +17,8 @@ public sealed class IdeBridge(FileAgentStore store, SubmissionService submission
     private readonly SemaphoreSlim operations = new(1);
     private readonly ConcurrentDictionary<string, CancellationTokenSource> pending = new();
     private readonly object outputLock = new();
-    private string[]? roots;
-    private readonly CodeQuizService quizzes = new(store, submissions);
-    private sealed record QuizRoot(string Root);
-    private sealed record QuizId(Guid Id);
-    private sealed record QuizConfiguration(string Model, string? ApiKey = null, bool? Reasoning = null);
-    private sealed record QuizGenerate(string Root, string Fingerprint);
-    private sealed record QuizAnswers(Guid Id, int Revision, Dictionary<string, string> Answers, bool Assisted);
+    private readonly AgentOperations dispatcher = new(store, submissions, workSubmissions: work);
     private sealed record Request(int Version, string Id, string Method, JsonElement Params);
-    private sealed record Hello(int ProtocolVersion, string[] WorkspaceRoots);
-    private sealed record Login(string Server, bool AllowInsecureLoopback = false);
     private sealed record Cancel(string RequestId);
 
     public async Task Run(CancellationToken ct)
@@ -95,7 +87,7 @@ public sealed class IdeBridge(FileAgentStore store, SubmissionService submission
             if (string.IsNullOrWhiteSpace(request.Id) || request.Id.Length > 80 || string.IsNullOrWhiteSpace(request.Method)) throw new AgentException("invalid_request");
             if (request.Method == "cancel")
             {
-                var target = Args<Cancel>(request.Params).RequestId;
+                var target = (request.Params.Deserialize<Cancel>(Wire) ?? throw new AgentException("invalid_params")).RequestId;
                 var found = target is not null && pending.ContainsKey(target);
                 if (found && pending.TryGetValue(target!, out var current))
                 { try { current.Cancel(); } catch (ObjectDisposedException) { /* Request just completed. */ } }
@@ -104,9 +96,9 @@ public sealed class IdeBridge(FileAgentStore store, SubmissionService submission
             cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
             if (!pending.TryAdd(request.Id, cancellation)) throw new AgentException("duplicate_request_id");
             // Provider and HTTP calls must not block acknowledged answer saves.
-            if (request.Method is not ("auth.login" or "auth.logout" or "concepts" or "quiz.generate" or "quiz.grade" or "quiz.reassess" or "quiz.sync" or "quiz.test"))
+            if ((request.Method.StartsWith("work.", StringComparison.Ordinal) ? request.Method[5..] : request.Method) is not ("auth.login" or "auth.logout" or "concepts" or "quiz.generate" or "quiz.grade" or "quiz.reassess" or "quiz.sync" or "quiz.test"))
             { await operations.WaitAsync(cancellation.Token); held = true; }
-            var result = await Dispatch(request.Method, request.Params, cancellation.Token);
+            var result = await dispatcher.Dispatch(request.Method, request.Params, cancellation.Token);
             Send(new { version = ProtocolVersion, id = request.Id, result });
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
@@ -116,6 +108,7 @@ public sealed class IdeBridge(FileAgentStore store, SubmissionService submission
                 OperationCanceledException => "cancelled",
                 AgentException a => a.Code,
                 TransportException t => t.Code,
+                WorkModelException w => w.Code,
                 HttpRequestException => "service_connection_failed",
                 OpenIddict.Abstractions.OpenIddictExceptions.ProtocolException p when p.Error == "invalid_grant" => "sign_in_required",
                 OpenIddict.Abstractions.OpenIddictExceptions.ProtocolException => "sensei_connection_failed",
@@ -133,79 +126,6 @@ public sealed class IdeBridge(FileAgentStore store, SubmissionService submission
         }
     }
 
-    private async Task<object> Dispatch(string method, JsonElement p, CancellationToken ct)
-    {
-        if (method == "hello")
-        {
-            if (roots is not null) throw new AgentException("already_initialized");
-            var hello = Args<Hello>(p);
-            if (hello.ProtocolVersion != ProtocolVersion) throw new AgentException("protocol_version_unsupported");
-            if (hello.WorkspaceRoots is null || hello.WorkspaceRoots.Length > 20) throw new AgentException("invalid_workspace_roots");
-            var resolved = new List<string>();
-            foreach (var path in hello.WorkspaceRoots)
-            {
-                try { resolved.Add(await new GitContext().ResolveRoot(path, ct)); }
-                catch (AgentException) { /* Non-Git folders have no capture scope. */ }
-            }
-            roots = resolved.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            try
-            {
-                return new { protocolVersion = ProtocolVersion, capabilities = new[] { "protectedAnswers", "cancellation", "codeChecks" }, state = State() };
-            }
-            catch { roots = null; throw; }
-        }
-        if (roots is null) throw new AgentException("hello_required");
-        switch (method)
-        {
-            case "state": Empty(p); return State();
-            case "quiz.settings": Empty(p); return quizzes.Settings();
-            case "quiz.configure":
-            {
-                var a = Args<QuizConfiguration>(p); return quizzes.Configure(a.Model, a.ApiKey, a.Reasoning);
-            }
-            case "quiz.test": Empty(p); return await quizzes.Test(ct);
-            case "quiz.preview":
-            {
-                var root = await new GitContext().ResolveRoot(Args<QuizRoot>(p).Root, ct); RequireRoot(root);
-                return await quizzes.Preview(root, ct);
-            }
-            case "quiz.list":
-            {
-                var root = Args<QuizRoot>(p).Root; RequireRoot(root); return quizzes.Sessions(root).Select(CodeQuizService.View).ToArray();
-            }
-            case "quiz.generate":
-            {
-                var a = Args<QuizGenerate>(p); var root = await new GitContext().ResolveRoot(a.Root, ct); RequireRoot(root);
-                return CodeQuizService.View(await quizzes.Generate(root, a.Fingerprint, ct));
-            }
-            case "quiz.get": return CodeQuizService.View(quizzes.Get(Args<QuizId>(p).Id, roots));
-            case "quiz.answers":
-            {
-                var a = Args<QuizAnswers>(p); return CodeQuizService.View(quizzes.Answers(quizzes.Get(a.Id, roots), a.Revision, a.Answers, a.Assisted));
-            }
-            case "quiz.grade": return CodeQuizService.View(await quizzes.Grade(quizzes.Get(Args<QuizId>(p).Id, roots), ct));
-            case "quiz.reassess": return CodeQuizService.View(await quizzes.Reassess(quizzes.Get(Args<QuizId>(p).Id, roots), ct));
-            case "quiz.sync": return CodeQuizService.View(await quizzes.Sync(quizzes.Get(Args<QuizId>(p).Id, roots), ct));
-            case "auth.login":
-            {
-                var a = Args<Login>(p); await submissions.Login(a.Server, a.AllowInsecureLoopback, ct); return Profile();
-            }
-            case "auth.logout": Empty(p); return new { revoked = await submissions.Logout(ct) };
-            case "concepts": Empty(p); return await submissions.Concepts(ct);
-            default: throw new AgentException("unknown_method");
-        }
-    }
-
-    private object Profile()
-    {
-        var p = submissions.Profile();
-        return new { signedIn = p is not null, p?.Issuer, p?.OwnerId, p?.DisplayName };
-    }
-    private object State() => new { workspaceRoots = roots, profile = Profile() };
-    private void RequireRoot(string root) { if (!roots!.Any(r => SameRoot(r, root))) throw new AgentException("repository_outside_workspace"); }
-    private static bool SameRoot(string a, string b) => Path.GetFullPath(a).TrimEnd(Path.DirectorySeparatorChar).Equals(Path.GetFullPath(b).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase);
-    private static T Args<T>(JsonElement value) => value.Deserialize<T>(Wire) ?? throw new AgentException("invalid_params");
-    private static void Empty(JsonElement p) { if (p.ValueKind != JsonValueKind.Object || p.EnumerateObject().Any()) throw new AgentException("invalid_params"); }
     private static void RejectDuplicateProperties(JsonElement element)
     {
         if (element.ValueKind == JsonValueKind.Object)

@@ -2,7 +2,7 @@
   "name": "sensei-work-capture",
   "displayName": "Sensei++ Code Understanding",
   "description": "Understand staged code with AI quizzes, protected local answers and synced learning results.",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "publisher": "ksayron",
   "license": "SEE LICENSE IN LICENSE.txt",
   "repository": {
@@ -50,12 +50,12 @@
     "commands": [
       {
         "command": "sensei.quiz",
-        "title": "Sensei++: РџСЂРѕРІРµСЂРёС‚СЊ РїРѕРЅРёРјР°РЅРёРµ staged-РєРѕРґР°",
+        "title": "Sensei++: \u0420\u045f\u0421\u0402\u0420\u0455\u0420\u0406\u0420\u00b5\u0421\u0402\u0420\u0451\u0421\u201a\u0421\u040a \u0420\u0457\u0420\u0455\u0420\u0405\u0420\u0451\u0420\u0458\u0420\u00b0\u0420\u0405\u0420\u0451\u0420\u00b5 staged-\u0420\u0454\u0420\u0455\u0420\u0491\u0420\u00b0",
         "icon": "$(beaker)"
       },
       {
         "command": "sensei.ai",
-        "title": "Sensei++: Рћ Codex CLI"
+        "title": "Sensei++: \u0420\u045b Codex CLI"
       },
       {
         "command": "sensei.refresh",
@@ -73,6 +73,10 @@
       {
         "command": "sensei.reconnect",
         "title": "Sensei++: Reconnect Local Agent"
+      },
+      {
+        "command": "sensei.openAgentUi",
+        "title": "%command.openAgentUi%"
       }
     ],
     "menus": {

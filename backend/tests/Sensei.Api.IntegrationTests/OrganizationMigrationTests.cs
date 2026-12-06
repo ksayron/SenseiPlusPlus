@@ -36,7 +36,7 @@ public sealed class OrganizationMigrationTests
         async Task<string[]> Snapshot() => [JsonSerializer.Serialize(await db.Set<LearningSession>().SingleAsync(x => x.Id == session.Id)), JsonSerializer.Serialize(await db.Set<CodeQuizAssessment>().SingleAsync(x => x.Id == check.Id)), JsonSerializer.Serialize(await db.Set<OfflinePackGrant>().SingleAsync(x => x.Id == offline.Id))];
         var before = await Snapshot();
         db.ChangeTracker.Clear();
-        await migrator.MigrateAsync();
+        await migrator.MigrateAsync("20261205164035_CompanyModelConnection");
         db.ChangeTracker.Clear();
         var account = await db.Set<UserAccount>().SingleAsync(x => x.Id == owner);
         Assert.Equal(AccountType.Personal, account.AccountType);
@@ -45,7 +45,7 @@ public sealed class OrganizationMigrationTests
         Assert.Equal("Retained learner", account.DisplayName);
         Assert.Equal("retained@example.test", account.Email);
         Assert.Equal(before, await Snapshot());
-        Assert.Empty(await db.Database.GetPendingMigrationsAsync());
+        Assert.Equal(new[]{"20261205222001_PracticeScenariosAndAssessmentReset"}, await db.Database.GetPendingMigrationsAsync());
         Assert.False(db.Database.HasPendingModelChanges());
     }
 }

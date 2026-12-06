@@ -100,8 +100,8 @@ jobs:
     env:
       ConnectionStrings__Sensei: Host=localhost;Port=5432;Database=sensei;Username=sensei;Password=sensei_local_dev
       SENSEI_OFFLINE_TEST_POSTGRES: Host=localhost;Port=5432;Database=sensei;Username=sensei;Password=sensei_local_dev
-      ModelCredentials__KeyRingPath: ${{ runner.temp }}/sensei-model-key-ring
-      ModelCredentials__CertificatePath: ${{ runner.temp }}/sensei-model-credentials.pfx
+      ModelCredentials__KeyRingPath: ${{ github.workspace }}/.tmp/sensei-model-key-ring
+      ModelCredentials__CertificatePath: ${{ github.workspace }}/.tmp/sensei-model-credentials.pfx
       ModelCredentials__CertificatePassword: ci-model-protection-only
     steps:
       - uses: actions/checkout@v4

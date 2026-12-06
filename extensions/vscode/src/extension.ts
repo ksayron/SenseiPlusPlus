@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import * as path from 'node:path';
 import { Bridge } from './bridge';
 import { State } from './contracts';
-import { openQuiz, configureAi } from './quiz';
+import { configureAi } from './quiz';
 
 type Item = { kind: 'message'; label: string } | { kind: 'action'; label: string; command: string; icon: string };
 const emptyState = (): State => ({ workspaceRoots: [], profile: { signedIn: false, issuer: null, ownerId: null, displayName: null } });
@@ -24,6 +24,21 @@ export class CodeUnderstanding implements vscode.TreeDataProvider<Item>, vscode.
     if (this.connection) return this.connection;
     this.connection = this.start();
     try { await this.connection; } catch (e) { this.connection = undefined; throw e; }
+  }
+  async openAgentUi(requestedRoot?: string, sessionId?: string) {
+    await this.refresh();
+    const roots = this.state.workspaceRoots;
+    const ru = vscode.env.language.startsWith('ru');
+    const root = requestedRoot ?? (roots.length === 1 ? roots[0] : await vscode.window.showQuickPick(roots, { title: ru ? 'Репозиторий для проверки' : 'Repository for the check' }));
+    if (!root) return;
+    if (!roots.includes(root) || sessionId && !/^[a-f\d-]{36}$/i.test(sessionId)) throw new Error('repository_outside_workspace');
+    const testing = this.context.extensionMode !== vscode.ExtensionMode.Production;
+    const executable = testing && process.env.SENSEI_TEST_AGENT ? process.env.SENSEI_TEST_AGENT : path.join(this.context.extensionPath, 'agent', 'sensei-agent.exe');
+    const args = testing && process.env.SENSEI_TEST_STATE ? ['--state-dir', process.env.SENSEI_TEST_STATE] : [];
+    args.push('ui', '--repository', root);
+    if (sessionId) args.push('--session', sessionId, '--account', 'Personal');
+    const terminal = vscode.window.createTerminal({ name: 'Sensei++ agent UI', shellPath: executable, shellArgs: args, cwd: root, isTransient: true });
+    terminal.show();
   }
   private async start() {
     const agent = path.join(this.context.extensionPath, 'agent', 'sensei-agent.exe');
@@ -86,20 +101,25 @@ export class CodeUnderstanding implements vscode.TreeDataProvider<Item>, vscode.
     if (!this.supported()) return [{ kind: 'message', label: 'Requires a trusted local Windows x64 workspace.' }];
     return [
       { kind: 'action', label: 'Проверить понимание staged-кода', command: 'sensei.quiz', icon: 'beaker' },
+      { kind: 'action', label: vscode.env.language.startsWith('ru') ? 'Открыть интерфейс агента в браузере' : 'Open agent UI in browser', command: 'sensei.openAgentUi', icon: 'browser' },
       { kind: 'action', label: 'О Codex CLI', command: 'sensei.ai', icon: 'settings-gear' },
       { kind: 'action', label: this.state.profile.signedIn ? `Аккаунт: ${this.state.profile.displayName}` : 'Войти в Sensei++', command: 'sensei.login', icon: 'account' },
       ...(!this.bridge ? [{ kind: 'action' as const, label: 'Reconnect local agent', command: 'sensei.reconnect', icon: 'debug-restart' }] : [])
     ];
   }
-  async login() {
-    const server = await vscode.window.showInputBox({ title: 'Sensei++ server', value: this.state.profile.issuer ?? 'http://localhost:5173/', prompt: 'HTTPS server, or explicit HTTP localhost development exception', ignoreFocusOut: true });
+  async login(account?: 'Work' | 'Personal') {
+    const ru = vscode.env.language.startsWith('ru');
+    const mode = account ?? (await vscode.window.showQuickPick([{ label: ru ? 'Рабочий аккаунт' : 'Work account', value: 'Work' }, { label: ru ? 'Личный аккаунт' : 'Personal account', value: 'Personal' }], { title: ru ? 'Тип аккаунта Sensei++' : 'Sensei++ account type' }))?.value;
+    if (!mode) return;
+    const profile = mode === 'Work' ? this.state.workProfile : this.state.profile;
+    const server = await vscode.window.showInputBox({ title: 'Sensei++ server', value: profile?.issuer ?? 'https://localhost:5173/', prompt: 'HTTPS server, or explicit HTTP localhost development exception', ignoreFocusOut: true });
     if (!server) return;
     let insecure = false;
     if (server.startsWith('http:')) {
       const choice = await vscode.window.showWarningMessage('Allow HTTP for this local development server? The agent only accepts loopback addresses.', { modal: true }, 'Allow local development HTTP');
       if (!choice) return; insecure = true;
     }
-    await this.cancellable('Sign in to Sensei++ in your browser', 'auth.login', { server, allowInsecureLoopback: insecure });
+    await this.cancellable('Sign in to Sensei++ in your browser', mode === 'Work' ? 'work.auth.login' : 'auth.login', { server, allowInsecureLoopback: insecure });
     await this.refresh();
   }
   async reconnect() {
@@ -121,11 +141,12 @@ export async function activate(context: vscode.ExtensionContext) {
       if (choice) { try { await app.reconnect(); } catch { await vscode.window.showErrorMessage('Sensei++ could not reconnect. Check the bundled agent and workspace requirements.'); } }
     }
   }));
-  command('sensei.quiz', () => openQuiz(app));
+  command('sensei.quiz', () => app.openAgentUi());
+  command('sensei.openAgentUi', () => app.openAgentUi());
   command('sensei.ai', () => configureAi(app));
   command('sensei.refresh', () => app.refresh());
   command('sensei.login', () => app.login());
-  command('sensei.logout', async () => { const result = await app.cancellable<{ revoked: boolean }>('Signing out', 'auth.logout'); await app.refresh(); if (!result.revoked) await vscode.window.showWarningMessage('Signed out locally. Remote revocation failed; revoke the connection in the web application.'); });
+  command('sensei.logout', async () => { const mode = await vscode.window.showQuickPick(['Work', 'Personal'], { title: vscode.env.language.startsWith('ru') ? 'Завершить подключение' : 'Sign out connection' }); if (!mode) return; const result = await app.cancellable<{ revoked: boolean }>('Signing out', mode === 'Work' ? 'work.auth.logout' : 'auth.logout'); await app.refresh(); if (!result.revoked) await vscode.window.showWarningMessage('Signed out locally. Remote revocation failed; revoke the connection in the web application.'); });
   command('sensei.reconnect', () => app.reconnect());
   context.subscriptions.push(vscode.workspace.onDidChangeWorkspaceFolders(() => { void app.reconnect().catch(() => {}); }));
   context.subscriptions.push(vscode.workspace.onDidGrantWorkspaceTrust(() => { void app.connect().catch(() => {}); }));

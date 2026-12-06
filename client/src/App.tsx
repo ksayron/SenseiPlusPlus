@@ -175,7 +175,7 @@ function App() {
         </header>
 
         <div className="content-frame">
-          {!learningDetail && <section className="page-heading reveal">
+          {!learningDetail && view !== 'practice' && <section className="page-heading reveal">
             <div>
               <h1 ref={headingRef} tabIndex={-1}>{t(title.title)}</h1>
             </div>

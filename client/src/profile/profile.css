@@ -97,3 +97,5 @@
 .profile-work-stack a { display: inline-flex; min-height: 44px; align-items: center; }
 .profile-refresh { justify-self: start; }
 @media (max-width: 650px) { .profile-editor { padding: 16px; } .profile-avatar-options { gap: 8px; } .profile-avatar-options label { grid-template-columns: 18px 64px; padding: 8px; } .profile-avatar-options .profile-avatar-image { width: 64px; height: 64px; } }
+
+.concept-channel-values{display:flex;flex-wrap:wrap;gap:12px 24px}.concept-channel-values>span{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:var(--muted-foreground)}.concept-channel-values strong{font-size:1.1rem;color:var(--foreground)}

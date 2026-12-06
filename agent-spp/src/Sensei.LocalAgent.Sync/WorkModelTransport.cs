@@ -29,26 +29,40 @@ public sealed class WorkModelTransport(HttpMessageHandler? handler = null)
         if (!response.IsSuccessStatusCode)
         {
             if (response.StatusCode == HttpStatusCode.TooManyRequests) throw new WorkModelException("work_model_access_rate_limited", retryAfterSeconds: 60);
-            if (response.StatusCode == HttpStatusCode.Conflict)
+            if (response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.ServiceUnavailable)
             {
-                using var error = JsonDocument.Parse(await Bounded(response, ct));
-                if (error.RootElement.TryGetProperty("code", out var code) && code.GetString() == "model_recipient_changed") throw new WorkModelException("work_model_recipient_changed");
+                var bytes = await Bounded(response, ct);
+                try
+                {
+                    using var error = JsonDocument.Parse(bytes);
+                    if (error.RootElement.ValueKind == JsonValueKind.Object && error.RootElement.TryGetProperty("code", out var code) && code.ValueKind == JsonValueKind.String)
+                    {
+                        if (response.StatusCode == HttpStatusCode.Conflict && code.GetString() == "model_recipient_changed") throw new WorkModelException("work_model_recipient_changed");
+                        if (response.StatusCode == HttpStatusCode.Conflict && code.GetString() is "model_connection_unavailable" or "model_connection_disabled"
+                            || response.StatusCode == HttpStatusCode.ServiceUnavailable && code.GetString() == "model_key_unavailable")
+                            throw new WorkModelException("work_model_connection_disabled_or_key_unavailable");
+                    }
+                }
+                catch (JsonException) { /* Unrecognized error bodies use the safe status fallback below. */ }
             }
             throw new WorkModelException(response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound ? "work_access_denied_sign_in_or_check_assignments" : "work_model_access_unavailable");
         }
         return JsonSerializer.Deserialize<T>(await Bounded(response, ct), CodeQuizContract.Json) ?? throw new WorkModelException("work_model_invalid_access_response");
     }
     public Task<WorkModelMetadata> Metadata(Connection c, Guid project, Guid repository, CancellationToken ct) => Backend<WorkModelMetadata>(c, Path(c, project, repository) + "/model-connection", null, ct);
+    public Task<WorkRepositoryChoice[]> Repositories(Connection c, CancellationToken ct) => Backend<WorkRepositoryChoice[]>(c, "api/v1/agent/work/repositories", null, ct);
+    public Task<WorkQuizContext> QuizContext(Connection c, Guid project, Guid repository, CancellationToken ct) => Backend<WorkQuizContext>(c, Path(c, project, repository) + "/quiz-context", null, ct);
     public Task<WorkModelCredential> Issue(Connection c, Guid project, Guid repository, WorkModelRequest request, CancellationToken ct) => Backend<WorkModelCredential>(c, Path(c, project, repository) + "/model-credential", request, ct);
 
-    public async Task<string> Complete(WorkModelCredential credential, string instruction, string text, CancellationToken ct)
+    public async Task<string> Complete(WorkModelCredential credential, string instruction, string text, CancellationToken ct, int maxTokens = 256)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct); deadline.CancelAfter(TimeSpan.FromSeconds(120)); ct = deadline.Token;
         if (!Uri.TryCreate(credential.Endpoint, UriKind.Absolute, out var uri) || uri.Scheme != "https" || uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0)
             throw new WorkModelException("work_model_invalid_destination");
         if (credential.DispatchBefore <= DateTimeOffset.UtcNow || string.IsNullOrEmpty(credential.ApiKey)) throw new WorkModelException("work_model_credential_expired_reauthorize");
-        var body = JsonSerializer.SerializeToUtf8Bytes(new { model = credential.Model, messages = new[] { new { role = "system", content = instruction }, new { role = "user", content = text } }, stream = false, max_tokens = 256 });
-        if (body.Length > 64 * 1024) throw new WorkModelException("work_model_request_too_large");
+        if (maxTokens is < 1 or > 7000) throw new WorkModelException("work_model_request_too_large");
+        var body = JsonSerializer.SerializeToUtf8Bytes(new { model = credential.Model, messages = new[] { new { role = "system", content = instruction }, new { role = "user", content = text } }, stream = false, max_tokens = maxTokens });
+        if (body.Length > 256 * 1024) throw new WorkModelException("work_model_request_too_large");
         using var client = Client(); client.Timeout = TimeSpan.FromSeconds(120);
         using var request = new HttpRequestMessage(HttpMethod.Post, uri);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", credential.ApiKey);

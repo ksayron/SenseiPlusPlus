@@ -30,6 +30,8 @@ public sealed class WorkModelTests
         public string CurrentKey = Key;
         public bool Denied, Unknown, Echo, Huge, Redirect, Incomplete, Expired, WrongBinding;
         public HttpStatusCode? ProviderFailure;
+        public HttpStatusCode? BackendFailure;
+        public string BackendCode = "";
         public TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public bool Wait;
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
@@ -37,6 +39,7 @@ public sealed class WorkModelTests
             if (request.RequestUri!.Host == "sensei.test")
             {
                 Assert.Equal("Bearer", request.Headers.Authorization?.Scheme); Assert.Equal(c.AccessToken, request.Headers.Authorization?.Parameter);
+                if (BackendFailure is { } status) return new(status) { Content = JsonContent.Create(new { code = BackendCode, detail = CurrentKey }) };
                 if (Denied) return new(HttpStatusCode.Forbidden);
                 if (request.Method == HttpMethod.Get) return Json(new WorkModelMetadata(c.OrganizationId!.Value, project, repository, "https://model.test/chat", "fixture", Revision, true));
                 Issues++;
@@ -96,6 +99,19 @@ public sealed class WorkModelTests
         Assert.All(h.Spy.Writes, x => { Assert.DoesNotContain(h.Network.CurrentKey, x); Assert.DoesNotContain("SENSEI_WORK_MODEL_OK", x); });
         await h.Session.Logout(default); Assert.Null(h.Session.Profile()); Assert.Equal(personal, h.Personal.ReadConnection());
         await Assert.ThrowsAsync<AgentException>(() => h.Probe.Status(p.Id, default));
+    }
+    [Theory]
+    [InlineData(409, "model_connection_unavailable", "work_model_connection_disabled_or_key_unavailable")]
+    [InlineData(409, "model_connection_disabled", "work_model_connection_disabled_or_key_unavailable")]
+    [InlineData(503, "model_key_unavailable", "work_model_connection_disabled_or_key_unavailable")]
+    [InlineData(409, "model_recipient_changed", "work_model_recipient_changed")]
+    [InlineData(409, "unrecognized_private_detail", "work_model_access_unavailable")]
+    [InlineData(503, "unrecognized_private_detail", "work_model_access_unavailable")]
+    public async Task Missing_company_configuration_has_actionable_safe_error_without_provider_dispatch(int status, string code, string expected)
+    {
+        using var h = new Harness(); h.Network.BackendFailure = (HttpStatusCode)status; h.Network.BackendCode = code;
+        var error = await Assert.ThrowsAsync<WorkModelException>(() => h.Preview());
+        Assert.Equal(expected, error.Code); Assert.DoesNotContain(Key, error.ToString()); Assert.Equal(0, h.Network.Models);
     }
     [Fact]
     public async Task Destination_changes_require_new_preview_and_confirmation_and_access_denial_never_dispatches()

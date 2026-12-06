@@ -41,6 +41,12 @@ public sealed class SubmissionService(SyncStore store, IAgentTransport transport
     { using var held = store.SyncLock(); return await transport.Concepts(await Active(ct), ct); }
     public async Task<AgentConcept[]> CodeQuizConcepts(CancellationToken ct)
     { using var held = store.SyncLock(); return await transport.CodeQuizConcepts(await Active(ct), ct); }
+    public async Task<ExperienceBaseline> ExperienceBaseline(string issuer, Guid ownerId, CancellationToken ct)
+    {
+        using var held = store.SyncLock(); var connection = await Active(ct);
+        if (connection.Work || connection.Issuer != issuer || connection.OwnerId != ownerId) throw new AgentException("original_destination_sign_in_required");
+        return await transport.ExperienceBaseline(connection, ct);
+    }
     public async Task<CodeQuizReceipt> ImportCodeQuiz(CodeQuizImport payload, string issuer, Guid ownerId, CancellationToken ct)
     {
         using var held = store.SyncLock(); var connection = await Active(ct);

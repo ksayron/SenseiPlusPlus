@@ -4,4 +4,8 @@
     <ProjectReference Include="../Sensei.LocalAgent.Core/Sensei.LocalAgent.Core.csproj" />
     <ProjectReference Include="../Sensei.LocalAgent.Windows/Sensei.LocalAgent.Windows.csproj" />
   <ProjectReference Include="../Sensei.LocalAgent.Sync/Sensei.LocalAgent.Sync.csproj" /></ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Content Include="../../../agent-client/dist/**/*" Link="agent-ui/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

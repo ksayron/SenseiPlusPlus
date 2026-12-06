@@ -31,6 +31,7 @@ public sealed class CodeQuizTests
     private sealed class Transport(Guid concept) : IAgentTransport
     {
         public int Posts;
+        public Task<ExperienceBaseline> ExperienceBaseline(Connection c,CancellationToken ct)=>Task.FromResult(new ExperienceBaseline(Guid.Parse("9de15bb3-7ff4-4bec-b201-b8c07d6f9ca3"),[new(concept,.2,3)]));
         public Task<Connection> Login(string s, bool b, CancellationToken ct) => throw new NotSupportedException();
         public Task<Connection> Refresh(Connection c, CancellationToken ct) => Task.FromResult(c);
         public Task Logout(Connection c, CancellationToken ct) => Task.CompletedTask;
@@ -53,7 +54,7 @@ public sealed class CodeQuizTests
             using var doc = JsonDocument.Parse(body);
             var instruction = doc.RootElement.GetProperty("messages")[0].GetProperty("content").GetString()!;
             using var data = JsonDocument.Parse(doc.RootElement.GetProperty("messages")[1].GetProperty("content").GetString()!);
-            object output = instruction.StartsWith("Assess")
+            object output = instruction.StartsWith("Update work-experience") ? new { updates = new[] { new WorkConceptUpdate(concept,3,.2,.43,"Changed","This project evidence supports the new value.","None",false) } } : instruction.StartsWith("Assess")
                 ? new { results = Enumerable.Range(1, 4).Select(i => {
                     var result = new Dictionary<string, object?> { ["id"] = i.ToString(), ["score"] = AssessmentScore, ["feedback"] = "Partly correct; review the invariant." };
                     if (QuoteMode != "missing") result["answerQuote"] = QuoteMode switch { "paraphrased" => "Someone else's answer", "empty" => "", "nonString" => 42, _ => "My explanation" };
@@ -78,6 +79,8 @@ public sealed class CodeQuizTests
         var preview = await service.Preview(f.RepositoryRoot, default);
         var session = await service.Generate(f.RepositoryRoot, preview.Fingerprint, default);
         Assert.Equal(4, session.Questions.Length);
+        Assert.Equal(preview.SourceText, session.SourcePreview!.SourceText);
+        Assert.Equal(preview.Fingerprint, session.SourcePreview.Fingerprint);
         Assert.DoesNotContain("It preserves", JsonSerializer.Serialize(CodeQuizService.View(session)));
         var same = await service.Generate(f.RepositoryRoot, preview.Fingerprint, default); Assert.Equal(session.Id, same.Id); Assert.Equal(1, model.Calls);
         session = service.Answers(session, session.Revision, session.Questions.ToDictionary(x => x.Id, _ => "My explanation"), false);
@@ -86,6 +89,7 @@ public sealed class CodeQuizTests
         var restarted = new CodeQuizService(f.Store, submissions, model);
         session = restarted.Get(session.Id, [f.RepositoryRoot]); Assert.All(session.Questions, x => Assert.Equal("My explanation", x.Answer)); Assert.Null(session.CompletedAt);
         model.Fail = false; model.Fenced = true; session = await restarted.Grade(session, default); Assert.NotNull(session.CompletedAt);
+        Assert.Equal(.43,Assert.Single(session.ExperienceUpdates!).NewValue);
         Assert.Throws<AgentException>(() => restarted.Answers(session, session.Revision, session.Questions.ToDictionary(x => x.Id, _ => "changed"), false));
         syncStore.Connection(syncStore.ReadConnection()! with { OwnerId = Guid.NewGuid() });
         await Assert.ThrowsAsync<AgentException>(() => restarted.Sync(session, default)); Assert.Equal(0, transport.Posts);
@@ -102,6 +106,7 @@ public sealed class CodeQuizTests
         var raw = Encoding.UTF8.GetString(File.ReadAllBytes(Path.Combine(f.StateRoot, "code-quiz-settings.protected"))); Assert.DoesNotContain("fixture-secret", raw);
         f.Write("src/a.txt", "different\n"); f.Run("add", "src/a.txt");
         Assert.Equal("stage_changed_preview_again", (await Assert.ThrowsAsync<AgentException>(() => restarted.Generate(f.RepositoryRoot, preview.Fingerprint, default))).Code);
+        Assert.Equal(preview.SourceText, restarted.Get(session.Id, [f.RepositoryRoot]).SourcePreview!.SourceText);
     }
 
     [Theory]
@@ -135,6 +140,7 @@ public sealed class CodeQuizTests
     {
         using var f = new AgentFixture(); var concept = Guid.NewGuid(); var owner = Guid.NewGuid();
         var syncStore = new SyncStore(f.Store, f.StateRoot);
+        syncStore.Connection(new("https://localhost/", owner, "Fixture", "access", "refresh", DateTimeOffset.UtcNow.AddHours(1), false));
         var service = new CodeQuizService(f.Store, new SubmissionService( syncStore, new Transport(concept)), new Model(concept) { QuoteMode = "missing", AssessmentScore = 10 });
         service.Configure("fixture/model:free", "fixture-secret");
         var session = new CodeQuizSession(Guid.NewGuid(), f.RepositoryRoot, new string('a', 64), "https://localhost/", owner,

@@ -61,18 +61,4 @@ public static class KnowledgePolicy
         return all.Any(x => x.Admitted) ? Math.Min(Math.Min((numerator + .1) / (weight + .1), value + .05), 1) : value;
     }
 
-    public static double? CombinedEstimate(IEnumerable<KnowledgeContribution> learning, IEnumerable<CodeQuizConceptContribution> code)
-    {
-        var lessons = learning.ToArray();
-        var inputs = lessons.Where(x => x.Score is not null && !x.AnswerAware)
-            .Select(x => new Input("lesson:" + x.FamilyId, x.Score!.Value, x.Assisted, x.ReceivedAt, x.Id))
-            .Concat(code.Where(x => !x.AnswerAware).Select(x => new Input("code:" + x.StageFingerprint, x.Score, x.Assisted, x.ReceivedAt, x.Id)))
-            .OrderByDescending(x => x.At).ThenByDescending(x => x.Id).GroupBy(x => x.Family).Select(x => x.First()).Take(Window).ToArray();
-        var weight = inputs.Sum(x => x.Assisted ? .5 : 1);
-        if (weight == 0) return null;
-        var numerator = inputs.Sum(x => x.Score * (x.Assisted ? .5 : 1));
-        var value = numerator / weight;
-        return lessons.Any(x => x.Admitted) ? Math.Min(Math.Min((numerator + .1) / (weight + .1), value + .05), 1) : value;
-    }
-    private sealed record Input(string Family, double Score, bool Assisted, DateTimeOffset At, Guid Id);
 }

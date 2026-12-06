@@ -48,26 +48,22 @@ public sealed class KnowledgeService(IKnowledgeStore store, ITransactionRunner t
         if (pending is not null) active = [.. active, pending];
         var state = (await store.Read<KnowledgeState>(x => x.OwnerId == owner && x.ConceptId == concept, ct)).SingleOrDefault();
         if (state is null) { state = new KnowledgeState { OwnerId = owner, ConceptId = concept }; store.Add(state); }
-        var code = await ActiveCode(owner, concept, ct);
-        if (pendingCode is not null) code = [.. code, pendingCode];
-        state.Estimate = KnowledgePolicy.CombinedEstimate(await EstimateInputs(owner, concept, active, pending, ct), code);
-        state.PolicyVersion = code.Length == 0 ? KnowledgePolicy.Version : "knowledge-code-v1";
+        // Practice is projected exclusively from transfer cases. Code checks update experience separately.
+        state.Estimate = PracticeEstimatePolicy.Estimate(await store.Read<PracticeEvidence>(x => x.OwnerId == owner && x.ConceptId == concept, ct));
+        state.PolicyVersion = "transfer-v2";
         state.UpdatedAt = clock.GetUtcNow();
         return state.Estimate;
     }
     public async Task<KnowledgeSummary[]> Summaries(Guid owner, Guid? concept, CancellationToken ct)
     {
-        var contributions = await store.Read<KnowledgeContribution>(x => x.OwnerId == owner && (concept == null || x.ConceptId == concept), ct);
-        var summaries = new List<KnowledgeSummary>();
-        var codeContributions = await store.Read<CodeQuizConceptContribution>(x => x.OwnerId == owner && (concept == null || x.ConceptId == concept), ct);
-        foreach (var id in contributions.Select(x => x.ConceptId).Concat(codeContributions.Select(x => x.ConceptId)).Distinct().Order())
+        var results = await store.Read<PracticeEvidence>(x => x.OwnerId == owner && (concept == null || x.ConceptId == concept), ct);
+        return results.GroupBy(x => x.ConceptId).Select(group =>
         {
-            var active = await Active(owner, id, ct);
-            var objective = KnowledgePolicy.Objective(active); var qualifying = KnowledgePolicy.Objective(active, true);
-            var allowance = (await store.Read<SelfReviewAllowance>(x => x.OwnerId == owner && x.ConceptId == id, ct)).SingleOrDefault();
-            summaries.Add(new(id, KnowledgePolicy.CombinedEstimate(await EstimateInputs(owner, id, active, null, ct), await ActiveCode(owner, id, ct)), objective.Length, objective.Count(x => x.Assisted), active.Count(x => x.SelfReview != null), qualifying.Length, qualifying.Select(x => x.SessionId).Distinct().Count(), qualifying.Length == 0 ? null : qualifying.Average(x => (double)x.Score!.Value), qualifying.Select(x => x.ObservationId).ToArray(), allowance?.LastAdmittedAt + KnowledgePolicy.Cooldown, active.Where(x => x.ReceivedAt >= clock.GetUtcNow().AddHours(-24)).Select(x => x.FamilyId).Distinct().ToArray()));
-        }
-        return summaries.ToArray();
+            var latest = group.GroupBy(x=>x.Family).Select(g=>g.OrderByDescending(x=>x.ReceivedAt).ThenByDescending(x=>x.Id).First()).OrderByDescending(x=>x.ReceivedAt).Take(20).ToArray();
+            var unassisted = latest.Where(x=>x.Weight==1).ToArray();
+            return new KnowledgeSummary(group.Key, PracticeEstimatePolicy.Estimate(group), latest.Length, latest.Count(x=>x.Weight<1), 0,
+                unassisted.Length, unassisted.Select(x=>x.RunId).Distinct().Count(), unassisted.Length==0?null:unassisted.Average(x=>x.Score), [], null, []);
+        }).ToArray();
     }
     private async Task<KnowledgeContribution[]> Active(Guid owner, Guid concept, CancellationToken ct)
     {

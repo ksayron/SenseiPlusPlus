@@ -17,6 +17,7 @@ public interface IAgentTransport
     Task Logout(Connection connection, CancellationToken ct);
     Task<AgentConcept[]> Concepts(Connection connection, CancellationToken ct);
     Task<AgentConcept[]> CodeQuizConcepts(Connection connection, CancellationToken ct) => Concepts(connection, ct);
+    Task<ExperienceBaseline> ExperienceBaseline(Connection connection, CancellationToken ct) => throw new NotSupportedException();
     Task<CodeQuizReceipt> ImportCodeQuiz(Connection connection, CodeQuizImport payload, CancellationToken ct) => throw new NotSupportedException();
 }
 public sealed class TransportException(string code, HttpStatusCode? status = null) : Exception(code)
@@ -119,6 +120,7 @@ public sealed class AgentConnection : IAgentTransport
     }
     public async Task<AgentConcept[]> Concepts(Connection c, CancellationToken ct) => await Get<AgentConcept[]>(c, "api/v1/agent/concepts", ct) ?? [];
     public async Task<AgentConcept[]> CodeQuizConcepts(Connection c, CancellationToken ct) => await Get<AgentConcept[]>(c, "api/v1/agent/code-check-concepts", ct) ?? [];
+    public async Task<ExperienceBaseline> ExperienceBaseline(Connection c, CancellationToken ct) => await Get<ExperienceBaseline>(c, "api/v1/agent/experience-baseline", ct) ?? throw new AgentException("experience_baseline_unavailable");
     public async Task<CodeQuizReceipt> ImportCodeQuiz(Connection c, CodeQuizImport payload, CancellationToken ct)
     {
         using var client = Http(c);

@@ -202,12 +202,13 @@ public sealed class AccountLinkIntegrationTests(PostgreSqlFixture fixture)
     {
         await using var h = new Harness(fixture.ConnectionString); await h.Init(); await h.Link(); await h.Enable();
         var first = await h.Authorize(); var a = Report(first.Snapshot, .7); await Ok(await h.Stage(first.Token, a)); await Ok(await h.Apply(a));
-        var practiceBefore = (await Get(h.PersonalClient, "/api/v1/profile")).GetProperty("topics").GetRawText();
+        static string PracticeValues(JsonElement profile) => JsonSerializer.Serialize(profile.GetProperty("topics").EnumerateArray().Select(x=>new { id=x.GetProperty("id").GetGuid(), practice=x.GetProperty("practiceEstimate").Clone(), groups=x.GetProperty("learningFamilies").GetInt32() }));
+        var practiceBefore = PracticeValues(await Get(h.PersonalClient, "/api/v1/profile"));
         var second = await h.Authorize(); var b = Report(second.Snapshot, .5); await Ok(await h.Stage(second.Token, b)); await Ok(await h.Apply(b));
         var preview = await Get(h.PersonalClient, $"/api/v1/work-knowledge/reports/{a.Id}/deletion"); Assert.Equal(2, preview.GetProperty("count").GetInt32());
         await Ok(await h.PersonalClient.PostAsJsonAsync($"/api/v1/work-knowledge/reports/{a.Id}/withdraw", new { digest = preview.GetProperty("digest").GetString() }));
         Assert.Null(await h.Value());
-        Assert.Equal(practiceBefore, (await Get(h.PersonalClient, "/api/v1/profile")).GetProperty("topics").GetRawText());
+        Assert.Equal(practiceBefore, PracticeValues(await Get(h.PersonalClient, "/api/v1/profile")));
         var history = await Get(h.PersonalClient, "/api/v1/work-knowledge/reports");
         Assert.Equal("Invalidated", history.GetProperty("items")[0].GetProperty("state").GetString());
         Assert.Equal(HttpStatusCode.Conflict, (await h.Apply(b)).StatusCode);
