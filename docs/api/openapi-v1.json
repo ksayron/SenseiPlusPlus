@@ -301,6 +301,37 @@
         ]
       }
     },
+    "/api/v1/agent/experience-baseline": {
+      "get": {
+        "tags": [
+          "Sensei.Host"
+        ],
+        "operationId": "GetExperienceBaseline",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperienceBaseline"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "AgentBearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/agent/code-checks": {
       "post": {
         "tags": [
@@ -1503,6 +1534,384 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/scenarios": {
+      "get": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "ListPracticeScenarios",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnonymousTypeOfstringAndintAndstringAndstringAndstringAndstringAndstringAndboolean"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/scenarios/{key}": {
+      "get": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "GetPracticeScenarioMaterial",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnonymousTypeOfstringAndstringAndstringAndContentBlock[]AndString[]AndstringAndstringAndstring"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/runs": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "StartPracticeScenario",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "ListPracticeRuns",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnonymousTypeOfGuidAndstringAndstringAndDateTimeOffsetAndDateTimeOffset"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/runs/{id}": {
+      "get": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "GetPracticeRun",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/runs/{id}/commands": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "ApplyPracticeCommand",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/runs/{id}/code-tests": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "RunPracticeCodeTests",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/code-tests/{id}": {
+      "get": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "GetPracticeCodeTests",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "CancelPracticeCodeTests",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -9318,6 +9727,30 @@
         ]
       }
     },
+    "/api/v1/agent/work/repositories": {
+      "get": {
+        "tags": [
+          "Sensei.Host"
+        ],
+        "operationId": "ListWorkAgentRepositories",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "AgentBearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/organizations/{company}/model-connection": {
       "get": {
         "tags": [
@@ -9569,6 +10002,59 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "AgentBearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/agent/work/organizations/{company}/projects/{project}/repositories/{repository}/quiz-context": {
+      "get": {
+        "tags": [
+          "Work model access"
+        ],
+        "operationId": "GetWorkAgentQuizContext",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
           },
           "401": {
             "description": "Sign in required"
@@ -16003,6 +16489,146 @@
           }
         }
       },
+      "AnonymousTypeOfGuidAndstringAndstringAndDateTimeOffsetAndDateTimeOffset": {
+        "required": [
+          "id",
+          "scenarioKey",
+          "locale",
+          "completedAt",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scenarioKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "locale": {
+            "type": "string",
+            "nullable": true
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AnonymousTypeOfstringAndintAndstringAndstringAndstringAndstringAndstringAndboolean": {
+        "required": [
+          "key",
+          "schemaVersion",
+          "revision",
+          "title",
+          "description",
+          "layout",
+          "materialKey",
+          "codeAvailable"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "nullable": true
+          },
+          "schemaVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "revision": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "layout": {
+            "type": "string",
+            "nullable": true
+          },
+          "materialKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "codeAvailable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AnonymousTypeOfstringAndstringAndstringAndContentBlock[]AndString[]AndstringAndstringAndstring": {
+        "required": [
+          "key",
+          "title",
+          "description",
+          "article",
+          "sources",
+          "materialKey",
+          "definitionHash",
+          "editorialState"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "article": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContentBlock"
+            },
+            "nullable": true
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "materialKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "definitionHash": {
+            "type": "string",
+            "nullable": true
+          },
+          "editorialState": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "Answer": {
         "required": [
           "selected"
@@ -17036,6 +17662,25 @@
           "Matching",
           "BugSpotting"
         ]
+      },
+      "ExperienceBaseline": {
+        "required": [
+          "epoch",
+          "concepts"
+        ],
+        "type": "object",
+        "properties": {
+          "epoch": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "concepts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkKnowledgeValue"
+            }
+          }
+        }
       },
       "ExternalAuthenticationRedirect": {
         "required": [
@@ -18991,6 +19636,96 @@
             "items": {
               "$ref": "#/components/schemas/ReferenceVersion"
             }
+          }
+        }
+      },
+      "PracticeAnswer": {
+        "type": "object",
+        "properties": {
+          "choice": {
+            "type": "string",
+            "nullable": true
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "ackAfterWrite": {
+            "type": "boolean",
+            "default": false
+          },
+          "deduplicate": {
+            "type": "boolean",
+            "default": false
+          },
+          "source": {
+            "type": "string",
+            "nullable": true
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "PracticeCommand": {
+        "required": [
+          "operationId",
+          "action"
+        ],
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string"
+          },
+          "answer": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            ]
+          },
+          "failure": {
+            "type": "string",
+            "nullable": true
+          },
+          "prediction": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PracticeStart": {
+        "required": [
+          "operationId",
+          "key",
+          "locale"
+        ],
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
           }
         }
       },
@@ -20989,6 +21724,51 @@
         },
         "additionalProperties": false
       },
+      "WorkKnowledgeValue": {
+        "required": [
+          "conceptId",
+          "value",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "conceptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "format": "double",
+            "nullable": true
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "WorkModelCredential": {
         "type": "object",
         "properties": {
@@ -21160,6 +21940,9 @@
     },
     {
       "name": "Authentication"
+    },
+    {
+      "name": "Practice scenarios"
     },
     {
       "name": "Personal and Work account link"

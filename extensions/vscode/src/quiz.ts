@@ -39,7 +39,7 @@ export async function openQuiz(app: CodeUnderstanding) {
         case 'test': {
           const result = await app.cancellable<{ model: string }>('Проверка Codex CLI', 'quiz.test'); send({ type: 'notice', text: `Соединение работает · ${result.model}` }); break;
         }
-        case 'login': await app.login(); await load(); break;
+        case 'login': await app.login('Personal'); await load(); break;
         case 'preview': {
           const preview = await app.call<{ fingerprint: string }>('quiz.preview', { root }); fingerprint = preview.fingerprint; send({ type: 'preview', preview }); break;
         }

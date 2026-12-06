@@ -217,6 +217,9 @@ builder.Services.AddScoped<AdminAnalytics>();
 builder.Services.AddScoped<Sensei.Host.Onboarding.OnboardingService>();
 builder.Services.AddAgentOAuth(builder.Configuration, builder.Environment);
 builder.Services.AddAccountLinks();
+builder.Services.AddScoped<PracticeRuntime>();
+builder.Services.AddSingleton<PracticeCodeExecutor>();
+builder.Services.AddHostedService<PracticeCodeWorker>();
 
 var app = builder.Build();
 // Validate dedicated model-key protection before accepting requests.
@@ -314,10 +317,22 @@ app.Use(StaffAccess.ValidateRequest);
 app.Use(AuthenticationSetup.ValidateCsrf);
 app.Use(AccountCapabilities.ValidateRequest);
 app.Use(RequestSecurity.BoundBody);
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path.Value ?? "";
+    if (context.User.Identity?.IsAuthenticated == true && context.Request.Method is "POST" or "PUT" or "PATCH" &&
+        (path.StartsWith("/api/v1/learning/sessions", StringComparison.Ordinal) || path == "/api/v1/learning/session-previews" || path == "/api/v1/sync/push"))
+    {
+        await Results.Problem(statusCode: 410, title: "This exercise protocol was retired.", extensions: new Dictionary<string, object?> { ["code"] = "practice_schema_retired", ["practiceUrl"] = "/practice" }).ExecuteAsync(context);
+        return;
+    }
+    await next(context);
+});
 app.MapSenseiAuthentication();
 app.MapExternalAuthentication();
 app.MapAgentOAuth();
 app.MapCodeQuizzes();
+PracticeRuntime.Map(app);
 app.MapDeveloperProfile();
 app.MapAccountLinks();
 app.MapReading();

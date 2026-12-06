@@ -36,8 +36,14 @@ public sealed class FileAgentStore
     }
     private IDisposable Acquire(string relative, string code)
     {
-        try { return new FileStream(Full(relative), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
-        catch (IOException) { throw new AgentException(code); }
+        // State transactions are short, but an HTTP status read can overlap the
+        // atomic DPAPI write. Retry acquiring the lock, never the domain operation.
+        for (var attempt = 0; ; attempt++)
+        {
+            try { return new FileStream(Full(relative), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+            catch (IOException) when (code == "state_busy" && attempt < 2) { Thread.Sleep(25 * (attempt + 1)); }
+            catch (IOException) { throw new AgentException(code); }
+        }
     }
 
     private string Full(string relative)

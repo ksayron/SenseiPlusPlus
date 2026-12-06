@@ -39,13 +39,28 @@ public static class CodeQuizEndpoints
             return await db.Set<Concept>().Where(x => x.IsActive).OrderBy(x => x.Key).Take(1000).Select(x => new AgentConcept(x.Id, x.Name)).ToArrayAsync(ct);
         }).WithName("GetCodeCheckConcepts").RequireAuthorization(AgentOAuth.ConceptPolicy).WithMetadata(new AgentBearerEndpoint());
 
+        app.MapGet("/api/v1/agent/experience-baseline", async (HttpContext c, SenseiDbContext db, CancellationToken ct) =>
+        {
+            var epoch = await db.Set<AssessmentEpoch>().AsNoTracking().SingleAsync(ct);
+            var owner = c.OwnerId();
+            if (!await db.Set<UserAccount>().AnyAsync(x=>x.Id==owner&&x.AccountType==AccountType.Personal,ct))
+                throw new ApiContractException("personal_account_required",403,"Personal account required","Own-project experience belongs to a Personal account.");
+            var states = await db.Set<Sensei.Host.AccountLinks.RetainedWorkKnowledge>().AsNoTracking().Where(x => x.PersonalId == owner).ToArrayAsync(ct);
+            var ids = await db.Set<Concept>().Where(x => x.IsActive).Select(x => x.Id).ToArrayAsync(ct);
+            return new ExperienceBaseline(epoch.Token, ids.Select(id => { var state=states.SingleOrDefault(x=>x.ConceptId==id);return new WorkKnowledgeValue(id,state?.Value,state?.Version??0); }).ToArray());
+        }).WithName("GetExperienceBaseline").RequireAuthorization(AgentOAuth.QuizPolicy).WithMetadata(new AgentBearerEndpoint());
+
         app.MapPost("/api/v1/agent/code-checks", async (HttpContext c, SenseiDbContext db, TransactionRunner tx, KnowledgeService knowledge, TimeProvider clock) =>
         {
             var p = await c.Request.ReadFromJsonAsync<CodeQuizImport>(CodeQuizContract.Json, c.RequestAborted) ?? throw new ArgumentException("code_quiz_required");
             CodeQuizContract.Validate(p);
             var owner = c.OwnerId(); var digest = CodeQuizContract.Digest(p); var created = false;
+            if (!await db.Set<UserAccount>().AnyAsync(x=>x.Id==owner&&x.AccountType==AccountType.Personal,c.RequestAborted))
+                throw new ApiContractException("personal_account_required",403,"Personal account required","Own-project experience belongs to a Personal account.");
             var receipt = await tx.RunAsync(async () =>
             {
+                await tx.LockAsync("administration:accounts", c.RequestAborted);
+                await tx.LockAsync("account-links:mutation", c.RequestAborted);
                 await tx.LockAsync($"learning:owner:{owner}", c.RequestAborted);
                 var previous = await db.Set<CodeQuizAssessment>().SingleOrDefaultAsync(x => x.Id == p.Id && x.OwnerId == owner, c.RequestAborted);
                 if (previous is not null)
@@ -72,39 +87,37 @@ public static class CodeQuizEndpoints
                     Title = p.Title, Model = p.Model, PayloadJson = JsonSerializer.Serialize(p, CodeQuizContract.Json), Digest = digest, ReceivedAt = now };
                 db.Add(assessment);
                 var impacts = new List<CodeQuizImpact>();
-                foreach (var concept in ids)
+                var epoch = await db.Set<AssessmentEpoch>().SingleAsync(c.RequestAborted);
+                if (p.AssessmentEpoch != epoch.Token || p.CompletedAt < epoch.ResetAt || p.ExperienceUpdates is null)
+                    throw new ApiContractException("assessment_epoch_changed", 409, "Refresh experience baseline and reassess", "Old test assessments cannot be imported.");
+                var family = new Guid(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("own-project:" + p.StageFingerprint))[..16]);
+                var previousReport = await db.Set<Sensei.Host.AccountLinks.PrivateKnowledgeReport>().SingleOrDefaultAsync(x=>x.PersonalId==owner&&x.FamilyId==family&&x.State=="Applied",c.RequestAborted);
+                if (previousReport is null ? p.ReplacesId is not null : p.ReplacesId != previousReport.Id)
+                    throw new InvalidOperationException("experience_replacement_required");
+                var revision = previousReport is null ? 1 : JsonSerializer.Deserialize<WorkKnowledgeReport>(previousReport.Payload,WorkKnowledgeContract.Json)!.Revision+1;
+                var experienceReport = new WorkKnowledgeReport(p.Id,1,p.Id,epoch.Token,family,revision,p.Model,"own-project-experience-v2",p.CompletedAt,p.ExperienceUpdates,p.ReplacesId);
+                WorkKnowledgeContract.Validate(experienceReport);
+                if(previousReport is not null) { previousReport.State="Superseded";await db.SaveChangesAsync(c.RequestAborted); }
+                db.Add(new Sensei.Host.AccountLinks.PrivateKnowledgeReport { Id=p.Id,PersonalId=owner,AuthorizationId=Guid.Empty,FamilyId=family,ReplacesId=p.ReplacesId,
+                    Payload=JsonSerializer.Serialize(experienceReport,WorkKnowledgeContract.Json),Digest=WorkKnowledgeContract.Digest(experienceReport),State="Applied",CreatedAt=now,AppliedAt=now,
+                    Sequence=(await db.Set<Sensei.Host.AccountLinks.PrivateKnowledgeReport>().Where(x=>x.PersonalId==owner).MaxAsync(x=>(long?)x.Sequence,c.RequestAborted)??0)+1 });
+                if (!p.ExperienceUpdates.Select(x => x.ConceptId).Order().SequenceEqual(ids)) throw new ArgumentException("experience_updates_required");
+                await tx.LockAsync($"retained-work:{owner}", c.RequestAborted);
+                foreach (var update in p.ExperienceUpdates)
                 {
-                    var before = (await knowledge.Summaries(owner, concept, c.RequestAborted)).SingleOrDefault()?.InternalEstimate;
-                    var graded = p.Questions.Where(q => CodeQuizContract.Concepts(q).Contains(concept) && q.Score != null).ToArray();
-                    var score = graded.Length == 0 ? (double?)null : graded.Average(q => q.Score!.Value);
-                    var duplicate = await db.Set<CodeQuizConceptContribution>().SingleOrDefaultAsync(x => x.OwnerId == owner && x.ConceptId == concept && x.StageFingerprint == p.StageFingerprint && x.IsCurrent, c.RequestAborted);
-                    if (p.ReplacesId is { } expected && duplicate is not null && duplicate.AssessmentId != expected) throw new InvalidOperationException("code_check_replacement_changed");
-                    if (duplicate is not null && p.ReplacesId is null || duplicate is null && (score is null || p.AnswerAware))
-                    { impacts.Add(new(concept, before, before, score, false, null)); continue; }
-                    if (duplicate is not null)
+                    var state = await db.Set<Sensei.Host.AccountLinks.RetainedWorkKnowledge>().SingleOrDefaultAsync(x => x.PersonalId == owner && x.ConceptId == update.ConceptId, c.RequestAborted);
+                    if ((state?.Version ?? 0) != update.BaseVersion || state?.Value != update.PreviousValue)
+                        throw new ApiContractException("experience_baseline_stale", 412, "Refresh experience baseline and reassess", "The experience estimate changed.");
+                    if (update.NewValue is { } v && (!double.IsFinite(v) || v < 0 || v > 1) || update.Feedback is not { Length: > 0 and <= 4000 } || update.State is not ("Changed" or "Unchanged" or "Unassessed"))
+                        throw new ArgumentException("invalid_experience_update");
+                    if (update.State != "Changed" && update.NewValue != update.PreviousValue) throw new ArgumentException("invalid_unchanged_experience");
+                    var applied = update.State == "Changed";
+                    if (applied)
                     {
-                        var old = await db.Set<EvidenceObservation>().SingleAsync(x => x.Id == duplicate.ObservationId && x.OwnerId == owner, c.RequestAborted);
-                        if (old.Status is EvidenceStatus.Active or EvidenceStatus.Disputed) { old.ChangeStatus(EvidenceStatus.Superseded, old.Version); knowledge.RecordStatus(old); }
-                        duplicate.IsCurrent = false;
-                        // Release the active-group unique key within the same transaction before inserting its replacement.
-                        await db.SaveChangesAsync(c.RequestAborted);
+                        if (state is null) { state = new() { PersonalId = owner, ConceptId = update.ConceptId }; db.Add(state); }
+                        state.Value = update.NewValue; state.Version++; state.ReportId = p.Id;
                     }
-                    if (score is null || p.AnswerAware)
-                    {
-                        await knowledge.RebuildAsync(owner, concept, c.RequestAborted);
-                        var unscored = db.ChangeTracker.Entries<KnowledgeState>().Single(x => x.Entity.OwnerId == owner && x.Entity.ConceptId == concept).Entity.Estimate;
-                        impacts.Add(new(concept, before, unscored, score, true, null)); continue;
-                    }
-                    var observation = EvidenceObservation.Create(owner, concept, "Code understanding", EvidenceSignalKind.ClientReportedAssessment,
-                        EvidenceSourceKind.CodeQuizAssessment, p.Id, p.Assisted ? AssistanceLevel.ReferenceReviewed : AssistanceLevel.None,
-                        $"Local AI code check; model={p.Model}; knowledge-code-v1; client reported", now);
-                    db.Add(observation);
-                    var contribution = new CodeQuizConceptContribution { OwnerId = owner, AssessmentId = p.Id, ConceptId = concept,
-                        ObservationId = observation.Id, StageFingerprint = p.StageFingerprint, Score = score.Value, Assisted = p.Assisted, ReceivedAt = now };
-                    db.Add(contribution);
-                    await knowledge.RebuildAsync(owner, concept, c.RequestAborted, pendingCode: contribution);
-                    var after = db.ChangeTracker.Entries<KnowledgeState>().Single(x => x.Entity.OwnerId == owner && x.Entity.ConceptId == concept).Entity.Estimate;
-                    impacts.Add(new(concept, before, after, score, true, observation.Id));
+                    impacts.Add(new(update.ConceptId, update.PreviousValue, update.NewValue, null, applied, null));
                 }
                 assessment.ImpactJson = JsonSerializer.Serialize(impacts, CodeQuizContract.Json);
                 created = true;
@@ -138,8 +151,9 @@ public static class CodeQuizEndpoints
             {
                 focus = new { specialization = focus?.Specialization ?? "", stack = derivedFocus.Stack },
                 checks = checks.Select(x => new { x.Id, x.Title, x.Model, x.ReceivedAt, payload = JsonSerializer.Deserialize<CodeQuizImport>(x.PayloadJson, CodeQuizContract.Json), impacts = JsonSerializer.Deserialize<CodeQuizImpact[]>(x.ImpactJson, CodeQuizContract.Json) }),
-                concepts = summaries.Select(s => new { s.ConceptId, name = concepts.FirstOrDefault(x => x.Id == s.ConceptId)?.Name ?? "Concept", estimate = s.InternalEstimate,
-                    learningFamilies = s.FamilyCount, codeChecks = activeCode.Count(x => x.ConceptId == s.ConceptId), available = available.Contains(s.ConceptId) }),
+                concepts = concepts.Where(concept=>checks.Any(check=>JsonSerializer.Deserialize<CodeQuizImport>(check.PayloadJson,CodeQuizContract.Json)!.Questions.Any(q=>CodeQuizContract.Concepts(q).Contains(concept.Id))) || summaries.Any(x=>x.ConceptId==concept.Id))
+                    .Select(concept=>new { conceptId=concept.Id, concept.Name, estimate=summaries.FirstOrDefault(x=>x.ConceptId==concept.Id)?.InternalEstimate,
+                    learningFamilies=summaries.FirstOrDefault(x=>x.ConceptId==concept.Id)?.FamilyCount??0,codeChecks=checks.Count(check=>JsonSerializer.Deserialize<CodeQuizImport>(check.PayloadJson,CodeQuizContract.Json)!.Questions.Any(q=>CodeQuizContract.Concepts(q).Contains(concept.Id))), available=available.Contains(concept.Id) }),
                 recommendations = concepts.Where(x => available.Contains(x.Id)).Select(x => new { concept = x, score = summaries.FirstOrDefault(s => s.ConceptId == x.Id)?.InternalEstimate,
                     weak = activeCode.Any(q => q.ConceptId == x.Id) && summaries.FirstOrDefault(s => s.ConceptId == x.Id)?.InternalEstimate is < .75, profile = focusConcepts.Contains(x.Id) })
                     .Where(x => x.weak || x.profile).OrderByDescending(x => x.weak).ThenByDescending(x => curatedConcepts.Contains(x.concept.Id)).ThenBy(x => x.score ?? .5).ThenBy(x => x.concept.Key).Take(6)

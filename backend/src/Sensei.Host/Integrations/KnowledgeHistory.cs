@@ -39,6 +39,14 @@ public static class KnowledgeHistory
             activity.AddRange(checks.Select(x => new KnowledgeActivity(x.Id, "codeCheck", x.Title, x.ReceivedAt,
                 $"/practice/code-checks?check={x.Id}", Impacts(x.ImpactJson))));
         }
+        if (attempt is null && session is null)
+        {
+            var results = await db.Set<PracticeEvidence>().AsNoTracking().Where(x => x.OwnerId == owner).OrderByDescending(x => x.ReceivedAt).Take(20).ToArrayAsync(ct);
+            var allResults = await db.Set<PracticeEvidence>().AsNoTracking().Where(x => x.OwnerId == owner).ToArrayAsync(ct);
+            activity.AddRange(results.Select(x => new KnowledgeActivity(x.Id, "practice", "New practice case", x.ReceivedAt, $"/practice/runs/{x.RunId}",
+                [new(x.ConceptId, names.GetValueOrDefault(x.ConceptId, "Topic"), PracticeEstimatePolicy.Estimate(allResults.Where(p=>p.ConceptId==x.ConceptId && p.ReceivedAt<x.ReceivedAt)),
+                PracticeEstimatePolicy.Estimate(allResults.Where(p=>p.ConceptId==x.ConceptId && p.ReceivedAt<=x.ReceivedAt)),x.Score,true)])));
+        }
         return activity.OrderByDescending(x => x.ReceivedAt).ThenByDescending(x => x.Id).Take(20).ToArray();
     }
 

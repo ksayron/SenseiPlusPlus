@@ -12,9 +12,8 @@ public static class WorkKnowledgeProjection
 {
     public static async Task<RetainedWorkConcept[]> Concepts(SenseiDbContext db, Guid owner, CancellationToken ct)
     {
-        var reports = await db.Set<PrivateKnowledgeReport>().AsNoTracking().Where(x => x.PersonalId == owner && x.State == "Applied").Select(x => x.Payload).ToArrayAsync(ct);
-        var involved = reports.SelectMany(x => JsonSerializer.Deserialize<WorkKnowledgeReport>(x, WorkKnowledgeContract.Json)!.Concepts.Select(c => c.ConceptId)).Distinct().ToArray();
-        var states = await db.Set<RetainedWorkKnowledge>().AsNoTracking().Where(x => x.PersonalId == owner && involved.Contains(x.ConceptId)).ToArrayAsync(ct);
+        var states = await db.Set<RetainedWorkKnowledge>().AsNoTracking().Where(x => x.PersonalId == owner).ToArrayAsync(ct);
+        var involved = states.Select(x => x.ConceptId).ToArray();
         var concepts = await db.Set<Concept>().AsNoTracking().Where(x => involved.Contains(x.Id)).OrderBy(x => x.Name).ToArrayAsync(ct);
         return concepts.Select(x =>
         { var state = states.SingleOrDefault(s => s.ConceptId == x.Id); return new RetainedWorkConcept(x.Id, x.Name, x.Key, state?.Value, state?.Version ?? 0, state?.ReportId); }).ToArray();

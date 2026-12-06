@@ -14,12 +14,12 @@ const percent = (value: number | null) => value === null ? t('Not assessed') : n
 export function KnowledgeChangeList({ activities }: { activities: KnowledgeActivity[] }) {
   useLocale()
   return <ol className="knowledge-changes">{activities.map(activity => <li key={activity.id}>
-    <div className="knowledge-change-source"><span>{t(activity.kind === 'practice' ? 'Learning practice' : 'Code check')}</span><time dateTime={activity.receivedAt}>{date(activity.receivedAt, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</time></div>
+    <div className="knowledge-change-source"><span>{t(activity.kind === 'practice' ? 'Practice' : 'Work experience')}</span><time dateTime={activity.receivedAt}>{date(activity.receivedAt, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</time></div>
     <Link className="knowledge-change-title" to={activity.path}>{activity.kind === 'practice' ? t(activity.title) : activity.title}</Link>
     <ul className="knowledge-change-topics">{activity.impacts.map(impact => <li key={impact.conceptId}>
       <Link to={`/profile/concepts/${impact.conceptId}`}>{impact.name}</Link>
       <strong aria-label={t('Knowledge estimate: {before} to {after}', { before: percent(impact.before), after: percent(impact.after) })}>{percent(impact.before)} → {percent(impact.after)}</strong>
-      {(!impact.applied || impact.score === null) && <small>{t(impact.score === null ? 'Insufficient context to assess' : 'No new independent contribution')}</small>}
+      {(!impact.applied || activity.kind === 'practice' && impact.score === null) && <small>{t(impact.score === null ? 'Insufficient context to assess' : 'No new independent contribution')}</small>}
     </li>)}</ul>
   </li>)}</ol>
 }

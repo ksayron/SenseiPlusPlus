@@ -58,20 +58,37 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: extensions/vscode/package-lock.json
-      - name: Build and package work-capture VSIX
+          cache-dependency-path: |
+            extensions/vscode/package-lock.json
+            agent-client/package-lock.json
+      - name: Build and test local React agent client
+        working-directory: agent-client
+        run: |
+          npm ci --ignore-scripts
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm run build
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npx playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Connected local-host browser journey with controlled provider
+        run: dotnet run --project agent-spp/tools/Sensei.LocalAgent.UiSmoke -c Release -- "$env:GITHUB_WORKSPACE"
+      - name: Build and package code-understanding VSIX
         working-directory: extensions/vscode
         run: |
           npm ci
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          npm test
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           npm run package
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Installed VS Code capture and restart journey
+          $env:SENSEI_TEST_AGENT = (Resolve-Path 'agent/sensei-agent.exe').Path
+          npm test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Installed VS Code quiz adapter and restart journey
         working-directory: extensions/vscode
         run: |
-          $env:SENSEI_TEST_VSIX = (Resolve-Path 'artifacts/sensei-work-capture-0.1.0-win32-x64.vsix').Path
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $env:SENSEI_TEST_VSIX = (Resolve-Path "artifacts/sensei-work-capture-$version-win32-x64.vsix").Path
           $env:SENSEI_TEST_REPORT = Join-Path $env:GITHUB_WORKSPACE '.tmp/agent-windows-results/vscode.json'
           npm run test:integration
       - uses: actions/upload-artifact@v4

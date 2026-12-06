@@ -1,10 +1,14 @@
 # Sensei++ local agent
 
+[Repository matching (#59)](../docs/b2b/repository-matching.md) covers Work remote diagnostics, explicit project/repository selection and source/access boundaries.
+
+The [local React client](../docs/47-local-agent-react-client.md) is the Windows browser UI over this same agent. Build it with `./scripts/Build-AgentClient.ps1`, then run `.local/agent-ui/win-x64/sensei-agent.exe ui --repository PATH`. The terminal hosts the app until Ctrl+C; saved quizzes use the existing DPAPI store.
+
+
 Issue #63 adds a separate `work-auth` login and `work-model preview/run/status`
 synthetic connectivity probe with repository-authorized, RAM-only company keys.
 See [company model access](../docs/b2b/model-connection.md) for commands, destination
-confirmation, recovery and the remaining provider/VPN acceptance. This does not
-resolve local remotes or implement a full Work review.
+confirmation, recovery and the remaining provider/VPN acceptance. The React UI now defaults to Work and matches local remotes to authorized company repositories for code-understanding checks. Full findings and final Work cards remain separate.
 
 Issue #60 also provides an explicit offline [project review-rules demo](../docs/b2b/review-rules.md):
 `review-rules-demo --repository PATH --rules EXPORTED_JSON [--context RELATIVE_PATH]`

@@ -24,6 +24,8 @@ public sealed class CliApp(SubmissionService synchronization, TextWriter output)
         review-rules-demo --repository PATH --rules EXPORTED_JSON [--context RELATIVE_PATH]
                                       Offline rule snapshot demo; no model call or code sending
         review-rules-demo-provide --pass ID --request ID --file UTF8_TEXT_FILE
+        ui [--repository PATH] [--port PORT] [--no-browser]
+                                      Open the Windows React quiz client in a browser
         bridge                        Versioned JSON-lines IDE adapter over stdio
         Global: --state-dir DIR (outside repositories; Windows DPAPI protected)
         Code checks inspect staged changes only after explicit preview and confirmation.

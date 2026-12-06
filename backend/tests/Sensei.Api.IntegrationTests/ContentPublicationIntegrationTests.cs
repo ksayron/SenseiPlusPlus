@@ -55,8 +55,9 @@ public sealed class ContentPublicationIntegrationTests(PostgreSqlFixture fixture
         Assert.Empty(await db.Set<RubricVersion>().Where(x => x.PackVersionId == draft.Id).ToArrayAsync());
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/v1/learning/materials/{definition.VersionId("lesson")}")).StatusCode);
         var preview = await client.PostAsJsonAsync("/api/v1/learning/session-previews", new SessionSetup(3, draft.ConceptId), ContentJson.Options);
-        preview.EnsureSuccessStatusCode();
-        Assert.Equal(0, (await preview.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("actualCount").GetInt32());
+        Assert.Equal(HttpStatusCode.Gone, preview.StatusCode);
+        var owner = Guid.Parse(client.DefaultRequestHeaders.GetValues("X-Owner-Id").Single());
+        Assert.Equal(0, (await scope.ServiceProvider.GetRequiredService<LearningRuntime>().Preview(owner, new SessionSetup(3, draft.ConceptId), default)).ActualCount);
     }
 
     [Fact]
@@ -100,8 +101,9 @@ public sealed class ContentPublicationIntegrationTests(PostgreSqlFixture fixture
         var topics = await client.GetStringAsync("/api/v1/learning/topics?limit=100");
         Assert.DoesNotContain(definition.ConceptKey, topics);
         var preview = await client.PostAsJsonAsync("/api/v1/learning/session-previews", new SessionSetup(3, draft.ConceptId), ContentJson.Options);
-        preview.EnsureSuccessStatusCode();
-        Assert.Equal(0, (await preview.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("actualCount").GetInt32());
+        Assert.Equal(HttpStatusCode.Gone, preview.StatusCode);
+        var owner = Guid.Parse(client.DefaultRequestHeaders.GetValues("X-Owner-Id").Single());
+        Assert.Equal(0, (await scope.ServiceProvider.GetRequiredService<LearningRuntime>().Preview(owner, new SessionSetup(3, draft.ConceptId), default)).ActualCount);
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync($"/api/v1/learning/packs/{draft.Id}/publish", new { })).StatusCode);
     }
 
@@ -115,27 +117,25 @@ public sealed class ContentPublicationIntegrationTests(PostgreSqlFixture fixture
         Guid concept;
         await using (var scope = factory.Services.CreateAsyncScope())
             concept = (await scope.ServiceProvider.GetRequiredService<LearningPublication>().Inspect(definition.VersionId("pack"))).ConceptId;
-        var preview = await client.PostAsJsonAsync("/api/v1/learning/session-previews", new SessionSetup(5, concept), ContentJson.Options);
-        preview.EnsureSuccessStatusCode();
-        Assert.Equal(4, (await preview.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("actualCount").GetInt32());
-        var start = await client.PostAsJsonAsync("/api/v1/learning/sessions", new { operationId = Guid.NewGuid(), setup = new SessionSetup(3, concept, Types: [ExerciseType.Ordering]) }, ContentJson.Options);
-        start.EnsureSuccessStatusCode();
-        var raw = await start.Content.ReadAsStringAsync();
-        Assert.DoesNotContain("acceptedAlternatives", raw);
-        Assert.DoesNotContain("ownership-order", raw);
-        var session = JsonDocument.Parse(raw).RootElement.GetProperty("session").Clone();
-        var item = session.GetProperty("items")[0];
-        var sessionId = session.GetProperty("id").GetGuid();
-        var itemId = item.GetProperty("id").GetGuid();
-        using var submission = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/learning/sessions/{sessionId}/items/{itemId}/attempts")
+        // The public schema-1 writer is retired. Seed its historical pinned record through the application fixture.
+        var retired = await client.PostAsJsonAsync("/api/v1/learning/sessions", new { operationId = Guid.NewGuid(), setup = new SessionSetup(3, concept) }, ContentJson.Options);
+        Assert.Equal(HttpStatusCode.Gone, retired.StatusCode);
+        var owner = Guid.Parse(client.DefaultRequestHeaders.GetValues("X-Owner-Id").Single());
+        Guid attemptId;
+        await using (var historical = factory.Services.CreateAsyncScope())
         {
-            Content = JsonContent.Create(new ItemCommand(Guid.NewGuid(), new Answer(["create", "resolve", "await", "dispose"]), "My explanation remains ungraded."), options: ContentJson.Options)
-        };
-        submission.Headers.TryAddWithoutValidation("If-Match", "\"" + session.GetProperty("versionToken").GetString() + "\"");
-        var saved = await client.SendAsync(submission); saved.EnsureSuccessStatusCode();
-        var feedback = (await saved.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("session").GetProperty("items")[0].GetProperty("feedback")[0];
-        var attemptId = feedback.GetProperty("attemptId").GetGuid();
-        Assert.Equal(definition.VersionId("rubric:scope-order"), feedback.GetProperty("rubricVersionId").GetGuid());
+            var runtime = historical.ServiceProvider.GetRequiredService<LearningRuntime>();
+            var started = await runtime.Start(owner, Guid.NewGuid(), new SessionSetup(3, concept, Types: [ExerciseType.Ordering]), default);
+            var session = await runtime.Session(owner, started.SessionId, default);
+            var raw = JsonSerializer.Serialize(session, ContentJson.Options);
+            Assert.DoesNotContain("acceptedAlternatives", raw); Assert.DoesNotContain("ownership-order", raw);
+            var item = Assert.Single(session.Items);
+            await runtime.ItemAction(owner,session.Session.Id,item.Id,session.Session.Version,"attempts",
+                new ItemCommand(Guid.NewGuid(),new Answer(["create","resolve","await","dispose"]),"Historical fixture"),default);
+            var feedback = Assert.Single((await runtime.Session(owner,started.SessionId,default)).Items[0].Feedback);
+            attemptId=feedback.AttemptId;
+            Assert.Equal(definition.VersionId("rubric:scope-order"),feedback.RubricVersionId);
+        }
         var before = await client.GetStringAsync($"/api/v1/learning/attempts/{attemptId}/rubric");
         var next = definition with { Revision = 2, Title = "A separately reviewed second revision" };
         await Publish(factory, next);
@@ -170,7 +170,7 @@ public sealed class ContentPublicationIntegrationTests(PostgreSqlFixture fixture
     }
 
     [Fact]
-    public async Task Changed_variants_are_reachable_without_counting_one_family_twice()
+    public async Task Authored_legacy_variants_stay_distinct_without_creating_transfer_evidence()
     {
         using var factory = fixture.CreateFactory();
         using var client = await Client(factory);
@@ -192,7 +192,7 @@ public sealed class ContentPublicationIntegrationTests(PostgreSqlFixture fixture
             await runtime.ItemAction(owner, view.Session.Id, item.Id, view.Session.Version, "attempts", new ItemCommand(Guid.NewGuid(), authored.Evaluation.Accepted[0]), default);
         }
         Assert.NotEqual(versions[0], versions[1]);
-        Assert.Equal(1, Assert.Single(await runtime.Knowledge(owner, pack.ConceptId, default)).FamilyCount);
+        Assert.Empty(await runtime.Knowledge(owner, pack.ConceptId, default));
     }
 
     [Fact]

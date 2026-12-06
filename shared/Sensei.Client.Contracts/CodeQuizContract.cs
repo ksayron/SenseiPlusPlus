@@ -7,7 +7,9 @@ public sealed record CodeQuizQuestion(string Id, Guid ConceptId, string Prompt, 
     string Rubric, string Answer, double? Score, string Feedback,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid[]? AdditionalConceptIds = null);
 public sealed record CodeQuizImport(Guid Id, int SchemaVersion, string StageFingerprint, string Title,
-    string Model, CodeQuizQuestion[] Questions, bool Assisted, bool AnswerAware, DateTimeOffset CompletedAt, Guid? ReplacesId = null);
+    string Model, CodeQuizQuestion[] Questions, bool Assisted, bool AnswerAware, DateTimeOffset CompletedAt, Guid? ReplacesId = null,
+    Guid? AssessmentEpoch = null, WorkConceptUpdate[]? ExperienceUpdates = null);
+public sealed record ExperienceBaseline(Guid Epoch, WorkKnowledgeValue[] Concepts);
 public sealed record CodeQuizReceipt(Guid Id, string Digest, string Path);
 
 public static class CodeQuizContract

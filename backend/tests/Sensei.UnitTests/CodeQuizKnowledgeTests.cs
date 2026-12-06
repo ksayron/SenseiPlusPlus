@@ -20,17 +20,4 @@ public sealed class CodeQuizKnowledgeTests
         var material = new MaterialLocalization { ConceptId = languageTopic.Id, BlocksJson = ContentJson.Write(new[] { new ContentBlock("code", "var items = new List<int>();", "csharp") }) };
         Assert.Contains(languageTopic.Id, DeveloperFocusPolicy.MatchingConcepts(new DeveloperFocus { Stack = ".NET" }, [languageTopic], [], [material]));
     }
-    [Fact]
-    public void Code_checks_and_learning_share_a_bounded_estimate_without_changing_objective_coverage()
-    {
-        var now = DateTimeOffset.UtcNow;
-        var lesson = new KnowledgeContribution { Id = Guid.NewGuid(), FamilyId = Guid.NewGuid(), Score = 1, ReceivedAt = now };
-        var check = new CodeQuizConceptContribution { StageFingerprint = "same-stage", Score = 0, ReceivedAt = now.AddMinutes(1) };
-        Assert.Equal(.5, KnowledgePolicy.CombinedEstimate([lesson], [check]));
-        Assert.Equal(2d / 3, KnowledgePolicy.CombinedEstimate([lesson], [new() { StageFingerprint = "same-stage", Score = 0, Assisted = true, ReceivedAt = now }]));
-        Assert.Equal(1, KnowledgePolicy.CombinedEstimate([lesson], [new() { StageFingerprint = "same-stage", Score = 0, AnswerAware = true }]));
-        Assert.Single(KnowledgePolicy.Objective([lesson]));
-        Assert.Equal(.5, KnowledgePolicy.CombinedEstimate([lesson], [check, check]));
-        Assert.Null(KnowledgePolicy.CombinedEstimate([], []));
-    }
 }

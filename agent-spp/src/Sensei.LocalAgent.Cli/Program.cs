@@ -4,6 +4,12 @@ using Sensei.LocalAgent.Windows;
 using Sensei.LocalAgent.Sync;
 using System.Text;
 
+namespace Sensei.LocalAgent.Cli;
+
+internal static class AgentEntryPoint
+{
+    public static async Task<int> Main(string[] args)
+    {
 if (args.Length == 0 || args.Contains("--help") || args[0] == "help")
 {
     Console.WriteLine(CliApp.Help);
@@ -37,6 +43,7 @@ try
     }
     var store = new FileAgentStore(stateRoot, new WindowsContentProtector());
     var submissions = new SubmissionService( new SyncStore(store, stateRoot), new AgentConnection());
+    var workSession = new SubmissionService(new SyncStore(store, stateRoot, work: true), new AgentConnection(work: true));
     if (actual.FirstOrDefault() is "work-auth" or "work-model")
     {
         var work = new SubmissionService(new SyncStore(store, stateRoot, work: true), new AgentConnection(work: true));
@@ -68,6 +75,11 @@ try
         Console.WriteLine($"Removed {removed} retired local code-check sessions.");
         return 0;
     }
+    if (actual.FirstOrDefault() == "ui")
+    {
+        await LocalAgentWebHost.RunCommand(actual.Skip(1).ToArray(), store, submissions, cancel.Token, workSession);
+        return 0;
+    }
     if (actual.Count == 1 && actual[0] == "bridge")
     {
         // Console.In is a synchronized TextReader on Windows; chunked ReadAsync can
@@ -75,7 +87,7 @@ try
         // console code page, and must acknowledge requests without waiting for EOF.
         using var wireInput = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: false);
         using var wireOutput = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true };
-        await new IdeBridge(store, submissions, wireInput, wireOutput).Run(cancel.Token);
+        await new IdeBridge(store, submissions, wireInput, wireOutput, workSession).Run(cancel.Token);
         return 0;
     }
     return await new CliApp(submissions, Console.Out).Run(actual.ToArray(), cancel.Token);
@@ -85,4 +97,6 @@ catch (Exception ex) when (ex is WorkModelException or AgentException or IOExcep
 {
     Console.Error.WriteLine(ex is WorkModelException work ? work.Code : ex is AgentException a ? a.Code : "agent_operation_failed");
     return 2;
+}
+    }
 }

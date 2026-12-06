@@ -124,5 +124,6 @@ function MaterialReaderPage({ detail }: { detail: ReadingDetail }) {
     <div className="material-reading-content">{detail.blocks.map((block, index) => <section key={index} id={`reading-block-${index}`} data-reading-block={index} className="material-reading-block">
       {index === 0 && block.kind === 'heading' && block.text === material.title ? null : <MaterialBlocks blocks={[block]} headingLevel={2} />}
     </section>)}</div>
+    {!isWork && material.concepts.some(concept => concept.key === 'messaging-mechanisms-acknowledgements') && <section className="material-practice-link"><h2>{t('Mini-lesson')}</h2><Link to="/practice/scenarios/message-ack">{t('Acknowledgements and redelivery: article and practice')}</Link><p>{t('Draft content · preview')}</p></section>}
   </article>
 }

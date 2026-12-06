@@ -13,7 +13,7 @@ import { ConceptKnowledgeList } from './ConceptKnowledge'
 import './profile.css'
 import { WorkKnowledgePanel } from '../settings/WorkKnowledgePanel'
 
-export type ProfileConcept = { id: string; key: string; name: string; description?: string; isFolder?: boolean; estimate: number | null; codeChecks: number; learningFamilies: number }
+export type ProfileConcept = { id: string; key: string; name: string; description?: string; isFolder?: boolean; estimate: number | null; practiceEstimate?: number | null; experienceEstimate?: number | null; practiceHelpCount?: number; codeChecks: number; learningFamilies: number }
 export type DeveloperProfile = {
   account: { displayName: string; email: string; createdAt: string; avatar?: string; version?: number }
   focus: { specialization: string; stack: string }

@@ -44,3 +44,10 @@ admin-client/test-results/
 admin-client/playwright-report/
 /.local/admin/
 /.local/admin-credentials.txt
+
+# Local React agent client and shared package builds.
+agent-client/node_modules/
+agent-client/dist/
+agent-client/test-results/
+agent-client/playwright-report/
+shared/quiz-ui/node_modules/

@@ -1,6 +1,21 @@
 # Sensei++ coursework delivery checklist
 
-Updated: 5 December 2026.
+Updated: 6 December 2026.
+
+## Accepted agent delivery on 6 December
+
+The owner selected a Windows-first React SPA served locally by the existing .NET
+agent. The release supports Work (default) and Personal staged-code checks with a
+side-by-side code/answer workspace, protected original source and saved-session
+recovery. The native-shell comparison is superseded. See the [local client ADR
+and verification](../47-local-agent-react-client.md).
+
+The local-host slice and exact authorized corporate remote matching are delivered; full Work review-to-card remains later work. Work checks use the company model and pinned rules, with separate login/history and local feedback. The earlier #61 + #59 sequence
+below is the Work dependency map, not a claim that the full #59 or #64–68 scope shipped with this
+first UI release. The connected browser rehearsal uses real Git/HTTP/DPAPI with
+controlled model/server transports; live provider and installed IDE launch still
+need separate acceptance.
+
 
 ## Delivery decision
 

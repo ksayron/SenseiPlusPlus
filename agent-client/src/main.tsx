@@ -1,0 +1,243 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { Braces, ChevronRight, FileCode2, FolderGit2, History, LogIn, LogOut, Moon, Play, RefreshCw, Save, Settings2, ShieldCheck, Sun, Upload, X } from 'lucide-react'
+import { AnswerField, FeedbackPanel, QuizProgress, QuizWorkspace, SaveIndicator } from '@sensei/quiz-ui'
+import { CodeEditor } from '@sensei/quiz-ui/code-editor'
+import '@fontsource/nunito/latin-400.css'
+import '@fontsource/nunito/latin-700.css'
+import '@fontsource/nunito/latin-800.css'
+import '@fontsource/nunito/cyrillic-400.css'
+import '@fontsource/nunito/cyrillic-700.css'
+import '@fontsource/nunito/cyrillic-800.css'
+import '@fontsource/dm-mono/latin-400.css'
+import '@sensei/quiz-ui/workspace.css'
+import en from './i18n/en.json'
+import ru from './i18n/ru.json'
+import * as api from './api'
+import type { Preview, Profile, Quiz, AgentState, WorkTarget } from './api'
+import './style.css'
+
+type Message = keyof typeof en
+export default function App() {
+  const [locale, setLocale] = useState<'en' | 'ru'>(() => localStorage.getItem('sensei-agent:locale') === 'ru' || !localStorage.getItem('sensei-agent:locale') && navigator.language.startsWith('ru') ? 'ru' : 'en')
+  const [dark, setDark] = useState(() => localStorage.getItem('sensei-agent:dark') === 'true')
+  const t = useCallback((key: Message) => locale === 'ru' ? ru[key] : en[key], [locale])
+  const [mode, setMode] = useState<'Personal' | 'Work'>(() => (new URLSearchParams(location.search).get('account') ?? localStorage.getItem('sensei-agent:mode')) === 'Personal' ? 'Personal' : 'Work')
+  const qualify = useCallback((method: string) => mode === 'Work' ? 'work.' + method : method, [mode])
+  const [target, setTarget] = useState<WorkTarget | null>(null)
+  const [root, setRoot] = useState(''), rootRef = useRef('')
+  const [profile, setProfile] = useState<Profile>({ signedIn: false })
+  const [sessions, setSessions] = useState<Quiz[]>([])
+  const [session, setSession] = useState<Quiz | null>(null), saved = useRef<Quiz | null>(null)
+  const [preview, setPreview] = useState<Preview | null>(null)
+  const [active, setActive] = useState(0)
+  const [answers, setAnswers] = useState<Record<string, string>>({}), draft = useRef<Record<string, string>>({})
+  const [assisted, setAssisted] = useState(false), assistance = useRef(false)
+  const [saving, setSaving] = useState(false), [busy, setBusy] = useState('')
+  const [error, setError] = useState(''), [notice, setNotice] = useState(''), [conflict, setConflict] = useState(false)
+  const [ready, setReady] = useState(false), [settings, setSettings] = useState(false)
+  const [server, setServer] = useState('https://localhost:5173'), [allowHttp, setAllowHttp] = useState(false)
+  const queue = useRef<Promise<void>>(Promise.resolve()), mounted = useRef(true)
+  const dirty = !!session && !session.completedAt && (session.assisted !== assisted || session.questions.some(q => answers[q.id] !== q.answer))
+  const dirtyRef = useRef(dirty); dirtyRef.current = dirty
+  const generationBlock: Message | null = busy ? 'Wait for the current operation to finish.'
+    : !profile.signedIn ? 'Sign in to generate questions.'
+    : mode === 'Work' && !target ? preview?.workTargets?.length
+      ? 'Select a project and repository to generate questions.'
+      : 'No authorized repository matches the local remote. Check repository assignments and GitLab access.'
+    : mode === 'Work' && !target?.model.enabled
+      ? 'The company model is unavailable. Ask the company manager to check the model connection, then preview the code again.'
+    : null
+
+  useEffect(() => { document.documentElement.lang = locale; localStorage.setItem('sensei-agent:locale', locale) }, [locale])
+  useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; localStorage.setItem('sensei-agent:dark', String(dark)) }, [dark])
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => { if (dirtyRef.current) event.preventDefault() }
+    window.addEventListener('beforeunload', warn)
+    return () => { mounted.current = false; window.removeEventListener('beforeunload', warn) }
+  }, [])
+  const apply = useCallback((next: Quiz | null, replace: boolean) => {
+    saved.current = next; setSession(next)
+    if (replace) {
+      const text = Object.fromEntries(next?.questions.map(q => [q.id, q.answer]) ?? [])
+      draft.current = text; setAnswers(text); assistance.current = next?.assisted ?? false; setAssisted(assistance.current)
+      setActive(0); setConflict(false)
+    }
+    if (next) sessionStorage.setItem('sensei-agent:selected:' + mode, next.id)
+    else sessionStorage.removeItem('sensei-agent:selected:' + mode)
+  }, [mode])
+  const refresh = useCallback(async () => {
+    const state = await api.query<AgentState>('state')
+    setProfile((mode === 'Work' ? state.workProfile : state.profile) ?? { signedIn: false })
+    const list = await api.query<Quiz[]>(qualify('quiz.list'), { root: rootRef.current })
+    setSessions(list)
+    return list
+  }, [mode, qualify])
+  const failure = useCallback((e: unknown) => {
+    const code = e instanceof api.AgentError ? e.code : 'request_failed'
+    if (mounted.current) { setError(code); if (code === 'code_check_revision_changed') setConflict(true) }
+  }, [])
+  const initialize = useCallback(async () => {
+    setBusy('connect'); setError('')
+    try {
+      const connection = await api.connect()
+      rootRef.current = connection.root; setRoot(connection.root)
+      if (mode === 'Work' && !connection.state.workSupported) { setMode('Personal'); return }
+      localStorage.setItem('sensei-agent:mode', mode)
+      setProfile((mode === 'Work' ? connection.state.workProfile : connection.state.profile) ?? { signedIn: false })
+      const pending = api.pendingOperation()
+      if (pending) {
+        try { const result = await api.resume<Quiz | null>(pending); if (result?.questions) apply(result, true) }
+        catch (e) { failure(e); api.forgetOperation() }
+      }
+      const list = await refresh()
+      const selected = new URLSearchParams(location.search).get('session') ?? sessionStorage.getItem('sensei-agent:selected:' + mode)
+      if (!saved.current && selected && list.some(s => s.id === selected)) apply(await api.query<Quiz>(qualify('quiz.get'), { id: selected }), true)
+      setReady(true)
+    } catch (e) { failure(e) }
+    finally { setBusy('') }
+  }, [apply, failure, refresh, mode, qualify])
+  useEffect(() => { void initialize() }, [initialize])
+
+  const save = useCallback(async () => {
+    const current = saved.current
+    if (!current || current.completedAt) return
+    const text = { ...draft.current }, usedHelp = assistance.current
+    if (current.assisted === usedHelp && current.questions.every(q => q.answer === text[q.id])) return
+    setSaving(true)
+    try {
+      const next = await api.run<Quiz>(qualify('quiz.answers'), { id: current.id, revision: current.revision, answers: text, assisted: usedHelp })
+      apply(next, false)
+    } finally { if (mounted.current) setSaving(false) }
+  }, [apply, qualify])
+  useEffect(() => {
+    if (!dirty || conflict || busy) return
+    const timeout = setTimeout(() => { queue.current = queue.current.then(save).catch(failure) }, 650)
+    return () => clearTimeout(timeout)
+  }, [answers, assisted, dirty, conflict, busy, save, failure])
+  async function flush() { await queue.current; if (conflict) throw new api.AgentError('code_check_revision_changed'); await save() }
+  async function perform(method: string, params: object = {}) {
+    if (busy) return
+    setBusy(method); setError(''); setNotice('')
+    try {
+      await flush()
+      if (method === 'quiz.preview') { setPreview(null); setTarget(null); const next = await api.query<Preview>(qualify(method), params); setPreview(next); apply(null, true) }
+      else if (method !== 'save') {
+        const result = await api.run<Quiz>(qualify(method), params)
+        if (result?.questions) { apply(result, true); setPreview(null); setTarget(null) }
+        if (method === 'quiz.test') setNotice('Model connection succeeded.')
+        if (method === 'auth.logout') { apply(null, true); setPreview(null) }
+      }
+      await refresh()
+    } catch (e) { failure(e) }
+    finally { setBusy('') }
+  }
+  async function changeMode(next: 'Personal' | 'Work') {
+    try { await flush(); apply(null, true); setPreview(null); setTarget(null); setError(''); setMode(next); localStorage.setItem('sensei-agent:mode', next) }
+    catch (e) { failure(e) }
+  }
+  async function select(item: Quiz | null) {
+    setBusy('open'); setError('')
+    try { await flush(); apply(item ? await api.query<Quiz>(qualify('quiz.get'), { id: item.id }) : null, true); setPreview(null) }
+    catch (e) { failure(e) }
+    finally { setBusy('') }
+  }
+  function edit(id: string, text: string) { draft.current = { ...draft.current, [id]: text }; setAnswers(draft.current); setNotice('') }
+  async function recover() {
+    setBusy('recover'); setError('')
+    try {
+      const pending = api.pendingOperation()
+      if (pending) {
+        const result = await api.resume<Quiz | null>(pending)
+        if (result?.questions) {
+          if (result.completedAt && saved.current?.id === result.id && result.questions.some(q => q.answer !== draft.current[q.id])) {
+            setConflict(true); setError('code_check_revision_changed')
+          } else apply(result, !!result.completedAt || !saved.current || saved.current.id !== result.id)
+        }
+      }
+      await refresh()
+    } catch (e) { failure(e) }
+    finally { setBusy('') }
+  }
+  async function copyAnswers() {
+    try { await navigator.clipboard.writeText(session?.questions.map(q => q.prompt + '\n\n' + (draft.current[q.id] ?? '')).join('\n\n---\n\n') ?? ''); setNotice('Answers copied.') }
+    catch { setError('request_failed') }
+  }
+  async function loadSaved() {
+    if (!session || !window.confirm(t('Replace the text in this window with saved answers? Copy any unsaved text first.'))) return
+    try { apply(await api.query<Quiz>(qualify('quiz.get'), { id: session.id }), true); setError('') } catch (e) { failure(e) }
+  }
+  const messages: Record<string, Message> = {
+    work_sign_in_required: 'Sign in with a Work account.',
+    work_repository_remote_unavailable: 'Local remotes could not be read. Preview the code again.',
+    work_repository_remote_limit: 'This repository has more than 128 remotes. Repository matching is unavailable.',
+    work_repository_selection_required: 'Select an authorized project and repository.',
+    work_repository_remote_mismatch: 'The local remote does not match the selected company repository. Preview the code again.',
+    work_model_recipient_changed: 'The company model changed. Preview the code and confirm the current recipient again.',
+    work_model_connection_disabled_or_key_unavailable: 'The company model is unavailable. Ask the company manager to configure it.',
+    work_access_denied_sign_in_or_check_assignments: 'Work access was denied. Check repository assignments and GitLab access.',
+    work_model_access_unavailable: 'Could not load Work access. Check the Sensei++ server and retry.',
+    work_model_key_rejected_contact_manager: 'The provider rejected the company key. Contact the company manager.',
+    work_model_outcome_unknown_explicit_retry_required: 'The model response was not received. Inspect saved checks before retrying.',
+    work_model_invalid_output: 'The company model returned an invalid response. Saved answers remain available.',
+    work_client_unavailable: 'Restart the agent with the current build to enable Work connections.',
+    launch_required: 'Launch the UI again from the CLI. The one-time link may have expired or already been used.',
+    host_unavailable: 'The local agent is unavailable. Restart it and reconnect; saved answers remain on this device.',
+    code_check_revision_changed: 'This check changed in another window. Copy the current answers before loading the saved version.',
+    stage_changed_preview_again: 'The staged code changed. Preview it again before generating questions.',
+    code_check_account_mismatch: 'Sign in to the account that owns this check.', sign_in_required: 'Sign in to the account that owns this check.',
+    stage_is_empty: 'No staged source files. Stage a change in Git, then preview it.',
+    answer_every_question_first: 'Answer every question before requesting feedback.', codex_cli_not_found: 'Codex CLI was not found. Install it and sign in, then try again.',
+    cancelled: 'The action was cancelled. Saved answers remain available.', operation_in_progress: 'Another action is running. Wait for it or cancel it.',
+    operation_unknown: 'The operation is no longer available. Inspect saved checks before starting it again.',
+    operation_unresolved: 'Another action is running. Wait for it or cancel it.',
+    codex_cli_failed: 'The model request did not complete. Saved answers remain available; retry explicitly.', codex_invalid_response: 'The model request did not complete. Saved answers remain available; retry explicitly.',
+  }
+  const errorView = error && <div className="error-banner" role="alert"><p>{t(messages[error] ?? 'The action failed. Saved answers remain available. Reconnect or retry the action.')}</p><code>{error}</code><div className="actions">
+    {conflict ? <><button onClick={() => void copyAnswers()}>{t('Copy answers')}</button><button onClick={() => void loadSaved()}>{t('Load saved answers')}</button></> : <button disabled={!!busy} onClick={() => void (ready ? recover() : initialize())}>{t(ready ? 'Recover operation' : 'Reconnect')}</button>}
+  </div></div>
+  const question = session?.questions[active]
+  const source = session?.sourcePreview ?? preview
+  const stateText = saving ? 'Saving locally…' : dirty ? 'Unsaved changes' : 'Saved locally'
+  const busyLabel: Message = busy === 'quiz.generate' ? 'Generating questions…' : busy === 'quiz.grade' || busy === 'quiz.reassess' ? 'Grading saved answers…' : busy === 'quiz.sync' ? 'Synchronizing result…' : busy === 'connect' || busy === 'recover' ? 'Reconnecting to the operation…' : 'Working…'
+  let resultUrl: string | null = null
+  if (session?.receipt && profile.issuer) {
+    try { const url = new URL(session.receipt.path, profile.issuer); if (url.origin === new URL(profile.issuer).origin && url.pathname.startsWith('/learn/code-checks')) resultUrl = url.href } catch { /* Invalid receipt destinations are not offered. */ }
+  }
+  return <div className="agent-app">
+    <header className="app-header"><a className="brand" href="#" onClick={e => { e.preventDefault(); if (!busy) void select(null) }} aria-label="Sensei++"><span className="brand-symbol"><Braces size={25} /></span><strong>Sensei<span>++</span></strong></a><span className="header-product">{t('Local agent')}</span><div className="header-controls">
+      <label className="sr-only" htmlFor="account-type">{t('Account type')}</label><select id="account-type" value={mode} disabled={!!busy || conflict || !!api.pendingOperation()} onChange={e => void changeMode(e.target.value as 'Personal' | 'Work')}><option value="Work">{t('Work account')}</option><option value="Personal">{t('Personal account')}</option></select>
+      <label className="sr-only" htmlFor="locale">{t('Language')}</label><select id="locale" value={locale} onChange={e => setLocale(e.target.value as 'en' | 'ru')}><option value="en">EN</option><option value="ru">RU</option></select>
+      <button className="icon-button" aria-label={t('Appearance')} title={t(dark ? 'Light' : 'Dark')} onClick={() => setDark(!dark)}>{dark ? <Sun /> : <Moon />}</button>
+      <button className="icon-button" aria-label={t(settings ? 'Close settings' : 'Settings')} aria-expanded={settings} onClick={() => setSettings(!settings)}><Settings2 /></button>
+    </div></header>
+    {!ready ? <main className="startup"><h1>{t('Code checks')}</h1>{busy && <p role="status">{t('Loading local session…')}</p>}{errorView}<p>{t('Start the agent from a Git repository.')}</p><code>sensei-agent ui</code></main> : <>
+      <div className="repo-bar"><FolderGit2 size={20} /><span className="repo-path">{root}</span><span className="account">{profile.signedIn ? profile.displayName : t('Not signed in')}</span></div>
+      {settings && <section className="settings-panel" aria-label={t('Settings')}>
+        <div><h2>{t(mode === 'Work' ? 'Work connection' : 'Personal connection')}</h2>{profile.signedIn ? <><p>{profile.issuer}</p><button disabled={!!busy || dirty} onClick={() => void perform('auth.logout')}><LogOut size={17} />{t('Sign out')}</button></> : <form onSubmit={e => { e.preventDefault(); void perform('auth.login', { server, allowInsecureLoopback: allowHttp }) }}><label htmlFor="server">{t('Sensei++ server')}</label><input id="server" type="url" required value={server} onChange={e => setServer(e.target.value)} /><label className="check-label"><input type="checkbox" checked={allowHttp} onChange={e => setAllowHttp(e.target.checked)} />{t('Allow HTTP for a local server')}</label><p>{t(mode === 'Work' ? 'Authorize a Work account in the browser. Personal and Work connections are stored separately.' : 'Authorize a Personal account in the browser for own-project checks.')}</p><button className="primary" disabled={!!busy}><LogIn size={17} />{t(mode === 'Work' ? 'Sign in to Work' : 'Sign in to Personal')}</button></form>}</div>
+        <div><h2>{t('Model connection')}</h2>{mode === 'Work' ? <p>{t('Work checks use the company model. Access and recipient are checked for the selected repository before sending code.')}</p> : <><p>{t('Codex CLI uses its existing login and settings.')}</p><p>{t('Testing sends a request to the model.')}</p><button disabled={!!busy} onClick={() => void perform('quiz.test')}>{t('Test Codex CLI')}</button></>}</div>
+      </section>}
+      <div className="app-body"><aside className="history-panel" aria-label={t('Session history')}><div className="history-heading"><History size={18} /><h2>{t('Session history')}</h2></div><button className="new-check" disabled={!!busy || conflict} onClick={() => void select(null)}><FileCode2 size={18} />{t('New check')}</button>
+        {!sessions.length && <p className="empty-history">{t('No saved checks.')}</p>}
+        <nav>{sessions.map(item => <button key={item.id} className={`session-item ${session?.id === item.id ? 'selected' : ''}`} aria-current={session?.id === item.id ? 'page' : undefined} disabled={!!busy || conflict} onClick={() => void select(item)}><strong>{item.title}</strong><span>{new Date(item.createdAt).toLocaleDateString(locale === 'ru' ? 'ru-RU' : 'en-US')} · {t(item.receipt ? 'Synced' : item.completedAt ? mode === 'Work' ? 'Saved locally' : 'Not synced' : 'In progress')}</span></button>)}</nav>
+        <div className="storage-note"><ShieldCheck size={19} /><p>{t('Saved answers are protected on this Windows device.')}</p></div>
+      </aside><main className="workspace-main"><div className="page-heading"><h1>{session?.title ?? t('Code checks')}</h1>{session && <SaveIndicator icon={<Save size={16} />} text={t(stateText)} />}</div>
+        {errorView}{notice && <p className="notice" role="status">{t(notice as Message)}</p>}
+        {busy && <div className="busy-banner" role="status"><span>{t(busyLabel)}</span>{(api.pendingOperation() || ['quiz.generate', 'quiz.grade', 'quiz.reassess', 'quiz.sync', 'quiz.test', 'auth.login'].includes(busy)) && <button onClick={() => void api.cancel().catch(failure)}><X size={16} />{t('Cancel operation')}</button>}</div>}
+        {!session && !preview && <section className="new-session"><div className="source-emblem"><FileCode2 size={40} /></div><h2>{t('Staged changes')}</h2><p>{t('Select a saved check or preview staged changes.')}</p><button className="primary" disabled={!!busy || mode === 'Work' && !profile.signedIn} onClick={() => void perform('quiz.preview', { root })}><Play size={18} />{t('Preview staged code')}</button>{!profile.signedIn && <button onClick={() => setSettings(true)}><LogIn size={18} />{t('Sign in')}</button>}</section>}
+        {preview && !session && <section><div className="section-toolbar"><h2>{t('Source preview')}</h2><span>{preview.files.length} {t('Files').toLowerCase()}</span></div><ul className="file-list">{preview.files.map(file => <li key={file}><FileCode2 size={15} /><code>{file}</code></li>)}</ul><CodeEditor value={preview.sourceText} onChange={() => {}} disabled label={t('Source preview')} /><div className="processing-note"><h3>{t('Source processing')}</h3>{mode === 'Work' ? <>{preview.workRemotes && <><h3>{t('Local remotes')}</h3><ul className="remote-list">{preview.workRemotes?.map(remote => <li key={remote.name}><strong>{remote.name}</strong><span>{remote.identities.join(', ')}</span>{remote.hasUnsupportedAddress && <span>{t('Unsupported remote address')}</span>}{!preview.workTargets?.some(x => x.matchedRemotes?.includes(remote.name)) && <span>{t('No authorized match')}</span>}</li>)}</ul>{!preview.workRemotes?.length && <p>{t('No local remotes configured.')}</p>}</>}<label htmlFor="work-repository">{t('Project and repository')}</label><select id="work-repository" value={target ? target.repository.projectId + ':' + target.repository.repositoryId : ''} disabled={!!busy} onChange={e => setTarget(preview.workTargets?.find(x => x.repository.projectId + ':' + x.repository.repositoryId === e.target.value) ?? null)}><option value="">{t('Select a repository')}</option>{preview.workTargets?.map(x => <option key={x.repository.projectId + ':' + x.repository.repositoryId} value={x.repository.projectId + ':' + x.repository.repositoryId}>{x.repository.projectName} / {x.repository.name}{x.matchedRemotes?.length ? ' — ' + x.matchedRemotes.join(', ') : ''}</option>)}</select>{target && <dl className="recipient-details"><dt>{t('Model')}</dt><dd>{target.model.model}</dd><dt>{t('Recipient')}</dt><dd>{target.model.endpoint}</dd><dt>{t('Rules revision')}</dt><dd>{target.rulesRevision}</dd></dl>}<p>{t('Code and answers are sent directly from this device to the selected company model. Provider credentials stay in the agent.')}</p></> : <p>{t('The preview is sent through Codex CLI to the configured model when questions are generated.')}</p>}<p>{t('The full source preview stays in protected local history.')}</p></div>{generationBlock && <p id="generation-block-reason" className="generation-block" role="status">{t(generationBlock)}</p>}<div className="actions"><button className="primary" disabled={generationBlock !== null} aria-describedby={generationBlock ? 'generation-block-reason' : undefined} onClick={() => void perform('quiz.generate', { root, fingerprint: preview.fingerprint, ...(target && mode === 'Work' ? { selection: { projectId: target.repository.projectId, repositoryId: target.repository.repositoryId, recipientRevision: target.model.recipientRevision } } : {}) })}>{t('Generate questions')}<ChevronRight size={18} /></button>{!profile.signedIn && <button onClick={() => setSettings(true)}>{t('Sign in')}</button>}<button disabled={!!busy} onClick={() => void perform('quiz.preview', { root })}><RefreshCw size={16} />{t('Preview staged code')}</button></div></section>}
+        {session && question && <>
+          {session.work && <p className="work-context">{session.work.repository.projectName} / {session.work.repository.name} · {session.work.model.model} · {session.work.model.endpoint}</p>}
+          <QuizProgress count={session.questions.length} current={active} label={t('Choose a question')} answered={session.questions.map(q => !!answers[q.id]?.trim())} onSelect={index => { setActive(index); requestAnimationFrame(() => document.getElementById('active-question')?.focus()) }} />
+          <QuizWorkspace context={<>{!source && <h2>{t('Original source preview')}</h2>}{source ? <details open className="source-details"><summary>{t('Original source preview')}</summary><p className="source-caption">{t('Local source is read-only.')}</p><div className="file-list">{source.files.map(file => <code key={file}>{file}</code>)}</div><CodeEditor value={source.sourceText} onChange={() => {}} disabled label={t('Original source preview')} /></details> : <p className="context-missing">{t('The full original preview is unavailable for this older check. Saved code references are shown below.')}</p>}<h3>{t('Saved code reference')}</h3><pre className="code-reference">{question.codeReference}</pre></>}>
+            <div className="question-heading"><span>{t('Question')} {active + 1} / {session.questions.length}</span><h2 id="active-question" tabIndex={-1} key={question.id}>{question.prompt}</h2></div>
+            <AnswerField id="quiz-answer" label={t('Your answer')} value={answers[question.id] ?? ''} onChange={text => edit(question.id, text)} disabled={!!session.completedAt || !!busy} />
+            {session.completedAt && <FeedbackPanel><div className="section-toolbar"><h3>{t('AI feedback')}</h3><strong>{question.score === null ? t('Unassessed') : `${Math.round(question.score * 100)}%`}</strong></div><p className="feedback-text">{question.feedback}</p>{question.rubric && <details><summary>{t('Expected reasoning')}</summary><p className="feedback-text">{question.rubric}</p></details>}</FeedbackPanel>}
+          </QuizWorkspace>
+          {!session.completedAt ? <footer className="quiz-footer"><label className="check-label"><input type="checkbox" checked={assisted} disabled={!!busy} onChange={e => { assistance.current = e.target.checked; setAssisted(e.target.checked) }} />{t('I used hints or AI when answering')}</label><p>{t('Answer grading also uses the configured model.')}</p><div className="actions"><button disabled={!!busy || conflict || !dirty || saving} onClick={() => void perform('save')}><Save size={17} />{t('Save answers')}</button><button className="primary" disabled={!!busy || conflict || session.questions.some(q => !answers[q.id]?.trim())} onClick={() => void perform('quiz.grade', { id: session.id })}>{t('Get AI feedback')}<ChevronRight size={18} /></button></div></footer> : <footer className="quiz-footer"><div className="result-state"><ShieldCheck size={18} />{t(mode === 'Work' ? 'Saved locally' : session.receipt ? 'Synced' : 'Not synced')}</div>{mode === 'Work' && <p>{t('The Work result is saved locally. Final cards for the project lead are not available in this version. Personal estimates are unchanged.')}</p>}{mode === 'Personal' && !session.receipt && <p>{t('Sync sends questions, answers, linked code lines and results to the signed-in Sensei++ server.')} <strong>{profile.issuer}</strong></p>}<div className="actions">{mode === 'Personal' && !session.receipt && <button className="primary" disabled={!!busy} onClick={() => void perform('quiz.sync', { id: session.id })}><Upload size={17} />{t('Sync result')}</button>}{resultUrl && <a className="button-link" href={resultUrl} target="_blank" rel="noreferrer">{t('Open result on Sensei++')}</a>}<button disabled={!!busy} onClick={() => void perform('quiz.reassess', { id: session.id })}><RefreshCw size={17} />{t('Reassess saved answers')}</button></div></footer>}
+        </>}
+      </main></div>
+    </>}
+  </div>
+}
+createRoot(document.getElementById('root')!).render(<App />)

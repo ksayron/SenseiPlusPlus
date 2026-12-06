@@ -25,10 +25,8 @@ public static class ProfileEndpoints
                 var focus = await db.Set<DeveloperFocus>().AsNoTracking().SingleOrDefaultAsync(x => x.OwnerId == owner, ct);
                 var summaries = (await knowledge.Summaries(owner, null, ct)).ToDictionary(x => x.ConceptId);
                 var concepts = await db.Set<Concept>().AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Key).ToArrayAsync(ct);
-                var activeCode = await (from contribution in db.Set<CodeQuizConceptContribution>().AsNoTracking()
-                    join observation in db.Set<EvidenceObservation>().AsNoTracking() on contribution.ObservationId equals observation.Id
-                    where contribution.OwnerId == owner && observation.OwnerId == owner && contribution.IsCurrent && observation.Status == EvidenceStatus.Active
-                    select contribution).ToArrayAsync(ct);
+                var checkPayloads = await db.Set<CodeQuizAssessment>().AsNoTracking().Where(x=>x.OwnerId==owner).Select(x=>x.PayloadJson).ToArrayAsync(ct);
+                var checkConcepts = checkPayloads.Select(json=>JsonSerializer.Deserialize<CodeQuizImport>(json,CodeQuizContract.Json)!).SelectMany(p=>p.Questions.SelectMany(CodeQuizContract.Concepts).Distinct()).ToArray();
                 var changes = await KnowledgeHistory.Read(db, owner, null, ct);
                 var technologies = await WorkStack.Read(db, owner, ct);
                 var retainedWork = await Sensei.Host.AccountLinks.WorkKnowledgeProjection.Concepts(db, owner, ct);
@@ -38,13 +36,17 @@ public static class ProfileEndpoints
                 var materialIds = await db.Set<MaterialLocalization>().Where(x => x.Available && (x.PackVersionId == null || published.Contains(x.PackVersionId.Value))).Select(x => new { x.Id, x.ConceptId, x.MaterialId }).ToArrayAsync(ct);
                 var materialLinks = await db.Set<MaterialConcept>().AsNoTracking().ToArrayAsync(ct);
                 var exerciseConcepts = await db.Set<ExerciseVersion>().Where(x => x.Available && (x.PackVersionId == null || published.Contains(x.PackVersionId.Value))).Select(x => x.PrimaryConceptId).Distinct().ToArrayAsync(ct);
+                var practice = await db.Set<PracticeEvidence>().AsNoTracking().Where(x => x.OwnerId == owner).ToArrayAsync(ct);
                 var topics = concepts.Select(x => new
                 {
                     x.Id, x.Name, x.Key, x.Description,
                     isFolder = children.Contains(x.Id) && !materialIds.Any(m => m.ConceptId == x.Id || materialLinks.Any(l => l.MaterialId == m.MaterialId && l.ConceptId == x.Id)) && !exerciseConcepts.Contains(x.Id) && !summaries.ContainsKey(x.Id),
-                    estimate = summaries.GetValueOrDefault(x.Id)?.InternalEstimate,
-                    learningFamilies = summaries.GetValueOrDefault(x.Id)?.FamilyCount ?? 0,
-                    codeChecks = activeCode.Count(a => a.ConceptId == x.Id)
+                    estimate = PracticeEstimatePolicy.Estimate(practice.Where(p => p.ConceptId == x.Id)),
+                    practiceEstimate = PracticeEstimatePolicy.Estimate(practice.Where(p => p.ConceptId == x.Id)),
+                    experienceEstimate = retainedWork.SingleOrDefault(w => w.ConceptId == x.Id)?.Value,
+                    practiceHelpCount = practice.Count(p => p.ConceptId == x.Id && p.Weight < 1),
+                    learningFamilies = practice.Where(p => p.ConceptId == x.Id).Select(p=>p.Family).Distinct().Count(),
+                    codeChecks = checkConcepts.Count(id => id == x.Id)
                 }).ToArray();
                 return Results.Ok(new
                 {
@@ -55,7 +57,7 @@ public static class ProfileEndpoints
                     specializations = DeveloperSpecializations.All,
                     statistics = new
                     {
-                        assessedTopics = topics.Count(x => x.estimate is not null), totalTopics = topics.Count(x => !x.isFolder),
+                        assessedTopics = topics.Count(x => x.practiceEstimate is not null || x.experienceEstimate is not null), totalTopics = topics.Count(x => !x.isFolder),
                         codeChecks = await db.Set<CodeQuizAssessment>().CountAsync(x => x.OwnerId == owner, ct)
                     },
                     topics,

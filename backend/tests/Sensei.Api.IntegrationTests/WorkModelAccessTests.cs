@@ -31,9 +31,10 @@ public sealed class WorkModelAccessTests(PostgreSqlFixture fixture)
     private sealed class Permissions : IExternalRepositoryPermissions
     {
         public ExternalRepositoryDecision Decision = ExternalRepositoryDecision.Allowed;
+        public bool Expired;
         public int Checks;
         public Task<ExternalRepositoryDecision> ReadAsync(Guid o, Guid u, Guid r, CancellationToken ct) { Checks++; return Task.FromResult(Decision); }
-        public Task<ExternalRepositoryPermission> InspectAsync(Guid o, Guid u, Guid r, CancellationToken ct) => Task.FromResult(new ExternalRepositoryPermission(Decision, "GitLab.com", "", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMinutes(5)));
+        public Task<ExternalRepositoryPermission> InspectAsync(Guid o, Guid u, Guid r, CancellationToken ct) => Task.FromResult(new ExternalRepositoryPermission(Decision, "GitLab.com", "", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMinutes(Expired ? -1 : 5)));
     }
     private sealed class Factory(string connection, Permissions permissions, Uri? native = null, string? ring = null) : SenseiWebApplicationFactory(connection, testOwners: false)
     {
@@ -161,10 +162,59 @@ public sealed class WorkModelAccessTests(PostgreSqlFixture fixture)
     }
 
     [Fact]
+    public async Task Remote_candidates_require_current_company_membership_assignment_and_unexpired_permission()
+    {
+        await using var h = new Harness(fixture.ConnectionString); await h.Seed();
+        Guid secondId;
+        await using (var scope = h.Factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+            var second = RegisteredRepository.Register(h.Company, "API", "git@gitlab.com:example/api.git", DateTimeOffset.UtcNow); secondId = second.Id;
+            var unassigned = RegisteredRepository.Register(h.Company, "Unassigned", "https://gitlab.com/example/unassigned", DateTimeOffset.UtcNow);
+            var other = Organization.Create("Other company", DateTimeOffset.UtcNow);
+            var sameRemote = RegisteredRepository.Register(other.Id, "Other repository", "https://gitlab.com/example/repository.git", DateTimeOffset.UtcNow);
+            db.AddRange(second, unassigned, other, sameRemote,
+                ProjectRepository.Link(h.Company, h.Project, second.Id), ProjectRepository.Link(h.Company, h.Project, unassigned.Id),
+                RepositoryAssignment.Assign(h.Company, h.Project, second.Id, h.Employee.Id));
+            await db.SaveChangesAsync();
+        }
+        using var browser = await h.Login(h.Employee); using var cli = h.Client(false); await Authorize(browser, cli);
+        async Task<JsonElement[]> Candidates()
+        {
+            var response = await cli.GetAsync("/api/v1/agent/work/repositories");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode); Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
+            return (await Json(response)).EnumerateArray().ToArray();
+        }
+        var candidates = await Candidates(); Assert.Equal(2, candidates.Length);
+        Assert.All(candidates, x => { Assert.Equal(h.Company, x.GetProperty("organizationId").GetGuid()); Assert.Equal(h.Project, x.GetProperty("projectId").GetGuid()); });
+        Assert.Contains(candidates, x => x.GetProperty("repositoryId").GetGuid() == secondId);
+        foreach (var decision in new[] { ExternalRepositoryDecision.Unknown, ExternalRepositoryDecision.Denied })
+        {
+            h.Permissions.Decision = decision; Assert.Empty(await Candidates());
+            Assert.Equal(HttpStatusCode.Forbidden, (await cli.GetAsync(h.Path + "/quiz-context")).StatusCode);
+        }
+        h.Permissions.Decision = ExternalRepositoryDecision.Allowed; h.Permissions.Expired = true;
+        Assert.Empty(await Candidates()); Assert.Equal(HttpStatusCode.Forbidden, (await cli.GetAsync(h.Path + "/quiz-context")).StatusCode);
+        h.Permissions.Expired = false;
+        await using (var scope = h.Factory.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<SenseiDbContext>().Set<RepositoryAssignment>().Where(x => x.OwnerId == h.Employee.Id).ExecuteDeleteAsync();
+        Assert.Empty(await Candidates()); Assert.Equal(HttpStatusCode.NotFound, (await cli.GetAsync(h.Path + "/quiz-context")).StatusCode);
+    }
+
+    [Fact]
     public async Task Work_grant_is_separate_refreshable_revocable_and_cookie_cannot_issue_credentials()
     {
         await using var h = new Harness(fixture.ConnectionString); await h.Seed(); using var browser = await h.Login(h.Employee); using var cli = h.Client(false);
         var tokens = await Authorize(browser, cli);
+        var repositories = await cli.GetFromJsonAsync<JsonElement>("/api/v1/agent/work/repositories");
+        Assert.Contains(repositories.EnumerateArray(), x => x.GetProperty("repositoryId").GetGuid() == h.Repository);
+        var context = await cli.GetAsync(h.Path + "/quiz-context"); Assert.Equal(HttpStatusCode.OK, context.StatusCode);
+        Assert.Equal("no-store", context.Headers.CacheControl?.ToString()); Assert.DoesNotContain(Key, await context.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.GetAsync(h.Path + "/quiz-context")).StatusCode);
+        h.Permissions.Decision = ExternalRepositoryDecision.Denied;
+        Assert.Equal(HttpStatusCode.Forbidden, (await cli.GetAsync(h.Path + "/quiz-context")).StatusCode);
+        h.Permissions.Decision = ExternalRepositoryDecision.Allowed;
+
         Assert.Equal(h.Company, (await cli.GetFromJsonAsync<JsonElement>("/api/v1/agent/work/profile")).GetProperty("organizationId").GetGuid());
         Assert.Equal(HttpStatusCode.Forbidden, (await cli.GetAsync("/api/v1/agent/concepts")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await browser.PostAsJsonAsync(h.Path + "/model-credential", new { expectedRecipientRevision = 1, requestId = Guid.NewGuid() })).StatusCode);
