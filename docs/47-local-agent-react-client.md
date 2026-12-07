@@ -1,6 +1,6 @@
 # Local React agent client
 
-Accepted on 6 December 2026. This Windows release provides Work and Personal code-understanding checks in a separate React SPA served by the installed .NET agent. It implements the first client slice of #61/#62. Work is the default mode. Exact matching of local Git remotes to authorized company repositories is included. Findings, final Work cards and delivery to project leads (#64–68) remain separate work.
+Accepted on 6 December 2026. This Windows release provides Work and Personal code-understanding checks in a separate React SPA served by the installed .NET agent. It implements the first client slice of #61/#62. Work is the default mode. Exact matching of local Git remotes to authorized company repositories is included. Findings and the full review/demo flow remain separate work. Final cards for the current quiz, lead/observer delivery and optional Personal summaries are now implemented; see [report cards](48-report-cards.md).
 
 ## Build and launch
 
@@ -34,17 +34,17 @@ VS Code adds **Sensei++: Open agent UI in browser** (localized in Russian). It o
 3. Answer the four existing free-text questions with code visible beside the answer. Direct question navigation preserves input. Wide windows use two columns; narrow windows stack the source and answer and allow source context to collapse.
 4. Wait for **Saved locally**. Answers are saved through the agent with revision checks; browser storage contains local connection/operation identifiers and appearance preferences, not a durable copy of source or answers.
 5. Request AI feedback. Saved answers remain available after a provider failure or cancellation. Completed answers stay immutable; reassessment uses the existing saved-answer/replacement behavior.
-6. Work feedback remains in protected local history and does not update Personal estimates or send a final card to the project lead. For Personal, explicitly synchronize the result. The existing import sends questions, answers, quoted code lines and results to the signed-in Sensei++ server. The full retained source preview is not added to that payload. A successful receipt enables the link to the server result.
+6. Grading saves the result in protected local history. Prepare report drafts, inspect the exact destination preview and explicitly send a Work report or save a Personal report. Work→Personal uses separate policy/link/consent and a second confirmation in Personal; see [report cards](48-report-cards.md). For Personal own projects, the confirmed report uses the existing synchronization operation. The existing import sends questions, answers, quoted code lines and results to the signed-in Sensei++ server. The full retained source preview is not added to that payload. A successful receipt enables the link to the server result.
 
 Saved local checks can be read and edited while the Sensei server is unavailable, using the existing local account identity. Generation, grading and sync keep their existing server/provider requirements. A provider or infrastructure failure is never displayed as an incorrect answer.
 
 ## Work access and saved checks
 
-The Work grant requests `openid profile offline_access work:model:invoke`; it never requests Personal import scopes. `/api/v1/agent/work/repositories` lists assigned repositories with verified GitLab access. `/quiz-context` rechecks membership, assignment and external permission before returning the repository, current company-model metadata, active concept identifiers and project rules. Being a company manager alone does not bypass repository assignment. Register and assign the actual backend repository, not its parent directory; SSH and HTTPS forms of the same exact GitLab host/path match.
+The Work grant requests `openid profile offline_access work:model:invoke work:reports:write`; it never requests Personal import scopes. `/api/v1/agent/work/repositories` lists assigned repositories with verified GitLab access. `/quiz-context` rechecks membership, assignment and external permission before returning the repository, current company-model metadata, active concept identifiers and project rules. Being a company manager alone does not bypass repository assignment. Register and assign the actual backend repository, not its parent directory; SSH and HTTPS forms of the same exact GitLab host/path match.
 
-Every model call obtains a fresh, short-lived company credential after rechecking access and the confirmed recipient revision. Rules are pinned for the check, source/answers remain untrusted input, and logout or account replacement cancels an in-flight request. Work history is stored separately in `work-code-quiz-sessions.protected` and bound to the original owner, issuer, company and repository. Generation snapshots the original preview; grading saved answers continues to use it after later Git-index changes. Work does not call the Personal baseline, import or estimate updater.
+Every model call obtains a fresh, short-lived company credential after rechecking access and the confirmed recipient revision. Rules are pinned for the check, source/answers remain untrusted input, and logout or account replacement cancels an in-flight request. Work history is stored separately in `work-code-quiz-sessions.protected` and bound to the original owner, issuer, company and repository. Generation snapshots the original preview; grading saved answers continues to use it after later Git-index changes. Work grading does not call the Personal baseline, import or estimate updater. The optional private-report action separately obtains scoped consent and uses the corporate model to propose exact experience updates.
 
-The first usable Work flow is code preview → four questions → saved answers → local AI feedback. A failed access check needs assignment/GitLab permission recovery; it is not an incorrect answer. Final Work reports and lead delivery are not implemented by this slice.
+The first usable Work flow is code preview → four questions → saved answers → local AI feedback. A failed access check needs assignment/GitLab permission recovery; it is not an incorrect answer. Final reports and lead/observer delivery for this quiz are described in [report cards](48-report-cards.md); this does not imply full code-review completion.
 
 ## Architecture decision for #61
 
@@ -116,6 +116,23 @@ The Work follow-up passed 50 agent tests, four Work OAuth/permission integration
 
 On 6 December 2026 the owner completed the real Work flow on Burmalda: Work sign-in, authorized staged-code preview, company-model questions, answers beside code, AI feedback and local results. The owner accepted this as verification of the current agent UI's main scenario and authorized merging the first release and closing #59, #61 and #62.
 
-For #62, the accepted first release is the locally served React client over the existing code-understanding workflow, rather than the complete future Work review. Findings, clarification conversations, final editable cards and delivery remain tracked by #64–68. The four-question assessment's strictness and repeated coverage were discussed; no grading/dialogue redesign is included in this delivery. Model failures and permission failures remain separate from incorrect answers.
+For #62, the accepted first release is the locally served React client over the existing code-understanding workflow, rather than the complete future Work review. Findings and clarification conversations remain tracked by #64–66. Final editable cards and delivery for the current quiz are now described in [report cards](48-report-cards.md); #67–68 retain their broader full-review acceptance scope. The four-question assessment's strictness and repeated coverage were discussed; no grading/dialogue redesign is included in this delivery. Model failures and permission failures remain separate from incorrect answers.
 
 CLI/VS Code launch adapters are included, but a fresh manual run of the installed IDE browser command remains unverified. The broader #34/#35 acceptance is not claimed by the owner's standalone CLI/browser rehearsal. Only Windows is declared for this release.
+
+
+## Staged context preview — issue #52
+
+The existing React agent client shows every staged path as included or excluded with a reason. Detected sensitive values are masked locally (`***`) while surrounding code remains available. Binary, unsupported encoding, credentials, ignored paths, submodules, links, conflicts and size limits appear in the exclusion list. No eligible content means no generation request.
+
+The default file selection respects the existing 100-file/2 MiB capture ceilings and the quiz's 100,000-character context ceiling. Checkboxes adjust whole-file inclusion without changing Git staging. Oversized individual files stay excluded; no hunk truncation is introduced. Selecting a file beyond a full budget may require deselecting another file first.
+
+Sensitive-value details identify an occurrence by path and original diff line. **Inspect locally** reveals only that occurrence in a temporary local preview. **Allow this occurrence** rebuilds the outgoing preview with that occurrence permitted; identical values elsewhere remain masked. Revealing is not consent to send, and closing the dialog preserves masking. Changing the file selection clears exceptions. Changing the staged revision invalidates existing exceptions and requires a fresh preview.
+
+`quiz.preview` accepts optional `review` decisions; `quiz.inspect` is a scoped local query. `quiz.generate` receives the same decisions and fingerprint, revalidates the staged revision and sanitized content before model processing, and rejects stale choices. The payload digest identifies the sanitized source; the preview fingerprint also binds the full manifest and consent decisions. The model sees only the included, permitted source, with an instruction that coverage may be partial.
+
+New saved checks retain that exact preview and read-only coverage in protected local history. Existing saved answers and older checks remain readable. Work review cards, company override policies and rule editing remain separate issues. Sensitive-value detection is heuristic; it does not guarantee discovery of every secret. Uncertain recognized content is excluded rather than sent.
+
+## Work review extension
+
+The existing questionnaire is now preceded by staged-code review and local finding resolution, with optional minor patch previews. Normal Work sending remains completion-based. An explicit unchecked HOTFIX bypasses both review and questionnaire. See [the implementation and verification boundaries](49-work-code-review.md).

@@ -24,7 +24,7 @@ Session setup and saved sessions use `/practice/session-setup` and `/practice/se
 
 `/practice/code-checks` contains saved questions, answers, feedback and per-check topic-estimate changes. Legacy `/learn/code-checks?check=...` receipts redirect there, preserving compatibility with installed extensions. Legacy learning-session URLs also redirect with their query and fragment intact.
 
-Work is reserved for future organization tasks and their linked completed or outstanding checks. There is no current Work navigation tab or organization implementation. Reflect and Experience remain retired.
+Work now lists company projects and final quiz report cards according to direct project roles. Personal Profile includes generic interview bullets beside experience-estimate changes from own-project checks and approved Work transfer. See [report cards](48-report-cards.md). Full review/findings remain separate; Reflect and Experience remain retired.
 
 ## Validation
 

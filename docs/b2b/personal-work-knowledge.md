@@ -2,6 +2,10 @@
 
 Status: accepted by the product owner on 5 December 2026; implemented locally for issues #70 and #71.
 
+## Report-card integration — 7 December 2026
+
+The current Work quiz now connects to scoped private assessment and report transfer. Both private reports and own-project imports may include an explicitly previewed, generic technical title/summary for copying into interview notes. This is the sole task-description exception below: employer/repository/internal names, corporate Q/A, raw code and URLs remain excluded. `AssistanceUsed` represents the current generic hints/AI checkbox without asserting a particular help source. See [the implemented flow, API, retention and validation boundaries](../48-report-cards.md).
+
 ## Decision and scope
 
 Personal and Work remain separate identities, sessions and data owners. An optional link relates one Personal account to one active Work account in both directions. Changing employers means ending the previous link and proving control of the new Work account. Email matching never creates this link.
@@ -13,7 +17,7 @@ The existing code/understanding review agent produces two independent outputs at
 
 There is no separate Personal agent. The review agent evaluates the effect of assessed answers, earlier Work attempts, assistance and limited task coverage on existing concept values. It proposes the next values; a task score does not directly replace overall concept understanding. Insufficient evidence preserves the previous value or unknown. The server validates and applies exact values without averaging, weighting, capping or running another assessor.
 
-This delivery includes usable account/policy/consent/history UI, storage, API, migration and a local-agent assessment/transfer command path. It does **not** implement the complete future Work review application, exercise generation and grading, final lead-card workflow or corporate model routing (#62/#63/#64/#66/#68/#74). The command consumes real, already graded topic-tagged evidence supplied by that workflow; it does not substitute the small code quiz demo for it.
+This delivery includes usable account/policy/consent/history UI, storage, API, migration and a local-agent assessment/transfer command path. That 5 December delivery did **not** implement the full Work review, exercise generation/grading or lead-card workflow. The 7 December integration above adds cards and scoped private transfer to the current quiz and uses the corporate model route; full review/exercise generation remain separate (#64/#66/#74). The command consumes real, already graded topic-tagged evidence supplied by that workflow; it does not substitute the small code quiz demo for it.
 
 ## Account lifecycle
 
@@ -29,7 +33,7 @@ The company manager sets a standing company-wide transfer policy, disabled by de
 
 For each review the owner may separately authorize the current **Work-derived** values and versions of a fixed set of at most 40 public concept IDs. The request names the model recipient, explicitly identified in the UI as agent-reported. The disclosure explains external processing and requires the owner to check the recipient against the app they started. The server cannot attest an arbitrary local client's claimed model identity.
 
-The grant expires after 30 minutes and can be revoked from Personal settings. Linking alone grants no scope. It provides no Practice values, Personal history, interviews, answers, attempts or summaries. A dedicated bearer capability works only on the three review-knowledge endpoints and cannot authorize profile/history or general agent APIs. Normal account cookies and existing agent tokens cannot replace that capability. Browser mutations retain cookie authentication, CSRF, expected-owner checks and recent authentication.
+The grant expires after 30 minutes and can be revoked from Personal settings. Linking alone grants no scope. It provides no Practice values, Personal history, interviews, answers, attempts or summaries. A dedicated bearer capability works only on review-scoped knowledge endpoints, including a receipt read for that authorized review and cannot authorize profile/history or general agent APIs. Normal account cookies and existing agent tokens cannot replace that capability. Browser mutations retain cookie authentication, CSRF, expected-owner checks and recent authentication.
 
 The finalized lead projection is frozen before current Personal values enter the private assessment input. It is neither included in that model input nor serialized by the private-report upload. Private assessment failure leaves that finalized projection unchanged. Native state, capabilities and separate outputs use the existing Windows DPAPI-backed file store. The transfer path does not transmit the lead report.
 
@@ -37,7 +41,7 @@ The finalized lead projection is frozen before current Personal values enter the
 
 The versioned shared contract is [WorkKnowledgeContract.cs](../../shared/Sensei.Client.Contracts/WorkKnowledgeContract.cs). Each report carries a report/review/snapshot/family ID, revision, optional replaced report ID, agent model and assessment-policy identifiers, assessment timestamp and the full involved concept list. Each concept carries its pinned previous value/version, proposed value, change state, brief feedback, assistance and answer-exposure flags. Values are finite fractions in `[0,1]`; unknown is `null`, never a fabricated zero or pass.
 
-The payload has no corporate code, task/question/answer, raw attempt history, employer/repository identity or URL fields. Unknown JSON fields, common URLs, paths, code fences and recognizable credentials are rejected. These structural checks do not prove semantic redaction: generic feedback still requires the exact owner preview. Source evidence stays on the Work device. The optional excluded-name guard is available to the future integrated review pipeline.
+The payload has no corporate code, corporate task/question/answer, raw attempt history, employer/repository identity or URL fields. Optional `presentation` contains only the explicitly approved generic technical title and summary described above. Unknown JSON fields, common URLs, paths, code fences and recognizable credentials are rejected. These structural checks do not prove semantic redaction: generic feedback still requires the exact owner preview. Source evidence stays on the Work device. The optional excluded-name guard is available to the future integrated review pipeline.
 
 Submission stages a pending report and changes no estimates. Personal displays every proposed value, including decreases, feedback and assistance. The owner confirms the entire permitted report or declines it; there is no favorable-result selector. The SHA-256 digest binds confirmation to the exact report. Repeated submission/application of the same identity and contents is idempotent; changed contents with the same ID conflict.
 
