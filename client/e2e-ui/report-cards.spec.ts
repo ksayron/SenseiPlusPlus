@@ -1,0 +1,107 @@
+import { expect, test, type Page } from '@playwright/test'
+import ru from '../src/i18n/ru.json' with { type: 'json' }
+import { toggleNightAppearance } from './helpers/account-menu'
+
+const summary = 'Added duplicate detection and recovery for message processing.'
+const tr = (locale: string, key: string) => locale === 'ru' ? (ru as Record<string, string>)[key] ?? key : key
+async function setup(page: Page, locale: 'en' | 'ru', role: 'Lead' | 'Observer' | 'Personal', mode: 'Quiz' | 'Reviewed' | 'HOTFIX' = 'Quiz') {
+  const errors: string[] = [], state = { denied: false, expired: false }
+  page.on('pageerror', e => errors.push(e.message))
+  await page.addInitScript(locale => localStorage.setItem('sensei:locale:v1', locale), locale)
+  const account = { id: 'owner', email: 'owner@example.test', displayName: 'Developer', accountType: role === 'Personal' ? 'Personal' : 'Work', organizationId: role === 'Personal' ? null : 'company', uiLocale: locale, answerLanguage: 'en', timeZone: 'UTC' }
+  const project = { id: 'project', name: 'Message service', summary: 'Processing messages', role, versionToken: 'djE6MQ' }
+  const safe = { id: 'report', title: 'Message retries', summary, ...(mode === 'HOTFIX' ? { mode } : {}) }
+  await page.route('**/health', route => route.fulfill({ json: { status: 'Healthy' } }))
+  await page.route('**/api/v1/**', async route => {
+    const path = new URL(route.request().url()).pathname.replace(/\/$/, '')
+    if (path === '/api/v1/auth/me') return route.fulfill({ json: account })
+    if (path === '/api/v1/auth/csrf') return route.fulfill({ json: { token: 'csrf' } })
+    if (path === '/api/v1/organizations/current') return route.fulfill({ json: { id: 'company', name: 'Example company', isManager: false } })
+    if (path === '/api/v1/organizations/company/projects') return route.fulfill({ json: { items: [project], nextCursor: null } })
+    if (path === '/api/v1/organizations/company/projects/project') return route.fulfill({ json: project })
+    if (path.endsWith('/reports/report')) return state.denied ? route.fulfill({ status: 404, json: { detail: 'Unavailable' } }) : route.fulfill({ json: role === 'Observer' ? safe : { ...safe, mode, organizationId: 'company', projectId: 'project', repositoryId: 'repository', checkRevision: 2, fingerprint: 'a'.repeat(64), review: mode === 'Reviewed' && !state.expired ? { revision: 4, rulesRevision: 3, limitations: ['No tests were executed'], findings: [{ id: 'f1', path: 'src/worker.cs', sourceLine: 8, severity: 'Low', confidence: 'Medium', message: 'Naming ambiguity', reason: 'The local name needs context.', suggestedAction: 'Clarify or explain the convention.', resolution: 'Disputed', explanation: 'The project convention is intentional.', limitations: [] }] } : null, authorName: 'Former developer', authorActive: false, submittedAt: '2026-12-07T09:00:00Z', detailsExpireAt: '2027-01-07T09:00:00Z', detailsExpired: state.expired, model: 'company/model', assisted: true, answerAware: false,
+      questions: state.expired ? null : mode === 'HOTFIX' ? [] : [{ id: 'q1', prompt: 'How are duplicate messages detected?', answer: 'Record a stable operation identity.', score: .5, feedback: 'Explain atomicity as well.', criterion: 'Identify the atomicity boundary.' }] } })
+    if (path.endsWith('/reports') && path.includes('/organizations/')) return route.fulfill({ json: { items: [safe], nextCursor: null } })
+    if (path.endsWith('/review-rules')) return route.fulfill({ status: 404, json: {} })
+    if (path === '/api/v1/profile') return route.fulfill({ json: { account: { ...account, createdAt: '2026-11-01T00:00:00Z' }, focus: { specialization: '', stack: '' }, topics: [{ id: 'topic', name: 'Message processing', key: 'messages', estimate: null, experienceEstimate: .4, codeChecks: 1, learningFamilies: 0 }], statistics: { assessedTopics: 0, totalTopics: 1, codeChecks: 1 }, recentChanges: [], updatedAt: '2026-12-07T09:00:00Z' } })
+    if (path === '/api/v1/work-knowledge/values') return route.fulfill({ json: { items: [{ conceptId: 'topic', name: 'Message processing', value: .4, version: 1, reportId: 'personal-report' }] } })
+    if (path === '/api/v1/work-knowledge/reports') return route.fulfill({ json: { items: [{ id: 'personal-report', state: 'Applied', digest: 'digest', createdAt: '2026-12-07T09:00:00Z', appliedAt: '2026-12-07T09:00:00Z', report: { model: 'agent/model', assessmentPolicy: 'own-project-experience-v2', presentation: { title: safe.title, summary }, concepts: [{ conceptId: 'topic', previousValue: .6, newValue: .4, state: 'Changed', feedback: 'Reasoning requires an explicit atomicity boundary.', assistance: 'ModelAssisted', answerAware: false }] } }], nextCursor: null } })
+    return route.fulfill({ json: { items: [], nextCursor: null } })
+  })
+  return { errors, state }
+}
+
+for (const locale of ['en', 'ru'] as const) for (const role of ['Lead', 'Observer'] as const) {
+  test(`report projection ${role} ${locale}`, async ({ page }, info) => {
+    const f = await setup(page, locale, role)
+    await page.goto('/work?project=project&report=report')
+    const report = page.getByRole('article', { name: 'Message retries' })
+    await expect(report).toContainText(summary)
+    if (role === 'Lead') { await expect(report).toContainText('Record a stable operation identity.'); await expect(report).toContainText(tr(locale, 'Former Work account')) }
+    else { await expect(report).not.toContainText('Record a stable operation identity.'); await expect(report).not.toContainText('company/model') }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: info.outputPath(`report-${role}-${locale}-light.png`), fullPage: true, animations: 'disabled' })
+    await toggleNightAppearance(page)
+    await page.screenshot({ path: info.outputPath(`report-${role}-${locale}-dark.png`), fullPage: true, animations: 'disabled' })
+    if (role === 'Lead') {
+      f.state.expired = true
+      await page.getByRole('button', { name: tr(locale, 'Refresh reports'), exact: true }).click()
+      await expect(report).not.toContainText('Record a stable operation identity.')
+      await expect(report).toContainText(tr(locale, 'The retention period for questions and answers has ended. The summary remains available.'))
+      f.state.denied = true
+      await page.getByRole('button', { name: tr(locale, 'Refresh reports'), exact: true }).click()
+      await expect(report).toHaveCount(0)
+    }
+    expect(f.errors).toEqual([])
+  })
+}
+for (const locale of ['en', 'ru'] as const) test(`personal report preserves decreases and copies the bullet ${locale}`, async ({ page }, info) => {
+  const f = await setup(page, locale, 'Personal')
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text: string) => { (window as unknown as { copied: string }).copied = text } } }))
+  await page.goto('/profile')
+  const report = page.locator('#private-report-personal-report')
+  await expect(report).toContainText(/60\s*% → 40\s*%/)
+  await expect(report).toContainText(summary)
+  await report.getByRole('button', { name: tr(locale, 'Copy bullet'), exact: true }).click()
+  expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe(summary)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: info.outputPath(`personal-report-${locale}-light.png`), fullPage: true, animations: 'disabled' })
+  await toggleNightAppearance(page)
+  await page.screenshot({ path: info.outputPath(`personal-report-${locale}-dark.png`), fullPage: true, animations: 'disabled' })
+  expect(f.errors).toEqual([])
+})
+
+for (const locale of ['en', 'ru'] as const) for (const role of ['Lead', 'Observer'] as const) for (const mode of ['Reviewed', 'HOTFIX'] as const) {
+  test(`review report ${mode} ${role} ${locale}`, async ({ page }, info) => {
+    const f = await setup(page, locale, role, mode)
+    await page.goto('/work?project=project&report=report')
+    const report = page.getByRole('article', { name: 'Message retries' })
+    await expect(report).toContainText(summary)
+    if (mode === 'HOTFIX') {
+      await expect(report).toContainText(tr(locale, 'HOTFIX / unchecked'))
+      await expect(report).not.toContainText(tr(locale, 'AI assessment reported by the agent. Limited to the questions in this check.'))
+    } else if (role === 'Lead') {
+      await expect(report).toContainText('The project convention is intentional.')
+      await expect(report).toContainText('No tests were executed')
+      await expect(report).toContainText(tr(locale, 'Low severity'))
+    } else await expect(report).not.toContainText('The project convention is intentional.')
+    if (role === 'Lead') {
+      await report.getByText(tr(locale, 'Submission attributes'), { exact: true }).click()
+      await expect(report).toContainText('a'.repeat(64))
+    } else await expect(report.getByText(tr(locale, 'Submission attributes'), { exact: true })).toHaveCount(0)
+    if (mode === 'HOTFIX') {
+      await page.getByRole('button', { name: 'Message retries', exact: true }).click()
+      await expect(page.getByText(tr(locale, 'HOTFIX / unchecked'), { exact: true })).toBeVisible()
+      await page.getByRole('button', { name: 'Message retries', exact: true }).click()
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: info.outputPath(`review-${mode}-${role}-${locale}.png`), fullPage: true, animations: 'disabled' })
+    if (role === 'Lead') {
+      f.state.expired = true
+      await page.getByRole('button', { name: tr(locale, 'Refresh reports'), exact: true }).click()
+      await expect(report).not.toContainText('The project convention is intentional.')
+      if (mode === 'HOTFIX') await expect(report).toContainText(tr(locale, 'HOTFIX / unchecked'))
+    }
+    expect(f.errors).toEqual([])
+  })
+}

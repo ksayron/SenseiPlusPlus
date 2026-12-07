@@ -92,3 +92,17 @@
   .repository-access-table td:last-child { padding-top: .75rem; }
 }
 @media (max-width: 600px) { .company-rows > li { flex-direction: column; align-items: stretch; } .company-form button, .company-tabs button { max-width: 100%; height: auto; min-height: 44px; white-space: normal; } .company-inline { align-items: stretch; } .company-public h1 { font-size: 1.75rem; overflow-wrap: anywhere; } }
+.report-list { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: 1rem; }
+.report-list li + li, .report-question + .report-question { border-top: 1px solid var(--border); padding-top: 1.25rem; }
+.report-detail { margin-top: 1.5rem; }
+.report-question { margin-top: 1.5rem; }
+.report-question h4 { overflow-wrap: anywhere; }
+.report-prose { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; }
+.report-bullet { margin-block: 1rem 1.5rem; }
+
+.report-detail code { overflow-wrap: anywhere; }
+
+.report-metadata { display: grid; grid-template-columns: minmax(7rem, 12rem) minmax(0, 1fr); gap: .5rem 1rem; margin-block: 1rem; }
+.report-metadata dt { font-weight: 700; }
+.report-metadata dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .report-metadata { grid-template-columns: minmax(0, 1fr); } .report-metadata dd + dt { margin-top: .5rem; } }

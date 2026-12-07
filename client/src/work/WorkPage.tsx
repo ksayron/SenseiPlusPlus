@@ -13,12 +13,13 @@ import { PrivateRecoveryPanel } from './CompanyOnboarding'
 import { KnowledgeTransferPolicy } from './KnowledgeTransferPolicy'
 import { ModelConnectionSettings } from './ModelConnectionSettings'
 import { useConfirmedAction } from '../settings/useConfirmedAction'
+import { WorkReports } from './WorkReports'
 import './work.css'
 
 export function WorkPage() {
   useLocale()
   const account = useAccount()
-  const [selected, setSelected] = useState(''), [tab, setTab] = useState('projects')
+  const [selected, setSelected] = useState(() => new URLSearchParams(location.search).get('project') ?? ''), [tab, setTab] = useState('projects')
   const [busy, setBusy] = useState(false), [error, setError] = useState('')
   const state = useLoad(async () => {
     const company = await request<Company>('/api/v1/organizations/current', undefined, true)
@@ -46,6 +47,7 @@ export function WorkPage() {
         {project.role && <span className="work-project-role">{t(roleLabels[project.role])}</span>}
       </li>)}</ul> : <p>{t('No projects assigned.')}</p>}
     </section>
+    {selected && projects.some(p => p.id === selected && p.role) && <WorkReports key={'reports-' + selected} company={company.id} project={selected} />}
     {selected && <ProjectManagement key={selected} company={company} projectId={selected} changed={state.reload} left={() => { setSelected(''); state.reload() }} />}
     {company.isManager && <CompanySection title="Create project"><form className="company-form" onSubmit={e => void create(e)}><fieldset disabled={busy}><CompanyField label="Project name" name="name" /><CompanyField label="Project summary" name="summary" maxLength={2000} required={false} /><Button type="submit">{t('Create project')}</Button></fieldset></form><CompanyNotice error={error} /></CompanySection>}
     </>}

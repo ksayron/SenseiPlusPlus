@@ -7,11 +7,12 @@ import { date, number, t, useLocale } from '../i18n'
 import { useLoad } from '../learning/useLoad'
 import { all } from '../learning/api'
 import { useConfirmedAction } from './useConfirmedAction'
+import { ReportBullet } from './ReportBullet'
 
 type Authorization = { id: string; reviewId: string; modelRecipient: string; state: string; expiresAt: string; concepts: { id: string; name: string }[] }
 type Grant = { id: string; modelRecipient: string; expiresAt: string }
 type Entry = { conceptId: string; previousValue: number | null; newValue: number | null; state: string; feedback: string; assistance: string; answerAware: boolean }
-type Report = { id: string; state: string; digest: string; createdAt: string; appliedAt: string | null; report: { model: string; assessmentPolicy: string; concepts: Entry[] } | null }
+type Report = { id: string; state: string; digest: string; createdAt: string; appliedAt: string | null; report: { model: string; assessmentPolicy: string; concepts: Entry[]; presentation?: { title: string; summary: string } } | null }
 type Value = { conceptId: string; name: string; value: number | null; version: number; reportId: string | null }
 const root = '/api/v1/work-knowledge'
 const percent = (value: number | null) => value === null ? t('No estimate yet') : number(value, { style: 'percent', maximumFractionDigits: 0 })
@@ -79,9 +80,9 @@ export function WorkKnowledgePanel({ concepts }: { concepts: { id: string; name:
       {!state.data.reports.length && <p>{t('No private knowledge reports received.')}</p>}
       {state.data.reports.map(row => <article className="knowledge-report" id={`private-report-${row.id}`} key={row.id}>
         <header><h4>{date(row.createdAt, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</h4><span>{t({ Pending: 'Awaiting confirmation', Applied: 'Saved to Personal', Superseded: 'Replaced assessment', Invalidated: 'Invalidated assessment' }[row.state] ?? row.state)}</span></header>
-        {row.report && <><p className="knowledge-metadata">{t('Agent-reported assessment')} · {row.report.model} · {row.report.assessmentPolicy}</p>
+        {row.report && <>{row.report.presentation && <ReportBullet presentation={row.report.presentation} ownProject={row.report.assessmentPolicy === 'own-project-experience-v2'} />}<p className="knowledge-metadata">{t('Agent-reported assessment')} · {row.report.model} · {row.report.assessmentPolicy}</p>
           <ul className="knowledge-result-list">{row.report.concepts.map(x => <li key={x.conceptId}><div className="knowledge-result-heading"><strong>{names.get(x.conceptId) ?? t('Concept')}</strong><span className="knowledge-values">{percent(x.previousValue)} → {percent(x.newValue)}</span></div>
-            <p>{x.feedback}</p><p className="knowledge-metadata">{t({ None: 'No assistance reported', HintUsed: 'Hint used', AnswerReviewed: 'Answer reviewed', ModelAssisted: 'Model assistance used', Unspecified: 'Assistance not specified' }[x.assistance])}{x.answerAware && <> · {t('Answer was available')}</>}</p></li>)}</ul>
+            <p>{x.feedback}</p><p className="knowledge-metadata">{t({ None: 'No assistance reported', HintUsed: 'Hint used', AnswerReviewed: 'Answer reviewed', ModelAssisted: 'Model assistance used', AssistanceUsed: 'Assistance used', Unspecified: 'Assistance not specified' }[x.assistance])}{x.answerAware && <> · {t('Answer was available')}</>}</p></li>)}</ul>
           {row.state === 'Pending' && <p>{t('This saves all listed permitted results, including decreases. The lead report stays unchanged.')}</p>}
           <div className="link-actions">{row.state === 'Pending' && <Button disabled={action.busy} onClick={() => void action.run(async () => {
             await request(`${root}/reports/${row.id}/apply`, { method: 'POST', body: JSON.stringify({ digest: row.digest }) }, true); updated(); setNotice('Knowledge values saved to Personal.')
