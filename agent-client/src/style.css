@@ -143,3 +143,53 @@ summary { cursor: pointer; font-weight: 800; padding: .5rem 0; }
 .remote-list span { color: var(--muted); }
 
 .generation-block { max-width: 75ch; margin: 16px 0 12px; color: var(--ink); overflow-wrap: anywhere; }
+
+.review-file-list { list-style: none; margin: 16px 0; padding: 0; }
+.review-file-list > li { border-bottom: 1px solid var(--line); padding: 12px 0; }
+.review-file-row, .review-file-list details li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.review-file-row label { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.review-file-row code, .payload-digest code, .secret-inspection code { overflow-wrap: anywhere; }
+.review-file-row input { flex-shrink: 0; width: 20px; height: 20px; accent-color: var(--primary); }
+.review-file-list p { color: var(--muted); margin: 4px 0; }
+.review-file-list details { margin-top: 8px; }
+.review-file-list details ul { padding-left: 16px; }
+.review-file-list details li { margin: 10px 0; }
+.coverage-note { color: var(--muted); }
+.payload-digest { margin: 12px 0; }
+.secret-inspection { width: min(900px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow: auto; box-sizing: border-box; padding: 24px; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); background: var(--canvas); }
+.secret-inspection::backdrop { background: rgb(0 0 0 / 45%); }
+.secret-inspection .actions { margin-top: 20px; flex-wrap: wrap; }
+.report-panel { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.report-panel h2 { display: flex; gap: .5rem; align-items: center; }
+.report-destination { padding-block: 1.25rem; }
+.report-destination + .report-destination { border-top: 1px solid var(--line); }
+.report-fields { border: 0; padding: 0; margin: 1rem 0; display: grid; gap: .5rem; min-width: 0; }
+.report-fields input, .report-fields textarea { width: 100%; max-width: 75ch; box-sizing: border-box; }
+.report-fields textarea { resize: vertical; font: inherit; line-height: 1.6; }
+.report-prose, .report-panel details p { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; }
+.report-exact-preview, .report-private-preview { margin-block: 1rem; padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.report-exact-preview details { margin-block: 1rem; }
+.report-exact-preview summary { cursor: pointer; overflow-wrap: anywhere; }
+.report-updates { list-style: none; padding: 0; display: grid; gap: 1rem; }
+.report-updates li { padding-block: .5rem; border-bottom: 1px solid var(--line); }
+
+.technical-review { margin-block: 1.5rem 2rem; padding-block: 1.25rem; border-block: 1px solid var(--line); min-width: 0; }
+.technical-review h2 { display: flex; align-items: center; gap: .5rem; }
+.review-finding, .review-context-request { padding-block: 1.25rem; border-top: 1px solid var(--line); min-width: 0; }
+.review-finding h3 { margin-block: .5rem; }
+.finding-meta { display: flex; gap: .6rem; flex-wrap: wrap; color: var(--muted); font-size: .875rem; }
+.finding-meta code, .review-limits li, .review-context-request code { overflow-wrap: anywhere; }
+.review-resolution, .review-context-request { display: grid; gap: .5rem; }
+.review-resolution { border: 0; padding: 1rem 0 0; margin: 0; }
+.review-resolution label { font-weight: 700; }
+.review-resolution select, .review-resolution textarea, .review-context-request textarea { width: 100%; min-width: 0; }
+.review-patch, .hotfix-panel pre { max-width: 100%; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface); padding: .75rem; border-radius: 12px; }
+.review-finding p { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; }
+.hotfix-panel h2 { color: var(--error); }
+
+.report-metadata { display: grid; grid-template-columns: minmax(7rem, 12rem) minmax(0, 1fr); gap: .5rem 1rem; margin-block: 1rem; }
+.report-metadata dt { font-weight: 700; }
+.report-metadata dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .report-metadata { grid-template-columns: minmax(0, 1fr); } .report-metadata dd + dt { margin-top: .5rem; } }
+.report-attributes { margin-block: 1.25rem; min-width: 0; }
+.report-payload { max-width: 100%; max-height: 28rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: .75rem; background: var(--canvas); border: 1px solid var(--line); border-radius: 12px; }
