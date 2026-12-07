@@ -44,6 +44,12 @@ public sealed class GitContext(GitProcess? process = null) : IGitContext
     }
 
     public async Task<CaptureResult> Capture(RepositoryRegistration repository, SourceKind kind, string? commit, CancellationToken ct)
+    => await CaptureInternal(repository, kind, commit, ct, null);
+
+    public Task<CaptureResult> CaptureForReview(RepositoryRegistration repository, ReviewOptions options, CancellationToken ct)
+        => CaptureInternal(repository, SourceKind.Staged, null, ct, options);
+
+    private async Task<CaptureResult> CaptureInternal(RepositoryRegistration repository, SourceKind kind, string? commit, CancellationToken ct, ReviewOptions? review)
     {
         var selection = SourcePolicy.Selection(repository.Selection);
         var root = repository.Root;
@@ -86,9 +92,17 @@ public sealed class GitContext(GitProcess? process = null) : IGitContext
             if (r.ExitCode is not (0 or 1)) throw new AgentException("ignore_rules_unavailable");
             ignored.UnionWith(Nul(r.Bytes));
         }
-        files = files.Where(f => !ignored.Contains(f.Path) && (f.OldPath is null || !ignored.Contains(f.OldPath)) &&
+        if (review is null) files = files.Where(f => !ignored.Contains(f.Path) && (f.OldPath is null || !ignored.Contains(f.OldPath)) &&
             !SourcePolicy.CredentialPath(f.Path) && (f.OldPath is null || !SourcePolicy.CredentialPath(f.OldPath))).ToList();
 
+        var stageRevision = AgentJson.Digest(new { baseIdentity, files, ignored = ignored.Order(StringComparer.Ordinal).ToArray() });
+        if (review?.StageRevision is { } expected && expected != stageRevision) throw new AgentException("stage_changed_preview_again");
+        if (review?.ApprovedOccurrences is { Length: > 0 } && review.StageRevision is null) throw new AgentException("stage_changed_preview_again");
+        var chosen = review?.SelectedFiles?.ToHashSet(StringComparer.Ordinal);
+        if (chosen is not null && chosen.Any(p => !files.Any(f => f.Path == p))) throw new AgentException("invalid_preview_selection");
+        var approved = (review?.ApprovedOccurrences ?? []).ToHashSet(StringComparer.Ordinal);
+        var reviewFiles = new List<ReviewFile>();
+        var includedCount = 0;
         var limitations = new List<string>();
         if (files.Count > MaximumFiles) limitations.Add("file_limit_exceeded");
         var result = new List<ManifestFile>();
@@ -99,7 +113,11 @@ public sealed class GitContext(GitProcess? process = null) : IGitContext
             ct.ThrowIfCancellationRequested();
             var f = original;
             string? patch = null;
-            if (result.Count >= MaximumFiles) f = f with { UnreviewedReason = "file_limit_exceeded" };
+            ReviewOccurrence[] occurrences = [];
+            if (review is not null && (SourcePolicy.CredentialPath(f.Path) || f.OldPath is { } cp && SourcePolicy.CredentialPath(cp))) f = f with { UnreviewedReason = "credential_path" };
+            else if (review is not null && (ignored.Contains(f.Path) || f.OldPath is { } ip && ignored.Contains(ip))) f = f with { UnreviewedReason = "git_ignored" };
+            else if (chosen is not null && !chosen.Contains(f.Path)) f = f with { UnreviewedReason = "not_selected" };
+            else if ((review is null ? result.Count : includedCount) >= MaximumFiles) f = f with { UnreviewedReason = "file_limit_exceeded" };
             else if (f.OldMode == "160000" || f.NewMode == "160000") f = f with { UnreviewedReason = "submodule" };
             else if (f.OldMode == "120000" || f.NewMode == "120000" || kind != SourceKind.Commit &&
                 (!SourcePolicy.SafeFile(root, f.Path) || f.OldPath is { } op && !SourcePolicy.SafeFile(root, op))) f = f with { UnreviewedReason = "symlink_or_reparse_point" };
@@ -129,7 +147,15 @@ public sealed class GitContext(GitProcess? process = null) : IGitContext
                         var current = await WorkingBytes(root, f.Path, ct);
                         if (SourcePolicy.Hash(current) != SourcePolicy.Hash(after)) throw new AgentException("source_changed_during_capture");
                     }
-                    if (SecretGuard.Contains(patch)) throw new AgentException("recognized_credential");
+                    if (review is null)
+                    {
+                        if (SecretGuard.Contains(patch)) throw new AgentException("recognized_credential");
+                    }
+                    else
+                    {
+                        (patch, occurrences) = SecretGuard.Mask(patch, stageRevision, f.Path, approved);
+                        if (source.Length + patch.Length > 100000) throw new AgentException("text_limit_exceeded");
+                    }
                     if (retainedBytes + bytes.Length > MaximumTextBytes) throw new AgentException("text_limit_exceeded");
                     retainedBytes += bytes.Length;
                 }
@@ -139,11 +165,14 @@ public sealed class GitContext(GitProcess? process = null) : IGitContext
                 { f = f with { UnreviewedReason = ex.Code }; patch = null; }
             }
             result.Add(f);
+            if (review is not null) reviewFiles.Add(new(f.Path, f.UnreviewedReason is null, f.UnreviewedReason, f.UnreviewedReason is null ? occurrences : []));
+            if (f.UnreviewedReason is null) includedCount++;
             if (f.UnreviewedReason is null && repository.RetainSource) source.Append(patch);
         }
+        if (approved.Except(reviewFiles.SelectMany(f => f.Occurrences).Where(o => o.Approved).Select(o => o.Id)).Any()) throw new AgentException("preview_exception_changed");
         var complete = limitations.Count == 0 && result.All(f => f.UnreviewedReason is null);
         return new(new(1, kind, baseIdentity, kind == SourceKind.Commit ? commit : null, selection, result.ToArray(), merge, complete, limitations.ToArray()),
-            repository.RetainSource && source.Length != 0 ? source.ToString() : null);
+            repository.RetainSource && source.Length != 0 ? source.ToString() : null, review is null ? null : reviewFiles.ToArray(), review is null ? null : stageRevision);
     }
 
     private static async Task<byte[]> WorkingBytes(string root, string path, CancellationToken ct)

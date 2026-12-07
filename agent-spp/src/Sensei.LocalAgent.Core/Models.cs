@@ -39,7 +39,11 @@ public sealed record SourceManifest(int SchemaVersion, SourceKind Kind, string B
     });
 }
 
-public sealed record CaptureResult(SourceManifest Manifest, string? SourceText)
+public sealed record ReviewOptions(string? StageRevision = null, string[]? SelectedFiles = null, string[]? ApprovedOccurrences = null);
+public sealed record ReviewOccurrence(string Id, int Line, string Kind, bool Approved);
+public sealed record ReviewFile(string Path, bool Included, string? Reason, ReviewOccurrence[] Occurrences);
+
+public sealed record CaptureResult(SourceManifest Manifest, string? SourceText, ReviewFile[]? ReviewFiles = null, string? StageRevision = null)
 {
     public bool HasChanges => Manifest.Files.Length != 0 || Manifest.Limitations.Length != 0;
 }
