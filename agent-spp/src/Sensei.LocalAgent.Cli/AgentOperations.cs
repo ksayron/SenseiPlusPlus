@@ -10,13 +10,28 @@ public sealed class AgentOperations(FileAgentStore store, SubmissionService subm
     private static readonly JsonSerializerOptions Wire = new(AgentJson.Options) { WriteIndented = false, RespectRequiredConstructorParameters = true };
     private string[]? roots;
     private readonly CodeQuizService quizzes = quizService ?? new(store, submissions);
+    private CodeReportService? reports;
+    private CodeReportService Reports => reports ??= new(store, submissions, quizzes);
+    private CodeReviewService Reviews => new(store, submissions, quizzes);
+    private HotfixReportService Hotfix => new(store, submissions, quizzes);
     private readonly AgentOperations? workOperations = workSubmissions is null ? null : new(store, workSubmissions,
         workQuizService ?? new CodeQuizService(store, workSubmissions, work: new WorkQuizAdapter(store, workSubmissions, new WorkModelTransport())), true);
     private sealed record QuizRoot(string Root);
+    private sealed record QuizPreview(string Root, ReviewOptions? Review = null);
+    private sealed record QuizInspect(string Root, ReviewOptions Review, string OccurrenceId);
     private sealed record QuizId(Guid Id);
     private sealed record QuizConfiguration(string Model, string? ApiKey = null, bool? Reasoning = null);
-    private sealed record QuizGenerate(string Root, string Fingerprint, WorkQuizSelection? Selection = null);
+    private sealed record QuizGenerate(string Root, string Fingerprint, WorkQuizSelection? Selection = null, ReviewOptions? Review = null);
     private sealed record QuizAnswers(Guid Id, int Revision, Dictionary<string, string> Answers, bool Assisted);
+    private sealed record ReportEdit(Guid Id, int Version, Sensei.Client.Contracts.ReportPresentation Work, Sensei.Client.Contracts.ReportPresentation Personal);
+    private sealed record ReportPreview(Guid Id, string Destination);
+    private sealed record ReportSend(Guid Id, string Destination, string Digest);
+    private sealed record ReportAssess(Guid Id, bool Refresh = false);
+    private sealed record ReviewRun(Guid Id, int Revision, bool Limited = false);
+    private sealed record ReviewResolve(Guid Id, int Revision, FindingResolution[] Resolutions);
+    private sealed record ReviewProvide(Guid Id, int Revision, Guid RequestId, string Text);
+    private sealed record HotfixEdit(Guid Id, int Revision, Sensei.Client.Contracts.ReportPresentation Presentation);
+    private sealed record HotfixSend(Guid Id, string Digest, bool ConfirmedUnchecked);
     private sealed record Hello(int ProtocolVersion, string[] WorkspaceRoots);
     private sealed record Login(string Server, bool AllowInsecureLoopback = false);
     public async Task<object> Dispatch(string method, JsonElement p, CancellationToken ct)
@@ -58,8 +73,15 @@ public sealed class AgentOperations(FileAgentStore store, SubmissionService subm
             case "quiz.test": Empty(p); return await quizzes.Test(ct);
             case "quiz.preview":
             {
-                var root = await new GitContext().ResolveRoot(Args<QuizRoot>(p).Root, ct); RequireRoot(root);
-                return await quizzes.Preview(root, ct);
+                var a = Args<QuizPreview>(p); var root = await new GitContext().ResolveRoot(a.Root, ct); RequireRoot(root);
+                return await quizzes.Preview(root, ct, a.Review);
+            }
+            case "quiz.inspect":
+            {
+                var a = Args<QuizInspect>(p); var root = await new GitContext().ResolveRoot(a.Root, ct); RequireRoot(root);
+                var review = a.Review with { ApprovedOccurrences = (a.Review.ApprovedOccurrences ?? []).Append(a.OccurrenceId).Distinct().ToArray() };
+                var shown = await quizzes.Preview(root, ct, review);
+                return new { shown.SourceText };
             }
             case "quiz.list":
             {
@@ -67,10 +89,41 @@ public sealed class AgentOperations(FileAgentStore store, SubmissionService subm
             }
             case "quiz.generate":
             {
+                if (submissions.Profile()?.Work == true) throw new AgentException("complete_review_first");
                 var a = Args<QuizGenerate>(p); var root = await new GitContext().ResolveRoot(a.Root, ct); RequireRoot(root);
-                return CodeQuizService.View(await quizzes.Generate(root, a.Fingerprint, ct, a.Selection));
+                return CodeQuizService.View(await quizzes.Generate(root, a.Fingerprint, ct, a.Selection, a.Review));
             }
             case "quiz.get": return CodeQuizService.View(Session(Args<QuizId>(p).Id));
+            case "review.list": { var a = Args<QuizRoot>(p); RequireRoot(a.Root); return Reviews.List(a.Root); }
+            case "review.get": return Review(Args<QuizId>(p).Id);
+            case "review.start":
+            {
+                var a = Args<QuizGenerate>(p); var root = await new GitContext().ResolveRoot(a.Root, ct); RequireRoot(root);
+                return await Reviews.Start(root, a.Fingerprint, a.Selection, a.Review, ct);
+            }
+            case "review.run":
+            {
+                var a = Args<ReviewRun>(p); Review(a.Id); return await Reviews.Run(a.Id, a.Revision, a.Limited, ct);
+            }
+            case "review.resolve":
+            {
+                var a = Args<ReviewResolve>(p); Review(a.Id); return Reviews.Resolve(a.Id, a.Revision, a.Resolutions);
+            }
+            case "review.provide":
+            {
+                var a = Args<ReviewProvide>(p); Review(a.Id); return await Reviews.Provide(a.Id, a.Revision, a.RequestId, a.Text, ct);
+            }
+            case "review.questions": { var a = Args<QuizId>(p); Review(a.Id); return CodeQuizService.View(await Reviews.Questions(a.Id, ct)); }
+            case "hotfix.list": { var a = Args<QuizRoot>(p); RequireRoot(a.Root); return Hotfix.List(a.Root); }
+            case "hotfix.get": return HotfixDraft(Args<QuizId>(p).Id);
+            case "hotfix.start":
+            {
+                var a = Args<QuizGenerate>(p); var root = await new GitContext().ResolveRoot(a.Root, ct); RequireRoot(root);
+                return await Hotfix.Start(root, a.Fingerprint, a.Selection, a.Review, ct);
+            }
+            case "hotfix.update": { var a = Args<HotfixEdit>(p); HotfixDraft(a.Id); return Hotfix.Update(a.Id, a.Revision, a.Presentation); }
+            case "hotfix.preview": { var a = Args<QuizId>(p); HotfixDraft(a.Id); return await Hotfix.Preview(a.Id, ct); }
+            case "hotfix.send": { var a = Args<HotfixSend>(p); HotfixDraft(a.Id); return await Hotfix.Send(a.Id, a.Digest, a.ConfirmedUnchecked, ct); }
             case "quiz.answers":
             {
                 var a = Args<QuizAnswers>(p); return CodeQuizService.View(quizzes.Answers(Session(a.Id), a.Revision, a.Answers, a.Assisted));
@@ -78,6 +131,30 @@ public sealed class AgentOperations(FileAgentStore store, SubmissionService subm
             case "quiz.grade": return CodeQuizService.View(await quizzes.Grade(Session(Args<QuizId>(p).Id), ct));
             case "quiz.reassess": return CodeQuizService.View(await quizzes.Reassess(Session(Args<QuizId>(p).Id), ct));
             case "quiz.sync": return CodeQuizService.View(await quizzes.Sync(Session(Args<QuizId>(p).Id), ct));
+            case "report.get": return Reports.View(Session(Args<QuizId>(p).Id));
+            case "report.generate": return await Reports.Generate(Session(Args<QuizId>(p).Id), ct);
+            case "report.update":
+            {
+                var a = Args<ReportEdit>(p); return Reports.Update(Session(a.Id), a.Version, a.Work, a.Personal);
+            }
+            case "report.preview":
+            {
+                var a = Args<ReportPreview>(p); return await Reports.Preview(Session(a.Id), a.Destination, ct);
+            }
+            case "report.send":
+            {
+                var a = Args<ReportSend>(p); return await Reports.Send(Session(a.Id), a.Destination, a.Digest, ct);
+            }
+            case "report.knowledge.connect": return await Reports.ConnectKnowledge(Session(Args<QuizId>(p).Id), ct);
+            case "report.knowledge.poll": return await Reports.PollKnowledge(Session(Args<QuizId>(p).Id), ct);
+            case "report.knowledge.assess":
+            {
+                var a = Args<ReportAssess>(p); return await Reports.AssessKnowledge(Session(a.Id), a.Refresh, ct);
+            }
+            case "report.knowledge.submit":
+            {
+                var a = Args<ReportSend>(p); return await Reports.SubmitKnowledge(Session(a.Id), a.Digest, ct);
+            }
             case "auth.login":
             {
                 var a = Args<Login>(p); await submissions.Login(a.Server, a.AllowInsecureLoopback, ct); return Profile();
@@ -99,6 +176,8 @@ public sealed class AgentOperations(FileAgentStore store, SubmissionService subm
         if (enforceAccount && !Owns(session)) throw new AgentException("code_check_account_mismatch");
         return session;
     }
+    private CodeReviewRun Review(Guid id) { var r = Reviews.Get(id); RequireRoot(r.Root); return r; }
+    private HotfixReportDraft HotfixDraft(Guid id) { var d = Hotfix.Get(id); RequireRoot(d.Root); return d; }
     private object Profile()
     {
         var p = submissions.Profile();

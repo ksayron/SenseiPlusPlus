@@ -45,7 +45,7 @@ public sealed class WorkKnowledgeConnectionService(FileAgentStore store, HttpMes
         if (old is not null && old.Request.ExpiresAt > DateTimeOffset.UtcNow)
         {
             if (old.Server != origin.AbsoluteUri) throw new AgentException("work_knowledge_server_changed");
-            if (old.Scope is null || old.Scope.ModelRecipient != request.ModelRecipient ||
+            if (old.Scope is null || old.Scope.ModelRecipient != request.ModelRecipient || old.Scope.WorkOwnerId != request.WorkOwnerId ||
                 !old.Scope.ConceptIds.Order().SequenceEqual(request.ConceptIds.Order()))
                 throw new AgentException("work_knowledge_request_scope_changed");
             return old;
@@ -55,7 +55,10 @@ public sealed class WorkKnowledgeConnectionService(FileAgentStore store, HttpMes
         var created = await Read<WorkKnowledgeConnection>(response, ct);
         if (created.PollSecret.Length != 64 || created.Id == Guid.Empty || created.AuthorizationPath != $"/settings?knowledgeRequest={created.Id}")
             throw new TransportException("invalid_authorization_response");
-        var saved = new SavedKnowledgeConnection(origin.AbsoluteUri, insecure, created, Scope: request); Save(request.ReviewId, saved); return saved;
+        var sameScope = old?.Server == origin.AbsoluteUri && old.Scope?.WorkOwnerId == request.WorkOwnerId && old.Scope?.ModelRecipient == request.ModelRecipient &&
+            old.Scope.ConceptIds.Order().SequenceEqual(request.ConceptIds.Order());
+        var saved = new SavedKnowledgeConnection(origin.AbsoluteUri, insecure, created, Outputs: sameScope ? old?.Outputs : null,
+            Receipt: sameScope ? old?.Receipt : null, Scope: request); Save(request.ReviewId, saved); return saved;
     }
     public async Task<SavedKnowledgeConnection> Poll(Guid review, CancellationToken ct)
     {
@@ -93,6 +96,17 @@ public sealed class WorkKnowledgeConnectionService(FileAgentStore store, HttpMes
         using var response = await client.PostAsJsonAsync("api/v1/agent/work-knowledge/reports", report, WorkKnowledgeContract.Json, ct);
         var receipt = await Read<WorkKnowledgeReceipt>(response, ct);
         if (receipt.Id != report.Id || receipt.Digest != WorkKnowledgeContract.Digest(report)) throw new TransportException("invalid_knowledge_receipt");
+        Save(review, saved with { Receipt = receipt }); return receipt;
+    }
+    public async Task<WorkKnowledgeReceipt?> Status(Guid review, CancellationToken ct)
+    {
+        var saved = Get(review);
+        if (saved.Capability is null || saved.Outputs is null) return null;
+        using var client = Client(saved.Server, saved.AllowInsecure, saved.Capability);
+        using var response = await client.GetAsync($"api/v1/agent/work-knowledge/reports/{saved.Outputs.PrivateReport.Id}/receipt", ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+        var receipt = await Read<WorkKnowledgeReceipt>(response, ct);
+        if (receipt.Id != saved.Outputs.PrivateReport.Id || receipt.Digest != WorkKnowledgeContract.Digest(saved.Outputs.PrivateReport)) throw new TransportException("invalid_knowledge_receipt");
         Save(review, saved with { Receipt = receipt }); return receipt;
     }
 }

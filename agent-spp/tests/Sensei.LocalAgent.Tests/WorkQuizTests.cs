@@ -23,15 +23,48 @@ public sealed class WorkQuizTests
         public readonly Guid Project = Guid.NewGuid(), Repository = Guid.NewGuid(), Concept = Guid.NewGuid();
         public int Revision = 1, Calls;
         public bool Denied, Wait;
+        public bool ModelEnabled = true;
+        public Func<JsonElement, object>? ReviewResult;
         public HttpStatusCode? BackendFailure;
         public WorkRepositoryChoice[]? Choices;
         public TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public const string Secret = "company-key-not-for-local-history";
+        public WorkKnowledgeSnapshot? KnowledgeSnapshot;
+        public WorkReportSubmission? SentWork;
+        public JsonElement? SummaryInput;
+        public WorkKnowledgeReport? SentPrivate;
+        public bool LoseWorkReceipt;
         public WorkRepositoryChoice Choice => new(connection.OrganizationId!.Value, Project, "Project", Repository, "Repository", "https://gitlab.com/company/repository.git");
-        public WorkModelMetadata Metadata => new(connection.OrganizationId!.Value, Project, Repository, "https://model.test/chat", "company/model", Revision, true);
+        public WorkModelMetadata Metadata => new(connection.OrganizationId!.Value, Project, Repository, "https://model.test/chat", "company/model", Revision, ModelEnabled);
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             object output;
+            var path = request.RequestUri!.AbsolutePath;
+            if (path == "/connect/work-knowledge/request")
+            {
+                var input = (await request.Content!.ReadFromJsonAsync<WorkKnowledgeRequest>(ct))!;
+                Assert.Equal(connection.OwnerId, input.WorkOwnerId); Assert.Equal(Metadata.Endpoint, input.ModelRecipient);
+                KnowledgeSnapshot = new(Guid.NewGuid(), input.ReviewId, [new(Concept, .8, 3)], input.ModelRecipient, DateTimeOffset.UtcNow.AddMinutes(20));
+                var id = Guid.NewGuid(); return new(HttpStatusCode.OK) { Content = JsonContent.Create(new WorkKnowledgeConnection(id, new string('s', 64), $"/settings?knowledgeRequest={id}", DateTimeOffset.UtcNow.AddMinutes(10))) };
+            }
+            if (path == "/connect/work-knowledge/poll") return new(HttpStatusCode.OK) { Content = JsonContent.Create(new WorkKnowledgeAccess("Approved", new string('c', 64), DateTimeOffset.UtcNow.AddMinutes(20))) };
+            if (path.StartsWith("/api/v1/agent/work-knowledge/", StringComparison.Ordinal))
+            {
+                Assert.Equal(new string('c', 64), request.Headers.Authorization?.Parameter);
+                if (path.EndsWith("/snapshot", StringComparison.Ordinal)) return new(HttpStatusCode.OK) { Content = JsonContent.Create(KnowledgeSnapshot) };
+                SentPrivate = await request.Content!.ReadFromJsonAsync<WorkKnowledgeReport>(ct);
+                return new(HttpStatusCode.OK) { Content = JsonContent.Create(new WorkKnowledgeReceipt(SentPrivate!.Id, WorkKnowledgeContract.Digest(SentPrivate), "Pending")) };
+            }
+            if (path == "/api/v1/agent/work/reports")
+            {
+                Assert.Equal(connection.AccessToken, request.Headers.Authorization?.Parameter);
+                var input = (await request.Content!.ReadFromJsonAsync<WorkReportSubmission>(ct))!;
+                if (SentWork is not null) Assert.Equal(ReportCardContract.Digest(SentWork), ReportCardContract.Digest(input));
+                SentWork = input;
+                if (LoseWorkReceipt) { LoseWorkReceipt = false; throw new HttpRequestException("Fixture lost response after acceptance"); }
+                return new(HttpStatusCode.OK) { Content = JsonContent.Create(new WorkReportReceipt(input.Id, ReportCardContract.Digest(input),
+                    $"/work?project={Project}&report={input.Id}", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMonths(1))) };
+            }
             if (request.RequestUri!.Host == "sensei.test")
             {
                 Assert.Equal(connection.AccessToken, request.Headers.Authorization?.Parameter);
@@ -59,13 +92,238 @@ public sealed class WorkQuizTests
                 using var doc = JsonDocument.Parse(text);
                 var instruction = doc.RootElement.GetProperty("messages")[0].GetProperty("content").GetString()!;
                 using var data = JsonDocument.Parse(doc.RootElement.GetProperty("messages")[1].GetProperty("content").GetString()!);
-                object result = instruction.StartsWith("Assess")
+                if (instruction.StartsWith("Prepare two")) SummaryInput = data.RootElement.Clone();
+                object result = instruction.StartsWith("Review the supplied") ? ReviewResult!(data.RootElement) : instruction.StartsWith("Prepare two") ? new { work = new ReportPresentation("Filtering change", "Added filtering before pagination."), personal = new ReportPresentation("Filtering change", "Added filtering before pagination.") }
+                    : instruction.StartsWith("You are finishing") ? PrivateResult(data.RootElement)
+                    : instruction.StartsWith("Assess")
                     ? new { results = Enumerable.Range(1, 4).Select(i => new { id = i.ToString(), score = .75, feedback = "Correct filter reasoning." }) }
                     : new { title = "Company filter", questions = Enumerable.Range(1, 4).Select(i => new { id = i.ToString(), conceptId = Concept, prompt = "Explain the filter", codeLine = data.RootElement.GetProperty("stagedLines").EnumerateArray().First(x => x.GetProperty("text").GetString() == "+after").GetProperty("id").GetInt32(), rubric = "It filters before pagination." }) };
                 output = new { choices = new[] { new { message = new { content = JsonSerializer.Serialize(result) }, finish_reason = "stop" } } };
             }
             return new(HttpStatusCode.OK) { Content = JsonContent.Create(output) };
         }
+        private object PrivateResult(JsonElement data)
+        {
+            Assert.DoesNotContain("Added filtering before pagination.", data.GetRawText());
+            Assert.Equal(.8, data.GetProperty("concepts")[0].GetProperty("value").GetDouble());
+            return new { concepts = new[] { new { conceptId = Concept, newValue = .7, state = "Changed", feedback = "Partial reasoning supports a lower estimate with limited coverage." } } };
+        }
+    }
+    [Fact]
+    public async Task Final_reports_use_company_model_scoped_private_evidence_and_independent_recoverable_transfers()
+    {
+        using var h = new Harness(); var p = await h.Service.Preview(h.Fixture.RepositoryRoot, default);
+        var session = await h.Generate(p);
+        session = h.Service.Answers(session, session.Revision, session.Questions.ToDictionary(q => q.Id, _ => "The filter is applied before the page boundary."), true);
+        session = await h.Service.Grade(session, default);
+        var reports = new CodeReportService(h.Fixture.Store, h.Session, h.Service, h.Network);
+        await reports.Generate(session, default);
+        reports.Update(session, 1, new("Filtering change", "Added filtering before pagination."), new("Project detail", "Generic technical summary."));
+        var preview = JsonSerializer.SerializeToElement(await reports.Preview(session, "Work", default), ReportCardContract.Json);
+        var digest = preview.GetProperty("digest").GetString()!;
+        Assert.DoesNotContain("codeReference", preview.GetRawText()); Assert.DoesNotContain("experienceUpdates", preview.GetRawText());
+        h.Network.LoseWorkReceipt = true;
+        await Assert.ThrowsAsync<HttpRequestException>(() => reports.Send(session, "Work", digest, default));
+        await reports.Send(session, "Work", digest, default);
+        var workDigest = ReportCardContract.Digest(h.Network.SentWork!);
+        Assert.Equal("private_feedback_contains_work_context", (await Assert.ThrowsAsync<AgentException>(() => reports.AssessKnowledge(session, false, default))).Code);
+        reports.Update(session, 2, new("Filtering change", "Added filtering before pagination."), new("Filtering change", "Added filtering before pagination."));
+        await reports.ConnectKnowledge(session, default); await reports.PollKnowledge(session, default);
+        await reports.AssessKnowledge(session, false, default);
+        var privateView = JsonSerializer.SerializeToElement(reports.View(session), ReportCardContract.Json);
+        var privateDigest = privateView.GetProperty("privateDigest").GetString()!;
+        await reports.SubmitKnowledge(session, privateDigest, default);
+        Assert.Equal(.7, h.Network.SentPrivate!.Concepts[0].NewValue);
+        Assert.Equal("AssistanceUsed", h.Network.SentPrivate.Concepts[0].Assistance);
+        Assert.Equal(workDigest, ReportCardContract.Digest(h.Network.SentWork!));
+        Assert.DoesNotContain("questions", JsonSerializer.Serialize(h.Network.SentPrivate, WorkKnowledgeContract.Json));
+        h.Fixture.Write("src/a.txt", "changed stage\n"); h.Fixture.Run("add", "src/a.txt");
+        var retained = JsonSerializer.SerializeToElement(await reports.Preview(session, "Work", default), ReportCardContract.Json);
+        Assert.Equal(workDigest, retained.GetProperty("digest").GetString());
+        Assert.Equal("stage_changed_preview_again", (await Assert.ThrowsAsync<AgentException>(() => reports.AssessKnowledge(session, true, default))).Code);
+    }
+    private static object ReviewResponse(JsonElement data, bool badAnchor = false)
+    {
+        var line = data.GetProperty("stagedLines").EnumerateArray().First(x => x.GetProperty("text").GetString() == "after");
+        var n = line.GetProperty("sourceLine").GetInt32();
+        return new { findings = new[] { new { id = "f1", path = badAnchor ? "outside.cs" : "src/a.txt", sourceLine = n,
+            severity = "Low", kind = "Clarity", message = "Name needs clarification", reason = "The local name is ambiguous.",
+            suggestedAction = "Clarify the name or explain the convention.", confidence = "Medium", limitations = Array.Empty<string>(),
+            patch = new { title = "Minor local formatting", edits = new[] { new { path = "src/a.txt", sourceLine = n, before = "after", after = "after " } } } } },
+            limitations = new[] { "Not executed" }, contextRequests = Array.Empty<object>() };
+    }
+    [Fact]
+    public async Task Saved_review_resolutions_preserve_questionnaire_and_send_final_projection_without_score_gate()
+    {
+        using var h = new Harness(); h.Network.ReviewResult = data => ReviewResponse(data);
+        var preview = await h.Service.Preview(h.Fixture.RepositoryRoot, default);
+        var reviews = new CodeReviewService(h.Fixture.Store, h.Session, h.Service);
+        var run = await reviews.Start(preview.Root, preview.Fingerprint, new(h.Network.Project, h.Network.Repository, 1), preview.Review, default);
+        Assert.Equal(0, h.Network.Calls);
+        var index = h.Fixture.Run("write-tree"); var file = File.ReadAllText(Path.Combine(preview.Root, "src/a.txt"));
+        run = await reviews.Run(run.Id, run.Revision, false, default);
+        Assert.Equal("Completed", run.State); Assert.NotNull(run.CompletedAt); Assert.NotNull(Assert.Single(run.Findings!).Patch);
+        Assert.Equal(index, h.Fixture.Run("write-tree")); Assert.Equal(file, File.ReadAllText(Path.Combine(preview.Root, "src/a.txt")));
+        Assert.Equal("resolve_findings_first", (await Assert.ThrowsAsync<AgentException>(() => reviews.Questions(run.Id, default))).Code);
+        run = reviews.Resolve(run.Id, run.Revision, [new("f1", "Disputed", "This is the project convention.")]);
+        Assert.Equal("Name needs clarification", Assert.Single(run.Findings!).Message);
+        var session = await reviews.Questions(run.Id, default);
+        Assert.Equal(4, session.Questions.Length); Assert.Equal(run.Id, session.ReviewRunId); Assert.Equal(run.Binding.Rules.Id, session.Work!.Rules.Id);
+        Assert.Equal(session.Id, (await reviews.Questions(run.Id, default)).Id);
+        session = h.Service.Answers(session, session.Revision, session.Questions.ToDictionary(q => q.Id, _ => "The saved answer."), false);
+        session = await h.Service.Grade(session, default);
+        // Simulate a completed low/null-scoring check. Eligibility is completion, not a threshold.
+        session = session with { Questions = session.Questions.Select(q => q with { Score = 0 }).ToArray() };
+        var reports = new CodeReportService(h.Fixture.Store, h.Session, h.Service, h.Network);
+        await reports.Generate(session, default);
+        Assert.Contains("Not executed", h.Network.SummaryInput!.Value.GetProperty("review").GetProperty("limitations").ToString());
+        Assert.DoesNotContain("patch", h.Network.SummaryInput.Value.GetRawText());
+        var payload = JsonSerializer.SerializeToElement(await reports.Preview(session, "Work", default), ReportCardContract.Json);
+        Assert.Equal("Disputed", payload.GetProperty("payload").GetProperty("review").GetProperty("findings")[0].GetProperty("resolution").GetString());
+        var digest = payload.GetProperty("digest").GetString()!;
+        run = reviews.Get(run.Id);
+        run = reviews.Resolve(run.Id, run.Revision, [new("f1", "Left", "Deferred with the current naming convention.")]);
+        Assert.Equal("report_preview_changed", (await Assert.ThrowsAsync<AgentException>(() => reports.Send(session, "Work", digest, default))).Code);
+        Assert.False(reviews.Get(run.Id).Frozen); Assert.Null(h.Network.SentWork);
+        payload = JsonSerializer.SerializeToElement(await reports.Preview(session, "Work", default), ReportCardContract.Json);
+        Assert.Equal("Deferred with the current naming convention.", payload.GetProperty("payload").GetProperty("review").GetProperty("findings")[0].GetProperty("explanation").GetString());
+        var changedDigest = payload.GetProperty("digest").GetString()!;
+        Assert.NotEqual(digest, changedDigest); digest = changedDigest;
+        h.Fixture.Write("src/a.txt", "changed before confirmation\n"); h.Fixture.Run("add", "src/a.txt");
+        Assert.Equal("stage_changed_preview_again", (await Assert.ThrowsAsync<AgentException>(() => reports.Send(session, "Work", digest, default))).Code);
+        Assert.False(reviews.Get(run.Id).Frozen); Assert.Null(h.Network.SentWork);
+        h.Fixture.Write("src/a.txt", "after\n"); h.Fixture.Run("add", "src/a.txt");
+        h.Network.LoseWorkReceipt = true;
+        await Assert.ThrowsAsync<HttpRequestException>(() => reports.Send(session, "Work", digest, default));
+        Assert.True(reviews.Get(run.Id).Frozen);
+        h.Fixture.Write("src/a.txt", "changed after an uncertain send\n"); h.Fixture.Run("add", "src/a.txt");
+        var recovered = JsonSerializer.SerializeToElement(await new CodeReportService(h.Fixture.Store, h.Session, h.Service, h.Network).Preview(session, "Work", default), ReportCardContract.Json);
+        Assert.Equal(digest, recovered.GetProperty("digest").GetString());
+        Assert.Equal(payload.GetProperty("payload").GetRawText(), recovered.GetProperty("payload").GetRawText());
+        await reports.Send(session, "Work", digest, default);
+        Assert.All(h.Network.SentWork!.Questions, q => Assert.Equal(0, q.Score));
+        Assert.Equal("Reviewed", h.Network.SentWork.Mode);
+        Assert.DoesNotContain("patch", JsonSerializer.Serialize(h.Network.SentWork, ReportCardContract.Json));
+    }
+    [Fact]
+    public async Task Invalid_review_is_saved_as_incomplete_and_changed_stage_cannot_continue()
+    {
+        using var h = new Harness(); h.Network.ReviewResult = data => ReviewResponse(data, true);
+        var preview = await h.Service.Preview(h.Fixture.RepositoryRoot, default);
+        var reviews = new CodeReviewService(h.Fixture.Store, h.Session, h.Service);
+        var run = await reviews.Start(preview.Root, preview.Fingerprint, new(h.Network.Project, h.Network.Repository, 1), preview.Review, default);
+        await Assert.ThrowsAsync<AgentException>(() => reviews.Run(run.Id, run.Revision, false, default));
+        run = new CodeReviewService(h.Fixture.Store, h.Session, h.Service).Get(run.Id);
+        Assert.Equal("Incomplete", run.State); Assert.Null(run.CompletedAt); Assert.Equal("review_not_grounded_in_stage", run.Error);
+        h.Network.ReviewResult = data => ReviewResponse(data);
+        run = await reviews.Run(run.Id, run.Revision, false, default);
+        run = reviews.Resolve(run.Id, run.Revision, [new("f1", "Fixed", "")]);
+        Assert.Empty(reviews.Projection(run.Id).Findings);
+        h.Fixture.Write("src/a.txt", "different staged source\n"); h.Fixture.Run("add", "src/a.txt");
+        Assert.Equal("stage_changed_preview_again", (await Assert.ThrowsAsync<AgentException>(() => reviews.Questions(run.Id, default))).Code);
+        Assert.NotNull(reviews.Get(run.Id).CompletedAt);
+    }
+    [Fact]
+    public async Task Hotfix_bypasses_both_checks_and_disabled_model_and_recovers_identical_receipt()
+    {
+        using var h = new Harness(); h.Network.ModelEnabled = false;
+        var preview = await h.Service.Preview(h.Fixture.RepositoryRoot, default);
+        var hotfix = new HotfixReportService(h.Fixture.Store, h.Session, h.Service, h.Network);
+        var draft = await hotfix.Start(preview.Root, preview.Fingerprint, new(h.Network.Project, h.Network.Repository, 1), preview.Review, default);
+        draft = hotfix.Update(draft.Id, draft.Revision, new("Urgent rollback", "Restored the previous processing behavior."));
+        var payload = JsonSerializer.SerializeToElement(await hotfix.Preview(draft.Id, default), ReportCardContract.Json);
+        var digest = payload.GetProperty("digest").GetString()!;
+        Assert.Equal("confirm_unchecked_hotfix", (await Assert.ThrowsAsync<AgentException>(() => hotfix.Send(draft.Id, digest, false, default))).Code);
+        h.Network.LoseWorkReceipt = true;
+        await Assert.ThrowsAsync<HttpRequestException>(() => hotfix.Send(draft.Id, digest, true, default));
+        Assert.Throws<AgentException>(() => hotfix.Update(draft.Id, draft.Revision, new("Changed", "Cannot edit an uncertain submission.")));
+        h.Fixture.Write("src/a.txt", "new stage after dispatch\n"); h.Fixture.Run("add", "src/a.txt");
+        draft = await new HotfixReportService(h.Fixture.Store, h.Session, h.Service, h.Network).Send(draft.Id, digest, true, default);
+        Assert.NotNull(draft.Receipt); Assert.Equal(0, h.Network.Calls); Assert.Empty(h.Service.Sessions(preview.Root));
+        Assert.Equal("HOTFIX", h.Network.SentWork!.Mode); Assert.Empty(h.Network.SentWork.Questions); Assert.Null(h.Network.SentWork.Review);
+        Assert.Equal(default, h.Network.SentWork.CompletedAt);
+    }
+    [Fact]
+    public async Task Missing_context_can_be_supplied_or_explicitly_left_limited_without_inventing_success()
+    {
+        using var h = new Harness(); var requested = false;
+        h.Network.ReviewResult = data => {
+            if (requested) return ReviewResponse(data);
+            requested = true;
+            return new { findings = Array.Empty<object>(), limitations = Array.Empty<string>(), contextRequests = new[] { new { path = "src/missing.txt", reason = "Need the caller's contract." } } };
+        };
+        var p = await h.Service.Preview(h.Fixture.RepositoryRoot, default);
+        var reviews = new CodeReviewService(h.Fixture.Store, h.Session, h.Service);
+        var run = await reviews.Start(p.Root, p.Fingerprint, new(h.Network.Project, h.Network.Repository, 1), p.Review, default);
+        run = await reviews.Run(run.Id, run.Revision, false, default);
+        Assert.Equal("NeedsContext", run.State); Assert.Null(run.CompletedAt);
+        var request = Assert.Single(run.Binding.Rules.Requests); Assert.Equal("Pending", request.State);
+        Assert.Equal("complete_review_first", (await Assert.ThrowsAsync<AgentException>(() => reviews.Questions(run.Id, default))).Code);
+        var restarted = new CodeReviewService(h.Fixture.Store, h.Session, h.Service);
+        run = await restarted.Provide(run.Id, run.Revision, request.Id, "The caller supplies a nonempty filter.", default);
+        Assert.Equal("Provided", Assert.Single(run.Binding.Rules.Requests).State);
+        Assert.Equal("DeveloperProvided", Assert.Single(run.Binding.Rules.Context).Kind);
+        run = await restarted.Run(run.Id, run.Revision, true, default);
+        Assert.Equal("Completed", run.State); Assert.Contains(run.Limitations!, x => x.StartsWith("src/missing.txt:", StringComparison.Ordinal));
+        Assert.NotNull(run.CompletedAt);
+    }
+    [Fact]
+    public async Task Minor_patch_can_span_files_and_resolutions_have_revision_conflicts()
+    {
+        using var h = new Harness(); h.Fixture.Write("src/b.txt", "another\n"); h.Fixture.Run("add", "src/b.txt");
+        h.Network.ReviewResult = data => {
+            var lines = data.GetProperty("stagedLines").EnumerateArray().Where(x => x.GetProperty("text").GetString() is "after" or "another").ToArray();
+            return new { findings = new[] { new { id = "f1", path = "src/a.txt", sourceLine = lines.First(x => x.GetProperty("path").GetString() == "src/a.txt").GetProperty("sourceLine").GetInt32(), severity = "Low", kind = "Style", message = "Whitespace consistency", reason = "Two lines use inconsistent spacing.", suggestedAction = "Optionally align whitespace.", confidence = "High", limitations = Array.Empty<string>(), patch = new { title = "Minor whitespace", edits = lines.Select(x => new { path = x.GetProperty("path").GetString(), sourceLine = x.GetProperty("sourceLine").GetInt32(), before = x.GetProperty("text").GetString(), after = x.GetProperty("text").GetString() + " " }) } } }, limitations = Array.Empty<string>(), contextRequests = Array.Empty<object>() };
+        };
+        var p = await h.Service.Preview(h.Fixture.RepositoryRoot, default); var index = h.Fixture.Run("write-tree");
+        var reviews = new CodeReviewService(h.Fixture.Store, h.Session, h.Service);
+        var run = await reviews.Start(p.Root, p.Fingerprint, new(h.Network.Project, h.Network.Repository, 1), p.Review, default);
+        run = await reviews.Run(run.Id, run.Revision, false, default);
+        Assert.Equal(2, Assert.Single(run.Findings!).Patch!.Edits.Select(e => e.Path).Distinct().Count());
+        var revision = run.Revision;
+        run = reviews.Resolve(run.Id, revision, [new("f1", "Left", "Cosmetic change deferred.")]);
+        Assert.Equal("review_revision_changed", Assert.Throws<AgentException>(() => reviews.Resolve(run.Id, revision, [new("f1", "Fixed", "")])).Code);
+        Assert.Equal(index, h.Fixture.Run("write-tree"));
+        Assert.Equal(4, (await reviews.Questions(run.Id, default)).Questions.Length);
+    }
+    [Fact]
+    public async Task Local_browser_transport_requires_review_before_the_existing_work_questionnaire()
+    {
+        using var h = new Harness(); h.Network.ReviewResult = data => ReviewResponse(data);
+        var assets = Path.Combine(h.Fixture.DirectoryRoot, "ui"); Directory.CreateDirectory(assets); File.WriteAllText(Path.Combine(assets, "index.html"), "fixture");
+        var personal = new SubmissionService(new SyncStore(h.Fixture.Store, h.Fixture.StateRoot), new Auth());
+        await using var host = await Sensei.LocalAgent.Cli.LocalAgentWebHost.Start(h.Fixture.Store, personal,
+            h.Fixture.RepositoryRoot, assets, workSubmissions: h.Session, workQuizService: h.Service);
+        using var client = new HttpClient { BaseAddress = new Uri(host.Address) }; client.DefaultRequestHeaders.Add("Origin", host.Address);
+        var bootstrap = await client.PostAsJsonAsync("/api/v1/bootstrap", new { code = host.LaunchCode });
+        client.DefaultRequestHeaders.Add("X-Sensei-Session", (await bootstrap.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString());
+        async Task<JsonElement> Operation(string method, object input)
+        {
+            var id = Guid.NewGuid(); (await client.PostAsJsonAsync("/api/v1/operations", new { id, method, @params = input })).EnsureSuccessStatusCode();
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            while (true)
+            {
+                var job = await client.GetFromJsonAsync<JsonElement>("/api/v1/operations/" + id, deadline.Token);
+                if (job.GetProperty("state").GetString() != "running") return job;
+                await Task.Delay(50, deadline.Token);
+            }
+        }
+        var p = await h.Service.Preview(h.Fixture.RepositoryRoot, default);
+        var input = new { root = p.Root, fingerprint = p.Fingerprint, selection = new WorkQuizSelection(h.Network.Project, h.Network.Repository, 1), review = p.Review };
+        Assert.Equal("complete_review_first", (await Operation("work.quiz.generate", input)).GetProperty("error").GetString());
+        var prepared = (await Operation("work.review.start", input)).GetProperty("result").Deserialize<CodeReviewRun>(AgentJson.Options)!;
+        var completed = (await Operation("work.review.run", new { prepared.Id, prepared.Revision })).GetProperty("result").Deserialize<CodeReviewRun>(AgentJson.Options)!;
+        Assert.Equal("Completed", completed.State);
+        var resolved = await Operation("work.review.resolve", new { completed.Id, completed.Revision, resolutions = new[] { new FindingResolution("f1", "Disputed", "The convention is intentional.") } });
+        Assert.Equal("completed", resolved.GetProperty("state").GetString());
+        var questions = (await Operation("work.review.questions", new { completed.Id })).GetProperty("result");
+        Assert.Equal(4, questions.GetProperty("questions").GetArrayLength());
+        Assert.Equal(completed.Id, questions.GetProperty("reviewRunId").GetGuid());
+        var listed = await client.PostAsJsonAsync("/api/v1/query", new { method = "work.review.list", @params = new { root = p.Root } });
+        Assert.Equal(1, (await listed.Content.ReadFromJsonAsync<JsonElement>()).GetArrayLength());
+        h.Store.Connection(h.Connection with { OwnerId = Guid.NewGuid() });
+        var denied = await client.PostAsJsonAsync("/api/v1/query", new { method = "work.review.get", @params = new { completed.Id } });
+        Assert.Equal(HttpStatusCode.BadRequest, denied.StatusCode);
     }
     private sealed class Harness : IDisposable
     {

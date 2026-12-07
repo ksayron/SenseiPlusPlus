@@ -40,9 +40,9 @@ public static class WorkKnowledgeAssessment
         var lead = finalizedLeadReport.Clone();
         if (snapshot.ExpiresAt <= DateTimeOffset.UtcNow) throw new AgentException("work_knowledge_snapshot_expired");
         if (evidence is null || evidence.Length == 0 || evidence.Length > 500 || evidence.Any(e => e is null || !snapshot.Concepts.Any(c => c.ConceptId == e.ConceptId) || e.Attempt is < 1 or > 100 ||
-            string.IsNullOrWhiteSpace(e.ConceptName) || e.ConceptName.Length > 200 || string.IsNullOrWhiteSpace(e.Criterion) || e.Criterion.Length > 1000 ||
-            string.IsNullOrWhiteSpace(e.Feedback) || e.Feedback.Length > 2400 || e.Result is not ("Correct" or "Partial" or "Incorrect" or "Unassessed" or "Observed") ||
-            e.Assistance is not ("None" or "HintUsed" or "AnswerReviewed" or "ModelAssisted" or "Unspecified")))
+            string.IsNullOrWhiteSpace(e.ConceptName) || e.ConceptName.Length > 200 || string.IsNullOrWhiteSpace(e.Criterion) || e.Criterion.Length > 4000 ||
+            string.IsNullOrWhiteSpace(e.Feedback) || e.Feedback.Length > 4000 || e.Result is not ("Correct" or "Partial" or "Incorrect" or "Unassessed" or "Observed") ||
+            e.Assistance is not ("None" or "HintUsed" or "AnswerReviewed" or "ModelAssisted" or "AssistanceUsed" or "Unspecified")))
             throw new AgentException("invalid_work_assessment_evidence");
         if (evidence.Any(e => SecretGuard.Contains(e.Feedback) || SecretGuard.Contains(e.Criterion)))
             throw new AgentException("recognized_credential_in_assessment");
@@ -63,6 +63,7 @@ public static class WorkKnowledgeAssessment
                 var assistance = items.Any(x => x.Assistance == "ModelAssisted") ? "ModelAssisted" :
                     items.Any(x => x.Assistance == "AnswerReviewed") ? "AnswerReviewed" :
                     items.Any(x => x.Assistance == "HintUsed") ? "HintUsed" :
+                    items.Any(x => x.Assistance == "AssistanceUsed") ? "AssistanceUsed" :
                     items.Length > 0 && items.All(x => x.Assistance == "None") ? "None" : "Unspecified";
                 var value = row.GetProperty("newValue");
                 return new WorkConceptUpdate(previous.ConceptId, previous.Version, previous.Value,

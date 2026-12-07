@@ -124,6 +124,36 @@ public sealed class LocalAgentWebHostTests
         Assert.Equal(1, quizzes.Get(session.Id, [f.RepositoryRoot]).Revision);
     }
 
+    [Fact]
+    public async Task Host_preview_and_local_inspection_preserve_scoped_masking_and_reject_stale_consent()
+    {
+        using var f = new AgentFixture(); var sync = new SyncStore(f.Store, f.StateRoot);
+        const string secret = "ghp_abcdefghijklmnopqrstuvwx";
+        f.Write("src/a.txt", $"token={secret}\ntoken={secret}\n"); f.Bytes("asset.png", [0, 1, 2]); f.Run("add", ".");
+        var assets = Path.Combine(f.DirectoryRoot, "assets"); Directory.CreateDirectory(assets); File.WriteAllText(Path.Combine(assets, "index.html"), "fixture");
+        await using var host = await LocalAgentWebHost.Start(f.Store, new SubmissionService(sync, new Transport()), f.RepositoryRoot, assets);
+        using var client = new HttpClient { BaseAddress = new Uri(host.Address) }; client.DefaultRequestHeaders.Add("Origin", host.Address);
+        var auth = await client.PostAsJsonAsync("/api/v1/bootstrap", new { code = host.LaunchCode });
+        client.DefaultRequestHeaders.Add("X-Sensei-Session", (await auth.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString());
+        var response = await client.PostAsJsonAsync("/api/v1/query", new { method = "quiz.preview", @params = new { root = f.RepositoryRoot } });
+        response.EnsureSuccessStatusCode(); var body = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain(secret, body);
+        var preview = JsonSerializer.Deserialize<StagePreview>(body, AgentJson.Options)!;
+        var occurrence = preview.Entries!.Single(x => x.Path == "src/a.txt").Occurrences.First().Id;
+        var inspect = await client.PostAsJsonAsync("/api/v1/query", new { method = "quiz.inspect", @params = new { root = f.RepositoryRoot, review = preview.Review, occurrenceId = occurrence } });
+        inspect.EnsureSuccessStatusCode();
+        var shown = (await inspect.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("sourceText").GetString()!;
+        Assert.Equal(1, shown.Split(secret).Length - 1); Assert.Contains("***", shown);
+        var unchanged = await client.PostAsJsonAsync("/api/v1/query", new { method = "quiz.preview", @params = new { root = f.RepositoryRoot } });
+        Assert.DoesNotContain(secret, await unchanged.Content.ReadAsStringAsync());
+        f.Write("src/a.txt", "token=ghp_differentabcdefghijklmnop\n"); f.Run("add", ".");
+        var stale = await client.PostAsJsonAsync("/api/v1/query", new { method = "quiz.inspect", @params = new { root = f.RepositoryRoot, review = preview.Review, occurrenceId = occurrence } });
+        Assert.Equal(HttpStatusCode.BadRequest, stale.StatusCode);
+        Assert.DoesNotContain(secret, await stale.Content.ReadAsStringAsync());
+        Assert.Contains("stage_changed_preview_again", await stale.Content.ReadAsStringAsync());
+        Assert.False(File.Exists(Path.Combine(f.StateRoot, "code-quiz-sessions.protected")));
+    }
+
     private sealed class WaitingModel : HttpMessageHandler
     {
         public readonly TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously);

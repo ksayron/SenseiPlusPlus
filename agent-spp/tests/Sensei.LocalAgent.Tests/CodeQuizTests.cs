@@ -46,11 +46,13 @@ public sealed class CodeQuizTests
         public string QuoteMode = "exact";
         public double AssessmentScore = .5;
         public int Calls;
+        public readonly List<string> Bodies = [];
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Calls++;
             if (Fail) return new(HttpStatusCode.TooManyRequests);
             var body = await request.Content!.ReadAsStringAsync(ct);
+            Bodies.Add(body);
             using var doc = JsonDocument.Parse(body);
             var instruction = doc.RootElement.GetProperty("messages")[0].GetProperty("content").GetString()!;
             using var data = JsonDocument.Parse(doc.RootElement.GetProperty("messages")[1].GetProperty("content").GetString()!);
@@ -147,5 +149,126 @@ public sealed class CodeQuizTests
             "Fixture", "fixture/model:free", Enumerable.Range(1, 4).Select(i => new CodeQuizQuestion(i.ToString(), concept, "Why?", "+code", "Invariant", "My explanation", null, "")).ToArray(), false, DateTimeOffset.UtcNow);
         Assert.Equal("openrouter_invalid_assessment", (await Assert.ThrowsAsync<AgentException>(() => service.Grade(session, default))).Code);
         Assert.Empty(service.Sessions(f.RepositoryRoot));
+    }
+
+    [Fact]
+    public async Task Partial_preview_accounts_for_filtered_paths_and_sends_only_masked_source()
+    {
+        using var f = new AgentFixture(); var concept = Guid.NewGuid();
+        var sync = new SyncStore(f.Store, f.StateRoot);
+        sync.Connection(new("https://localhost/", Guid.NewGuid(), "Fixture", "access", "refresh", DateTimeOffset.UtcNow.AddHours(1), false));
+        var model = new Model(concept);
+        var service = new CodeQuizService(f.Store, new SubmissionService(sync, new Transport(concept)), model);
+        service.Configure("fixture/model:free", "fixture-key");
+        const string secret = "ghp_abcdefghijklmnopqrstuvwx";
+        f.Write("src/a.txt", "after\npassword = \"" + secret + "\";\n");
+        f.Bytes("asset.png", [1, 0, 2]); f.Write(".env", "token=" + secret);
+        f.Write(".gitignore", "ignored.cs\n"); f.Write("ignored.cs", secret);
+        f.Run("add", "-f", "."); var index = File.ReadAllBytes(Path.Combine(f.RepositoryRoot, ".git", "index"));
+        var preview = await service.Preview(f.RepositoryRoot, default);
+        Assert.False(preview.Complete);
+        Assert.Contains(preview.Entries!, x => x.Path == ".env" && x.Reason == "credential_path");
+        Assert.Contains(preview.Entries!, x => x.Path == "ignored.cs" && x.Reason == "git_ignored");
+        Assert.Contains(preview.Entries!, x => x.Path == "asset.png" && x.Reason == "binary");
+        Assert.DoesNotContain(secret, JsonSerializer.Serialize(preview)); Assert.Contains("***", preview.SourceText);
+        var session = await service.Generate(f.RepositoryRoot, preview.Fingerprint, default, review: preview.Review);
+        Assert.DoesNotContain(secret, Assert.Single(model.Bodies));
+        Assert.Equal(preview.SourceText, session.SourcePreview!.SourceText);
+        Assert.Equal(preview.Fingerprint, session.SourcePreview.Fingerprint);
+        Assert.False(service.Get(session.Id, [f.RepositoryRoot]).SourcePreview!.Complete);
+        Assert.Equal(index, File.ReadAllBytes(Path.Combine(f.RepositoryRoot, ".git", "index")));
+    }
+
+    [Fact]
+    public async Task One_occurrence_exception_is_bound_to_the_entire_stage_and_actual_payload()
+    {
+        using var f = new AgentFixture();
+        var service = new CodeQuizService(f.Store, new SubmissionService(new SyncStore(f.Store, f.StateRoot), new Transport(Guid.NewGuid())));
+        const string token = "ghp_abcdefghijklmnopqrstuvwx";
+        f.Write("src/a.txt", $"after\ntoken={token}\ntoken={token}\n"); f.Run("add", ".");
+        var preview = await service.Preview(f.RepositoryRoot, default);
+        Assert.Equal(preview.Fingerprint, (await service.Preview(f.RepositoryRoot, default, new(SelectedFiles: ["src/a.txt"]))).Fingerprint);
+        var matches = Assert.Single(preview.Entries!).Occurrences; Assert.Equal(2, matches.Length);
+        var options = preview.Review! with { ApprovedOccurrences = [matches[0].Id] };
+        var allowed = await service.Preview(f.RepositoryRoot, default, options);
+        Assert.Single(allowed.Entries!.SelectMany(x => x.Occurrences), x => x.Approved);
+        Assert.Equal(1, allowed.SourceText.Split(token).Length - 1);
+        Assert.NotEqual(preview.Fingerprint, allowed.Fingerprint); Assert.NotEqual(preview.PayloadDigest, allowed.PayloadDigest);
+        Assert.Equal("stage_changed_preview_again", (await Assert.ThrowsAsync<AgentException>(() => service.Generate(f.RepositoryRoot, preview.Fingerprint, default, review: options))).Code);
+        f.Write("other.cs", "new staged file"); f.Run("add", ".");
+        Assert.Equal("stage_changed_preview_again", (await Assert.ThrowsAsync<AgentException>(() => service.Preview(f.RepositoryRoot, default, options))).Code);
+        var fresh = await service.Preview(f.RepositoryRoot, default);
+        Assert.DoesNotContain(token, fresh.SourceText);
+        Assert.Equal("preview_exception_changed", (await Assert.ThrowsAsync<AgentException>(() => service.Preview(f.RepositoryRoot, default, fresh.Review! with { ApprovedOccurrences = [matches[0].Id] }))).Code);
+        f.Write("src/a.txt", "after\ntoken=ghp_changedabcdefghijklmnop\n"); f.Run("add", ".");
+        Assert.Equal("stage_changed_preview_again", (await Assert.ThrowsAsync<AgentException>(() => service.Preview(f.RepositoryRoot, default, options))).Code);
+    }
+
+    [Fact]
+    public async Task Empty_permitted_selection_is_inspectable_and_never_calls_provider()
+    {
+        using var f = new AgentFixture(); var model = new Model(Guid.NewGuid());
+        var service = new CodeQuizService(f.Store, new SubmissionService(new SyncStore(f.Store, f.StateRoot), new Transport(Guid.NewGuid())), model);
+        f.Write(".env", "password=abcdefghijklmnop"); f.Run("add", ".env");
+        var preview = await service.Preview(f.RepositoryRoot, default);
+        Assert.Empty(preview.Files); Assert.Empty(preview.SourceText); Assert.Single(preview.Entries!);
+        Assert.Equal("preview_has_no_content", (await Assert.ThrowsAsync<AgentException>(() => service.Generate(f.RepositoryRoot, preview.Fingerprint, default, review: preview.Review))).Code);
+        Assert.Equal(0, model.Calls);
+        f.Write("src/a.txt", "after\n"); f.Run("add", "."); preview = await service.Preview(f.RepositoryRoot, default);
+        var none = await service.Preview(f.RepositoryRoot, default, preview.Review! with { SelectedFiles = [] });
+        Assert.Empty(none.Files); Assert.Contains(none.Entries!, x => x.Reason == "not_selected");
+    }
+
+    [Fact]
+    public async Task File_and_text_limits_can_be_adjusted_without_modifying_index()
+    {
+        using var f = new AgentFixture();
+        var service = new CodeQuizService(f.Store, new SubmissionService(new SyncStore(f.Store, f.StateRoot), new Transport(Guid.NewGuid())));
+        for (var i = 0; i < 102; i++) f.Write($"files/{i:D3}.cs", "supported source\n");
+        f.Write("large.cs", new string('a', 110000)); f.Bytes("oversized.cs", new byte[GitContext.MaximumTextBytes + 1]);
+        f.Run("add", "."); var index = File.ReadAllBytes(Path.Combine(f.RepositoryRoot, ".git", "index"));
+        var preview = await service.Preview(f.RepositoryRoot, default);
+        Assert.Equal(100, preview.Files.Length); Assert.Contains(preview.Entries!, x => x.Reason == "file_limit_exceeded");
+        var adjusted = await service.Preview(f.RepositoryRoot, default, preview.Review! with { SelectedFiles = ["files/101.cs", "large.cs", "oversized.cs"] });
+        Assert.Equal(new[] { "files/101.cs" }, adjusted.Files);
+        Assert.Contains(adjusted.Entries!, x => x.Path == "large.cs" && x.Reason == "text_limit_exceeded");
+        Assert.Contains(adjusted.Entries!, x => x.Path == "oversized.cs" && x.Reason == "oversized");
+        Assert.Equal(index, File.ReadAllBytes(Path.Combine(f.RepositoryRoot, ".git", "index")));
+    }
+
+    [Fact]
+    public async Task Unsupported_encoding_links_submodules_and_conflicts_remain_visible()
+    {
+        using var f = new AgentFixture();
+        var service = new CodeQuizService(f.Store, new SubmissionService(new SyncStore(f.Store, f.StateRoot), new Transport(Guid.NewGuid())));
+        f.Write("src/a.txt", "after\n"); f.Bytes("encoding.cs", [255, 254, 253]); f.Run("add", ".");
+        var blob = f.Run("rev-parse", ":src/a.txt").Trim(); var commit = f.Run("rev-parse", "HEAD").Trim();
+        f.Run("update-index", "--add", "--cacheinfo", $"120000,{blob},link.cs");
+        f.Run("update-index", "--add", "--cacheinfo", $"160000,{commit},submodule");
+        var preview = await service.Preview(f.RepositoryRoot, default);
+        Assert.Contains(preview.Entries!, x => x.Path == "encoding.cs" && x.Reason == "unsupported_encoding");
+        Assert.Contains(preview.Entries!, x => x.Path == "link.cs" && x.Reason == "symlink_or_reparse_point");
+        Assert.Contains(preview.Entries!, x => x.Path == "submodule" && x.Reason == "submodule");
+        Assert.Contains("src/a.txt", preview.Files);
+        var before = f.Run("rev-parse", "HEAD:src/a.txt").Trim();
+        f.Run("update-index", "--force-remove", "src/a.txt");
+        var entries = $"100644 {before} 1\tsrc/a.txt\n100644 {blob} 2\tsrc/a.txt\n100644 {before} 3\tsrc/a.txt\n";
+        var result = await new GitProcess().Run(f.RepositoryRoot, ["update-index", "--index-info"], default, Encoding.UTF8.GetBytes(entries));
+        Assert.Equal(0, result.ExitCode);
+        preview = await service.Preview(f.RepositoryRoot, default);
+        Assert.Contains(preview.Entries!, x => x.Path == "src/a.txt" && x.Reason == "unmerged");
+        Assert.Empty(preview.SourceText);
+    }
+
+    [Theory]
+    [InlineData("password = \"sample-password-123\";")]
+    [InlineData("{\"apiKey\":\"sample-password-123\"}")]
+    [InlineData("github_pat_abcdefghijklmnopqrstuvwxyz")]
+    [InlineData("-----BEGIN PRIVATE KEY-----\nabcde\n-----END PRIVATE KEY-----")]
+    public void Masking_retains_structure_and_does_not_expose_detected_values(string text)
+    {
+        var result = SecretGuard.Mask(text, "revision", "file.cs", []);
+        Assert.Single(result.Occurrences); Assert.Contains("***", result.Text); Assert.DoesNotContain("sample-password-123", result.Text);
+        Assert.DoesNotContain("abcdefghijklmnopqrstuvwxyz", result.Text); Assert.DoesNotContain("abcde", result.Text);
     }
 }

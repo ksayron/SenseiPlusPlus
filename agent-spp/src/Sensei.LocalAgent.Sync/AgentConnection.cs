@@ -64,7 +64,7 @@ public sealed class AgentConnection : IAgentTransport
             {
                 RegistrationId = "sensei", Issuer = issuer, ClientId = "sensei-local-agent", RedirectUri = new Uri("http://localhost/"),
             };
-            registration.Scopes.UnionWith(work ? ["openid", "profile", "offline_access", "work:model:invoke"] : new[] { "openid", "profile", "offline_access", "concepts:read", "code-checks:write" });
+            registration.Scopes.UnionWith(work ? ["openid", "profile", "offline_access", "work:model:invoke", "work:reports:write"] : new[] { "openid", "profile", "offline_access", "concepts:read", "code-checks:write" });
             o.AddRegistration(registration);
         });
         return builder.Build();
