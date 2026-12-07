@@ -48,12 +48,13 @@ public static class AgentOAuth
     public const string ConceptScope = "concepts:read", ConceptPolicy = "AgentConcepts";
     public const string QuizScope = "code-checks:write", QuizPolicy = "AgentCodeChecks";
     public const string WorkModelScope = "work:model:invoke", WorkModelPolicy = "AgentWorkModel";
+    public const string WorkReportScope = "work:reports:write", WorkReportPolicy = "AgentWorkReports";
     public const string GrantClaim = "sensei:cli-grant";
     private sealed record Pending(string Query, DateTimeOffset ExpiresAt, Guid? Owner = null, bool? Decision = null, bool Work = false);
     private static readonly ConcurrentDictionary<string, Pending> PendingRequests = new();
     private static readonly SemaphoreSlim SeedLock = new(1);
     public static readonly string[] AllowedScopes = [Scopes.OpenId, Scopes.Profile, Scopes.OfflineAccess, ConceptScope, QuizScope];
-    public static readonly string[] WorkScopes = [Scopes.OpenId, Scopes.Profile, Scopes.OfflineAccess, WorkModelScope];
+    public static readonly string[] WorkScopes = [Scopes.OpenId, Scopes.Profile, Scopes.OfflineAccess, WorkModelScope, WorkReportScope];
 
     public static void AddAgentOAuth(this IServiceCollection services, IConfiguration config, IHostEnvironment env)
     {
@@ -89,7 +90,7 @@ public static class AgentOAuth
             }).AddValidation(o => { o.UseLocalServer(); o.UseAspNetCore(); o.AddAudiences("sensei-agent", MobileAuthentication.Audience); o.EnableTokenEntryValidation(); o.EnableAuthorizationEntryValidation(); o.Configure(options => options.TokenValidationParameters.ClockSkew = TimeSpan.Zero); });
         services.AddAuthorization(o =>
         {
-            foreach (var (policy, scope) in new[] { (ConceptPolicy, ConceptScope), (QuizPolicy, QuizScope), (WorkModelPolicy, WorkModelScope) })
+            foreach (var (policy, scope) in new[] { (ConceptPolicy, ConceptScope), (QuizPolicy, QuizScope), (WorkModelPolicy, WorkModelScope), (WorkReportPolicy, WorkReportScope) })
                 o.AddPolicy(policy, p => p.AddAuthenticationSchemes(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)
                     .RequireAuthenticatedUser().RequireAssertion(c => c.User.HasScope(scope)));
         });
@@ -107,6 +108,7 @@ public static class AgentOAuth
                 var update = new OpenIddictApplicationDescriptor(); await manager.PopulateAsync(update, existing);
                 var changed = update.Permissions.Add(Permissions.Prefixes.Scope + QuizScope);
                 changed |= update.Permissions.Add(Permissions.Prefixes.Scope + WorkModelScope);
+                changed |= update.Permissions.Add(Permissions.Prefixes.Scope + WorkReportScope);
                 if (changed) await manager.UpdateAsync(existing, update);
                 return;
             }
@@ -220,7 +222,7 @@ public static class AgentOAuth
         }).RequireAuthorization();
         var workConsent = app.MapGroup("/api/v1/auth/work-cli-consent").RequireAuthorization().WithMetadata(new WorkAccountEndpoint());
         workConsent.MapGet("/{ticket}", (string ticket, HttpContext c) => PendingRequests.TryGetValue(ticket, out var pending) && pending.Work && pending.ExpiresAt > DateTimeOffset.UtcNow
-            ? Results.Ok(new { clientName = "Sensei++ Work agent", scopes = WorkScopes, account = c.OwnerId() }) : Results.NotFound());
+            ? Results.Ok(new { clientName = "Sensei++ Work agent", scopes = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(pending.Query)["scope"].ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries), account = c.OwnerId() }) : Results.NotFound());
         workConsent.MapPost("/{ticket}", (string ticket, CliConsentRequest body, HttpContext c) =>
         {
             if (!PendingRequests.TryGetValue(ticket, out var pending) || !pending.Work || pending.ExpiresAt <= DateTimeOffset.UtcNow || pending.Decision is not null) return Results.NotFound();

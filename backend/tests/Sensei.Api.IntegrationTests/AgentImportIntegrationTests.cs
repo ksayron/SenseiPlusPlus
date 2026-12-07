@@ -66,7 +66,8 @@ public sealed class AgentImportIntegrationTests(PostgreSqlFixture fixture)
         var tokens=await Authorize(browser,cli);cli.DefaultRequestHeaders.Authorization=new("Bearer",tokens.GetProperty("access_token").GetString());
         var baseline=(await cli.GetFromJsonAsync<ExperienceBaseline>("/api/v1/agent/experience-baseline"))!;
         var value=baseline.Concepts.Single(x=>x.ConceptId==concept);Assert.Null(value.Value);Assert.Equal(0,value.Version);
-        p=p with {AssessmentEpoch=baseline.Epoch,ExperienceUpdates=[new(concept,value.Version,value.Value,.61,"Changed","The project evidence supports this value.","None",false)]};
+        p=p with {AssessmentEpoch=baseline.Epoch,ExperienceUpdates=[new(concept,value.Version,value.Value,.61,"Changed","The project evidence supports this value.","None",false)],
+            Presentation=new("Invariant check", "Added an explicit invariant check before updating state.")};
         var imports=await Task.WhenAll(Enumerable.Range(0,3).Select(_=>cli.PostAsJsonAsync("/api/v1/agent/code-checks",p)));
         Assert.Single(imports,x=>x.StatusCode==HttpStatusCode.Created);Assert.All(imports,x=>Assert.True(x.IsSuccessStatusCode));
         async Task<JsonElement> Topic() => (await browser.GetFromJsonAsync<JsonElement>("/api/v1/profile")).GetProperty("topics").EnumerateArray().Single(x=>x.GetProperty("id").GetGuid()==concept);
@@ -86,6 +87,13 @@ public sealed class AgentImportIntegrationTests(PostgreSqlFixture fixture)
         await using var scope=f.Services.CreateAsyncScope();var db=scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
         Assert.Empty(await db.Set<PracticeEvidence>().Where(x=>x.OwnerId==owner).ToArrayAsync());
         Assert.Empty(await db.Set<CodeQuizConceptContribution>().Where(x=>x.OwnerId==owner).ToArrayAsync());
+        var history = await browser.GetFromJsonAsync<JsonElement>("/api/v1/work-knowledge/reports");
+        Assert.Contains(history.GetProperty("items").EnumerateArray(), x => x.GetProperty("id").GetGuid() == p.Id &&
+            x.GetProperty("report").GetProperty("presentation").GetProperty("summary").GetString() == p.Presentation.Summary);
+        db.ChangeTracker.Clear();
+        var erased = await db.Set<CodeQuizAssessment>().SingleAsync(x => x.Id == replacement.Id);
+        Assert.Null(JsonSerializer.Deserialize<CodeQuizImport>(erased.PayloadJson, CodeQuizContract.Json)!.Presentation);
+        Assert.Equal(CodeQuizContract.Digest(replacement), erased.Digest);
     }
 
     [Fact]

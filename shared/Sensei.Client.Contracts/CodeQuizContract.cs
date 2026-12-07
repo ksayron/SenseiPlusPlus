@@ -8,7 +8,8 @@ public sealed record CodeQuizQuestion(string Id, Guid ConceptId, string Prompt, 
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid[]? AdditionalConceptIds = null);
 public sealed record CodeQuizImport(Guid Id, int SchemaVersion, string StageFingerprint, string Title,
     string Model, CodeQuizQuestion[] Questions, bool Assisted, bool AnswerAware, DateTimeOffset CompletedAt, Guid? ReplacesId = null,
-    Guid? AssessmentEpoch = null, WorkConceptUpdate[]? ExperienceUpdates = null);
+    Guid? AssessmentEpoch = null, WorkConceptUpdate[]? ExperienceUpdates = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReportPresentation? Presentation = null);
 public sealed record ExperienceBaseline(Guid Epoch, WorkKnowledgeValue[] Concepts);
 public sealed record CodeQuizReceipt(Guid Id, string Digest, string Path);
 
@@ -19,6 +20,7 @@ public static class CodeQuizContract
     { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
     public static void Validate(CodeQuizImport p)
     {
+        if (p.Presentation is not null) ReportCardContract.ValidatePresentation(p.Presentation, portable: true);
         static bool Text(string? s, int max) => !string.IsNullOrWhiteSpace(s) && s.Length <= max && !s.Contains('\0');
         if (p.Id == Guid.Empty || p.ReplacesId == Guid.Empty || p.ReplacesId == p.Id || p.SchemaVersion != 1 || p.StageFingerprint is null ||
             p.StageFingerprint.Length != 64 || p.StageFingerprint.Any(c => !Uri.IsHexDigit(c)) ||

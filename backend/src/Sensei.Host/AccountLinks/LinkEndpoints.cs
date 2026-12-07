@@ -76,6 +76,7 @@ public static class LinkEndpoints
 
         var agent = app.MapGroup("/api/v1/agent/work-knowledge").RequireAuthorization(CapabilityScheme).WithMetadata(new WorkKnowledgeBearerEndpoint()).WithTags("Review agent private knowledge");
         agent.MapGet("/snapshot", async (HttpContext c, WorkKnowledgeService s) => Results.Ok(await s.Snapshot(Token(c), false, c.RequestAborted))).WithName("GetReviewKnowledgeSnapshot");
+        agent.MapGet("/reports/{id:guid}/receipt", async (Guid id, HttpContext c, WorkKnowledgeService s) => Results.Ok(await s.NativeReceipt(Token(c), id, c.RequestAborted))).WithName("GetReviewKnowledgeReceipt");
         agent.MapPost("/snapshot/refresh", async (HttpContext c, WorkKnowledgeService s) => Results.Ok(await s.Snapshot(Token(c), true, c.RequestAborted))).WithName("RefreshReviewKnowledgeSnapshot");
         agent.MapPost("/reports", async (WorkKnowledgeReport body, HttpContext c, WorkKnowledgeService s) => Results.Ok(await s.Stage(Token(c), body, c.RequestAborted))).WithName("StagePrivateKnowledgeReport");
         app.Use(async (c, next) =>

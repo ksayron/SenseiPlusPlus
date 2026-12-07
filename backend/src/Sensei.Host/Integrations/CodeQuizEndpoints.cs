@@ -95,7 +95,7 @@ public static class CodeQuizEndpoints
                 if (previousReport is null ? p.ReplacesId is not null : p.ReplacesId != previousReport.Id)
                     throw new InvalidOperationException("experience_replacement_required");
                 var revision = previousReport is null ? 1 : JsonSerializer.Deserialize<WorkKnowledgeReport>(previousReport.Payload,WorkKnowledgeContract.Json)!.Revision+1;
-                var experienceReport = new WorkKnowledgeReport(p.Id,1,p.Id,epoch.Token,family,revision,p.Model,"own-project-experience-v2",p.CompletedAt,p.ExperienceUpdates,p.ReplacesId);
+                var experienceReport = new WorkKnowledgeReport(p.Id,1,p.Id,epoch.Token,family,revision,p.Model,"own-project-experience-v2",p.CompletedAt,p.ExperienceUpdates,p.ReplacesId,p.Presentation);
                 WorkKnowledgeContract.Validate(experienceReport);
                 if(previousReport is not null) { previousReport.State="Superseded";await db.SaveChangesAsync(c.RequestAborted); }
                 db.Add(new Sensei.Host.AccountLinks.PrivateKnowledgeReport { Id=p.Id,PersonalId=owner,AuthorizationId=Guid.Empty,FamilyId=family,ReplacesId=p.ReplacesId,

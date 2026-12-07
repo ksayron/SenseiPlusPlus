@@ -7,7 +7,8 @@ using System.Text.RegularExpressions;
 namespace Sensei.Client.Contracts;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record WorkKnowledgeRequest(Guid ReviewId, Guid[] ConceptIds, string ModelRecipient);
+public sealed record WorkKnowledgeRequest(Guid ReviewId, Guid[] ConceptIds, string ModelRecipient,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? WorkOwnerId = null);
 public sealed record WorkKnowledgeConnection(Guid Id, string PollSecret, string AuthorizationPath, DateTimeOffset ExpiresAt);
 public sealed record WorkKnowledgePoll(Guid Id, string PollSecret);
 public sealed record WorkKnowledgeAccess(string State, string? Capability, DateTimeOffset ExpiresAt);
@@ -22,7 +23,8 @@ public sealed record WorkConceptUpdate(Guid ConceptId, long BaseVersion, double?
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record WorkKnowledgeReport(Guid Id, int SchemaVersion, Guid ReviewId, Guid SnapshotId, Guid FamilyId,
     int Revision, string Model, string AssessmentPolicy, DateTimeOffset AssessedAt,
-    WorkConceptUpdate[] Concepts, Guid? ReplacesId = null);
+    WorkConceptUpdate[] Concepts, Guid? ReplacesId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReportPresentation? Presentation = null);
 public sealed record WorkKnowledgeReceipt(Guid Id, string Digest, string State);
 
 public static class WorkKnowledgeContract
@@ -37,12 +39,13 @@ public static class WorkKnowledgeContract
 
     public static void ValidateRequest(WorkKnowledgeRequest value)
     {
-        if (value.ReviewId == Guid.Empty || value.ConceptIds is null || value.ConceptIds.Length is < 1 or > MaximumConcepts ||
+        if (value.ReviewId == Guid.Empty || value.WorkOwnerId == Guid.Empty || value.ConceptIds is null || value.ConceptIds.Length is < 1 or > MaximumConcepts ||
             value.ConceptIds.Any(x => x == Guid.Empty) || value.ConceptIds.Distinct().Count() != value.ConceptIds.Length ||
             !Text(value.ModelRecipient, 200)) throw new ArgumentException("invalid_knowledge_request");
     }
     public static void Validate(WorkKnowledgeReport value)
     {
+        if (value.Presentation is not null) ReportCardContract.ValidatePresentation(value.Presentation, portable: true);
         if (value.Id == Guid.Empty || value.ReviewId == Guid.Empty || value.SnapshotId == Guid.Empty || value.FamilyId == Guid.Empty ||
             value.SchemaVersion != 1 || value.Revision < 1 || value.ReplacesId == Guid.Empty || value.ReplacesId == value.Id ||
             !Text(value.Model, 160) || !Text(value.AssessmentPolicy, 80) || value.AssessedAt == default ||
@@ -53,7 +56,7 @@ public static class WorkKnowledgeContract
         {
             if (x.ConceptId == Guid.Empty || x.BaseVersion < 0 || !Number(x.PreviousValue) || !Number(x.NewValue) ||
                 !Text(x.Feedback, 800) || x.State is not ("Changed" or "Unchanged" or "Unassessed") ||
-                x.Assistance is not ("None" or "HintUsed" or "AnswerReviewed" or "ModelAssisted" or "Unspecified") ||
+                x.Assistance is not ("None" or "HintUsed" or "AnswerReviewed" or "ModelAssisted" or "AssistanceUsed" or "Unspecified") ||
                 x.State == "Changed" && (x.NewValue is null || x.NewValue == x.PreviousValue) ||
                 x.State != "Changed" && x.NewValue != x.PreviousValue ||
                 // General concept feedback only; never accept copied links, code fences, paths or credentials.

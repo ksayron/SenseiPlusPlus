@@ -60,7 +60,7 @@ public sealed class WorkKnowledgeService(SenseiDbContext db, TransactionRunner t
         // The catalog is public. No Personal owner or knowledge is disclosed by an unapproved request.
         if (await db.Set<Concept>().CountAsync(x => x.IsActive && input.ConceptIds.Contains(x.Id), ct) != input.ConceptIds.Length)
             throw Error("unknown_knowledge_concept", 400);
-        var secret = Secret(); var row = new KnowledgeReviewAuthorization { ReviewId = input.ReviewId,
+        var secret = Secret(); var row = new KnowledgeReviewAuthorization { ReviewId = input.ReviewId, WorkId = input.WorkOwnerId,
             ConceptIdsJson = Write(input.ConceptIds.Order().ToArray()), ModelRecipient = input.ModelRecipient.Trim(), PollHash = Hash(secret), ExpiresAt = Now.AddMinutes(10) };
         db.Add(row);
         return new WorkKnowledgeConnection(row.Id, secret, $"/settings?knowledgeRequest={row.Id}", row.ExpiresAt);
@@ -105,6 +105,7 @@ public sealed class WorkKnowledgeService(SenseiDbContext db, TransactionRunner t
         if (row.State != "Pending") throw Error("knowledge_request_decided");
         if (!approve) { row.State = "Declined"; row.PersonalId = personal; return true; }
         var link = await links.PersonalLink(personal, ct);
+        if (row.WorkId is { } requestedWork && requestedWork != link.WorkId) throw Error("knowledge_work_account_mismatch", 403);
         var conceptIds = Read<Guid[]>(row.ConceptIdsJson);
         if (await db.Set<Concept>().CountAsync(x => x.IsActive && conceptIds.Contains(x.Id), ct) != conceptIds.Length) throw Error("unknown_knowledge_concept", 400);
         await Permit(link, ct);
@@ -204,6 +205,14 @@ public sealed class WorkKnowledgeService(SenseiDbContext db, TransactionRunner t
         }
         return new WorkKnowledgeReceipt(row.Id, row.Digest, row.State);
     }, ct);
+    public Task<WorkKnowledgeReceipt> NativeReceipt(string token, Guid id, CancellationToken ct) => tx.RunAsync(async () =>
+    {
+        await links.Lock(ct); var auth = await Capability(token, ct);
+        var row = await OwnReport(auth.PersonalId!.Value, id, ct);
+        // Only status of this explicitly authorized review; never a profile/history read.
+        if (row.Payload.Length == 0 || Read<WorkKnowledgeReport>(row.Payload).ReviewId != auth.ReviewId) throw Error("knowledge_report_not_found", 404);
+        return new WorkKnowledgeReceipt(row.Id, row.Digest, row.State);
+    }, ct);
     public async Task<object> History(Guid personal, CancellationToken ct, int? limit = null, string? cursor = null)
     {
         await Personal(personal, ct);
@@ -250,6 +259,14 @@ public sealed class WorkKnowledgeService(SenseiDbContext db, TransactionRunner t
         var all = await db.Set<PrivateKnowledgeReport>().Where(x => x.PersonalId == personal && x.Sequence > 0).OrderBy(x => x.Sequence).ToArrayAsync(ct);
         foreach (var row in affected) row.State = row.Id == id ? "Withdrawn" : "Invalidated";
         target.Payload = "";
+        // Own-project import also retains the quiz for its separate saved-answer workflow.
+        // Erase the new presentation there as well; the original digest remains an idempotency tombstone.
+        var imported = await db.Set<Sensei.Modules.Evidence.Domain.CodeQuizAssessment>().SingleOrDefaultAsync(x => x.Id == id && x.OwnerId == personal, ct);
+        if (imported is not null)
+        {
+            var quiz = Read<CodeQuizImport>(imported.PayloadJson);
+            if (quiz.Presentation is not null) db.Entry(imported).Property(x => x.PayloadJson).CurrentValue = Write(quiz with { Presentation = null });
+        }
         // Release active family uniqueness before restoring a superseded prior revision.
         await db.SaveChangesAsync(ct);
         // Restore recorded values, never average or recompute an assessment.
