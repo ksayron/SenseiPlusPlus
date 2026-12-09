@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { realpathSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import { Bridge } from '../bridge';
@@ -9,7 +9,7 @@ import type { State } from '../contracts';
 
 // The old contribution/candidate contracts were retired. Exercise the current wire against a real agent.
 function fixture() {
-  const directory = mkdtempSync(path.join(os.tmpdir(), 'sensei-bridge-'));
+  const directory = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'sensei-bridge-')));
   const repository = path.join(directory, 'repository'); mkdirSync(repository);
   const git = (...args: string[]) => execFileSync('git', args, { cwd: repository, windowsHide: true, stdio: 'pipe' });
   git('init', '-b', 'main'); git('config', 'user.name', 'Fixture'); git('config', 'user.email', 'fixture@example.invalid');

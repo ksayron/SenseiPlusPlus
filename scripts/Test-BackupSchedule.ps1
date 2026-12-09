@@ -19,7 +19,11 @@ try {
     if ((Text '//t:LogonType') -ne 'InteractiveToken' -or $principal.RunLevel -ne 'Limited') { throw 'Unexpected task credentials.' }
     if ((Text '//t:StartWhenAvailable') -ne 'true' -or (Text '//t:MultipleInstancesPolicy') -ne 'IgnoreNew') { throw 'Unexpected overlap settings.' }
     if ((Text '//t:RestartOnFailure/t:Count') -ne '3' -or (Text '//t:RestartOnFailure/t:Interval') -ne 'PT30M') { throw 'Unexpected retry policy.' }
-    if ((Text '//t:StartBoundary') -notlike '*T20:00:00+03:00') { throw 'Unexpected Minsk schedule.' }
+    # Task Scheduler may export the same instant in UTC rather than the input offset.
+    $boundary = Text '//t:CalendarTrigger/t:StartBoundary'
+    if ($boundary -notmatch '(Z|[+-]\d{2}:\d{2})$') { throw "Missing time zone in StartBoundary: $boundary" }
+    $instant = [Xml.XmlConvert]::ToDateTimeOffset($boundary)
+    if ($instant.ToOffset([TimeSpan]::FromHours(3)).TimeOfDay -ne [TimeSpan]::FromHours(20) -or (Text '//t:ScheduleByDay/t:DaysInterval') -ne '1') { throw "Unexpected Minsk schedule: $boundary" }
     if ((Text '//t:Arguments') -notlike '*-WindowStyle Hidden*') { throw 'Task window is not hidden.' }
     $removed = (& $schedule -Action remove -ToolPath (Join-Path $ToolDirectory 'Sensei.Backup.exe') -ConfigPath $config -TaskName $taskName) | ConvertFrom-Json
     if ($removed.installed) { throw 'Task was not removed.' }
