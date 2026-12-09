@@ -350,10 +350,22 @@ public sealed partial class WorkQuizTests
         Assert.Equal(index, h.Fixture.Run("write-tree"));
         Assert.Equal(4, (await reviews.Questions(run.Id, default)).Questions.Length);
     }
-    [Fact]
-    public async Task Local_browser_transport_requires_review_before_the_existing_work_questionnaire()
+    [Theory]
+    [InlineData("valid")]
+    [InlineData("missing-edits")]
+    [InlineData("null-after")]
+    [InlineData("wrong-line-type")]
+    public async Task Local_browser_transport_requires_review_before_the_existing_work_questionnaire(string patchCase)
     {
-        using var h = new Harness(); h.Network.ReviewResult = data => ReviewResponse(data);
+        using var h = new Harness();
+        h.Network.ReviewResult = data => {
+            var output = JsonSerializer.SerializeToNode(ReviewResponse(data))!;
+            var patch = output["findings"]![0]!["patch"]!;
+            if (patchCase == "missing-edits") patch.AsObject().Remove("edits");
+            if (patchCase == "null-after") patch["edits"]![0]!["after"] = null;
+            if (patchCase == "wrong-line-type") patch["edits"]![0]!["sourceLine"] = "not-a-line";
+            return output;
+        };
         var assets = Path.Combine(h.Fixture.DirectoryRoot, "ui"); Directory.CreateDirectory(assets); File.WriteAllText(Path.Combine(assets, "index.html"), "fixture");
         var personal = new SubmissionService(new SyncStore(h.Fixture.Store, h.Fixture.StateRoot), new Auth());
         await using var host = await Sensei.LocalAgent.Cli.LocalAgentWebHost.Start(h.Fixture.Store, personal,
@@ -378,6 +390,9 @@ public sealed partial class WorkQuizTests
         var prepared = (await Operation("work.review.start", input)).GetProperty("result").Deserialize<CodeReviewRun>(AgentJson.Options)!;
         var completed = (await Operation("work.review.run", new { prepared.Id, prepared.Revision })).GetProperty("result").Deserialize<CodeReviewRun>(AgentJson.Options)!;
         Assert.Equal("Completed", completed.State);
+        var finding = Assert.Single(completed.Findings!);
+        Assert.Equal("f1", finding.Id);
+        Assert.Equal(patchCase == "valid", finding.Patch is not null);
         var resolved = await Operation("work.review.resolve", new { completed.Id, completed.Revision, resolutions = new[] { new FindingResolution("f1", "Disputed", "The convention is intentional.") } });
         Assert.Equal("completed", resolved.GetProperty("state").GetString());
         var questions = (await Operation("work.review.questions", new { completed.Id })).GetProperty("result");

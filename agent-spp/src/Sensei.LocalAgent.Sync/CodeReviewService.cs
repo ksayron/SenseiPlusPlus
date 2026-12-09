@@ -124,6 +124,26 @@ public sealed class CodeReviewService(FileAgentStore store, SubmissionService su
         }
         return anchors;
     }
+    // Suggestions are optional previews. Invalid patch data must not discard a grounded finding.
+    private static MinorReviewPatch? OptionalPatch(JsonElement patch, Dictionary<int, (string Path, string Text)> anchors, StagePreview source)
+    {
+        if (patch.ValueKind != JsonValueKind.Object || !patch.TryGetProperty("title", out var title) || title.ValueKind != JsonValueKind.String ||
+            !ReportCardContract.Text(title.GetString(), 240) || SecretGuard.Contains(title.GetString()!) ||
+            !patch.TryGetProperty("edits", out var raw) || raw.ValueKind != JsonValueKind.Array || raw.GetArrayLength() is < 1 or > 12)
+            return null;
+        MinorReviewEdit[] edits;
+        try { edits = raw.Deserialize<MinorReviewEdit[]>(ReportCardContract.Json)!; }
+        catch (JsonException) { return null; }
+        var lines = source.SourceText.Split('\n');
+        if (edits.Any(e => e is not { Path: not null, Before: not null, After: not null } ||
+            !anchors.TryGetValue(e.SourceLine, out var a) || a.Path != e.Path || a.Text != e.Before || lines[e.SourceLine - 1][0] == '-' ||
+            e.Before.Contains("***", StringComparison.Ordinal) || e.Before == e.After || e.Before.Length > 500 || e.After.Length > 500 ||
+            e.After.Contains('\n') || e.After.Contains('\r') || e.After.Contains('\0') || SecretGuard.Contains(e.After)) ||
+            edits.Select(e => e.Path).Distinct().Count() > 5 || edits.Select(e => e.SourceLine).Distinct().Count() != edits.Length ||
+            edits.Sum(e => e.Before.Length + e.After.Length) > 4000)
+            return null;
+        return new(title.GetString()!, edits);
+    }
     private static CodeReviewFinding[] Findings(CodeReviewRun run, JsonElement output)
     {
         var entries = output.GetProperty("findings").EnumerateArray().ToArray();
@@ -136,22 +156,8 @@ public sealed class CodeReviewService(FileAgentStore store, SubmissionService su
             var severity = Text(f, "severity", 20); var kind = Text(f, "kind", 30); var confidence = Text(f, "confidence", 20);
             if (severity is not ("Info" or "Low" or "Medium" or "High") || kind is not ("Style" or "Clarity" or "Correctness" or "Security" or "Maintainability") || confidence is not ("High" or "Medium" or "Low"))
                 throw new AgentException("invalid_review_response");
-            MinorReviewPatch? patch = null;
-            if (f.TryGetProperty("patch", out var p) && p.ValueKind != JsonValueKind.Null)
-            {
-                // Bounded preview only. Important findings never get executable-looking fixes.
-                if (severity is "Info" or "Low" && kind is "Style" or "Clarity")
-                {
-                    var edits = p.GetProperty("edits").Deserialize<MinorReviewEdit[]>(ReportCardContract.Json) ?? [];
-                    if (edits.Length is > 0 and <= 12 && edits.Select(e => e.Path).Distinct().Count() <= 5 &&
-                        edits.All(e => e is not null && anchors.TryGetValue(e.SourceLine, out var a) && a.Path == e.Path && a.Text == e.Before &&
-                            run.Source.SourceText.Split('\n')[e.SourceLine - 1][0] != '-' && !e.Before.Contains("***", StringComparison.Ordinal) &&
-                            e.Before != e.After && e.Before.Length <= 500 && e.After.Length <= 500 && !e.After.Contains('\n') && !e.After.Contains('\r') && !e.After.Contains('\0') && !SecretGuard.Contains(e.After)) &&
-                        edits.Select(e => e.SourceLine).Distinct().Count() == edits.Length && edits.Sum(e => e.Before.Length + e.After.Length) <= 4000)
-                        patch = new(Text(p, "title", 240), edits);
-                    // Invalid/oversized optional suggestions are omitted; they do not invalidate a grounded finding.
-                }
-            }
+            var patch = severity is "Info" or "Low" && kind is "Style" or "Clarity" && f.TryGetProperty("patch", out var suggestion)
+                ? OptionalPatch(suggestion, anchors, run.Source) : null;
             result.Add(new(id, path, line, severity, kind, Text(f, "message", 1000), Text(f, "reason", 2000),
                 Text(f, "suggestedAction", 2000), confidence, Limits(f), patch));
         }
