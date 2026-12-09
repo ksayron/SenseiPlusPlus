@@ -7,7 +7,7 @@ import { t, useLocale } from '../i18n'
 import { Button } from '../components/ui/button'
 import { MaterialBlocks } from './Content'
 import { MaterialBreadcrumbs } from './MaterialNavigation'
-import { MaterialMiniLessons } from './MaterialMiniLessons'
+import { MaterialMiniLessonLink, MaterialMiniLessons, miniLessonsAnchor } from './MaterialMiniLessons'
 import { useLoad } from './useLoad'
 import { read, send } from './api'
 import { conceptName } from './readingLabels'
@@ -85,7 +85,7 @@ function MaterialReaderPage({ detail }: { detail: ReadingDetail }) {
         requireOwner(); openedSuccessfully.current = !device.current
       } catch { if (alive.current) setError(true) }
     })
-    const anchor = /^#reading-block-\d+$/.test(location.hash) ? location.hash.slice(1) : null
+    const anchor = (location.hash === '#' + miniLessonsAnchor || /^#reading-block-\d+$/.test(location.hash)) ? location.hash.slice(1) : null
     if (anchor) requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView())
     else window.scrollTo(0, 0)
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -116,6 +116,7 @@ function MaterialReaderPage({ detail }: { detail: ReadingDetail }) {
     <header><h1>{material.title}</h1><p>{t(readingStatus(progress, deviceOnly))} · {t(material.locale === 'ru' ? 'Russian' : material.locale === 'en' ? 'English' : material.locale)}</p></header>
     {deviceOnly && <p>{t("Downloaded material. Reading marks, bookmarks and saved positions require a connection.")}</p>}
     <div className="material-reader-actions">
+      <MaterialMiniLessonLink concepts={material.concepts} locale={material.locale} />
       <Button variant="secondary" disabled={saving || error || deviceOnly} aria-pressed={progress.isRead} onClick={() => save({ action: 'read', value: !progress.isRead })}><Check size={17} />{t(progress.isRead ? 'Mark as unread' : 'Mark as read')}</Button>
       <Button variant="secondary" disabled={saving || error || deviceOnly} aria-pressed={progress.isBookmarked} onClick={() => save({ action: 'bookmark', value: !progress.isBookmarked })}><Bookmark size={17} />{t(progress.isBookmarked ? 'Remove bookmark' : 'Add bookmark')}</Button>
       {progress.blockIndex > 0 && <Button variant="ghost" onClick={() => document.getElementById(`reading-block-${progress.blockIndex}`)?.scrollIntoView()}><MapPin size={17} />{t('Continue from saved place')}</Button>}
