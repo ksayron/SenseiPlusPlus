@@ -98,6 +98,19 @@ for (const language of ['en', 'ru'] as const) {
   })
 }
 
+test('a fresh candidate invitation takes precedence over a cached guest token', async ({ page }) => {
+  const f = await fixtures(page, 'Human', true)
+  const key = `sensei:interview-guest:${id}`
+  const invitation = 'b'.repeat(64)
+  await page.addInitScript(key => sessionStorage.setItem(key, 'expired-guest-token'), key)
+  await page.goto(`/candidate-interview-room/${id}#invite=${invitation}`)
+  await selectInterfaceLanguage(page, 'en')
+  await page.getByRole('button', { name: 'Join as candidate', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Candidate room', exact: true })).toBeVisible()
+  expect(f.requests.filter(r => r.action === 'join').map(r => r.body.invitation)).toEqual([invitation])
+  expect(await page.evaluate(key => sessionStorage.getItem(key), key)).toBe('a'.repeat(64))
+})
+
 test('developer-only Work account has no Interviews tab or direct interview screen', async ({ page }) => {
   await fixtures(page, 'Human', true, false)
   await page.goto(`/interviews/${id}`)

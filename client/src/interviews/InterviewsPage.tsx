@@ -133,9 +133,9 @@ function speakerLabel(speaker: string, tr: (en: string, ru: string) => string) {
 
 export function GuestInterviewPage({ candidate = false }: { candidate?: boolean }) {
   const { id = '' } = useParams(); const tr = useCopy(); const key = `sensei:interview-guest:${id}`
-  const [token, setToken] = useState(() => { try { return sessionStorage.getItem(key) ?? '' } catch { return '' } })
-  const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const [ended, setEnded] = useState(false)
   const [invitation] = useState(() => new URLSearchParams(location.hash.slice(1)).get('invite') ?? '')
+  const [token, setToken] = useState(() => { if (invitation) return ''; try { return sessionStorage.getItem(key) ?? '' } catch { return '' } })
+  const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const [ended, setEnded] = useState(false)
   const end = useCallback(() => { setEnded(true); try { sessionStorage.removeItem(key) } catch { /* Keep credentials in memory only. */ } }, [key])
   async function join() { setBusy(true); try { const r = await interviews.join(id, invitation); setToken(r.token); try { sessionStorage.setItem(key, r.token) } catch { /* Keep credentials in memory only. */ } history.replaceState(null, '', location.pathname); setError('') } catch (e) { setError(message(e)) } finally { setBusy(false) } }
   return <main className="interview-guest-shell"><div className="interview-guest-top"><Link to="/">Sensei++</Link><LanguagePicker /></div>
