@@ -156,6 +156,7 @@ for (const locale of ['en', 'ru'] as const) {
       const cursor = url.searchParams.get('cursor')
       calls.push(cursor)
       expect(url.searchParams.get('limit')).toBe('25')
+      if (!cursor && state === 'denied') return route.fulfill({ status: 403, json: { code: 'unavailable' } })
       if (!cursor) return route.fulfill({ json: { items: [{ id: 'new', title: 'Newest report', summary: '' }], nextCursor: 'older+/=' } })
       if (cursor === 'older+/=' && state === 'ok') return route.fulfill({ json: { items: [{ id: 'report', title: 'Message retries', summary }], nextCursor: 'last' } })
       const status = state === 'stale' ? 400 : state === 'denied' ? 403 : 503
@@ -194,5 +195,13 @@ for (const locale of ['en', 'ru'] as const) {
     await more.click()
     await expect(page.getByText(tr(locale, 'Could not load check reports. Refresh and try again.'))).toBeVisible()
     await expect(latest).toHaveCount(0)
+    await expect(page.getByRole('article', { name: 'Message retries' })).toHaveCount(0)
+    await expect(page.getByText('Record a stable operation identity.', { exact: true })).toHaveCount(0)
+    await reload.click()
+    await expect(page.getByText(tr(locale, 'Could not load check reports. Refresh and try again.'))).toBeVisible()
+    await expect(page.getByRole('article', { name: 'Message retries' })).toHaveCount(0)
+    state = 'ok'
+    await reload.click()
+    await expect(page.getByRole('article', { name: 'Message retries' })).toContainText('Record a stable operation identity.')
   })
 }

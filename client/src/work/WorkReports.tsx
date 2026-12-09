@@ -10,10 +10,15 @@ import { CompanySection } from './CompanyControls'
 type Summary = { id: string; title: string; summary: string; mode?: string; contextAccess?: string }
 type Detail = Summary & { contextWarningAccepted?: boolean; externalContext?: { approvedAt: string; sources: { url: string; title: string; author: string; revision: string; fetchedAt: string; text: string; limitations: string[] }[] } | null; organizationId?: string; projectId?: string; repositoryId?: string; checkRevision?: number; fingerprint?: string; authorName?: string; authorActive?: boolean; submittedAt?: string; completedAt?: string | null; sendingConfirmedAt?: string | null; detailsExpireAt?: string; detailsExpired?: boolean; model?: string; assisted?: boolean; answerAware?: boolean; review?: { revision?: number; rulesRevision?: number; limitations: string[]; findings: { id: string; path: string; sourceLine: number; severity: string; confidence: string; message: string; reason: string; suggestedAction: string; resolution: string; explanation: string; limitations: string[] }[] } | null; questions?: { id: string; prompt: string; answer: string; score: number | null; feedback: string; criterion: string }[] | null }
 
+const accessDenied = (error: unknown) => error instanceof ApiError && [401, 403, 404, 409].includes(error.status)
+
 function ReportList({ root, selected, select, children }: { root: string; selected: string; select: (id: string) => void; children: (selectedInList: boolean) => ReactNode }) {
   const page = (cursor?: string, signal?: AbortSignal) => request<PageEnvelope<Summary>>(
     `/api/v1/${root}?limit=25${cursor ? '&cursor=' + encodeURIComponent(cursor) : ''}`, { signal }, true)
-  const first = useLoad(() => page(), root)
+  const first = useLoad(() => page().catch((error: unknown) => {
+    if (accessDenied(error)) return null
+    throw error
+  }), root)
   const [extra, setExtra] = useState<PageEnvelope<Summary> | null>(null)
   const [error, setError] = useState<'' | 'retry' | 'reload' | 'denied'>('')
   const [loading, setLoading] = useState(false)
@@ -29,14 +34,15 @@ function ReportList({ root, selected, select, children }: { root: string; select
       if (!controller.signal.aborted) setExtra(prior => ({ items: [...(prior?.items ?? []), ...next.items], nextCursor: next.nextCursor }))
     } catch (e) {
       if (!controller.signal.aborted) setError(e instanceof ApiError && e.status === 400 && e.code === 'invalid_cursor' ? 'reload'
-        : e instanceof ApiError && [401, 403, 404, 409].includes(e.status) ? 'denied' : 'retry')
+        : accessDenied(e) ? 'denied' : 'retry')
     } finally {
       pending.current = null
       if (!controller.signal.aborted) setLoading(false)
     }
   }
-  if (first.error || error === 'denied') return <><p role="alert">{t('Could not load check reports. Refresh and try again.')}</p>{children(false)}</>
-  if (!first.data) return <><p role="status">{t('Loading reports:')}</p>{children(false)}</>
+  const denied = first.data === null || error === 'denied'
+  if (first.error || denied) return <><p role="alert">{t('Could not load check reports. Refresh and try again.')}</p>{!denied && children(false)}</>
+  if (!first.data) return <p role="status">{t('Loading reports:')}</p>
   const rows = [...first.data.items, ...(extra?.items ?? [])]
   return <>
     {!rows.length ? <p>{t('No check reports in this project.')}</p> : <ul className="report-list">
