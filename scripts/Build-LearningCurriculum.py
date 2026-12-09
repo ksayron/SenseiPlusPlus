@@ -477,7 +477,13 @@ def main():
     beginner.update(key="csharp-beginner-demo", title="Start C#: run your first program and follow its values",
                     description="Five small English lessons: run/change/repair, expressions, conditions/loops, methods/validation, and value/reference/null semantics.")
     outputs[PACKS / "beginner-demo.v1.json"] = json.dumps(beginner, indent=2, ensure_ascii=False) + "\n"
-    index = ["# C# foundations to distributed systems", "", f"**Draft authoring/review edition · English · {len(latest)} topics · {sum(len(m['definition']['scenarios']) for m in latest)} exercises in the latest path.**", "",
+    index = ["# C# foundations to distributed systems", "",
+             "> Historical catalogue, retired from the application on 2 December 2026 by the",
+             "> owner's explicit reset. Materials, exercises and associated evidence were removed",
+             "> from the main database. The files below are historical authoring/review records,",
+             "> not the current published library. See [the bilingual developer reference catalogue](../reading-library.md).",
+             "", f"**Draft authoring/review edition · English · {len(latest)} topics · {sum(len(m['definition']['scenarios']) for m in latest)} exercises in the latest path.**", "",
+             "The current revisions were reviewed and published locally on 26 November under the owner's delegated AI review: [release record](publication-2026-11-26.md). The review copies below retain their original authoring-state notices and immutable content.", "",
              "Every topic contains one authored explanation/self-review and five distinct objective scenario families, plus a manual mini-lab. All six existing Sensei formats are used. This is a survey and practice spine, not a full beginner course or a certificate of senior engineering ability.", "",
              "Source research and selection: [research](research.md). Implementation and maintainer workflow: [guide](../../30-csharp-engineering-curriculum.md).", "",
              "| Step | Track | Lesson and complete review copy | Prerequisites |", "|---|---|---|---|"]
