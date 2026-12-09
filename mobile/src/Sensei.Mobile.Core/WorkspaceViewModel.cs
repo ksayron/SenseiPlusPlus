@@ -125,11 +125,24 @@ public partial class WorkspaceViewModel(LearningApi api, DurableLearning durable
     public async Task RetryPending()
     {
         var pending = store.Pending(api.Owner);
+        var conflicts = pending.Where(r => r.Path != "learning/material-views" && r.State == "conflict").Select(r => r.Session).ToHashSet();
         foreach (var request in pending)
         {
-            if (request.Path == "learning/material-views") await durable.RetryMaterialView(request);
-            else SetSession((await durable.Retry(request)).Session);
+            if (request.Path != "learning/material-views" && conflicts.Contains(request.Session)) continue;
+            if (request.State == "conflict") continue;
+            if (request.Path == "learning/material-views") { await durable.RetryMaterialView(request); continue; }
+            try
+            {
+                var session = (await durable.Retry(request)).Session;
+                if (CurrentSession is null || CurrentSession.Id == session.Id) SetSession(session);
+            }
+            catch (ApiException e) when (e.IsConflict)
+            {
+                // DurableLearning retained this request and its draft for explicit reconciliation.
+                conflicts.Add(request.Session);
+            }
         }
+        if (conflicts.Count > 0) Message = $"Sessions needing review: {conflicts.Count}. Open the affected session and reload the server version before saving again. Device drafts are retained.";
     }
     public async Task ReloadConflict()
     {

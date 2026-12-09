@@ -130,6 +130,38 @@ public sealed class RecoveryTests : IDisposable
             Assert.Equal(type, result.Type); Assert.Null(result.Outcome); Assert.Equal("right", result.Draft.Answer!.Pairs!["left"]);
         }
     }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Batch_recovery_preserves_conflicted_draft_without_blocking_another_session(bool alreadyConflicted)
+    {
+        var owner = Guid.NewGuid(); var first = Guid.NewGuid(); var second = Guid.NewGuid(); var item = Guid.NewGuid();
+        var calls = new List<Guid>();
+        using var http = new HttpClient(new Handler(request =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/auth/me")) return Task.FromResult(Profile(owner));
+            var id = Guid.Parse(path.Split('/')[^1]); calls.Add(id);
+            return Task.FromResult(id == first
+                ? new HttpResponseMessage(HttpStatusCode.PreconditionFailed) { Content = JsonContent.Create(new { title = "Version changed" }) }
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new MutationResource { Session = new SessionResource { Id = second } }, options: MobileJson.Options) });
+        })) { BaseAddress = new Uri("https://sensei.test") };
+        var manager = Manager(http, owner); await manager.Restore(); var api = new LearningApi(http, manager);
+        var store = new LocalWorkStore(path);
+        PendingRequest Enqueue(Guid id, string note) => store.Begin(new(Guid.NewGuid(), owner, id, $"learning/sessions/{id}", "PUT", "{}", "1"), new(owner, id, item, null, note, false));
+        var conflict = Enqueue(first, "Original reasoning");
+        if (alreadyConflicted) store.Conflict(conflict);
+        Enqueue(second, "Independent reasoning");
+        var vm = new WorkspaceViewModel(api, new DurableLearning(api, store), store, manager) { CurrentSession = new SessionResource { Id = first } };
+        await vm.RetryPending();
+        Assert.Equal(alreadyConflicted ? new[] { second } : new[] { first, second }, calls);
+        var remaining = Assert.Single(store.Pending(owner)); Assert.Equal(conflict.Id, remaining.Id); Assert.Equal("conflict", remaining.State);
+        Assert.Equal("Original reasoning", store.Read(owner, first, item)!.Note); Assert.False(store.Read(owner, first, item)!.ServerSaved);
+        Assert.True(store.Read(owner, second, item)!.ServerSaved); Assert.Equal(first, vm.CurrentSession!.Id);
+        Assert.Contains("needing review: 1", vm.Message);
+        calls.Clear(); await vm.RetryPending(); Assert.Empty(calls); // Do not replay the blocked session on later retries.
+    }
+
     private static SessionManager Manager(HttpClient http, Guid owner) => new(new CredentialStore(new("token", "refresh", DateTimeOffset.UtcNow.AddHours(1), owner)), new Authentication(), http);
     private static HttpResponseMessage Profile(Guid owner) => new(HttpStatusCode.OK) { Content = JsonContent.Create(new AccountSession { Id = owner, Email = "learner@example.test" }, options: MobileJson.Options) };
     private sealed class Handler(Func<HttpRequestMessage, Task<HttpResponseMessage>> send) : HttpMessageHandler
