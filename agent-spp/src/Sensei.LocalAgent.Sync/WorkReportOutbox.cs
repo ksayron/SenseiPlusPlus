@@ -89,7 +89,7 @@ public sealed class WorkReportOutbox(FileAgentStore store, SubmissionService sub
                     if (problem.TryGetProperty("code", out var value)) code = value.GetString() ?? code;
                 }
                 catch (Exception e) when (e is JsonException or InvalidOperationException) { }
-                var permanent = code is "work_account_offboarded" or "work_report_permission_permanently_revoked";
+                var permanent = code is "work_account_offboarded" or "work_report_permission_permanently_revoked" || (response.StatusCode == System.Net.HttpStatusCode.Conflict && code == "work_report_conflict");
                 return Save(row with { State = permanent ? "Blocked" : "Waiting", Error = permanent ? code :
                     response.StatusCode == System.Net.HttpStatusCode.Unauthorized ? "work_sign_in_required" : "work_report_send_failed" });
             }

@@ -20,6 +20,7 @@ public sealed class WorkReportOutboxTests
     private sealed class Network : HttpMessageHandler
     {
         public string? Denial = "account_restricted";
+        public HttpStatusCode DenialStatus = HttpStatusCode.Forbidden;
         public bool LoseReceipt;
         public int Calls;
         public readonly Dictionary<Guid, WorkReportReceipt> Accepted = [];
@@ -27,7 +28,7 @@ public sealed class WorkReportOutboxTests
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Calls++; Confirmation = request.Headers.TryGetValues("X-Sensei-Sending-Confirmed-At", out var dates) ? DateTimeOffset.Parse(dates.Single()) : null;
-            if (Denial is not null) return new(HttpStatusCode.Forbidden) { Content = JsonContent.Create(new { code = Denial }) };
+            if (Denial is not null) return new(DenialStatus) { Content = JsonContent.Create(new { code = Denial }) };
             var report = (await request.Content!.ReadFromJsonAsync<WorkReportSubmission>(ct))!;
             if (!Accepted.TryGetValue(report.Id, out var receipt))
                 Accepted.Add(report.Id, receipt = new(report.Id, ReportCardContract.Digest(report), $"/work?project={report.ProjectId}&report={report.Id}", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMonths(1)));
@@ -80,8 +81,10 @@ public sealed class WorkReportOutboxTests
         Assert.Equal("Sent", (await restarted.Dispatch(id, default)).State);
         Assert.Null(network.Confirmation); Assert.Null(restarted.Get(id)!.ConfirmedAt);
     }
-    [Fact]
-    public async Task Only_authoritative_permanent_denial_stops_automatic_attempts()
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden, "work_account_offboarded")]
+    [InlineData(HttpStatusCode.Conflict, "work_report_conflict")]
+    public async Task Only_authoritative_permanent_denial_stops_automatic_attempts(HttpStatusCode status, string code)
     {
         using var f = new AgentFixture(); f.Clock.Now = DateTimeOffset.UtcNow;
         var sync = new SyncStore(f.Store, f.StateRoot, true); var company = Guid.NewGuid();
@@ -89,7 +92,8 @@ public sealed class WorkReportOutboxTests
         using var network = new Network(); var outbox = new WorkReportOutbox(f.Store, new(sync, new Transport()), network, f.Clock);
         var id = Guid.NewGuid(); outbox.Enqueue(f.RepositoryRoot, new(id, 2, company, Guid.NewGuid(), Guid.NewGuid(), id, 1, new string('a', 64), new("Urgent change", "Unchecked delivery."), "", false, false, default, [], "HOTFIX"));
         Assert.Equal("Waiting", (await outbox.Dispatch(id, default)).State);
-        network.Denial = "work_account_offboarded"; Assert.Equal("Blocked", (await outbox.Dispatch(id, default)).State);
+        network.DenialStatus = status; network.Denial = code; var blocked = await outbox.Dispatch(id, default);
+        Assert.Equal("Blocked", blocked.State); Assert.Equal(code, blocked.Error);
         f.Clock.Now = f.Clock.Now.AddDays(1); await outbox.RetryPending(f.RepositoryRoot, default);
         Assert.Equal(2, network.Calls); Assert.NotNull(outbox.Get(id));
     }
