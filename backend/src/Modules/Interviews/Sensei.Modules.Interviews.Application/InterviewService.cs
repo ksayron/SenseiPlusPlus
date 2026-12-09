@@ -90,7 +90,7 @@ public sealed class InterviewService(IInterviewStore store, TimeProvider clock, 
                 if (q is null) throw new ArgumentException("Choose a question.");
                 work.Cancel(s.Id); foreach (var question in s.Questions) question.AssessmentFinished(); s.SetQuestion(q.Id); break;
             case "pause":
-                work.Cancel(s.Id); s.Pause(); s.Turns.Add(InterviewTurn.Create(s.Id, s.ActiveQuestionId, c.OperationId, InterviewSpeaker.Help, s.Language == "ru" ? "Запрошена пауза." : "Pause requested.", now)); break;
+                work.Cancel(s.Id); s.Pause(); s.Turns.Add(InterviewTurn.Create(s.Id, s.ActiveQuestionId, c.OperationId, interviewer ? InterviewSpeaker.Interviewer : InterviewSpeaker.Help, interviewer ? (s.Language == "ru" ? "Интервьюер приостановил собеседование." : "The interviewer paused the interview.") : (s.Language == "ru" ? "Запрошена пауза." : "Pause requested."), now)); break;
             case "resume": s.Resume(); break;
             case "cancel": work.Cancel(s.Id); s.Cancel(now); break;
             case "help":

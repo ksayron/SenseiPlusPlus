@@ -22,6 +22,17 @@ public sealed class InterviewTests
         Assert.All(s.Questions, q => { Assert.NotEmpty(q.Rubric); Assert.NotEmpty(q.Explanation); });
         if (language == "ru") Assert.Contains(s.Questions, q => q.Prompt.Any(c => c is >= 'А' and <= 'я'));
     }
+    [Theory]
+    [InlineData(true, InterviewSpeaker.Interviewer)]
+    [InlineData(false, InterviewSpeaker.Help)]
+    public async Task Pause_is_candidate_support_only_when_requested_by_the_candidate(bool ownerIsInterviewer, InterviewSpeaker expected)
+    {
+        var s = InterviewSession.Create(Guid.NewGuid(), InterviewMode.Human, InterviewTarget.Role, "C# .NET", "junior", "en", Now, ownerIsInterviewer);
+        InterviewCatalog.Populate(s);
+        await Service(new Store(s), ownerIsInterviewer).CommandAsync(s.OwnerId, s.Id, s.Version, "pause", new InterviewAction(Guid.NewGuid()), default);
+        Assert.Equal(expected, Assert.Single(s.Turns).Speaker);
+    }
+
     [Fact] public void Unsupported_stack_is_rejected_before_start() => Assert.Throws<ArgumentException>(() => Session(target: "Rust embedded development"));
     [Theory][InlineData("de")][InlineData("")]
     public void Unsupported_speech_language_is_not_silently_substituted(string language) => Assert.Throws<ArgumentException>(() => Session(language: language));
@@ -135,11 +146,11 @@ public sealed class InterviewTests
     {
         var b = new byte[364]; "RIFF"u8.CopyTo(b); "WAVEfmt "u8.CopyTo(b.AsSpan(8)); BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(4), b.Length - 8); BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(16), 16); BinaryPrimitives.WriteInt16LittleEndian(b.AsSpan(20), 1); BinaryPrimitives.WriteInt16LittleEndian(b.AsSpan(22), 1); BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(24), 16000); BinaryPrimitives.WriteInt16LittleEndian(b.AsSpan(34), 16); "data"u8.CopyTo(b.AsSpan(36)); BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(40), b.Length - 44); return b;
     }
-    private static InterviewService Service(Store store) => new(store, new Clock(), new Events(), new(), new PersonalAccess());
-    private sealed class PersonalAccess : IInterviewAccountAccess
+    private static InterviewService Service(Store store, bool ownerIsInterviewer = false) => new(store, new Clock(), new Events(), new(), new AccountAccess(ownerIsInterviewer));
+    private sealed class AccountAccess(bool ownerIsInterviewer) : IInterviewAccountAccess
     {
         public Task<bool> CanConductAsync(Guid owner, CancellationToken ct) => Task.FromResult(false);
-        public Task<bool> OwnerIsInterviewerAsync(Guid owner, CancellationToken ct) => Task.FromResult(false);
+        public Task<bool> OwnerIsInterviewerAsync(Guid owner, CancellationToken ct) => Task.FromResult(ownerIsInterviewer);
     }
     private sealed class Clock : TimeProvider { public override DateTimeOffset GetUtcNow() => Now; }
     private sealed class Events : IInterviewEvents { public Task ChangedAsync(Guid session, CancellationToken ct) => Task.CompletedTask; }
