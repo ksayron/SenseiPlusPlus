@@ -1,0 +1,14 @@
+{
+  "version": "focus-spike-1",
+  "apps": [
+    { "id": "openai-desktop", "executables": ["ChatGPT.exe"], "products": ["ChatGPT", "Codex"] },
+    { "id": "claude-desktop", "executables": ["claude.exe"], "products": ["Claude"] }
+  ],
+  "sites": [
+    { "id": "chatgpt", "host": "chatgpt.com" },
+    { "id": "claude", "host": "claude.ai" },
+    { "id": "gemini", "host": "gemini.google.com", "pathPrefix": "/app" },
+    { "id": "copilot", "host": "copilot.microsoft.com" }
+  ],
+  "browsers": ["chrome.exe", "msedge.exe", "chromium.exe"]
+}

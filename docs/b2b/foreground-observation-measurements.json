@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 1,
+  "measuredAtUtc": "2026-12-07T23:11:41.202Z",
+  "baseCommit": "c9acc0f2decc1ed11e29f089d95c5c0e782bc5e0",
+  "environment": {
+    "windows": "10.0.26300.0",
+    "elevated": false,
+    "monitors": 1,
+    "nativeTarget": {
+      "tool": "openai-desktop",
+      "executableVersion": "158.0.8127.108"
+    },
+    "browser": {
+      "name": "Chrome for Testing",
+      "version": "159.0.8154.6",
+      "profiles": 1,
+      "site": "chatgpt"
+    },
+    "liveLandingPageLoaded": true,
+    "sensorVersion": "foreground-spike/0.1.0",
+    "extensionVersion": "0.1.0",
+    "catalogVersion": "focus-spike-1"
+  },
+  "checks": {
+    "passed": 76,
+    "total": 76
+  },
+  "groups": {
+    "native-positive": {
+      "attempts": 10,
+      "passed": 10,
+      "detected": 10,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 1
+    },
+    "native-background-negative": {
+      "attempts": 10,
+      "passed": 10,
+      "detected": 0,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 0
+    },
+    "browser-positive": {
+      "attempts": 10,
+      "passed": 10,
+      "detected": 10,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 7
+    },
+    "browser-ordinary-tab-negative": {
+      "attempts": 10,
+      "passed": 10,
+      "detected": 0,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 3
+    },
+    "browser-unfocused-ai-tab-negative": {
+      "attempts": 10,
+      "passed": 10,
+      "detected": 0,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 0
+    },
+    "native-rapid-100": {
+      "attempts": 1,
+      "passed": 1,
+      "detected": 1,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 0
+    },
+    "browser-rapid-100": {
+      "attempts": 1,
+      "passed": 1,
+      "detected": 1,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 1
+    },
+    "native-rapid-250": {
+      "attempts": 1,
+      "passed": 1,
+      "detected": 1,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 0
+    },
+    "browser-rapid-250": {
+      "attempts": 1,
+      "passed": 1,
+      "detected": 1,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 0
+    },
+    "native-rapid-500": {
+      "attempts": 1,
+      "passed": 1,
+      "detected": 1,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 0
+    },
+    "browser-rapid-500": {
+      "attempts": 1,
+      "passed": 1,
+      "detected": 1,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 0
+    },
+    "native-rapid-1000": {
+      "attempts": 1,
+      "passed": 1,
+      "detected": 1,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 0
+    },
+    "browser-rapid-1000": {
+      "attempts": 1,
+      "passed": 1,
+      "detected": 1,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 1
+    },
+    "browser-initial-snapshot": {
+      "attempts": 3,
+      "passed": 3,
+      "detected": 0,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 0
+    },
+    "followup-native-first-segment": {
+      "attempts": 3,
+      "passed": 3,
+      "detected": 3,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 0
+    },
+    "followup-retains-signal": {
+      "attempts": 3,
+      "passed": 3,
+      "detected": 0,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 0
+    },
+    "new-attempt-separate": {
+      "attempts": 3,
+      "passed": 3,
+      "detected": 0,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 0
+    },
+    "browser-disconnect-retains-native-signal": {
+      "attempts": 3,
+      "passed": 3,
+      "detected": 0,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 0
+    },
+    "missing-browser-is-coverage-gap": {
+      "attempts": 3,
+      "passed": 3,
+      "detected": 0,
+      "misses": 0,
+      "falsePositives": 0,
+      "coverageGaps": 0
+    }
+  },
+  "timing": {
+    "native-positive": {
+      "metric": "segment-begin-to-signal-including-actuator-and-transport",
+      "count": 10,
+      "minMs": 62.82,
+      "medianMs": 65.175,
+      "maxMs": 72.821
+    },
+    "browser-positive": {
+      "metric": "segment-begin-to-signal-including-actuator-and-transport",
+      "count": 10,
+      "minMs": 136.417,
+      "medianMs": 249.5,
+      "maxMs": 321.586
+    }
+  },
+  "rapid": [
+    {
+      "name": "native-rapid-100",
+      "detected": true,
+      "requestedHoldMs": 100,
+      "confirmedHoldLowerBoundMs": 103,
+      "actionSpanMs": 462,
+      "beginToSignalMs": 72.791,
+      "coverageInterrupted": false
+    },
+    {
+      "name": "browser-rapid-100",
+      "detected": true,
+      "requestedHoldMs": 100,
+      "confirmedHoldLowerBoundMs": 108,
+      "actionSpanMs": 307,
+      "beginToSignalMs": 183.975,
+      "coverageInterrupted": true
+    },
+    {
+      "name": "native-rapid-250",
+      "detected": true,
+      "requestedHoldMs": 250,
+      "confirmedHoldLowerBoundMs": 251,
+      "actionSpanMs": 609,
+      "beginToSignalMs": 64.693,
+      "coverageInterrupted": false
+    },
+    {
+      "name": "browser-rapid-250",
+      "detected": true,
+      "requestedHoldMs": 250,
+      "confirmedHoldLowerBoundMs": 253,
+      "actionSpanMs": 462,
+      "beginToSignalMs": 209.103,
+      "coverageInterrupted": false
+    },
+    {
+      "name": "native-rapid-500",
+      "detected": true,
+      "requestedHoldMs": 500,
+      "confirmedHoldLowerBoundMs": 512,
+      "actionSpanMs": 860,
+      "beginToSignalMs": 65.753,
+      "coverageInterrupted": false
+    },
+    {
+      "name": "browser-rapid-500",
+      "detected": true,
+      "requestedHoldMs": 500,
+      "confirmedHoldLowerBoundMs": 508,
+      "actionSpanMs": 724,
+      "beginToSignalMs": 311.817,
+      "coverageInterrupted": false
+    },
+    {
+      "name": "native-rapid-1000",
+      "detected": true,
+      "requestedHoldMs": 1000,
+      "confirmedHoldLowerBoundMs": 1010,
+      "actionSpanMs": 1362,
+      "beginToSignalMs": 63.333,
+      "coverageInterrupted": false
+    },
+    {
+      "name": "browser-rapid-1000",
+      "detected": true,
+      "requestedHoldMs": 1000,
+      "confirmedHoldLowerBoundMs": 1012,
+      "actionSpanMs": 1219,
+      "beginToSignalMs": 216.071,
+      "coverageInterrupted": true
+    }
+  ],
+  "eventCategories": {
+    "run-created": 73,
+    "segment-started": 73,
+    "native-foreground": 23,
+    "segment-stopped": 73,
+    "run-finished": 73,
+    "coverage-interrupted": 19,
+    "native-boundary-ambiguous": 12,
+    "browser-foreground": 17,
+    "native-unavailable": 1,
+    "browser-disconnected": 3,
+    "browser-heartbeat-lost": 6,
+    "browser-not-connected": 3
+  },
+  "sourceSha256": {
+    "agent-spp/tools/Sensei.ForegroundSpike/Catalog.cs": "4e77e3d0ab07bb0e2c40a1bf208b13943882cb07773f7eace5ecf0216795d210",
+    "agent-spp/tools/Sensei.ForegroundSpike/catalog.json": "6d3b2e6470576add3889a903e301677d56aa808ad0314d99d150113be65aacaa",
+    "agent-spp/tools/Sensei.ForegroundSpike/Native.cs": "46003f3a664848b4824d5ace829510162bc32e9224293a74436c1fa6176b6ece",
+    "agent-spp/tools/Sensei.ForegroundSpike/Observation.cs": "a3fd9b715833d3c240a4ae3d0462ff52779c18173f7b29f95cc94d4140549f3e",
+    "agent-spp/tools/Sensei.ForegroundSpike/packages.lock.json": "3adca8ee913405bbfc61802308086157370bed623cc0dc4d20883aac4495a442",
+    "agent-spp/tools/Sensei.ForegroundSpike/Program.cs": "44704118bd058ec76bc96f8c11d166b71320bd0e1808bf3fd8a0d1c86b553e76",
+    "agent-spp/tools/Sensei.ForegroundSpike/SelfTest.cs": "f1e394585dfe13319ea1836811f1b713fa7d1ecb3f09e13d931699f4906de28a",
+    "agent-spp/tools/Sensei.ForegroundSpike/Sensei.ForegroundSpike.csproj": "e54a8f16c3ea7599a505739d3b4718c178863a54b2ad635ce1e047debe7200a4",
+    "agent-spp/tools/Sensei.ForegroundSpike/Transport.cs": "7c5774f46848503a6cab1594832c37f0d557f3708f0685ebed20a0bb757344a5",
+    "extensions/foreground-spike/classifier.mjs": "3ac774c6f8ef3d62ebf24f1d5c0c942ba2fc0c22ebb05ea747d6aeda23d597db",
+    "extensions/foreground-spike/classifier.test.mjs": "37f19a4bebcf305d4a13f76271bea0b1cba331fa4ca6ee894580f940af951544",
+    "extensions/foreground-spike/manifest.json": "a309e00cb199d143ece38868afa8947c2294b534bfef32faf11203e50e689214",
+    "extensions/foreground-spike/worker.js": "7a1c1a72758044d912fee2f178b2abdb0f00dd36d304283d50a6d45df9f8d4bf",
+    "extensions/foreground-spike/_locales/en/messages.json": "ecddbd014b79be723de7977ac7af6108f1aacc0a69e5fa1aac47f9ad53e2ce78",
+    "extensions/foreground-spike/_locales/ru/messages.json": "548bb76a8e8825fb4a28f356291ac6231d246ff22dbd9bc772475840864ac77e",
+    "scripts/Prepare-ForegroundSpike.ps1": "083e275ba74d4fe09d359eaa7699f234a55a82a8afbc6bf422eae2ca8d0ae274",
+    "scripts/Verify-ForegroundSpike.cjs": "a3c0b97ace7facf8bb197dcb00d7d688a50fa8b968991e9c5be80d9691d53010",
+    "scripts/Report-ForegroundSpike.cjs": "e2517f4b4c67e9e8c6cf2c0d266a49c533e7edce4bf93c956397b89b398347b1"
+  },
+  "limits": [
+    "Foreground activity does not prove reading or assistance.",
+    "Ordinary native window is a controlled fixture; no production questionnaire integration was exercised.",
+    "Native app version is executable metadata; installed Codex package was separately inspected.",
+    "Rapid holds are conservative measured lower bounds after focus confirmation, not a guaranteed detection threshold.",
+    "One monitor and one Chromium profile were measured. Other browsers/profiles, desktop transitions and app/site rules are not accepted by inference.",
+    "Embedded IDE/terminal AI, pasted answers, other devices, and visible AI without focus are outside coverage."
+  ]
+}

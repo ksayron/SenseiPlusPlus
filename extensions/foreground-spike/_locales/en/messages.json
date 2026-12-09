@@ -1,0 +1,7 @@
+{
+  "name": { "message": "Sensei foreground observation experiment" },
+  "description": { "message": "Observes recognized AI tabs during an explicitly started local experiment. No page content or traffic collection." },
+  "disconnected": { "message": "Observer disconnected. Start the local experiment and click this extension to reconnect." },
+  "connected": { "message": "Observer connected. Observation is stopped." },
+  "running": { "message": "Local foreground observation is running. Stop it in the experiment window." }
+}

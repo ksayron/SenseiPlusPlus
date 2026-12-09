@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_name__",
+  "description": "__MSG_description__",
+  "version": "0.1.0",
+  "default_locale": "en",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzokkG5FrF41twL7F7fFJTR+rqUaGtSbEblSIvWc9F6ceG+1ZD87j5eWpRhsVojVcJGIt/Hw0ISSfl9QkPbKqWkZo8Txxsae3be5ouiZMQlVr/2gtGRisbstpHvCoOtsvCg704E8fMGX4+SfhBhwGVfsvn3li8L8dIF//Uf1rRLWbtirfgX1wRHPjAPn2Uks5l8yBYryGEmVFlTFVYWkP6z/8qP/zvg1tIKvVda9Y9wmBDCckZEsLugIzO0k42zmCSQGfk59EEG1aShfq6wyz2xrw3fB0HUNfKM8cZhA6peuoHtLwrj2mSeXXNpufFr1mdteRLwYUnDqsjHZ/X/qlxQIDAQAB",
+  "permissions": [
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://claude.ai/*",
+    "https://gemini.google.com/*",
+    "https://copilot.microsoft.com/*"
+  ],
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "__MSG_disconnected__"
+  }
+}

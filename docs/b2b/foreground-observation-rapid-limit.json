@@ -1,0 +1,20 @@
+{
+  "kind": "observed-rapid-browser-miss",
+  "measuredAtUtc": "2026-12-07T23:08:45.381Z",
+  "environment": {
+    "windows": "10.0.26300.0",
+    "elevated": false,
+    "browserVersion": "159.0.8154.6",
+    "sensorVersion": "foreground-spike/0.1.0",
+    "catalogVersion": "focus-spike-1"
+  },
+  "case": {
+    "expected": true,
+    "observed": false,
+    "coverageInterrupted": false,
+    "requestedHoldMs": 100,
+    "confirmedHoldLowerBoundMs": 112,
+    "actionSpanMs": 307
+  },
+  "interpretation": "A brief recognized-site visit can be missed by host-requested browser snapshots. No minimum-duration exemption was agreed. Subsequent positive samples do not invalidate this observation."
+}
