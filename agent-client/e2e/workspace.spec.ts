@@ -6,7 +6,7 @@ const ruMessages: Record<string, string> = JSON.parse(readFileSync(new URL('../s
 const root = 'D:\\Projects\\Orders'
 const source = 'diff --git a/Batch.cs b/Batch.cs\n--- a/Batch.cs\n+++ b/Batch.cs\n@@ -1,3 +1,7 @@\n+public async Task ProcessBatch(CancellationToken token)\n+{\n+    await using var scope = services.CreateAsyncScope();\n+    var worker = scope.ServiceProvider.GetRequiredService<BatchWorker>();\n+    await worker.Run(token);\n+}'
 function quiz(): Quiz { return { id: '5b4cbab5-a79f-4645-9024-09059893c057', title: 'Batch processing scope', fingerprint: 'a'.repeat(64), model: 'Codex CLI', assisted: false, revision: 1, createdAt: '2026-12-06T09:00:00Z', completedAt: null, receipt: null, sourcePreview: { root, fingerprint: 'a'.repeat(64), files: ['Batch.cs'], sourceText: source }, questions: ['Why is a scope created for each batch?', 'When is the worker disposed?', 'What happens when processing is cancelled?', 'What changes if the worker becomes a singleton?'].map((prompt, i) => ({ id: String(i + 1), conceptId: 'topic', prompt, codeReference: '+    await using var scope = services.CreateAsyncScope();', answer: '', score: null, rubric: null, feedback: null })) } }
-async function fixture(page: Page, options: { reviewGate?: Promise<void>; conflict?: boolean; failGrade?: boolean; initial?: boolean; work?: boolean; failSecondPreview?: boolean; modelEnabled?: boolean; signedIn?: boolean; legacyRemotes?: boolean; review?: boolean; staleGeneration?: boolean; failKnowledge?: boolean; findings?: boolean; questionCount?: number; followup?: boolean; queued?: boolean; context?: boolean } = {}) {
+async function fixture(page: Page, options: { partialError?: string; reviewGate?: Promise<void>; conflict?: boolean; failGrade?: boolean; initial?: boolean; work?: boolean; failSecondPreview?: boolean; modelEnabled?: boolean; signedIn?: boolean; legacyRemotes?: boolean; review?: boolean; staleGeneration?: boolean; failKnowledge?: boolean; findings?: boolean; questionCount?: number; followup?: boolean; queued?: boolean; context?: boolean } = {}) {
   let current = quiz(), generated = !!options.initial, previews = 0
   if (options.questionCount) current.questions = current.questions.slice(0, options.questionCount)
   const recipient = { repository: { organizationId: 'company', projectId: 'project', projectName: 'Orders team', repositoryId: 'repository', name: 'Orders', remote: 'https://gitlab.com/company/orders.git' }, model: { endpoint: 'https://model.example/v1/chat/completions', model: 'Company model', recipientRevision: 1, enabled: true }, rulesRevision: 3, matchedRemotes: ['upstream'] }
@@ -76,6 +76,10 @@ async function fixture(page: Page, options: { reviewGate?: Promise<void>; confli
             await options.reviewGate
           }
           reviewRun = { ...reviewRun!, state: 'Completed', stage: 'Done', progress: 100, completedAt: new Date().toISOString(), revision: reviewRun!.revision + 1, findings: options.findings ? [{ id: 'f1', path: 'Batch.cs', sourceLine: 7, severity: 'Low', kind: 'Clarity', confidence: 'Medium', message: 'Clarify the worker name', reason: 'The local name is ambiguous.', suggestedAction: 'Keep the project convention or clarify the name.', limitations: [], patch: { title: 'Minor naming edits', edits: [{ path: 'Batch.cs', sourceLine: 7, before: 'worker', after: 'batchWorker' }, { path: 'Helpers.cs', sourceLine: 12, before: 'worker', after: 'batchWorker' }] } }] : [], resolutions: [], limitations: options.review ? ['logo.png:binary'] : [] }; result = reviewRun
+        }
+        if (body.method === 'review.run' && options.partialError) {
+          reviewRun = { ...reviewRun!, state: 'Partial', stage: 'Context', progress: 50, error: options.partialError, completedAt: null }
+          result = reviewRun
         }
         if (body.method === 'review.resolve') { reviewRun = { ...reviewRun!, resolutions: body.params.resolutions, revision: reviewRun!.revision + 1 }; result = reviewRun }
         if (body.method === 'review.questions') { generated = true; current = { ...current, reviewRunId: reviewRun!.id }; reviewRun = { ...reviewRun!, quizId: current.id }; result = current }
@@ -514,5 +518,24 @@ for (const locale of ['en', 'ru'] as const) for (const width of [1440, 320]) {
     await page.getByRole('checkbox', { name: label('Send this report without code review or questionnaire results.'), exact: true }).check()
     await page.getByRole('button', { name: label('Send unchecked HOTFIX'), exact: true }).click()
     await expect(page.getByRole('link', { name: label('Open Work card'), exact: true })).toBeVisible()
+  })
+}
+
+for (const locale of ['en', 'ru'] as const) {
+  test(`Partial review recovery survives reload in ${locale}`, async ({ page }) => {
+    await page.addInitScript(locale => { localStorage.setItem('sensei-agent:locale', locale); localStorage.setItem('sensei-agent:mode', 'Work') }, locale)
+    const ru = locale === 'ru'
+    await fixture(page, { work: true, findings: true, partialError: 'work_model_outcome_unknown_explicit_retry_required' })
+    await page.getByRole('button', { name: ru ? 'Посмотреть подготовленный код' : 'Preview staged code', exact: true }).click()
+    await page.getByLabel(ru ? 'Проект и репозиторий' : 'Project and repository').selectOption('project:repository')
+    await page.getByRole('button', { name: ru ? 'Выполнить код-ревью' : 'Run code review', exact: true }).click()
+    const warning = page.getByText(ru ? /Возможно, модель получила запрос/ : /The model may have received the request/)
+    await expect(warning).toBeVisible()
+    await page.reload()
+    await expect(warning).toBeVisible()
+    await expect(page.getByRole('progressbar')).toHaveAttribute('value', '50')
+    await expect(page.getByText('Clarify the worker name', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: ru ? 'Начать опрос' : 'Start questionnaire', exact: true })).toHaveCount(0)
+    await expect(page.getByText('work_model_outcome_unknown_explicit_retry_required')).toHaveCount(0)
   })
 }

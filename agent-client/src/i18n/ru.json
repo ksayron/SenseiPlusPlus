@@ -1,4 +1,12 @@
 {
+  "The model is unavailable. Retry the review later.": "Модель недоступна. Повторите проверку позже.",
+  "The model received too many requests. Wait before retrying the review.": "Модель получила слишком много запросов. Подождите, прежде чем повторять проверку.",
+  "The model quota is unavailable. Ask the project manager to check the quota before retrying.": "Квота на запросы к модели недоступна. Перед повторной проверкой попросите руководителя проекта проверить квоту.",
+  "The model may have received the request. It wasn’t sent again. Retry only if you want to send another request.": "Возможно, модель получила запрос. Агент не отправлял его повторно. Повторите проверку, только если хотите отправить ещё один запрос.",
+  "The staged changes no longer match this review. Preview the current changes and start a new review.": "Изменения в индексе больше не соответствуют этой проверке. Откройте предпросмотр текущих изменений и начните новую проверку.",
+  "The review was cancelled. Start it again when you’re ready.": "Проверка отменена. При необходимости запустите её снова.",
+  "The review stopped before completion. Check the saved review before deciding whether to retry.": "Проверка не завершена. Посмотрите сохранённый результат, прежде чем повторять её.",
+  "The review reached the context request limit. Check which context is missing before retrying.": "Достигнут предел запросов контекста. Перед повторной проверкой уточните, какого контекста не хватает.",
   "Check repository access and staged changes": "Проверка доступа к репозиторию и изменений в индексе",
   "Review stages": "Этапы проверки",
   "Analyze staged changes": "Анализ изменений в индексе",

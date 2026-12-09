@@ -8,6 +8,16 @@ import en from './i18n/en.json'
 type T = (key: keyof typeof en) => string
 const states: Record<string, keyof typeof en> = { Prepared: 'Review prepared', Reviewing: 'Review interrupted or running', NeedsContext: 'Additional context requested', Completed: 'Review completed', Incomplete: 'Review incomplete', Partial: 'Partial review', Failed: 'Review failed', Cancelled: 'Review cancelled' }
 const stages: Record<string, keyof typeof en> = { Validate: 'Check repository access and staged changes', Analyze: 'Analyze staged changes', Context: 'Check requested context', Verify: 'Verify the staged snapshot', Done: 'Review saved' }
+const recovery = new Map<string, keyof typeof en>([
+  ['work_model_unavailable', 'The model is unavailable. Retry the review later.'],
+  ['work_model_rate_limited', 'The model received too many requests. Wait before retrying the review.'],
+  ['work_model_quota_unavailable_contact_manager', 'The model quota is unavailable. Ask the project manager to check the quota before retrying.'],
+  ['work_model_outcome_unknown_explicit_retry_required', 'The model may have received the request. It wasn’t sent again. Retry only if you want to send another request.'],
+  ['stage_changed_preview_again', 'The staged changes no longer match this review. Preview the current changes and start a new review.'],
+  ['cancelled', 'The review was cancelled. Start it again when you’re ready.'],
+  ['review_not_completed', 'The review stopped before completion. Check the saved review before deciding whether to retry.'],
+  ['review_context_round_limit', 'The review reached the context request limit. Check which context is missing before retrying.'],
+])
 type Status = Pick<ReviewRun, 'id' | 'revision' | 'state' | 'stage' | 'progress'>
 const severities: Record<string, keyof typeof en> = { Info: 'Information', Low: 'Low severity', Medium: 'Medium severity', High: 'High severity' }
 const confidences: Record<string, keyof typeof en> = { Low: 'Low confidence', Medium: 'Medium confidence', High: 'High confidence' }
@@ -69,9 +79,9 @@ export function CodeReviewPanel({ run, t, changed, questionnaire, activity, dirt
     </div>
     <p className="work-context">{run.binding.repository.projectName} / {run.binding.repository.name} · {run.binding.model.model}</p>
     {run.binding.externalContext && <ExternalContextView snapshot={run.binding.externalContext} t={t} />}
-    {error && <p role="alert" className="error-banner">{t('Could not complete the review action. Saved findings remain available. Reload or retry explicitly.')} <code>{error}</code></p>}
+    {error && error !== run.error && <p role="alert" className="error-banner">{t(recovery.get(error) ?? 'Could not complete the review action. Saved findings remain available. Reload or retry explicitly.')}</p>}
     {conflict && <button onClick={() => { if (confirm(t('Replace unsaved resolutions with the saved version?'))) { setResolutions(run.resolutions ?? []); setContext({}); setConflict(false); setError('') } }}>{t('Load saved resolutions')}</button>}
-    {run.error && <p role="status">{t('The last review attempt did not complete.')} <code>{run.error}</code></p>}
+    {run.error && <p role="status">{t(recovery.get(run.error) ?? 'The review stopped before completion. Check the saved review before deciding whether to retry.')}</p>}
     {busy && <p role="status">{t('Working…')}</p>}
     {!run.completedAt && <>
       {run.binding.rules.requests.filter(r => r.state === 'Pending').map(r => <section key={r.id} className="review-context-request">

@@ -1,4 +1,12 @@
 {
+  "The model is unavailable. Retry the review later.": "The model is unavailable. Retry the review later.",
+  "The model received too many requests. Wait before retrying the review.": "The model received too many requests. Wait before retrying the review.",
+  "The model quota is unavailable. Ask the project manager to check the quota before retrying.": "The model quota is unavailable. Ask the project manager to check the quota before retrying.",
+  "The model may have received the request. It wasn’t sent again. Retry only if you want to send another request.": "The model may have received the request. It wasn’t sent again. Retry only if you want to send another request.",
+  "The staged changes no longer match this review. Preview the current changes and start a new review.": "The staged changes no longer match this review. Preview the current changes and start a new review.",
+  "The review was cancelled. Start it again when you’re ready.": "The review was cancelled. Start it again when you’re ready.",
+  "The review stopped before completion. Check the saved review before deciding whether to retry.": "The review stopped before completion. Check the saved review before deciding whether to retry.",
+  "The review reached the context request limit. Check which context is missing before retrying.": "The review reached the context request limit. Check which context is missing before retrying.",
   "Check repository access and staged changes": "Check repository access and staged changes",
   "Review stages": "Review stages",
   "Analyze staged changes": "Analyze staged changes",
