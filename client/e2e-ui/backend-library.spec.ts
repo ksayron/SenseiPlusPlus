@@ -21,6 +21,7 @@ for (const locale of ['en', 'ru']) for (const night of [false, true]) test(`back
     concepts: (associations.find(link => link.packKey === pack.key)?.conceptKeys ?? [pack.conceptKey]).map(concept),
     reading: { lastOpenedAt: null, isRead: false, isBookmarked: false, blockIndex: 0, version: 0 } }))
   await page.addInitScript(value => localStorage.setItem('sensei:locale:v1', value), locale)
+  await page.route('**/health', route => route.fulfill({ json: { status: 'healthy' } }))
   await page.route('**/api/v1/**', async route => {
     const url = new URL(route.request().url()), path = url.pathname.replace(/\/$/, '')
     if (path === '/api/v1/auth/me') return route.fulfill({ json: { id: 'backend-library-reader', displayName: 'Library fixture', email: 'library@example.test', uiLocale: locale } })
@@ -58,6 +59,21 @@ for (const locale of ['en', 'ru']) for (const night of [false, true]) test(`back
   await expect(page.locator('.material-reader')).toBeVisible()
   await expect(page.locator('.material-reader')).toContainText(locale === 'ru' ? 'Источник: Microsoft' : 'Source: Microsoft')
   await expect(page.locator('.material-reader a[href*="learn.microsoft.com"]')).not.toHaveCount(0)
+  const articleKey = new URL(page.url()).pathname.split('/').pop()
+  const card = cards.find(card => card.id === articleKey)!
+  const lessonGroup = page.locator('.material-mini-lessons')
+  await expect(lessonGroup).toHaveAttribute('lang', card.locale)
+  const disclosures = lessonGroup.locator('details')
+  await expect(disclosures).toHaveCount(new Set(card.concepts.map(concept => concept.key)).size)
+  await disclosures.first().locator('summary').focus()
+  await disclosures.first().locator('summary').press('Enter')
+  await expect(disclosures.first().getByRole('heading', { name: card.locale === 'ru' ? 'Разбор примера' : 'Worked example' })).toBeVisible()
+  if (card.concepts.length > 1) {
+    await disclosures.nth(1).locator('summary').click()
+    await expect(disclosures.first()).not.toHaveAttribute('open', '')
+    await expect(disclosures.nth(1)).toHaveAttribute('open', '')
+  }
+  await expect(lessonGroup.getByRole('link')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: `test-results/backend-library/${info.project.name}-${locale}-${night}-sql.png` })
   await page.reload()
@@ -69,6 +85,21 @@ for (const locale of ['en', 'ru']) for (const night of [false, true]) test(`back
   await page.locator('.material-card').click()
   await expect(page.locator('.material-reader')).toContainText('Open the source link for the article text.')
   await expect(page.locator('.material-reader a[href*="rabbitmq.com"]')).not.toHaveCount(0)
+  // The article only exists in English, so the editorial supplement follows the material, not the UI.
+  await expect(page.locator('.material-mini-lessons')).toHaveAttribute('lang', 'en')
+  await expect(page.locator('.material-mini-lessons')).toContainText('Mini-lessons for this material')
+
+  // Probe the article with the most associated concepts, not just the easy one-topic case.
+  const dense = cards.filter(item => item.locale === locale).reduce((a, b) => a.concepts.length >= b.concepts.length ? a : b)
+  await page.goto('/learn/materials/' + dense.id)
+  const denseTopics = page.locator('.material-mini-lessons details')
+  await expect(denseTopics).toHaveCount(new Set(dense.concepts.map(item => item.key)).size)
+  expect(dense.concepts.length).toBeGreaterThan(1)
+  await denseTopics.first().locator('summary').click()
+  await denseTopics.last().locator('summary').click()
+  await expect(denseTopics.first()).not.toHaveAttribute('open', '')
+  await expect(denseTopics.last()).toHaveAttribute('open', '')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 
   await page.goto('/learn/materials?topic=csharp-30-aspnet-01-01-http&language=all')
   await expect(page.locator('.reading-breadcrumbs')).toContainText(locale === 'ru' ? 'HTTP и API' : 'HTTP and APIs')
