@@ -145,3 +145,54 @@ for (const locale of ['en', 'ru'] as const) test(`GitLab report snapshot and acc
   await expect(page.getByText('Message retries', { exact: true })).toHaveCount(0)
   expect(f.errors).toEqual([])
 })
+
+for (const locale of ['en', 'ru'] as const) {
+  test(`reports page on demand and recover from a stale cursor ${locale}`, async ({ page }) => {
+    await setup(page, locale, 'Lead')
+    let state: 'transient' | 'ok' | 'stale' | 'denied' = 'transient'
+    const calls: (string | null)[] = []
+    await page.route(/\/projects\/project\/reports\?/, route => {
+      const url = new URL(route.request().url())
+      const cursor = url.searchParams.get('cursor')
+      calls.push(cursor)
+      expect(url.searchParams.get('limit')).toBe('25')
+      if (!cursor) return route.fulfill({ json: { items: [{ id: 'new', title: 'Newest report', summary: '' }], nextCursor: 'older+/=' } })
+      if (cursor === 'older+/=' && state === 'ok') return route.fulfill({ json: { items: [{ id: 'report', title: 'Message retries', summary }], nextCursor: 'last' } })
+      const status = state === 'stale' ? 400 : state === 'denied' ? 403 : 503
+      return route.fulfill({ status, json: { code: state === 'stale' ? 'invalid_cursor' : 'unavailable' } })
+    })
+    await page.goto('/work?project=project&report=report')
+    const latest = page.getByRole('button', { name: 'Newest report' })
+    const more = page.getByRole('button', { name: tr(locale, 'Load more reports'), exact: true })
+    const reload = page.getByRole('button', { name: tr(locale, 'Refresh reports'), exact: true })
+    await expect(latest).toBeVisible()
+    await expect(page.getByRole('article', { name: 'Message retries' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Message retries', exact: true })).toHaveCount(1)
+    expect(calls.filter(Boolean)).toEqual([])
+    await more.click()
+    await expect(page.getByText(tr(locale, 'Could not load more reports. Try again.'))).toBeVisible()
+    await expect(latest).toBeVisible()
+    state = 'ok'
+    await more.click()
+    await expect(page.getByRole('button', { name: 'Message retries', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Message retries', exact: true })).toHaveCount(1)
+    state = 'stale'
+    await more.click()
+    await expect(page.getByText(tr(locale, 'Refresh reports to continue loading the list.'))).toBeVisible()
+    await expect(more).toHaveCount(0)
+    expect(calls.filter(Boolean)).toEqual(['older+/=', 'older+/=', 'last'])
+    await reload.click()
+    await expect(more).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Message retries', exact: true })).toHaveCount(0)
+    const beforeFocus = calls.length
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await expect.poll(() => calls.length).toBeGreaterThan(beforeFocus)
+    await expect(more).toBeVisible()
+    expect(calls.filter(Boolean)).toHaveLength(3)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    state = 'denied'
+    await more.click()
+    await expect(page.getByText(tr(locale, 'Could not load check reports. Refresh and try again.'))).toBeVisible()
+    await expect(latest).toHaveCount(0)
+  })
+}

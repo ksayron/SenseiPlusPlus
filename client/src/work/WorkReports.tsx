@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
-import { request } from '../api'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ApiError, getOwnerId, request } from '../api'
 import { useLoad } from '../learning/useLoad'
-import { all } from '../learning/api'
+import type { ReactNode } from 'react'
+import type { PageEnvelope } from '../types'
 import { date, number, t, useLocale } from '../i18n'
 import { Button } from '../components/ui/button'
 import { CompanySection } from './CompanyControls'
@@ -9,14 +10,52 @@ import { CompanySection } from './CompanyControls'
 type Summary = { id: string; title: string; summary: string; mode?: string; contextAccess?: string }
 type Detail = Summary & { contextWarningAccepted?: boolean; externalContext?: { approvedAt: string; sources: { url: string; title: string; author: string; revision: string; fetchedAt: string; text: string; limitations: string[] }[] } | null; organizationId?: string; projectId?: string; repositoryId?: string; checkRevision?: number; fingerprint?: string; authorName?: string; authorActive?: boolean; submittedAt?: string; completedAt?: string | null; sendingConfirmedAt?: string | null; detailsExpireAt?: string; detailsExpired?: boolean; model?: string; assisted?: boolean; answerAware?: boolean; review?: { revision?: number; rulesRevision?: number; limitations: string[]; findings: { id: string; path: string; sourceLine: number; severity: string; confidence: string; message: string; reason: string; suggestedAction: string; resolution: string; explanation: string; limitations: string[] }[] } | null; questions?: { id: string; prompt: string; answer: string; score: number | null; feedback: string; criterion: string }[] | null }
 
+function ReportList({ root, selected, select, children }: { root: string; selected: string; select: (id: string) => void; children: (selectedInList: boolean) => ReactNode }) {
+  const page = (cursor?: string, signal?: AbortSignal) => request<PageEnvelope<Summary>>(
+    `/api/v1/${root}?limit=25${cursor ? '&cursor=' + encodeURIComponent(cursor) : ''}`, { signal }, true)
+  const first = useLoad(() => page(), root)
+  const [extra, setExtra] = useState<PageEnvelope<Summary> | null>(null)
+  const [error, setError] = useState<'' | 'retry' | 'reload' | 'denied'>('')
+  const [loading, setLoading] = useState(false)
+  const pending = useRef<AbortController | null>(null)
+  useEffect(() => () => pending.current?.abort(), [])
+  const cursor = extra ? extra.nextCursor : first.data?.nextCursor
+  const more = async () => {
+    if (!cursor || pending.current) return
+    const controller = new AbortController()
+    pending.current = controller; setLoading(true); setError('')
+    try {
+      const next = await page(cursor, controller.signal)
+      if (!controller.signal.aborted) setExtra(prior => ({ items: [...(prior?.items ?? []), ...next.items], nextCursor: next.nextCursor }))
+    } catch (e) {
+      if (!controller.signal.aborted) setError(e instanceof ApiError && e.status === 400 && e.code === 'invalid_cursor' ? 'reload'
+        : e instanceof ApiError && [401, 403, 404, 409].includes(e.status) ? 'denied' : 'retry')
+    } finally {
+      pending.current = null
+      if (!controller.signal.aborted) setLoading(false)
+    }
+  }
+  if (first.error || error === 'denied') return <><p role="alert">{t('Could not load check reports. Refresh and try again.')}</p>{children(false)}</>
+  if (!first.data) return <><p role="status">{t('Loading reports:')}</p>{children(false)}</>
+  const rows = [...first.data.items, ...(extra?.items ?? [])]
+  return <>
+    {!rows.length ? <p>{t('No check reports in this project.')}</p> : <ul className="report-list">
+      {rows.map(row => <li key={row.id}><h3><button className="company-project-link" aria-expanded={selected === row.id} onClick={() => select(selected === row.id ? '' : row.id)}>{row.contextAccess ? t('GitLab context unavailable') : row.title}</button></h3>{selected !== row.id && <>{row.mode === 'HOTFIX' && <strong>{t('HOTFIX / unchecked')}</strong>}<p>{row.summary}</p></>}</li>)}
+    </ul>}
+    {error === 'reload' && <p role="alert">{t('Refresh reports to continue loading the list.')}</p>}
+    {error === 'retry' && <p role="alert">{t('Could not load more reports. Try again.')}</p>}
+    {cursor && error !== 'reload' && <Button variant="ghost" disabled={loading} onClick={more}>{t('Load more reports')}</Button>}
+    {children(rows.some(row => row.id === selected))}
+  </>
+}
+
 export function WorkReports({ company, project }: { company: string; project: string }) {
   useLocale()
   const root = `organizations/${company}/projects/${project}/reports`
   const [selected, setSelected] = useState(() => new URLSearchParams(location.search).get('report') ?? '')
   const [revision, setRevision] = useState(0)
   const reload = useCallback(() => setRevision(value => value + 1), [])
-  const list = useLoad(() => all<Summary>(root), root + revision)
-  const detail = useLoad(() => selected ? request<Detail>(`/api/v1/${root}/${selected}`, undefined, true) : Promise.resolve(null), root + selected + revision)
+  const detail = useLoad(() => selected ? request<Detail>(`/api/v1/${root}/${selected}`, undefined, true) : Promise.resolve(null), JSON.stringify([getOwnerId(), root, selected, revision]))
   useEffect(() => {
     const refresh = () => { if (document.visibilityState === 'visible') reload() }
     window.addEventListener('focus', refresh); document.addEventListener('visibilitychange', refresh)
@@ -33,12 +72,9 @@ export function WorkReports({ company, project }: { company: string; project: st
   }, [report, reload])
   return <CompanySection title="Check reports">
     <Button variant="ghost" onClick={reload}>{t('Refresh reports')}</Button>
-    {list.error ? <p role="alert">{t('Could not load check reports. Refresh and try again.')}</p> : !list.data ? <p role="status">{t('Loading reports…')}</p> : !list.data.length ? <p>{t('No check reports in this project.')}</p> : <ul className="report-list">
-      {list.data.map(row => <li key={row.id}><h3><button className="company-project-link" aria-expanded={selected === row.id} onClick={() => setSelected(selected === row.id ? '' : row.id)}>{row.contextAccess ? t('GitLab context unavailable') : row.title}</button></h3>{selected !== row.id && <>{row.mode === 'HOTFIX' && <strong>{t('HOTFIX / unchecked')}</strong>}<p>{row.summary}</p></>}</li>)}
-    </ul>}
-    {selected && (detail.error ? <p role="alert">{t('This report is unavailable. Refresh reports to check access.')}</p> : !report ? <p role="status">{t('Loading reports…')}</p> : <article className="report-detail" aria-label={report.contextAccess ? t('GitLab context unavailable') : report.title}>
+    <ReportList key={JSON.stringify([getOwnerId(), root, revision])} root={root} selected={selected} select={setSelected}>{selectedInList => selected && (detail.error ? <p role="alert">{t('This report is unavailable. Refresh reports to check access.')}</p> : !report ? <p role="status">{t('Loading reports…')}</p> : <article className="report-detail" aria-label={report.contextAccess ? t('GitLab context unavailable') : report.title}>
       {report.contextAccess && <p role="status">{t(report.contextAccess === 'Unavailable' ? 'Could not verify GitLab source access. Try refreshing reports again.' : 'This report uses restricted GitLab context. Connect GitLab and check source access, then refresh reports.')}</p>}
-      {!list.data?.some(x => x.id === report.id) && <h3>{report.title}</h3>}<p className="report-prose">{report.summary}</p>
+      {!selectedInList && <h3>{report.title}</h3>}<p className="report-prose">{report.summary}</p>
       {report.mode === 'HOTFIX' && <p><strong>{t('HOTFIX / unchecked')}</strong> · {t('Code review and questionnaire were bypassed for this HOTFIX.')}</p>}
       {report.submittedAt && <>
         <p>{report.authorName}{report.authorActive === false && <> · {t('Former Work account')}</>}</p>
@@ -69,6 +105,6 @@ export function WorkReports({ company, project }: { company: string; project: st
           </section>)}
         </>)}
       </>}
-    </article>)}
+    </article>)}</ReportList>
   </CompanySection>
 }
