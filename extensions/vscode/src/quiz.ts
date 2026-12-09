@@ -91,6 +91,10 @@ export async function openQuiz(app: CodeUnderstanding) {
 
 function explain(code: string) {
   const messages: Record<string, string> = {
+    agent_timeout: 'Локальный агент не ответил вовремя. Попробуйте обновить состояние.',
+    agent_cancelled: 'Ожидание ответа отменено.',
+    agent_timeout_outcome_unknown: 'Агент не подтвердил результат вовремя. Команда могла завершиться. Проверьте состояние сессии перед повторной отправкой.',
+    agent_cancelled_outcome_unknown: 'Ожидание отменено, но команда могла завершиться. Проверьте состояние сессии перед повторной отправкой.',
     codex_cli_not_found: 'Codex CLI не найден. Установи Codex и проверь доступность команды codex.',
     codex_cli_failed: 'Codex CLI не выполнил запрос. Проверь вход в Codex и доступный лимит; ответы сохранены.',
     codex_invalid_response: 'Codex вернул некорректный ответ. Попробуй снова; ответы сохранены.',

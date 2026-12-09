@@ -41,3 +41,26 @@ test('oversized and unknown commands fail without disconnecting the adapter', as
     assert.deepEqual((await f.bridge.call<State>('state')).workspaceRoots, [f.repository]);
   } finally { await f.dispose(); }
 });
+
+test('silent and cancelled calls settle once; late errors do not disconnect or replay mutations', async () => {
+  const script = `
+    const lines = require('node:readline').createInterface({ input: process.stdin });
+    let writes = 0;
+    lines.on('line', line => {
+      const m = JSON.parse(line);
+      const reply = data => console.log(JSON.stringify({ version: 1, id: m.id, ...data }));
+      if (m.method === 'quiz.sync') { writes++; setTimeout(() => reply({ error: { code: 'late' } }), 140); }
+      else if (m.method === 'quiz.preview') setTimeout(() => reply({ result: 'late' }), 140);
+      else reply({ result: writes });
+    });`;
+  const bridge = new Bridge(process.execPath, ['-e', script], m => m === 'quiz.sync' ? 30 : 3000);
+  try {
+    assert.equal(await bridge.call('hello'), 0);
+    await assert.rejects(bridge.call('quiz.sync'), /timeout_outcome_unknown/);
+    const preview = bridge.request('quiz.preview');
+    preview.cancel(); preview.cancel();
+    await assert.rejects(preview.promise, /agent_cancelled/);
+    await new Promise(r => setTimeout(r, 250));
+    assert.equal(await bridge.call('state'), 1);
+  } finally { bridge.dispose(); }
+});

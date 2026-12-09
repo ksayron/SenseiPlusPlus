@@ -16,6 +16,7 @@ export class CodeUnderstanding implements vscode.TreeDataProvider<Item>, vscode.
   private connection?: Promise<void>;
   private disposed = false;
   private timer?: NodeJS.Timeout;
+  private refreshing?: Promise<void>;
   constructor(readonly context: vscode.ExtensionContext) { this.status.command = 'sensei.inbox.focus'; this.status.show(); this.render(); }
   supported() { return process.platform === 'win32' && process.arch === 'x64' && vscode.workspace.isTrusted && !vscode.env.remoteName && (vscode.workspace.workspaceFolders ?? []).every(f => f.uri.scheme === 'file'); }
   async connect() {
@@ -84,7 +85,12 @@ export class CodeUnderstanding implements vscode.TreeDataProvider<Item>, vscode.
       try { return await request.promise; } finally { cancellation.dispose(); }
     });
   }
-  async refresh() { this.state = await this.call<State>('state'); this.render(); }
+  refresh(): Promise<void> {
+    this.refreshing ??= this.call<State>('state')
+      .then(state => { this.state = state; this.render(); })
+      .finally(() => { this.refreshing = undefined; });
+    return this.refreshing;
+  }
   private render() {
     this.status.text = this.supported() ? '$(beaker) Sensei++' : '$(beaker) Sensei++ · Local Windows workspace required';
     this.status.tooltip = 'Check your understanding of staged code. Sync completed results to your knowledge profile.';
@@ -136,7 +142,8 @@ export async function activate(context: vscode.ExtensionContext) {
     try { return await action(...args); }
     catch (error) {
       const code = error instanceof Error ? error.message : 'agent_operation_failed';
-      if (code === 'cancelled') return;
+      if (code === 'cancelled' || code === 'agent_cancelled') return;
+      if (code.endsWith('_outcome_unknown')) { await vscode.window.showWarningMessage('Sensei++ stopped waiting. The command may have completed. Check the session before submitting it again.'); return; }
       const choice = await vscode.window.showErrorMessage(`Sensei++: ${code}. Saved code-check answers are preserved.`, 'Reconnect local agent');
       if (choice) { try { await app.reconnect(); } catch { await vscode.window.showErrorMessage('Sensei++ could not reconnect. Check the bundled agent and workspace requirements.'); } }
     }
