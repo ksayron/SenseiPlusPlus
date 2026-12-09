@@ -9244,6 +9244,71 @@
         ]
       }
     },
+    "/api/v1/organizations/{company}/gitlab/instances": {
+      "get": {
+        "tags": [
+          "GitLab Work integration"
+        ],
+        "operationId": "ListGitLabInstances",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/organizations/{company}/gitlab/configuration": {
       "get": {
         "tags": [
@@ -9255,6 +9320,14 @@
             "name": "company",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "instance",
+            "in": "query",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -9333,6 +9406,14 @@
             "name": "company",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "instance",
+            "in": "query",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -9458,6 +9539,14 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "instance",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -9524,6 +9613,14 @@
             "name": "company",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "instance",
+            "in": "query",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -9598,6 +9695,14 @@
             "name": "company",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "instance",
+            "in": "query",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -9825,6 +9930,14 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "instance",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -9896,6 +10009,14 @@
             "name": "company",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "instance",
+            "in": "query",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -9974,6 +10095,256 @@
         "security": [
           {
             "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/agent/work/organizations/{company}/projects/{project}/repositories/{repository}/context/providers": {
+      "get": {
+        "tags": [
+          "External context"
+        ],
+        "operationId": "ListExternalContextProviders",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "AgentBearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/agent/work/organizations/{company}/projects/{project}/repositories/{repository}/context/resolve/{provider}": {
+      "post": {
+        "tags": [
+          "External context"
+        ],
+        "operationId": "ResolveExternalContext",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExternalContextResolve"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "AgentBearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/agent/work/organizations/{company}/projects/{project}/repositories/{repository}/context/capture": {
+      "post": {
+        "tags": [
+          "External context"
+        ],
+        "operationId": "CaptureExternalContext",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExternalContextCapture"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "AgentBearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/agent/work/organizations/{company}/projects/{project}/repositories/{repository}/context/check": {
+      "post": {
+        "tags": [
+          "External context"
+        ],
+        "operationId": "CheckExternalContext",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExternalContextSnapshot"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "AgentBearer": [ ]
           }
         ]
       }
@@ -16082,6 +16453,30 @@
         ]
       }
     },
+    "/api/v1/interviews/access": {
+      "get": {
+        "tags": [
+          "Mock interviews"
+        ],
+        "operationId": "GetInterviewAccess",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/interviews": {
       "get": {
         "tags": [
@@ -17422,6 +17817,10 @@
         "properties": {
           "digest": {
             "type": "string"
+          },
+          "applicationDigest": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -17944,6 +18343,186 @@
           }
         }
       },
+      "ExternalContextCapture": {
+        "required": [
+          "sources"
+        ],
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExternalContextSelection"
+            }
+          }
+        }
+      },
+      "ExternalContextResolve": {
+        "required": [
+          "instanceId",
+          "locator"
+        ],
+        "type": "object",
+        "properties": {
+          "instanceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "locator": {
+            "type": "string"
+          }
+        }
+      },
+      "ExternalContextSelection": {
+        "required": [
+          "reference",
+          "expectedHash"
+        ],
+        "type": "object",
+        "properties": {
+          "reference": {
+            "$ref": "#/components/schemas/ExternalResourceRef"
+          },
+          "expectedHash": {
+            "type": "string"
+          },
+          "start": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "length": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "format": "int32",
+            "nullable": true
+          }
+        }
+      },
+      "ExternalContextSnapshot": {
+        "required": [
+          "id",
+          "ownerId",
+          "organizationId",
+          "projectId",
+          "repositoryId",
+          "approvedAt",
+          "sources"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "repositoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExternalContextSource"
+            }
+          },
+          "proof": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ExternalContextSource": {
+        "required": [
+          "reference",
+          "url",
+          "title",
+          "author",
+          "revision",
+          "fetchedAt",
+          "text",
+          "hash",
+          "limitations"
+        ],
+        "type": "object",
+        "properties": {
+          "reference": {
+            "$ref": "#/components/schemas/ExternalResourceRef"
+          },
+          "url": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "fetchedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "text": {
+            "type": "string"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "contentHash": {
+            "type": "string",
+            "nullable": true
+          },
+          "repositoryContent": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
       "ExternalProviderView": {
         "required": [
           "provider",
@@ -17992,6 +18571,34 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          }
+        }
+      },
+      "ExternalResourceRef": {
+        "required": [
+          "provider",
+          "instanceId",
+          "containerId",
+          "kind",
+          "resourceId"
+        ],
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "instanceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "containerId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string"
           }
         }
       },
@@ -18208,6 +18815,18 @@
           },
           "criterion": {
             "type": "string"
+          },
+          "followsUpQuestionId": {
+            "type": "string",
+            "nullable": true
+          },
+          "assistanceUsed": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "answerAware": {
+            "type": "boolean",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -18287,6 +18906,10 @@
           "clientSecret": {
             "type": "string",
             "nullable": true
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -18319,6 +18942,10 @@
           },
           "instance": {
             "type": "string"
+          },
+          "instanceLocked": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -18331,7 +18958,9 @@
           "connectedAt",
           "lastError",
           "version",
-          "configured"
+          "configured",
+          "instance",
+          "instanceId"
         ],
         "type": "object",
         "properties": {
@@ -18385,6 +19014,13 @@
           },
           "configured": {
             "type": "boolean"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "instanceId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -22045,6 +22681,41 @@
           },
           "answerAware": {
             "type": "boolean"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkEvidenceFact"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "WorkEvidenceFact": {
+        "required": [
+          "kind",
+          "result",
+          "assistance",
+          "answerAware"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          },
+          "assistance": {
+            "type": "string"
+          },
+          "answerAware": {
+            "type": "boolean"
+          },
+          "freshCase": {
+            "type": "boolean",
+            "default": false
           }
         },
         "additionalProperties": false
@@ -22153,6 +22824,13 @@
                 "$ref": "#/components/schemas/ReportPresentation"
               }
             ]
+          },
+          "activities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkEvidenceFact"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -22462,6 +23140,23 @@
                 "$ref": "#/components/schemas/FinalReportReview"
               }
             ]
+          },
+          "externalContext": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/ExternalContextSnapshot"
+              }
+            ]
+          },
+          "contextWarningAccepted": {
+            "type": "boolean",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -22547,6 +23242,9 @@
     },
     {
       "name": "GitLab Work integration"
+    },
+    {
+      "name": "External context"
     },
     {
       "name": "Company model connection"

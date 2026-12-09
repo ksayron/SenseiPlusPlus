@@ -1,5 +1,7 @@
 # Local mock interviews
 
+Work accounts also offer the video interview with reversed participant roles: the signed-in observer, lead, or organization manager conducts the interview, and the invited guest is the candidate. Saved results belong only to the creating Work account. See [Work candidate interviews](52-work-interviews.md) for access, ownership, and verification. The Personal flows below remain available.
+
 ## Scope and architecture
 
 The web client offers written exams, an AI voice interview, and a video interview with an invited person. Setup accepts a role/stack, selected topics, or a pasted vacancy, plus junior/middle/senior difficulty and English/Russian. The first reviewed question pack covers C#/.NET, async, collections, DI, SQL, HTTP and testing. Unsupported targets fail explicitly. This is a prepared plan with bounded AI clarification, rather than unrestricted question generation.

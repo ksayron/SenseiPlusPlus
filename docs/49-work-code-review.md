@@ -1,5 +1,7 @@
 # Work code review and unchecked HOTFIX
 
+Issue #75 adds optional [GitLab task context](53-gitlab-task-context.md): explicitly selected issues, discussions, merge requests, wiki pages and repository documents. The approved snapshot stays pinned through review, questionnaire and report delivery; changed sources permit explicit sending with a warning.
+
 Implemented locally from the accepted issues #64–66 plan. The existing generated questionnaire, grading, reassessment, history and report cards remain in use. The older #66 single yes/no demo and score gate were superseded by the owner's decisions: normal sending requires questionnaire completion, with scores and feedback visible to the lead.
 
 ## Use the normal flow
@@ -8,7 +10,7 @@ Implemented locally from the accepted issues #64–66 plan. The existing generat
 2. Choose **Run code review**. The agent saves a review attempt before contacting the company model directly. A completed review contains grounded findings or an explicit empty result, with coverage limitations retained.
 3. If context is requested, inspect the path and reason. Permitted committed files can be read under the pinned and current project policy. Unavailable context stays visible; provide permitted text manually or choose **Continue with available context**. Manual text never overrides rules or restrictions.
 4. Record each finding as **Fixed**, **Disputed** with an explanation, or **Left unchanged** with an explanation. Original findings remain immutable; explanations are editable until the final Work send is attempted.
-5. Choose **Start questionnaire**. The same approved source and pinned rules/model binding are reused. Answer the existing four questions, save answers and request AI feedback.
+5. Choose **Start questionnaire**. The same approved source and pinned rules/model binding are reused. Answer 1–10 questions selected for the change, including tiny patches. After answer help, a fresh changed case is required for that evidence to change an estimate; follow-ups share the ten-question cap. Save answers and request AI feedback.
 6. Prepare the existing reports, inspect the Work preview and explicitly send it. Low or unassessed scores do not introduce a passing threshold. The report includes the final questionnaire and unresolved/disputed findings with explanations and limitations. Fixed findings, patch suggestions and draft attempts stay local.
 
 Patch suggestions are optional previews. They can span several files with a few minor edits and never change files or the Git index. Applying or accepting them is not a prerequisite for continuing. Important behavioral, security, dependency, public API and architecture fixes remain explanations for the developer. Structural guards allow at most 12 anchored line edits across 5 files, bound replacement text and suppress invalid suggestions; the model is instructed to suggest only minor Style/Clarity edits on low/informational findings.
@@ -29,11 +31,13 @@ This path requires current Work/repository authorization, but no enabled model, 
 
 `CodeReportService` extends the existing preview/digest/receipt flow. A review draft freezes when sending is first attempted. Changed explanations invalidate an unsent preview. Uncertain sends retry the original frozen payload and ID. `HotfixReportService` uses the same explicit-preview and receipt rules with its own protected drafts, independently of questionnaires.
 
-Work report schema 2 adds `Mode` and the final review projection while schema 1 remains readable and preserves its digest. Review details share the existing one-calendar-month retention boundary with final questions/answers. Observers retain summary-only access; HOTFIX additionally discloses its unchecked marker. Personal authorization, evidence and report handling remain separate and use the existing full questionnaire.
+Work report schema 2 adds `Mode` and the final review projection while schema 1 remains readable and preserves its digest. Cards, attributes, author identification and submitted unresolved/disputed findings, explanations and review limitations are retained indefinitely. Only final questions, answers, criteria and their AI scores/feedback expire one calendar month after first server acceptance. Expiry never removes the retained review or resets a receipt. Observers retain summary-only access; HOTFIX additionally discloses its permanent unchecked marker without invented model/questionnaire results. Personal authorization, evidence and report handling remain separate and use the existing full questionnaire.
+
+Protected local review/questionnaire/technical history has no approved deletion interval. Active-store cleanup does not erase device history, encrypted backups or external-model copies. Restore an old backup in isolation, migrate before starting any host or cleanup worker, and finalize recovery to remove overdue answers before use. See [report retention and safe migration](48-report-cards.md#contracts-and-storage).
 
 ## Build and run
 
-Apply the additive `20261207112120_WorkTechnicalReviews` migration with the normal backend migration procedure and run the updated backend. It adds the retained report mode with `Quiz` as the legacy default. The earlier local report-card migration is also required. Do not run the new agent against an older report API.
+Apply the additive `20261207112120_WorkTechnicalReviews` and `20261207155911_RetainedWorkReportReviews` migrations with the normal backend migration procedure and run the updated backend. Stop all older hosts/workers first so their cleanup cannot erase a review before extraction. The earlier local report-card migration is also required. Do not run the new agent against an older report API.
 
 Build a separate package:
 
@@ -61,3 +65,7 @@ Automated provider responses are fixtures. These checks do not establish real co
 - Windows self-contained package: `.local/code-review/win-x64`. The packaged native host passed a separate isolated-state smoke for startup, bootstrap, scoped review/HOTFIX queries and current React assets. Packaged DLL and asset hashes matched their build outputs.
 
 The existing bundle-size advisory remains in the client build output. No regular development database migration, real corporate provider/VPN acceptance, remote CI, commit or push was performed by this delivery.
+
+## Portable Work evidence (#71)
+
+Understanding is assessed regardless of manual or AI code authorship. Completed answers stay immutable; reassessment records prior exposure. No passing score is required for lead delivery. Prepared Personal reports and confirmed local lead deliveries have separate recovery rules. See the [accepted ADR](b2b/personal-work-knowledge.md#issue-71-understanding-portable-facts-and-preparation) and [implementation acceptance](51-portable-work-experience.md).
