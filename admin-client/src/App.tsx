@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, lazy, Suspense, type FormEven
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { BookOpen, Building2, ChartNoAxesCombined, History, LogOut, Menu, Moon, ShieldCheck, Sun, Tags, Users, X } from 'lucide-react'
 import { ApiError, request, resetCsrf, setAuthenticatedOwner } from '../../client/src/api'
-import type { Account } from '../../client/src/auth/AccountContext'
+import type { Account } from '@sensei/web-contracts'
 import { notifyAccounts } from '../../client/src/auth/external'
 import { LanguagePicker } from '../../client/src/i18n/LanguagePicker'
 import { loadAppearance, setAppearance } from '../../client/src/theme/appearance'

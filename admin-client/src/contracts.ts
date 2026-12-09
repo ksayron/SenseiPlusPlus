@@ -1,5 +1,5 @@
-import type { Block, Choice, Answer, ExerciseType } from '../../client/src/learning/contracts'
-import type { Concept } from '../../client/src/types'
+import type { Block, Choice, Answer, ExerciseType } from '@sensei/web-contracts'
+import type { Concept } from '@sensei/web-contracts'
 export type { Block, Choice, Answer, ExerciseType, Concept }
 export type Role = 'Learner' | 'Editor' | 'Admin'
 export interface StaffSession { account: { id: string; email: string; displayName: string }; role: 'Editor' | 'Admin' }

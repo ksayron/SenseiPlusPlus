@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 
-export interface Account { id: string; email: string; displayName: string; uiLocale: string; answerLanguage: string; timeZone: string; accountType?: 'Personal' | 'Work'; organizationId?: string | null }
+import type { Account } from '@sensei/web-contracts'
+export type { Account } from '@sensei/web-contracts'
 export const AccountContext = createContext<Account | null>(null)
 export function useAccount() {
   const value = useContext(AccountContext)

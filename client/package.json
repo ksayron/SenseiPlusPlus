@@ -20,6 +20,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@sensei/web-contracts": "file:../shared/web-contracts",
     "@base-ui/react": "^1.8.0",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/language": "^6.13.1",

@@ -1,6 +1,6 @@
 import { request } from '../api'
 
-export type Invitation = { id: string; organizationId: string; company: string; email: string; displayName: string; manager: boolean; state: string; expiresAt: string; deliveryState: string; localActivationUrl?: string | null; versionToken: string; requiresOwnerSignIn: boolean }
+export type { Invitation } from '@sensei/web-contracts'
 export type Company = { id: string; name: string; isManager: boolean; versionToken: string }
 export type Project = { id: string; name: string; summary: string; role: 'Lead' | 'Developer' | 'Observer' | null; versionToken: string }
 export type Employee = { id: string; displayName: string; email: string }
