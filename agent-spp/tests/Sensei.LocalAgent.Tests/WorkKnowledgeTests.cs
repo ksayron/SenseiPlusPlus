@@ -13,7 +13,7 @@ public sealed class WorkKnowledgeTests
         [new(Guid.NewGuid(), value, value is null ? 0 : 3)], "Fixture model", DateTimeOffset.UtcNow.AddMinutes(10));
     private static WorkConceptEvidence[] Evidence(WorkKnowledgeSnapshot s, string result = "Partial") =>
         [new(s.Concepts[0].ConceptId, "Cancellation", "Propagate cancellation", result, "Earlier answer missed dependent calls.", "HintUsed", false, 1),
-         new(s.Concepts[0].ConceptId, "Cancellation", "Propagate cancellation", "Correct", "Final answer describes propagation.", "None", false, 2)];
+         new(s.Concepts[0].ConceptId, "Cancellation", "Propagate cancellation", "Correct", "Final answer reasons about a new cancellation case.", "None", false, 2, FreshCase: true)];
 
     [Fact]
     public async Task Same_review_agent_can_lower_private_value_without_changing_or_receiving_the_lead_report()

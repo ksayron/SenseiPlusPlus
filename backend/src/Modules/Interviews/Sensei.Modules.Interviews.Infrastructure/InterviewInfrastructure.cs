@@ -65,7 +65,7 @@ internal sealed class SessionMapping : IEntityTypeConfiguration<InterviewSession
 {
     public void Configure(EntityTypeBuilder<InterviewSession> b)
     {
-        b.Property(s => s.OwnerId); b.Property(s => s.Target); b.Property(s => s.Level); b.Property(s => s.Language); b.Property(s => s.PlanVersion); b.Property(s => s.CreatedAt); b.Property(s => s.CompletedAt); b.Property(s => s.Version).IsConcurrencyToken(); b.Property(s => s.FollowupRound); b.Property(s => s.AllowFollowups); b.Property(s => s.ActiveQuestionId); b.Property(s => s.Failure);
+        b.Property(s => s.OwnerId); b.Property(s => s.OwnerIsInterviewer).HasDefaultValue(false); b.Property(s => s.Target); b.Property(s => s.Level); b.Property(s => s.Language); b.Property(s => s.PlanVersion); b.Property(s => s.CreatedAt); b.Property(s => s.CompletedAt); b.Property(s => s.Version).IsConcurrencyToken(); b.Property(s => s.FollowupRound); b.Property(s => s.AllowFollowups); b.Property(s => s.ActiveQuestionId); b.Property(s => s.Failure);
         b.Property(s => s.Mode).HasConversion<string>(); b.Property(s => s.TargetKind).HasConversion<string>(); b.Property(s => s.Status).HasConversion<string>();
         b.Ignore(s => s.GuestAccessAllowed); b.HasIndex(s => new { s.OwnerId, s.CreatedAt }); b.HasIndex(s => s.Status);
         b.HasMany(s => s.Questions).WithOne().HasForeignKey(q => q.SessionId).OnDelete(DeleteBehavior.Cascade);

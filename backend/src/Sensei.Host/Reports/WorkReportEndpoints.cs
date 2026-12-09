@@ -6,6 +6,8 @@ using Sensei.BuildingBlocks.Application;
 using Sensei.BuildingBlocks.Persistence;
 using Sensei.Client.Contracts;
 using Sensei.Host.Authentication;
+using Sensei.Host.ExternalContext;
+using Microsoft.AspNetCore.DataProtection;
 using Sensei.Modules.Identity.Domain;
 using Sensei.Modules.Organizations.Application;
 using Sensei.Modules.Organizations.Domain;
@@ -29,7 +31,12 @@ public sealed class WorkReport
     public int CheckRevision { get; set; }
     public string Fingerprint { get; set; } = "";
     public string Digest { get; set; } = "";
+    // Approved final projection only; never the questionnaire or local review history.
+    public string? ExternalContext { get; set; }
+    public bool ContextWarningAccepted { get; set; }
+    public string? Review { get; set; }
     public DateTimeOffset CompletedAt { get; set; }
+    public DateTimeOffset? SendingConfirmedAt { get; set; }
     public DateTimeOffset SubmittedAt { get; set; }
     public DateTimeOffset DetailsExpireAt { get; set; }
 }
@@ -49,6 +56,7 @@ internal sealed class WorkReportMapping : IEntityTypeConfiguration<WorkReport>
         b.Property(x => x.AuthorName).HasMaxLength(240); b.Property(x => x.Model).HasMaxLength(200);
         b.Property(x => x.Mode).HasMaxLength(20).HasDefaultValue("Quiz");
         b.Property(x => x.Digest).HasMaxLength(64); b.Property(x => x.Fingerprint).HasMaxLength(64);
+        b.Property(x => x.Review).HasColumnType("jsonb");
         // Author/repository lifecycle must not cascade-delete the retained report.
     }
 }
@@ -62,17 +70,36 @@ internal sealed class WorkReportDetailsMapping : IEntityTypeConfiguration<WorkRe
     }
 }
 
-public sealed class WorkReportService(SenseiDbContext db, TransactionRunner tx, IOrganizationService organizations, TimeProvider clock)
+public sealed class WorkReportService(SenseiDbContext db, TransactionRunner tx, IOrganizationService organizations, TimeProvider clock, ExternalContextService context, IDataProtectionProvider protection)
 {
+    private IDataProtector ContextProtector(Guid company) => protection.CreateProtector("Sensei.WorkReportContext.v1", company.ToString());
+    private ExternalContextSnapshot? Snapshot(WorkReport row) => row.ExternalContext is null ? null :
+        JsonSerializer.Deserialize<ExternalContextSnapshot>(ContextProtector(row.OrganizationId).Unprotect(row.ExternalContext), ReportCardContract.Json);
+    private async Task<string> ContextAccess(Guid actor, WorkReport row, CancellationToken ct)
+    {
+        try
+        {
+            var snapshot = Snapshot(row);
+            if (snapshot is null) return "Allowed";
+            var access = await context.Check(actor, row.OrganizationId, snapshot, ct);
+            return access.Accessible ? "Allowed" : access.Sources.Any(x => x.State == "Denied") ? "Denied" :
+                access.Sources.Any(x => x.State == "ConnectionRequired") ? "ConnectionRequired" : "Unavailable";
+        }
+        catch (System.Security.Cryptography.CryptographicException) { return "Unavailable"; }
+    }
+    private static object ContextUnavailable(WorkReport row, string access) => row.Mode == "HOTFIX"
+        ? (object)new { row.Id, Title = "", Summary = "", row.Mode, ContextAccess = access } : new { row.Id, Title = "", Summary = "", ContextAccess = access };
     private async Task<ProjectRole> Role(Guid actor, Guid company, Guid project, CancellationToken ct)
     {
         var view = await organizations.Project(actor, company, project, ct);
         return view.Role ?? throw new ResourceNotFoundException();
     }
-    public Task<WorkReportReceipt> Submit(Guid actor, WorkReportSubmission input, CancellationToken ct) => tx.RunAsync(async () =>
+    public Task<WorkReportReceipt> Submit(Guid actor, WorkReportSubmission input, CancellationToken ct, DateTimeOffset? sendingConfirmedAt = null) => tx.RunAsync(async () =>
     {
         ReportCardContract.Validate(input);
-        if (input.CompletedAt > clock.GetUtcNow().AddMinutes(5)) throw new ArgumentException("invalid_report_time");
+        if (input.CompletedAt > clock.GetUtcNow().AddMinutes(5) || sendingConfirmedAt > clock.GetUtcNow().AddMinutes(5) ||
+            sendingConfirmedAt is { } confirmed && input.CompletedAt != default && confirmed < input.CompletedAt)
+            throw new ArgumentException("invalid_report_time");
         await tx.LockAsync($"organization:{input.OrganizationId}", ct);
         await organizations.Repository(actor, input.OrganizationId, input.ProjectId, input.RepositoryId, ct);
         var digest = ReportCardContract.Digest(input);
@@ -83,6 +110,13 @@ public sealed class WorkReportService(SenseiDbContext db, TransactionRunner tx, 
             if (old.Digest != digest) throw new ApiContractException("work_report_conflict", 409, "Report already submitted", "The report ID is bound to its original contents.");
             return Receipt(old);
         }
+        if (input.ExternalContext is { } sourceSnapshot)
+        {
+            context.Verify(sourceSnapshot, actor, input.OrganizationId, input.ProjectId, input.RepositoryId);
+            var freshness = await context.Check(actor, input.OrganizationId, sourceSnapshot, ct);
+            if (!freshness.Accessible) throw new ApiContractException("external_context_access_unavailable", 409, "Source access unavailable", "Reconnect the source provider and check access before sending.");
+            if (freshness.Changed && input.ContextWarningAccepted != true) throw new ApiContractException("external_context_changed", 409, "Source requirements changed", "Preview the source warning and explicitly confirm sending the older snapshot.");
+        }
         var name = await db.Set<UserAccount>().Where(x => x.Id == actor).Select(x => x.DisplayName).SingleAsync(ct);
         // PostgreSQL stores microseconds. The first receipt must equal a replay read from storage.
         var instant = clock.GetUtcNow();
@@ -91,10 +125,12 @@ public sealed class WorkReportService(SenseiDbContext db, TransactionRunner tx, 
             RepositoryId = input.RepositoryId, AuthorId = actor, AuthorName = name, Title = input.Presentation.Title,
             Summary = input.Presentation.Summary, Model = input.Model, Assisted = input.Assisted, AnswerAware = input.AnswerAware,
             CheckRevision = input.CheckRevision, Fingerprint = input.Fingerprint, Digest = digest,
-            CompletedAt = input.CompletedAt, SubmittedAt = now, DetailsExpireAt = now.AddMonths(1), Mode = input.Mode ?? "Quiz" };
+            CompletedAt = input.CompletedAt, SendingConfirmedAt = sendingConfirmedAt, SubmittedAt = now, DetailsExpireAt = now.AddMonths(1), Mode = input.Mode ?? "Quiz",
+            ExternalContext = input.ExternalContext is null ? null : ContextProtector(input.OrganizationId).Protect(JsonSerializer.Serialize(input.ExternalContext, ReportCardContract.Json)),
+            ContextWarningAccepted = input.ContextWarningAccepted == true,
+            Review = input.Review is null ? null : JsonSerializer.Serialize(input.Review, ReportCardContract.Json) };
         db.Add(row); db.Add(new WorkReportDetails { ReportId = row.Id, ExpiresAt = row.DetailsExpireAt,
-            Payload = input.SchemaVersion == 1 ? JsonSerializer.Serialize(input.Questions, ReportCardContract.Json)
-                : JsonSerializer.Serialize(new { input.Questions, input.Review }, ReportCardContract.Json) });
+            Payload = JsonSerializer.Serialize(input.Questions, ReportCardContract.Json) });
         return Receipt(row);
     }, ct);
     private static WorkReportReceipt Receipt(WorkReport row) => new(row.Id, row.Digest,
@@ -113,7 +149,13 @@ public sealed class WorkReportService(SenseiDbContext db, TransactionRunner tx, 
         }
         var rows = await query.OrderByDescending(x => x.SubmittedAt).ThenBy(x => x.Id).ToArrayAsync(ct);
         var page = HttpContract.Page(rows, limit, cursor, $"work-reports:{company}:{project}:{actor}:{role}", x => x.SubmittedAt.ToString("O"), x => x.Id);
-        return new { items = page.Items.Select(Safe), page.NextCursor };
+        var items = new List<object>();
+        foreach (var row in page.Items)
+        {
+            var access = await ContextAccess(actor, row, ct);
+            items.Add(access == "Allowed" ? Safe(row) : ContextUnavailable(row, access));
+        }
+        return new { items, page.NextCursor };
     }, ct);
     public Task<object> Detail(Guid actor, Guid company, Guid project, Guid id, CancellationToken ct) => tx.RunAsync<object>(async () =>
     {
@@ -121,14 +163,20 @@ public sealed class WorkReportService(SenseiDbContext db, TransactionRunner tx, 
         var role = await Role(actor, company, project, ct);
         var row = await db.Set<WorkReport>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.OrganizationId == company && x.ProjectId == project, ct)
             ?? throw new ResourceNotFoundException();
+        if (role != ProjectRole.Observer)
+        {
+            if (role != ProjectRole.Lead && row.AuthorId != actor) throw new ResourceNotFoundException();
+            await organizations.Repository(actor, company, project, row.RepositoryId, ct);
+        }
+        var contextAccess = await ContextAccess(actor, row, ct);
+        if (contextAccess != "Allowed") return ContextUnavailable(row, contextAccess);
         if (role == ProjectRole.Observer) return Safe(row);
-        if (role != ProjectRole.Lead && row.AuthorId != actor) throw new ResourceNotFoundException();
-        await organizations.Repository(actor, company, project, row.RepositoryId, ct);
         var expired = row.DetailsExpireAt <= clock.GetUtcNow();
         var details = expired ? null : await db.Set<WorkReportDetails>().AsNoTracking().SingleOrDefaultAsync(x => x.ReportId == row.Id, ct);
         var authorActive = await db.Set<UserAccount>().AnyAsync(x => x.Id == row.AuthorId && x.AccountType == AccountType.Work && x.OrganizationId == company, ct)
             && !await db.Set<Sensei.Host.AccountLinks.WorkOffboarding>().AnyAsync(x => x.OwnerId == row.AuthorId, ct);
-        FinalReportQuestion[]? questions = null; FinalReportReview? review = null;
+        FinalReportQuestion[]? questions = null;
+        var review = row.Review is null ? null : JsonSerializer.Deserialize<FinalReportReview>(row.Review, ReportCardContract.Json);
         if (details is not null)
         {
             using var document = JsonDocument.Parse(details.Payload);
@@ -136,13 +184,13 @@ public sealed class WorkReportService(SenseiDbContext db, TransactionRunner tx, 
             else
             {
                 questions = document.RootElement.GetProperty("questions").Deserialize<FinalReportQuestion[]>(ReportCardContract.Json);
-                review = document.RootElement.GetProperty("review").Deserialize<FinalReportReview>(ReportCardContract.Json);
             }
         }
         return new { row.Id, row.Title, row.Summary, row.Mode, row.OrganizationId, row.ProjectId, row.RepositoryId,
-            row.CheckRevision, row.Fingerprint, row.AuthorName, AuthorActive = authorActive, row.SubmittedAt,
+            row.CheckRevision, row.Fingerprint, row.AuthorName, AuthorActive = authorActive, row.SubmittedAt, row.SendingConfirmedAt,
             CompletedAt = row.Mode == "HOTFIX" ? (DateTimeOffset?)null : row.CompletedAt, row.DetailsExpireAt, DetailsExpired = expired,
             Model = row.Mode == "HOTFIX" ? null : row.Model, row.Assisted, row.AnswerAware,
+            ExternalContext = Snapshot(row) is { } snapshot ? snapshot with { Proof = null } : null, row.ContextWarningAccepted,
             Source = row.Mode == "HOTFIX" ? "UncheckedHotfix" : row.Mode == "Reviewed" ? "AgentReportedReview" : "AgentReportedQuiz", questions, review };
     }, ct);
     public Task<int> Cleanup(CancellationToken ct) => db.Set<WorkReportDetails>().Where(x => x.ExpiresAt <= clock.GetUtcNow()).ExecuteDeleteAsync(ct);
@@ -167,7 +215,17 @@ public static class WorkReportEndpoints
     public static void MapWorkReports(this WebApplication app)
     {
         app.MapPost("/api/v1/agent/work/reports", async (WorkReportSubmission input, HttpContext c, WorkReportService service, CancellationToken ct) =>
-        { c.Response.Headers.CacheControl = "no-store"; return Results.Ok(await service.Submit(c.OwnerId(), input, ct)); })
+        {
+            c.Response.Headers.CacheControl = "no-store";
+            DateTimeOffset? confirmedAt = null;
+            if (c.Request.Headers.TryGetValue("X-Sensei-Sending-Confirmed-At", out var header))
+            {
+                if (header.Count != 1 || !DateTimeOffset.TryParseExact(header[0], "O", System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out var parsed)) throw new ArgumentException("invalid_report_time");
+                confirmedAt = parsed.ToUniversalTime();
+            }
+            return Results.Ok(await service.Submit(c.OwnerId(), input, ct, confirmedAt));
+        })
             .RequireAuthorization(AgentOAuth.WorkReportPolicy).WithMetadata(new AgentBearerEndpoint(), new WorkAccountEndpoint()).WithName("SubmitWorkReport");
         var group = app.MapGroup("/api/v1/organizations/{company:guid}/projects/{project:guid}/reports")
             .RequireAuthorization().WithMetadata(new WorkAccountEndpoint());

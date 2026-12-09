@@ -7,12 +7,14 @@ namespace Sensei.LocalAgent.Sync;
 
 public sealed record HotfixReportDraft(Guid Id, string Root, string Issuer, Guid OwnerId, StagePreview Source,
     WorkQuizBinding Binding, ReportPresentation Presentation, DateTimeOffset CreatedAt, int Revision = 1,
-    WorkReportSubmission? Preview = null, bool Attempted = false, WorkReportReceipt? Receipt = null);
+    WorkReportSubmission? Preview = null, bool Attempted = false, WorkReportReceipt? Receipt = null,
+    QueuedWorkReport? Delivery = null);
 
 /// <summary>Explicit unchecked delivery. Does not invoke a model or create questionnaire results.</summary>
 public sealed class HotfixReportService(FileAgentStore store, SubmissionService submissions, CodeQuizService quiz, HttpMessageHandler? handler = null)
 {
     private const string Document = "work-hotfix-reports.protected";
+    private WorkReportOutbox Outbox => new(store, submissions, handler);
     private HotfixReportDraft[] Read() => store.ReadDocument<HotfixReportDraft[]>(Document) ?? [];
     private void Own(HotfixReportDraft draft)
     {
@@ -22,7 +24,9 @@ public sealed class HotfixReportService(FileAgentStore store, SubmissionService 
     public HotfixReportDraft Get(Guid id)
     {
         var draft = store.WithLock(() => Read().SingleOrDefault(x => x.Id == id)) ?? throw new AgentException("hotfix_not_found");
-        Own(draft); return draft;
+        Own(draft);
+        var delivery = Outbox.Get(id);
+        return delivery is null ? draft : draft with { Attempted = true, Receipt = delivery.Receipt ?? draft.Receipt, Delivery = delivery };
     }
     public HotfixReportDraft[] List(string root)
     {
@@ -46,11 +50,16 @@ public sealed class HotfixReportService(FileAgentStore store, SubmissionService 
         if ((await quiz.Preview(draft.Root, ct, draft.Source.Review)).Fingerprint != draft.Source.Fingerprint)
             throw new AgentException("stage_changed_preview_again");
     }
-    public async Task<HotfixReportDraft> Start(string root, string fingerprint, WorkQuizSelection? selection, ReviewOptions? options, CancellationToken ct)
+    public async Task<HotfixReportDraft> Start(string root, string fingerprint, WorkQuizSelection? selection, ReviewOptions? options, CancellationToken ct, Guid? contextId = null)
     {
         var source = await quiz.Preview(root, ct, options);
         if (source.Fingerprint != fingerprint) throw new AgentException("stage_changed_preview_again");
         var binding = (await quiz.WorkAdapter.Prepare(root, selection, ct, requireModel: false)).Binding;
+        if (contextId is { } selected)
+        {
+            binding = binding with { ExternalContext = quiz.WorkAdapter.ExternalContext.Get(selected, root, binding) };
+            await quiz.WorkAdapter.ExternalContext.RequireAccess(binding, ct);
+        }
         var draft = new HotfixReportDraft(Guid.NewGuid(), source.Root, binding.Issuer, binding.OwnerId, source, binding,
             new("", ""), DateTimeOffset.UtcNow);
         await Current(draft, ct); return Save(draft);
@@ -69,16 +78,18 @@ public sealed class HotfixReportService(FileAgentStore store, SubmissionService 
         var draft = Get(id);
         if (draft.Attempted && draft.Preview is not null) return new { payload = draft.Preview, digest = ReportCardContract.Digest(draft.Preview) };
         await Current(draft, ct);
+        var freshness = await quiz.WorkAdapter.ExternalContext.Check(draft.Binding, ct);
+        if (freshness is { Accessible: false }) throw new AgentException("external_context_access_unavailable");
         var repo = draft.Binding.Repository;
         var payload = new WorkReportSubmission(draft.Id, 2, repo.OrganizationId, repo.ProjectId, repo.RepositoryId,
-            draft.Id, draft.Revision, draft.Source.Fingerprint, draft.Presentation, "", false, false, default, [], "HOTFIX");
+            draft.Id, draft.Revision, draft.Source.Fingerprint, draft.Presentation, "", false, false, default, [], "HOTFIX", null, draft.Binding.ExternalContext, draft.Binding.ExternalContext is null ? null : true);
         ReportCardContract.Validate(payload);
         // A manual summary cannot copy the staged source into the report.
         var narrative = draft.Presentation.Title + "\n" + draft.Presentation.Summary;
         if (draft.Source.SourceText.Split('\n').Select(x => x.Trim().TrimStart('+', '-').Trim()).Any(x => x.Length >= 32 && narrative.Contains(x, StringComparison.Ordinal)))
             throw new AgentException("work_report_contains_prohibited_content");
         Save(draft with { Preview = payload }, draft.Revision);
-        return new { payload, digest = ReportCardContract.Digest(payload) };
+        return new { payload, digest = ReportCardContract.Digest(payload), contextFreshness = freshness };
     }
     public async Task<HotfixReportDraft> Send(Guid id, string digest, bool confirmedUnchecked, CancellationToken ct)
     {
@@ -86,18 +97,12 @@ public sealed class HotfixReportService(FileAgentStore store, SubmissionService 
         if (!confirmedUnchecked) throw new AgentException("confirm_unchecked_hotfix");
         if (draft.Preview is null || ReportCardContract.Digest(draft.Preview) != digest) throw new AgentException("report_preview_changed");
         if (draft.Receipt is not null) return draft;
-        if (!draft.Attempted) await Current(draft, ct);
+        if (!draft.Attempted && (await quiz.Preview(draft.Root, ct, draft.Source.Review, requireWorkAccess: false)).Fingerprint != draft.Source.Fingerprint)
+            throw new AgentException("stage_changed_preview_again");
         // Freeze before dispatch. Unknown outcomes retry the identical ID and digest even if Git later changes.
+        Outbox.Enqueue(draft.Root, draft.Preview, draft.OwnerId, draft.Issuer, legacyAttempt: draft.Attempted);
         draft = Save(draft with { Attempted = true }, draft.Revision);
-        var connection = await submissions.ActiveWork(ct);
-        Own(draft);
-        using var client = handler is null ? new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) : new HttpClient(handler, false);
-        client.BaseAddress = AgentConnection.Server(connection.Issuer, connection.AllowInsecureLoopback);
-        client.Timeout = TimeSpan.FromSeconds(30); client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", connection.AccessToken);
-        using var response = await client.PostAsJsonAsync("api/v1/agent/work/reports", draft.Preview, ReportCardContract.Json, ct);
-        if (!response.IsSuccessStatusCode) throw new AgentException("work_report_send_failed");
-        var receipt = await response.Content.ReadFromJsonAsync<WorkReportReceipt>(ReportCardContract.Json, ct) ?? throw new AgentException("invalid_report_receipt");
-        if (receipt.Id != id || receipt.Digest != digest || receipt.Path != $"/work?project={draft.Binding.Repository.ProjectId}&report={id}") throw new AgentException("invalid_report_receipt");
-        Own(draft); return Save(draft with { Receipt = receipt }, draft.Revision);
+        await Outbox.Dispatch(id, ct);
+        return Get(id);
     }
 }

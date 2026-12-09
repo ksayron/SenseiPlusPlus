@@ -22,7 +22,12 @@ public sealed class InterviewHub(InterviewService service, InterviewConnections 
         if (!string.IsNullOrEmpty(origin) && (!Uri.TryCreate(origin, UriKind.Absolute, out var source) || !string.Equals(source.Authority, http!.Request.Host.Value, StringComparison.OrdinalIgnoreCase))) throw new HubException("Use the interview's own origin.");
         Guid? ownerId = null;
         if (!string.IsNullOrEmpty(guestToken)) await service.GuestAsync(sessionId, guestToken, Context.ConnectionAborted);
-        else { ownerId = HttpCurrentOwner.Require(Context.User); await service.OwnedAsync(ownerId.Value, sessionId, Context.ConnectionAborted); }
+        else
+        {
+            ownerId = HttpCurrentOwner.Require(Context.User);
+            var session = await service.OwnedAsync(ownerId.Value, sessionId, Context.ConnectionAborted);
+            if (!session.GuestAccessAllowed) throw new HubException("Room ended.");
+        }
         if (connections.Items.ContainsKey(Context.ConnectionId)) throw new HubException("Already joined.");
         var caller = Context;
         foreach (var old in connections.Items.Where(x => x.Value.SessionId == sessionId && x.Value.OwnerId.HasValue == ownerId.HasValue).ToArray())
@@ -64,10 +69,19 @@ internal sealed class InterviewConnectionExpiry(InterviewConnections connections
         {
             while (await timer.WaitForNextTickAsync(stoppingToken))
             {
-                foreach (var item in connections.Items.Where(x => x.Value.GuestToken is not null))
+                foreach (var item in connections.Items)
                 {
                     await using var scope = scopes.CreateAsyncScope();
-                    try { await scope.ServiceProvider.GetRequiredService<InterviewService>().GuestAsync(item.Value.SessionId, item.Value.GuestToken!, stoppingToken); }
+                    try
+                    {
+                        var service = scope.ServiceProvider.GetRequiredService<InterviewService>();
+                        if (item.Value.GuestToken is { } token) await service.GuestAsync(item.Value.SessionId, token, stoppingToken);
+                        else
+                        {
+                            var session = await service.OwnedAsync(item.Value.OwnerId!.Value, item.Value.SessionId, stoppingToken);
+                            if (!session.GuestAccessAllowed) throw new UnauthorizedAccessException("Room ended.");
+                        }
+                    }
                     catch (Exception e) when (e is UnauthorizedAccessException or ResourceNotFoundException) { item.Value.Abort(); connections.Items.TryRemove(item.Key, out _); }
                     catch (Exception e) when (e is not OperationCanceledException) { item.Value.Abort(); connections.Items.TryRemove(item.Key, out _); logger.Log(Microsoft.Extensions.Logging.LogLevel.Warning, default, e.GetType().Name, null, static (name, _) => "Interview connection authorization unavailable: " + name); }
                 }

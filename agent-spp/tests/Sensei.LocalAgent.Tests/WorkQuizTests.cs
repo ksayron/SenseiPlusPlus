@@ -7,7 +7,7 @@ using Sensei.LocalAgent.Sync;
 
 namespace Sensei.LocalAgent.Tests;
 
-public sealed class WorkQuizTests
+public sealed partial class WorkQuizTests
 {
     private sealed class Auth : IAgentTransport
     {
@@ -21,7 +21,8 @@ public sealed class WorkQuizTests
     private sealed class Network(Connection connection) : HttpMessageHandler
     {
         public readonly Guid Project = Guid.NewGuid(), Repository = Guid.NewGuid(), Concept = Guid.NewGuid();
-        public int Revision = 1, Calls;
+        public int Revision = 1, Calls, QuestionCount = 4;
+        public HttpStatusCode? ReportStatus;
         public bool Denied, Wait;
         public bool ModelEnabled = true;
         public Func<JsonElement, object>? ReviewResult;
@@ -31,6 +32,9 @@ public sealed class WorkQuizTests
         public const string Secret = "company-key-not-for-local-history";
         public WorkKnowledgeSnapshot? KnowledgeSnapshot;
         public WorkReportSubmission? SentWork;
+        public ExternalContextSnapshot? ContextSnapshot;
+        public bool ContextDenied, ContextChanged;
+        public JsonElement? ContextModelInput;
         public JsonElement? SummaryInput;
         public WorkKnowledgeReport? SentPrivate;
         public bool LoseWorkReceipt;
@@ -57,6 +61,7 @@ public sealed class WorkQuizTests
             }
             if (path == "/api/v1/agent/work/reports")
             {
+                if (ReportStatus is { } status) return new(status) { Content = JsonContent.Create(new { code = "account_restricted" }) };
                 Assert.Equal(connection.AccessToken, request.Headers.Authorization?.Parameter);
                 var input = (await request.Content!.ReadFromJsonAsync<WorkReportSubmission>(ct))!;
                 if (SentWork is not null) Assert.Equal(ReportCardContract.Digest(SentWork), ReportCardContract.Digest(input));
@@ -71,7 +76,11 @@ public sealed class WorkQuizTests
                 if (Denied) return new(HttpStatusCode.Forbidden);
                 if (BackendFailure is { } failure) return new(failure);
                 var choice = Choices?.FirstOrDefault(x => request.RequestUri.AbsolutePath.Contains(x.RepositoryId.ToString(), StringComparison.Ordinal)) ?? Choice;
-                if (request.RequestUri.AbsolutePath.EndsWith("/repositories")) output = Choices ?? [Choice];
+                if (path.EndsWith("/context/providers")) output = new[] { new ExternalContextProvider("gitlab", Guid.Empty, "https://gitlab.com", ["issue"]) };
+                else if (path.EndsWith("/context/resolve/gitlab")) output = ContextSnapshot!.Sources;
+                else if (path.EndsWith("/context/capture")) output = ContextSnapshot!;
+                else if (path.EndsWith("/context/check")) output = new ExternalContextFreshness(DateTimeOffset.UtcNow, ContextSnapshot!.Sources.Select(x => new ExternalContextStatus(x.Reference, ContextDenied ? "Denied" : ContextChanged ? "Changed" : "Current")).ToArray());
+                else if (request.RequestUri.AbsolutePath.EndsWith("/repositories")) output = Choices ?? [Choice];
                 else if (request.RequestUri.AbsolutePath.EndsWith("/quiz-context")) output = new WorkQuizContext(choice,
                     new(1, choice.OrganizationId, choice.ProjectId, 1, ReviewRulesSettings.Empty with { Instruction = "PINNED_PROJECT_RULE" }, null, null),
                     [new(Concept, "Filtering")], Metadata with { ProjectId = choice.ProjectId, RepositoryId = choice.RepositoryId }, DateTimeOffset.UtcNow.AddMinutes(5));
@@ -92,12 +101,14 @@ public sealed class WorkQuizTests
                 using var doc = JsonDocument.Parse(text);
                 var instruction = doc.RootElement.GetProperty("messages")[0].GetProperty("content").GetString()!;
                 using var data = JsonDocument.Parse(doc.RootElement.GetProperty("messages")[1].GetProperty("content").GetString()!);
+                if (ContextSnapshot is not null) ContextModelInput = data.RootElement.Clone();
                 if (instruction.StartsWith("Prepare two")) SummaryInput = data.RootElement.Clone();
                 object result = instruction.StartsWith("Review the supplied") ? ReviewResult!(data.RootElement) : instruction.StartsWith("Prepare two") ? new { work = new ReportPresentation("Filtering change", "Added filtering before pagination."), personal = new ReportPresentation("Filtering change", "Added filtering before pagination.") }
                     : instruction.StartsWith("You are finishing") ? PrivateResult(data.RootElement)
                     : instruction.StartsWith("Assess")
-                    ? new { results = Enumerable.Range(1, 4).Select(i => new { id = i.ToString(), score = .75, feedback = "Correct filter reasoning." }) }
-                    : new { title = "Company filter", questions = Enumerable.Range(1, 4).Select(i => new { id = i.ToString(), conceptId = Concept, prompt = "Explain the filter", codeLine = data.RootElement.GetProperty("stagedLines").EnumerateArray().First(x => x.GetProperty("text").GetString() == "+after").GetProperty("id").GetInt32(), rubric = "It filters before pagination." }) };
+                    ? new { results = data.RootElement.GetProperty("questions").EnumerateArray().Select(q => new { id = q.GetProperty("id").GetString(), score = .75, feedback = "Correct filter reasoning." }) }
+                    : instruction.StartsWith("Create fresh") ? (object)new { questions = data.RootElement.GetProperty("candidates").EnumerateArray().Select(q => new { followsUpQuestionId = q.GetProperty("id").GetString(), prompt = "What changes if the second filter runs after the boundary for case " + q.GetProperty("id").GetString() + "?", rubric = "Identify which records are excluded by the changed boundary.", codeLine = data.RootElement.GetProperty("stagedLines").EnumerateArray().First(x => x.GetProperty("text").GetString() == "+after").GetProperty("id").GetInt32() }) }
+                    : new { title = "Company filter", questions = Enumerable.Range(1, QuestionCount).Select(i => new { id = i.ToString(), conceptId = Concept, prompt = "Explain the filter", codeLine = data.RootElement.GetProperty("stagedLines").EnumerateArray().First(x => x.GetProperty("text").GetString() == "+after").GetProperty("id").GetInt32(), rubric = "It filters before pagination." }) };
                 output = new { choices = new[] { new { message = new { content = JsonSerializer.Serialize(result) }, finish_reason = "stop" } } };
             }
             return new(HttpStatusCode.OK) { Content = JsonContent.Create(output) };
@@ -116,6 +127,10 @@ public sealed class WorkQuizTests
         var session = await h.Generate(p);
         session = h.Service.Answers(session, session.Revision, session.Questions.ToDictionary(q => q.Id, _ => "The filter is applied before the page boundary."), true);
         session = await h.Service.Grade(session, default);
+        Assert.Null(session.CompletedAt);
+        Assert.Equal(8, session.Questions.Length);
+        session = h.Service.Answers(session, session.Revision, session.Questions.ToDictionary(q => q.Id, q => q.Feedback.Length > 0 ? q.Answer : "The changed boundary excludes different records."), false);
+        session = await h.Service.Grade(session, default);
         var reports = new CodeReportService(h.Fixture.Store, h.Session, h.Service, h.Network);
         await reports.Generate(session, default);
         reports.Update(session, 1, new("Filtering change", "Added filtering before pagination."), new("Project detail", "Generic technical summary."));
@@ -123,7 +138,8 @@ public sealed class WorkQuizTests
         var digest = preview.GetProperty("digest").GetString()!;
         Assert.DoesNotContain("codeReference", preview.GetRawText()); Assert.DoesNotContain("experienceUpdates", preview.GetRawText());
         h.Network.LoseWorkReceipt = true;
-        await Assert.ThrowsAsync<HttpRequestException>(() => reports.Send(session, "Work", digest, default));
+        var queuedResult = JsonSerializer.SerializeToElement(await reports.Send(session, "Work", digest, default), ReportCardContract.Json);
+        Assert.Equal("Waiting", queuedResult.GetProperty("delivery").GetProperty("state").GetString());
         await reports.Send(session, "Work", digest, default);
         var workDigest = ReportCardContract.Digest(h.Network.SentWork!);
         Assert.Equal("private_feedback_contains_work_context", (await Assert.ThrowsAsync<AgentException>(() => reports.AssessKnowledge(session, false, default))).Code);
@@ -194,7 +210,8 @@ public sealed class WorkQuizTests
         Assert.False(reviews.Get(run.Id).Frozen); Assert.Null(h.Network.SentWork);
         h.Fixture.Write("src/a.txt", "after\n"); h.Fixture.Run("add", "src/a.txt");
         h.Network.LoseWorkReceipt = true;
-        await Assert.ThrowsAsync<HttpRequestException>(() => reports.Send(session, "Work", digest, default));
+        var queuedResult = JsonSerializer.SerializeToElement(await reports.Send(session, "Work", digest, default), ReportCardContract.Json);
+        Assert.Equal("Waiting", queuedResult.GetProperty("delivery").GetProperty("state").GetString());
         Assert.True(reviews.Get(run.Id).Frozen);
         h.Fixture.Write("src/a.txt", "changed after an uncertain send\n"); h.Fixture.Run("add", "src/a.txt");
         var recovered = JsonSerializer.SerializeToElement(await new CodeReportService(h.Fixture.Store, h.Session, h.Service, h.Network).Preview(session, "Work", default), ReportCardContract.Json);
@@ -235,7 +252,7 @@ public sealed class WorkQuizTests
         var digest = payload.GetProperty("digest").GetString()!;
         Assert.Equal("confirm_unchecked_hotfix", (await Assert.ThrowsAsync<AgentException>(() => hotfix.Send(draft.Id, digest, false, default))).Code);
         h.Network.LoseWorkReceipt = true;
-        await Assert.ThrowsAsync<HttpRequestException>(() => hotfix.Send(draft.Id, digest, true, default));
+        Assert.Equal("Waiting", (await hotfix.Send(draft.Id, digest, true, default)).Delivery!.State);
         Assert.Throws<AgentException>(() => hotfix.Update(draft.Id, draft.Revision, new("Changed", "Cannot edit an uncertain submission.")));
         h.Fixture.Write("src/a.txt", "new stage after dispatch\n"); h.Fixture.Run("add", "src/a.txt");
         draft = await new HotfixReportService(h.Fixture.Store, h.Session, h.Service, h.Network).Send(draft.Id, digest, true, default);

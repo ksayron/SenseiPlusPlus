@@ -2,14 +2,15 @@ import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { toggleNightAppearance } from './helpers/account-menu'
 const ru: Record<string, string> = JSON.parse(readFileSync(new URL('../src/i18n/ru.json', import.meta.url), 'utf8'))
-const tr = (locale: string, text: string) => locale === 'ru' ? ru[text] ?? text : text
+const en: Record<string, string> = JSON.parse(readFileSync(new URL('../src/i18n/en.json', import.meta.url), 'utf8'))
+const tr = (locale: string, text: string) => (locale === 'ru' ? ru[text] : en[text]) ?? text
 const concept = 'bbbbbbbb-0000-4000-8000-000000000001'
 const reportId = 'bbbbbbbb-0000-4000-8000-000000000002'
 const requestId = 'bbbbbbbb-0000-4000-8000-000000000003'
 const linkRequestId = 'bbbbbbbb-0000-4000-8000-000000000004'
 
 async function setup(page: Page, locale: 'en' | 'ru', work = false) {
-  const control = { linked: true, recent: true, approved: false, revoked: false, value: .7, reportState: 'Pending', policy: false, offboarded: false }
+  const control = { linked: true, recent: true, approved: false, revoked: false, value: .7, reportState: 'Pending', historyOnly: false, observed: false, policy: false, offboarded: false }
   const calls: { path: string; method: string; body: unknown }[] = [], errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
   await page.addInitScript(value => localStorage.setItem('sensei:locale:v1', value), locale)
@@ -35,9 +36,9 @@ async function setup(page: Page, locale: 'en' | 'ru', work = false) {
     }
     if (path === '/api/v1/work-knowledge/authorizations') return route.fulfill({ json: { items: control.approved && !control.revoked ? [{ id: requestId, modelRecipient: 'Corporate model through developer VPN', expiresAt: '2030-12-05T15:00:00Z' }] : [] } })
     if (path === `/api/v1/work-knowledge/authorizations/${requestId}` && method === 'DELETE') { control.revoked = true; return route.fulfill({ status: 204 }) }
-    if (path === '/api/v1/work-knowledge/values') return route.fulfill({ json: { items: [{ conceptId: concept, name: 'Cancellation propagation', value: control.value, version: 3, reportId }], source: 'WorkAgentReported' } })
-    if (path === '/api/v1/work-knowledge/reports') return route.fulfill({ json: { items: control.reportState === 'Withdrawn' ? [] : [{ id: reportId, state: control.reportState, digest: 'fixture-digest', createdAt: '2026-12-05T10:00:00Z', appliedAt: null, report: { model: 'Review model', assessmentPolicy: 'work-knowledge-agent-v1', concepts: [{ conceptId: concept, previousValue: .7, newValue: .55, state: 'Changed', feedback: 'Propagation is understood. Lifetime handling still needs clarification.', assistance: 'HintUsed', answerAware: false }] } }], nextCursor: null } })
-    if (path === `/api/v1/work-knowledge/reports/${reportId}/apply`) { control.value = .55; control.reportState = 'Applied'; return route.fulfill({ json: { id: reportId, state: 'Applied', digest: 'fixture-digest' } }) }
+    if (path === '/api/v1/work-knowledge/values') return route.fulfill({ json: { items: [{ conceptId: concept, name: 'Cancellation propagation', value: control.observed ? null : control.value, observed: control.observed, version: 3, reportId }], source: 'WorkAgentReported' } })
+    if (path === '/api/v1/work-knowledge/reports') return route.fulfill({ json: { items: control.reportState === 'Withdrawn' ? [] : [{ id: reportId, state: control.reportState, application: { estimatesWillApply: !control.historyOnly, digest: 'effect-digest' }, digest: 'fixture-digest', createdAt: '2026-12-05T10:00:00Z', appliedAt: null, report: { assessedAt: '2026-12-05T09:00:00Z', activities: [{ kind: 'ExplanationReceived', result: 'Unknown' }], model: 'Review model', assessmentPolicy: 'work-knowledge-agent-v2', concepts: [{ conceptId: concept, previousValue: .7, newValue: .55, state: 'Changed', feedback: 'Propagation is understood. Lifetime handling still needs clarification.', assistance: 'HintUsed', answerAware: false, evidence: [{ kind: 'TechnologyObserved', result: 'Observed', assistance: 'Unspecified', answerAware: false, freshCase: false }, { kind: 'UnderstandingAssessed', result: 'Partial', assistance: 'None', answerAware: false, freshCase: true }] }] } }], nextCursor: null } })
+    if (path === `/api/v1/work-knowledge/reports/${reportId}/apply`) { if (!control.historyOnly) control.value = .55; control.reportState = control.historyOnly ? 'HistoryOnly' : 'Applied'; return route.fulfill({ json: { id: reportId, state: 'Applied', digest: 'fixture-digest' } }) }
     if (path === `/api/v1/work-knowledge/reports/${reportId}/deletion`) return route.fulfill({ json: { count: 2, digest: 'deletion-digest', reportIds: [reportId, 'dependent-report'] } })
     if (path === `/api/v1/work-knowledge/reports/${reportId}/withdraw`) { control.value = .7; control.reportState = 'Withdrawn'; return route.fulfill({ status: 204 }) }
     if (path === '/api/v1/profile') return route.fulfill({ json: { account: { ...account, createdAt: '2026-01-01T00:00:00Z' }, focus: { specialization: '', stack: 'C#' }, technologies: [], retainedTechnologies: [{ name: 'C#', reportIds: [reportId] }], statistics: { assessedTopics: 1, totalTopics: 1, codeChecks: 0 }, topics: [{ id: concept, key: 'fixture-cancellation', name: 'Cancellation propagation', estimate: .83, learningFamilies: 2, codeChecks: 0 }], recentChanges: [], updatedAt: '2026-12-05T10:00:00Z' } })
@@ -46,8 +47,8 @@ async function setup(page: Page, locale: 'en' | 'ru', work = false) {
       if (method === 'PUT') control.policy = body.enabled
       return route.fulfill({ json: { enabled: control.policy, versionToken: 'djE6MQ', version: 1 } })
     }
-    if (path === '/api/v1/organizations/company/employees') return route.fulfill({ json: { items: [{ id: 'employee', displayName: 'Developer', email: 'employee@example.test' }], nextCursor: null } })
-    if (path === '/api/v1/organizations/company/offboarded-employees') return route.fulfill({ json: { ownerIds: control.offboarded ? ['employee'] : [] } })
+    if (path === '/api/v1/organizations/company/employees') return route.fulfill({ json: { items: control.offboarded ? [] : [{ id: 'employee', displayName: 'Developer', email: 'employee@example.test' }], nextCursor: null } })
+    if (path === '/api/v1/organizations/company/offboarded-employees') return route.fulfill({ json: { ownerIds: control.offboarded ? ['employee'] : [], employees: control.offboarded ? [{ id: 'employee', displayName: 'Developer', email: 'employee@example.test' }] : [] } })
     if (path.endsWith('/employees/employee/offboard')) { control.offboarded = true; return route.fulfill({ status: 204 }) }
     if (path === '/api/v1/organizations/company/invitations') return route.fulfill({ json: [] })
     return route.fulfill({ json: { items: [], nextCursor: null } })
@@ -105,7 +106,7 @@ for (const locale of ['en', 'ru'] as const) {
     await expect(page.getByRole('status')).toContainText(tr(locale, 'Knowledge values saved to Personal.'))
     await expect(page.locator('#retained-work-knowledge > ul')).toContainText('55')
     await expect(page.locator('.profile-topic')).toContainText('83')
-    const apply = f.calls.find(x => x.path.endsWith('/apply'))!; expect(apply.body).toEqual({ digest: 'fixture-digest' })
+    const apply = f.calls.find(x => x.path.endsWith('/apply'))!; expect(apply.body).toEqual({ digest: 'fixture-digest', applicationDigest: 'effect-digest' })
     await toggleNightAppearance(page)
     await page.screenshot({ path: info.outputPath(`knowledge-night-${locale}.png`), fullPage: true })
     await page.getByRole('button', { name: tr(locale, 'Delete this assessment'), exact: true }).click()
@@ -117,7 +118,7 @@ for (const locale of ['en', 'ru'] as const) {
     expect(f.errors).toEqual([]); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
 
-  test(`standing company policy and permanent offboarding (${locale})`, async ({ page }) => {
+  test(`standing company policy and permanent offboarding (${locale})`, async ({ page }, info) => {
     const f = await setup(page, locale, true)
     await page.goto('/work')
     await page.getByRole('button', { name: tr(locale, 'Enable knowledge transfer'), exact: true }).click()
@@ -127,7 +128,37 @@ for (const locale of ['en', 'ru'] as const) {
     await expect(page.getByText(tr(locale, 'This ends Work access and the Personal link. Saved Personal records remain. This action cannot be undone.'))).toBeVisible()
     await page.locator('.link-confirmation').getByRole('button', { name: tr(locale, 'Permanently offboard employee'), exact: true }).click()
     await expect(page.getByText(tr(locale, 'Work account permanently offboarded.'))).toBeVisible()
+    await expect(page.getByRole('button', { name: tr(locale, 'Permanently offboard employee'), exact: true })).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: info.outputPath(`departed-employee-${locale}.png`), fullPage: true, animations: 'disabled' })
     expect(f.control.offboarded).toBe(true); expect(f.errors).toEqual([])
     expect(f.calls.some(x => x.path.startsWith('/api/v1/work-knowledge'))).toBe(false)
+  })
+}
+
+for (const locale of ['en', 'ru'] as const) {
+  test(`prepared Personal report saves history after departure without replacing newer estimates (${locale})`, async ({ page }, info) => {
+    const f = await setup(page, locale); f.control.historyOnly = true; f.control.linked = false; f.control.value = .8
+    await page.goto(`/profile?knowledgeReport=${reportId}`)
+    await expect(page.getByText(tr(locale, 'Current estimates have changed. This saves the report to history without changing current estimates.'))).toBeVisible()
+    await expect(page.locator('.knowledge-report')).toContainText(tr(locale, 'Observation recorded'))
+    await expect(page.locator('.knowledge-report')).toContainText(tr(locale, 'Explanation received'))
+    await page.screenshot({ path: info.outputPath(`history-only-preview-${locale}.png`), fullPage: true, animations: 'disabled' })
+    await page.getByRole('button', { name: tr(locale, 'Confirm and save to Personal'), exact: true }).click()
+    await expect(page.getByRole('status')).toContainText(tr(locale, 'Report saved to history. Current estimates are unchanged.'))
+    await expect(page.locator('.knowledge-report')).toContainText(tr(locale, 'Saved as history; estimates unchanged'))
+    expect(f.control.value).toBe(.8)
+    const call = f.calls.find(x => x.path.endsWith('/apply'))!
+    expect(call.body).toEqual({ digest: 'fixture-digest', applicationDigest: 'effect-digest' })
+    await page.screenshot({ path: info.outputPath(`history-only-saved-${locale}.png`), fullPage: true, animations: 'disabled' })
+    expect(f.errors).toEqual([]); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
+  test(`observed technology stays unassessed and can supply suggestions (${locale})`, async ({ page }, info) => {
+    const f = await setup(page, locale); f.control.observed = true; f.control.reportState = 'Applied'
+    await page.goto('/profile')
+    await expect(page.getByText(tr(locale, 'Observed in Work; not assessed'))).toBeVisible()
+    await expect(page.getByRole('heading', { name: tr(locale, 'Practice from Work results') })).toBeVisible()
+    await page.screenshot({ path: info.outputPath(`observation-${locale}.png`), fullPage: true, animations: 'disabled' })
+    expect(f.errors).toEqual([]); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
 }

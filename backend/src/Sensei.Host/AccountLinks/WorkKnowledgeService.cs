@@ -10,6 +10,10 @@ using static Sensei.Host.AccountLinks.AccountLinkService;
 
 namespace Sensei.Host.AccountLinks;
 
+public sealed record KnowledgePreparation(Guid AuthorizationId, DateTimeOffset PreparedAt, int? PolicyVersion,
+    WorkKnowledgeSnapshot Snapshot, bool Legacy = false);
+public sealed record KnowledgeApplication(bool EstimatesWillApply, string Digest);
+
 public sealed class WorkKnowledgeService(SenseiDbContext db, TransactionRunner tx, AccountLinkService links,
     IDataProtectionProvider protection, TimeProvider clock)
 {
@@ -52,7 +56,12 @@ public sealed class WorkKnowledgeService(SenseiDbContext db, TransactionRunner t
     public Task<object> Offboarded(Guid actor, Guid organization, CancellationToken ct) => tx.RunAsync(async () =>
     {
         await links.Lock(ct); await Manager(actor, organization, ct);
-        return (object)new { ownerIds = await db.Set<WorkOffboarding>().Where(x => x.OrganizationId == organization).Select(x => x.OwnerId).ToArrayAsync(ct) };
+        var ownerIds = await db.Set<WorkOffboarding>().Where(x => x.OrganizationId == organization).Select(x => x.OwnerId).ToArrayAsync(ct);
+        // The normal employee endpoint deliberately returns active people only. Keep departed
+        // profiles separately identifiable without making them eligible for new assignments.
+        var employees = await db.Set<UserAccount>().Where(x => x.OrganizationId == organization && ownerIds.Contains(x.Id))
+            .Select(x => new { x.Id, x.DisplayName, x.Email }).ToArrayAsync(ct);
+        return (object)new { ownerIds, employees };
     }, ct);
     public Task<WorkKnowledgeConnection> Request(WorkKnowledgeRequest input, CancellationToken ct) => tx.RunAsync(async () =>
     {
@@ -170,31 +179,53 @@ public sealed class WorkKnowledgeService(SenseiDbContext db, TransactionRunner t
         if (previous is not null && !Read<WorkKnowledgeReport>(previous.Payload).Concepts.Select(x => x.ConceptId).Order()
             .SequenceEqual(input.Concepts.Select(x => x.ConceptId).Order()))
             throw Error("knowledge_report_replacement_required");
+        var workAccount = await links.Account(auth.WorkId!.Value, ct);
+        var policy = await Policy(workAccount.OrganizationId!.Value, ct);
         var row = new PrivateKnowledgeReport { Id = input.Id, PersonalId = auth.PersonalId!.Value, AuthorizationId = auth.Id,
-            FamilyId = input.FamilyId, ReplacesId = input.ReplacesId, Payload = Write(input), Digest = digest, CreatedAt = Now };
+            FamilyId = input.FamilyId, ReplacesId = input.ReplacesId, Payload = Write(input), Digest = digest, CreatedAt = Now,
+            PreparationJson = Write(new KnowledgePreparation(auth.Id, Now, policy.Version, Read<WorkKnowledgeSnapshot>(auth.SnapshotJson))) };
         db.Add(row); return new(row.Id, row.Digest, row.State);
     }, ct);
-    public Task<WorkKnowledgeReceipt> Apply(Guid personal, Guid id, string digest, CancellationToken ct) => tx.RunAsync(async () =>
+    private static KnowledgeApplication Application(PrivateKnowledgeReport row, RetainedWorkKnowledge[] states, PrivateKnowledgeReport[] reports)
+    {
+        var report = Read<WorkKnowledgeReport>(row.Payload);
+        var current = report.Concepts.OrderBy(x => x.ConceptId).Select(x =>
+        {
+            var s = states.SingleOrDefault(s => s.ConceptId == x.ConceptId);
+            return new WorkKnowledgeValue(x.ConceptId, s?.Value, s?.Version ?? 0);
+        }).ToArray();
+        var head = reports.SingleOrDefault(x => x.FamilyId == row.FamilyId && x.State == "Applied");
+        var matches = current.All(s => report.Concepts.Any(x => x.ConceptId == s.ConceptId && x.BaseVersion == s.Version && x.PreviousValue == s.Value)) &&
+            (head?.Id == row.ReplacesId);
+        return new(matches, Hash(Write(new { row.Digest, current, head = head?.Id })));
+    }
+    public Task<WorkKnowledgeReceipt> Apply(Guid personal, Guid id, string digest, CancellationToken ct, string? applicationDigest = null) => tx.RunAsync(async () =>
     {
         await links.Lock(ct); await Personal(personal, ct);
         var row = await OwnReport(personal, id, ct);
         if (row.Digest != digest) throw Error("knowledge_preview_changed");
-        if (row.State == "Applied") return new WorkKnowledgeReceipt(row.Id, row.Digest, row.State);
+        if (row.State is "Applied" or "HistoryOnly") return new WorkKnowledgeReceipt(row.Id, row.Digest, row.State);
         if (row.State != "Pending") throw Error("knowledge_report_not_pending");
-        var auth = await db.Set<KnowledgeReviewAuthorization>().SingleAsync(x => x.Id == row.AuthorizationId, ct);
-        await CheckAuthorization(auth, ct);
+        if (row.PreparationJson.Length == 0) throw Error("knowledge_report_not_prepared");
+        var preparation = Read<KnowledgePreparation>(row.PreparationJson);
+        if (preparation.AuthorizationId != row.AuthorizationId) throw Error("knowledge_report_not_prepared");
         var report = Read<WorkKnowledgeReport>(row.Payload);
-        WorkKnowledgeContract.ValidateAgainst(report, Read<WorkKnowledgeSnapshot>(auth.SnapshotJson));
+        WorkKnowledgeContract.ValidateAgainst(report, preparation.Snapshot);
         var states = await db.Set<RetainedWorkKnowledge>().Where(x => x.PersonalId == personal).ToArrayAsync(ct);
-        foreach (var item in report.Concepts)
+        var reports = await db.Set<PrivateKnowledgeReport>().Where(x => x.PersonalId == personal).ToArrayAsync(ct);
+        var effect = Application(row, states, reports);
+        if (applicationDigest is not null && applicationDigest != effect.Digest) throw Error("knowledge_application_changed", 412);
+        // Older clients have not previewed history-only saving and must refresh before accepting that effect.
+        if (applicationDigest is null && !effect.EstimatesWillApply) throw Error("knowledge_snapshot_stale", 412);
+        row.Sequence = reports.Max(x => x.Sequence) + 1;
+        row.AppliedAt = Now;
+        if (!effect.EstimatesWillApply)
         {
-            var state = states.SingleOrDefault(x => x.ConceptId == item.ConceptId);
-            if ((state?.Version ?? 0) != item.BaseVersion || state?.Value != item.PreviousValue) throw Error("knowledge_snapshot_stale", 412);
+            row.State = "HistoryOnly";
+            return new WorkKnowledgeReceipt(row.Id, row.Digest, row.State);
         }
-        var previous = await db.Set<PrivateKnowledgeReport>().SingleOrDefaultAsync(x => x.PersonalId == personal && x.FamilyId == row.FamilyId && x.State == "Applied", ct);
-        if (previous is null ? row.ReplacesId is not null : row.ReplacesId != previous.Id) throw Error("knowledge_report_replacement_required");
+        var previous = reports.SingleOrDefault(x => x.FamilyId == row.FamilyId && x.State == "Applied");
         if (previous is not null) { previous.State = "Superseded"; await db.SaveChangesAsync(ct); }
-        row.Sequence = (await db.Set<PrivateKnowledgeReport>().Where(x => x.PersonalId == personal).MaxAsync(x => (long?)x.Sequence, ct) ?? 0) + 1;
         row.State = "Applied"; row.AppliedAt = Now;
         foreach (var item in report.Concepts)
         {
@@ -218,9 +249,11 @@ public sealed class WorkKnowledgeService(SenseiDbContext db, TransactionRunner t
         await Personal(personal, ct);
         var rows = await db.Set<PrivateKnowledgeReport>().AsNoTracking().Where(x => x.PersonalId == personal && x.State != "Withdrawn")
             .OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).ToArrayAsync(ct);
+        var values = await db.Set<RetainedWorkKnowledge>().AsNoTracking().Where(x => x.PersonalId == personal).ToArrayAsync(ct);
         var page = Sensei.BuildingBlocks.Api.HttpContract.Page(rows, limit, cursor, "work-knowledge:" + personal,
             x => x.CreatedAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture), x => x.Id);
         return new { items = page.Items.Select(x => new { x.Id, x.State, x.Digest, x.CreatedAt, x.AppliedAt,
+            application = x.State == "Pending" && x.Payload.Length > 0 ? Application(x, values, rows) : null,
             report = x.Payload.Length == 0 ? null : Read<WorkKnowledgeReport>(x.Payload) }), page.NextCursor };
     }
     public async Task<object> Values(Guid personal, CancellationToken ct)
@@ -285,8 +318,8 @@ public sealed class WorkKnowledgeService(SenseiDbContext db, TransactionRunner t
     private async Task<PrivateKnowledgeReport[]> Affected(Guid personal, PrivateKnowledgeReport target, CancellationToken ct)
     {
         if (target.State == "Withdrawn") throw Error("knowledge_report_inactive");
-        if (target.Sequence == 0 || target.State == "Invalidated") return [target];
-        var rows = await db.Set<PrivateKnowledgeReport>().Where(x => x.PersonalId == personal && x.Sequence >= target.Sequence && x.Payload != "" && x.State != "Withdrawn" && x.State != "Invalidated")
+        if (target.Sequence == 0 || target.State is "Invalidated" or "HistoryOnly") return [target];
+        var rows = await db.Set<PrivateKnowledgeReport>().Where(x => x.PersonalId == personal && x.Sequence >= target.Sequence && x.Payload != "" && x.State != "Withdrawn" && x.State != "Invalidated" && x.State != "HistoryOnly")
             .OrderBy(x => x.Sequence).ToArrayAsync(ct);
         var result = new List<PrivateKnowledgeReport> { target };
         var concepts = Read<WorkKnowledgeReport>(target.Payload).Concepts.Where(x => x.State == "Changed").Select(x => x.ConceptId).ToHashSet();

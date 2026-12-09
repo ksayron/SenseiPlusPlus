@@ -62,6 +62,10 @@ public static class BackupRecovery
         }
         await db.Set<ExternalAuthFlow>().ExecuteDeleteAsync(ct);
         await db.Set<IdentityUserToken<Guid>>().ExecuteDeleteAsync(ct);
+        // A restored snapshot may contain answers whose original server deadline has passed.
+        // Remove them while the database is still isolated, before a host can serve it.
+        var expiredQuestionnaires = await db.Set<Sensei.Host.Reports.WorkReportDetails>()
+            .Where(x => x.ExpiresAt <= DateTimeOffset.UtcNow).ExecuteDeleteAsync(ct);
         var jobs = await db.Set<AssessmentJob>().Where(j => j.State == AssessmentState.Queued || j.State == AssessmentState.Running || j.State == AssessmentState.Retry).ToListAsync(ct);
         foreach (var job in jobs)
         {
@@ -70,7 +74,7 @@ public static class BackupRecovery
         }
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
-        return new { accounts = accounts.Count, revokedGrants = grants, revokedMobileGrants = mobileGrants, cancelledJobs = jobs.Count };
+        return new { accounts = accounts.Count, revokedGrants = grants, revokedMobileGrants = mobileGrants, cancelledJobs = jobs.Count, expiredQuestionnaires };
     }
 
     public static async Task<int> CommandAsync(string[] args)

@@ -80,6 +80,8 @@ public sealed class PrivateKnowledgeReport
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? AppliedAt { get; set; }
     public long Sequence { get; set; }
+    // Immutable approval for this exact staged report; independent of the short-lived device grant.
+    public string PreparationJson { get; set; } = "";
 }
 
 internal sealed class PersonalWorkLinkMapping : IEntityTypeConfiguration<PersonalWorkLink>

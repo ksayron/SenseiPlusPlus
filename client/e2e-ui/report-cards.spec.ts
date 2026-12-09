@@ -1,15 +1,18 @@
 import { expect, test, type Page } from '@playwright/test'
+import en from '../src/i18n/en.json' with { type: 'json' }
 import ru from '../src/i18n/ru.json' with { type: 'json' }
 import { toggleNightAppearance } from './helpers/account-menu'
 
 const summary = 'Added duplicate detection and recovery for message processing.'
-const tr = (locale: string, key: string) => locale === 'ru' ? (ru as Record<string, string>)[key] ?? key : key
-async function setup(page: Page, locale: 'en' | 'ru', role: 'Lead' | 'Observer' | 'Personal', mode: 'Quiz' | 'Reviewed' | 'HOTFIX' = 'Quiz') {
-  const errors: string[] = [], state = { denied: false, expired: false }
+const tr = (locale: string, key: string) => ((locale === 'ru' ? ru : en) as Record<string, string>)[key] ?? key
+async function setup(page: Page, locale: 'en' | 'ru', role: 'Lead' | 'Observer' | 'Personal', mode: 'Quiz' | 'Reviewed' | 'HOTFIX' = 'Quiz', context = false) {
+  const errors: string[] = [], state = { denied: false, expired: false, contextDenied: false }
   page.on('pageerror', e => errors.push(e.message))
   await page.addInitScript(locale => localStorage.setItem('sensei:locale:v1', locale), locale)
   const account = { id: 'owner', email: 'owner@example.test', displayName: 'Developer', accountType: role === 'Personal' ? 'Personal' : 'Work', organizationId: role === 'Personal' ? null : 'company', uiLocale: locale, answerLanguage: 'en', timeZone: 'UTC' }
   const project = { id: 'project', name: 'Message service', summary: 'Processing messages', role, versionToken: 'djE6MQ' }
+  const snapshot = { approvedAt: '2026-12-08T10:00:00Z', sources: [{ url: 'https://gitlab.company.test/gitlab/company/messages/-/issues/1', title: 'Message processing requirements', author: 'project-lead', revision: 'requirement-version-one', fetchedAt: '2026-12-08T09:55:00Z', text: 'Return the original result for a repeated message.\nPreserve authorization and cancellation.', limitations: [] }] }
+  const unavailable = { id: 'report', title: '', summary: '', contextAccess: 'Denied' }
   const safe = { id: 'report', title: 'Message retries', summary, ...(mode === 'HOTFIX' ? { mode } : {}) }
   await page.route('**/health', route => route.fulfill({ json: { status: 'Healthy' } }))
   await page.route('**/api/v1/**', async route => {
@@ -19,9 +22,9 @@ async function setup(page: Page, locale: 'en' | 'ru', role: 'Lead' | 'Observer' 
     if (path === '/api/v1/organizations/current') return route.fulfill({ json: { id: 'company', name: 'Example company', isManager: false } })
     if (path === '/api/v1/organizations/company/projects') return route.fulfill({ json: { items: [project], nextCursor: null } })
     if (path === '/api/v1/organizations/company/projects/project') return route.fulfill({ json: project })
-    if (path.endsWith('/reports/report')) return state.denied ? route.fulfill({ status: 404, json: { detail: 'Unavailable' } }) : route.fulfill({ json: role === 'Observer' ? safe : { ...safe, mode, organizationId: 'company', projectId: 'project', repositoryId: 'repository', checkRevision: 2, fingerprint: 'a'.repeat(64), review: mode === 'Reviewed' && !state.expired ? { revision: 4, rulesRevision: 3, limitations: ['No tests were executed'], findings: [{ id: 'f1', path: 'src/worker.cs', sourceLine: 8, severity: 'Low', confidence: 'Medium', message: 'Naming ambiguity', reason: 'The local name needs context.', suggestedAction: 'Clarify or explain the convention.', resolution: 'Disputed', explanation: 'The project convention is intentional.', limitations: [] }] } : null, authorName: 'Former developer', authorActive: false, submittedAt: '2026-12-07T09:00:00Z', detailsExpireAt: '2027-01-07T09:00:00Z', detailsExpired: state.expired, model: 'company/model', assisted: true, answerAware: false,
+    if (path.endsWith('/reports/report')) return state.denied ? route.fulfill({ status: 404, json: { detail: 'Unavailable' } }) : state.contextDenied ? route.fulfill({ json: unavailable }) : route.fulfill({ json: role === 'Observer' ? safe : { ...safe, mode, externalContext: context ? snapshot : null, contextWarningAccepted: context, organizationId: 'company', projectId: 'project', repositoryId: 'repository', checkRevision: 2, fingerprint: 'a'.repeat(64), review: mode === 'Reviewed' ? { revision: 4, rulesRevision: 3, limitations: ['No tests were executed'], findings: [{ id: 'f1', path: 'src/worker.cs', sourceLine: 8, severity: 'Low', confidence: 'Medium', message: 'Naming ambiguity', reason: 'The local name needs context.', suggestedAction: 'Clarify or explain the convention.', resolution: 'Disputed', explanation: 'The project convention is intentional.', limitations: [] }] } : null, authorName: 'Former developer', authorActive: false, submittedAt: '2026-12-07T09:00:00Z', detailsExpireAt: '2027-01-07T09:00:00Z', detailsExpired: state.expired, model: 'company/model', assisted: true, answerAware: false,
       questions: state.expired ? null : mode === 'HOTFIX' ? [] : [{ id: 'q1', prompt: 'How are duplicate messages detected?', answer: 'Record a stable operation identity.', score: .5, feedback: 'Explain atomicity as well.', criterion: 'Identify the atomicity boundary.' }] } })
-    if (path.endsWith('/reports') && path.includes('/organizations/')) return route.fulfill({ json: { items: [safe], nextCursor: null } })
+    if (path.endsWith('/reports') && path.includes('/organizations/')) return route.fulfill({ json: { items: [state.contextDenied ? unavailable : safe], nextCursor: null } })
     if (path.endsWith('/review-rules')) return route.fulfill({ status: 404, json: {} })
     if (path === '/api/v1/profile') return route.fulfill({ json: { account: { ...account, createdAt: '2026-11-01T00:00:00Z' }, focus: { specialization: '', stack: '' }, topics: [{ id: 'topic', name: 'Message processing', key: 'messages', estimate: null, experienceEstimate: .4, codeChecks: 1, learningFamilies: 0 }], statistics: { assessedTopics: 0, totalTopics: 1, codeChecks: 1 }, recentChanges: [], updatedAt: '2026-12-07T09:00:00Z' } })
     if (path === '/api/v1/work-knowledge/values') return route.fulfill({ json: { items: [{ conceptId: 'topic', name: 'Message processing', value: .4, version: 1, reportId: 'personal-report' }] } })
@@ -84,7 +87,14 @@ for (const locale of ['en', 'ru'] as const) for (const role of ['Lead', 'Observe
       await expect(report).toContainText('The project convention is intentional.')
       await expect(report).toContainText('No tests were executed')
       await expect(report).toContainText(tr(locale, 'Low severity'))
-    } else await expect(report).not.toContainText('The project convention is intentional.')
+    } else {
+      await expect(report).not.toContainText('The project convention is intentional.')
+      await expect(report).not.toContainText('No tests were executed')
+      f.state.expired = true
+      await page.getByRole('button', { name: tr(locale, 'Refresh reports'), exact: true }).click()
+      await expect(report).not.toContainText('The project convention is intentional.')
+      await expect(report).not.toContainText(tr(locale, 'Former Work account'))
+    }
     if (role === 'Lead') {
       await report.getByText(tr(locale, 'Submission attributes'), { exact: true }).click()
       await expect(report).toContainText('a'.repeat(64))
@@ -99,9 +109,39 @@ for (const locale of ['en', 'ru'] as const) for (const role of ['Lead', 'Observe
     if (role === 'Lead') {
       f.state.expired = true
       await page.getByRole('button', { name: tr(locale, 'Refresh reports'), exact: true }).click()
-      await expect(report).not.toContainText('The project convention is intentional.')
+      if (mode === 'Reviewed') {
+        await expect(report).toContainText('The project convention is intentional.')
+        await expect(report).toContainText('No tests were executed')
+        await expect(report).toContainText(tr(locale, 'The report details have expired. The summary remains available.'))
+        await expect(report).toContainText(tr(locale, 'Former Work account'))
+        await expect(report).toContainText(tr(locale, 'Review revision'))
+        await expect(report).not.toContainText('Record a stable operation identity.')
+        await expect(report).not.toContainText('Explain atomicity as well.')
+        await expect(report).not.toContainText('Identify the atomicity boundary.')
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+      }
+      await page.screenshot({ path: info.outputPath(`expired-${mode}-${role}-${locale}.png`), fullPage: true, animations: 'disabled' })
       if (mode === 'HOTFIX') await expect(report).toContainText(tr(locale, 'HOTFIX / unchecked'))
     }
     expect(f.errors).toEqual([])
   })
 }
+
+for (const locale of ['en', 'ru'] as const) test(`GitLab report snapshot and access loss ${locale}`, async ({ page }, info) => {
+  const f = await setup(page, locale, 'Lead', 'Reviewed', true)
+  await page.goto('/work?project=project&report=report')
+  const report = page.getByRole('article', { name: 'Message retries' })
+  await report.getByText('Message processing requirements', { exact: true }).click()
+  await expect(report).toContainText('Return the original result for a repeated message.')
+  await expect(report).toContainText('requirement-version-one')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: info.outputPath(`gitlab-report-${locale}-light.png`), fullPage: true, animations: 'disabled' })
+  await toggleNightAppearance(page)
+  await page.screenshot({ path: info.outputPath(`gitlab-report-${locale}-dark.png`), fullPage: true, animations: 'disabled' })
+  f.state.contextDenied = true
+  await page.getByRole('button', { name: tr(locale, 'Refresh reports'), exact: true }).click()
+  await expect(page.getByRole('article', { name: tr(locale, 'GitLab context unavailable') })).toBeVisible()
+  await expect(page.getByText('Return the original result for a repeated message.', { exact: false })).toHaveCount(0)
+  await expect(page.getByText('Message retries', { exact: true })).toHaveCount(0)
+  expect(f.errors).toEqual([])
+})

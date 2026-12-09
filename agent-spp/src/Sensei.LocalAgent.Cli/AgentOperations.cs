@@ -21,7 +21,8 @@ public sealed class AgentOperations(FileAgentStore store, SubmissionService subm
     private sealed record QuizInspect(string Root, ReviewOptions Review, string OccurrenceId);
     private sealed record QuizId(Guid Id);
     private sealed record QuizConfiguration(string Model, string? ApiKey = null, bool? Reasoning = null);
-    private sealed record QuizGenerate(string Root, string Fingerprint, WorkQuizSelection? Selection = null, ReviewOptions? Review = null);
+    private sealed record QuizGenerate(string Root, string Fingerprint, WorkQuizSelection? Selection = null, ReviewOptions? Review = null, Guid? ContextId = null);
+    private sealed record ContextRequest(string Root, WorkQuizSelection Selection, string? Provider = null, Sensei.Client.Contracts.ExternalContextResolve? Resolve = null, Sensei.Client.Contracts.ExternalContextCapture? Capture = null, Guid? ContextId = null);
     private sealed record QuizAnswers(Guid Id, int Revision, Dictionary<string, string> Answers, bool Assisted);
     private sealed record ReportEdit(Guid Id, int Version, Sensei.Client.Contracts.ReportPresentation Work, Sensei.Client.Contracts.ReportPresentation Personal);
     private sealed record ReportPreview(Guid Id, string Destination);
@@ -34,6 +35,13 @@ public sealed class AgentOperations(FileAgentStore store, SubmissionService subm
     private sealed record HotfixSend(Guid Id, string Digest, bool ConfirmedUnchecked);
     private sealed record Hello(int ProtocolVersion, string[] WorkspaceRoots);
     private sealed record Login(string Server, bool AllowInsecureLoopback = false);
+    public async Task RetryWorkDeliveries(CancellationToken ct)
+    {
+        if (workOperations is not null) await workOperations.RetryWorkDeliveries(ct);
+        if (roots is null || submissions.Profile()?.Work != true) return;
+        var outbox = new WorkReportOutbox(store, submissions);
+        foreach (var root in roots) await outbox.RetryPending(root, ct);
+    }
     public async Task<object> Dispatch(string method, JsonElement p, CancellationToken ct)
     {
         if (method == "hello")
@@ -94,12 +102,38 @@ public sealed class AgentOperations(FileAgentStore store, SubmissionService subm
                 return CodeQuizService.View(await quizzes.Generate(root, a.Fingerprint, ct, a.Selection, a.Review));
             }
             case "quiz.get": return CodeQuizService.View(Session(Args<QuizId>(p).Id));
+            case "context.saved":
+            case "context.reuse":
+            case "context.providers":
+            case "context.resolve":
+            case "context.capture":
+            {
+                var a = Args<ContextRequest>(p); var root = await new GitContext().ResolveRoot(a.Root, ct); RequireRoot(root);
+                var adapter = quizzes.WorkAdapter;
+                var binding = (await adapter.Prepare(root, a.Selection, ct, requireModel: false)).Binding;
+                if (method == "context.saved") return adapter.ExternalContext.Saved(binding);
+                if (method == "context.reuse" && a.ContextId is { } savedId)
+                {
+                    var snapshot = adapter.ExternalContext.Get(savedId, root, binding);
+                    await adapter.ExternalContext.RequireAccess(binding with { ExternalContext = snapshot }, ct);
+                    return snapshot;
+                }
+                if (method == "context.providers") return await adapter.ExternalContext.Providers(binding, ct);
+                if (method == "context.resolve" && a.Provider is not null && a.Resolve is not null) return await adapter.ExternalContext.Resolve(binding, a.Provider, a.Resolve, ct);
+                if (method == "context.capture" && a.Capture is not null) return await adapter.ExternalContext.Capture(binding, a.Capture, ct);
+                throw new AgentException("invalid_params");
+            }
+            case "context.check":
+            {
+                var run = Review(Args<QuizId>(p).Id);
+                return (object?)await quizzes.WorkAdapter.ExternalContext.Check(run.Binding, ct) ?? new { };
+            }
             case "review.list": { var a = Args<QuizRoot>(p); RequireRoot(a.Root); return Reviews.List(a.Root); }
             case "review.get": return Review(Args<QuizId>(p).Id);
             case "review.start":
             {
                 var a = Args<QuizGenerate>(p); var root = await new GitContext().ResolveRoot(a.Root, ct); RequireRoot(root);
-                return await Reviews.Start(root, a.Fingerprint, a.Selection, a.Review, ct);
+                return await Reviews.Start(root, a.Fingerprint, a.Selection, a.Review, ct, a.ContextId);
             }
             case "review.run":
             {
@@ -119,7 +153,7 @@ public sealed class AgentOperations(FileAgentStore store, SubmissionService subm
             case "hotfix.start":
             {
                 var a = Args<QuizGenerate>(p); var root = await new GitContext().ResolveRoot(a.Root, ct); RequireRoot(root);
-                return await Hotfix.Start(root, a.Fingerprint, a.Selection, a.Review, ct);
+                return await Hotfix.Start(root, a.Fingerprint, a.Selection, a.Review, ct, a.ContextId);
             }
             case "hotfix.update": { var a = Args<HotfixEdit>(p); HotfixDraft(a.Id); return Hotfix.Update(a.Id, a.Revision, a.Presentation); }
             case "hotfix.preview": { var a = Args<QuizId>(p); HotfixDraft(a.Id); return await Hotfix.Preview(a.Id, ct); }

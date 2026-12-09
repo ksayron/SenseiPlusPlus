@@ -25,6 +25,7 @@ public sealed class IdeBridge(FileAgentStore store, SubmissionService submission
     {
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var active = new List<Task>();
+        var deliveries = ResumeDeliveries(lifetime.Token);
         try
         {
             var buffer = new char[1024]; var line = new StringBuilder(); var oversized = false;
@@ -71,7 +72,22 @@ public sealed class IdeBridge(FileAgentStore store, SubmissionService submission
         {
             await lifetime.CancelAsync();
             await Task.WhenAll(active);
+            await deliveries;
         }
+    }
+
+    private async Task ResumeDeliveries(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
+        try
+        {
+            do
+            {
+                try { await dispatcher.RetryWorkDeliveries(ct); }
+                catch (Exception e) when (e is AgentException or TransportException or HttpRequestException or IOException) { }
+            } while (await timer.WaitForNextTickAsync(ct));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
     }
 
     private async Task Receive(string line, CancellationToken lifetime)

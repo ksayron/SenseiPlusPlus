@@ -17,19 +17,30 @@ public sealed record WorkKnowledgeSnapshot(Guid Id, Guid ReviewId, WorkKnowledge
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record WorkConceptUpdate(Guid ConceptId, long BaseVersion, double? PreviousValue, double? NewValue,
-    string State, string Feedback, string Assistance, bool AnswerAware);
+    string State, string Feedback, string Assistance, bool AnswerAware,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkEvidenceFact[]? Evidence = null);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record WorkEvidenceFact(string Kind, string Result, string Assistance, bool AnswerAware, bool FreshCase = false);
 
 // Deliberately contains no code, question/answer, repository, employer or lead-report fields.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record WorkKnowledgeReport(Guid Id, int SchemaVersion, Guid ReviewId, Guid SnapshotId, Guid FamilyId,
     int Revision, string Model, string AssessmentPolicy, DateTimeOffset AssessedAt,
     WorkConceptUpdate[] Concepts, Guid? ReplacesId = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReportPresentation? Presentation = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReportPresentation? Presentation = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WorkEvidenceFact[]? Activities = null);
 public sealed record WorkKnowledgeReceipt(Guid Id, string Digest, string State);
 
 public static class WorkKnowledgeContract
 {
     public const int MaximumConcepts = 40;
+    public static bool SupportsEstimate(WorkEvidenceFact[] facts)
+    {
+        var helped = facts.Any(x => x.Kind == "UnderstandingAssessed" && x.Assistance != "None");
+        return facts.Any(x => x.Kind == "UnderstandingAssessed" && x.Result is "Correct" or "Partial" or "Incorrect" &&
+            !x.AnswerAware && x.Assistance == "None" && (!helped || x.FreshCase));
+    }
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
@@ -46,14 +57,25 @@ public static class WorkKnowledgeContract
     public static void Validate(WorkKnowledgeReport value)
     {
         if (value.Presentation is not null) ReportCardContract.ValidatePresentation(value.Presentation, portable: true);
+        if (value.Activities is not null && (value.SchemaVersion != 2 || value.Activities.Length > 30 ||
+            value.Activities.Any(e => e is null || e.Kind is not ("ExplanationReceived" or "CorrectionReported" or "FindingRejected" or "ModelAssistance" or "IndependentApplication") ||
+                e.Result is not ("Observed" or "Unknown") || e.Assistance is not ("None" or "HintUsed" or "AnswerReviewed" or "ModelAssisted" or "AssistanceUsed" or "Unspecified"))))
+            throw new ArgumentException("invalid_knowledge_activity");
         if (value.Id == Guid.Empty || value.ReviewId == Guid.Empty || value.SnapshotId == Guid.Empty || value.FamilyId == Guid.Empty ||
-            value.SchemaVersion != 1 || value.Revision < 1 || value.ReplacesId == Guid.Empty || value.ReplacesId == value.Id ||
+            value.SchemaVersion is not (1 or 2) || value.Revision < 1 || value.ReplacesId == Guid.Empty || value.ReplacesId == value.Id ||
             !Text(value.Model, 160) || !Text(value.AssessmentPolicy, 80) || value.AssessedAt == default ||
             value.Concepts is null || value.Concepts.Length is < 1 or > MaximumConcepts ||
             value.Concepts.Any(x => x is null) || value.Concepts.Select(x => x.ConceptId).Distinct().Count() != value.Concepts.Length)
             throw new ArgumentException("invalid_knowledge_report");
         foreach (var x in value.Concepts)
         {
+            if (value.SchemaVersion == 1 && x.Evidence is not null || value.SchemaVersion == 2 &&
+                (x.Evidence is not { Length: >= 1 and <= 100 } || x.Evidence.Any(e => e is null ||
+                    e.Kind is not ("TechnologyObserved" or "ExplanationReceived" or "CorrectionReported" or "FindingRejected" or "ModelAssistance" or "UnderstandingAssessed" or "IndependentApplication") ||
+                    e.Result is not ("Correct" or "Partial" or "Incorrect" or "Unassessed" or "Observed" or "Unknown") ||
+                    e.Assistance is not ("None" or "HintUsed" or "AnswerReviewed" or "ModelAssisted" or "AssistanceUsed" or "Unspecified")) ||
+                 x.State == "Changed" && !SupportsEstimate(x.Evidence)))
+                throw new ArgumentException("invalid_knowledge_evidence");
             if (x.ConceptId == Guid.Empty || x.BaseVersion < 0 || !Number(x.PreviousValue) || !Number(x.NewValue) ||
                 !Text(x.Feedback, 800) || x.State is not ("Changed" or "Unchanged" or "Unassessed") ||
                 x.Assistance is not ("None" or "HintUsed" or "AnswerReviewed" or "ModelAssisted" or "AssistanceUsed" or "Unspecified") ||

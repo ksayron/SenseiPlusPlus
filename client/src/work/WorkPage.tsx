@@ -58,7 +58,8 @@ function Employees({ company }: { company: Company }) {
   const state = useLoad(async () => ({ people: await all<Employee>(`organizations/${company.id}/employees`), invitations: await request<Invitation[]>(`/api/v1/organizations/${company.id}/invitations`, undefined, true) }), company.id)
   const [error, setError] = useState(''), [busy, setBusy] = useState(false)
   const account = useAccount(), offboarding = useConfirmedAction()
-  const offboarded = useLoad(() => request<{ ownerIds: string[] }>(`/api/v1/organizations/${company.id}/offboarded-employees`, undefined, true), company.id)
+  const offboarded = useLoad(() => request<{ ownerIds: string[]; employees?: Employee[] }>(`/api/v1/organizations/${company.id}/offboarded-employees`, undefined, true), company.id)
+  const people = [...new Map([...(state.data?.people ?? []), ...(offboarded.data?.employees ?? [])].map(person => [person.id, person])).values()]
   const [ending, setEnding] = useState<Employee | null>(null)
   async function provision(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setError('')
@@ -69,7 +70,7 @@ function Employees({ company }: { company: Company }) {
     setBusy(true); setError(''); try { await companySend(`/api/v1/organizations/${company.id}/invitations/${i.id}/reissue`, {}, i.versionToken); state.reload() } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
   return <CompanySection title="Employees"><form className="company-form" onSubmit={e => void provision(e)}><fieldset disabled={busy}><CompanyField label="Employee name" name="displayName" /><CompanyField label="Employee email" name="email" type="email" maxLength={256} /><p>{t('An existing Personal account receives an invitation. Approved company domains enroll verified accounts automatically.')}</p><Button type="submit">{t('Add employee')}</Button></fieldset></form><CompanyNotice error={error || state.error} />
-    <ul className="company-rows">{state.data?.people.map(p => <li key={p.id}><strong>{p.displayName}</strong><span>{p.email}</span>{offboarded.data?.ownerIds?.includes(p.id) ? <span>{t('Work account permanently offboarded.')}</span> : p.id !== account.id && <Button variant="secondary" disabled={offboarding.busy} onClick={() => setEnding(p)}>{t('Permanently offboard employee')}</Button>}</li>)}</ul>
+    <ul className="company-rows">{people.map(p => <li key={p.id}><strong>{p.displayName}</strong><span>{p.email}</span>{offboarded.data?.ownerIds?.includes(p.id) ? <span>{t('Work account permanently offboarded.')}</span> : p.id !== account.id && <Button variant="secondary" disabled={offboarding.busy} onClick={() => setEnding(p)}>{t('Permanently offboard employee')}</Button>}</li>)}</ul>
     {ending && <div className="link-confirmation"><h3>{t('Permanently offboard this Work account?')}</h3><p>{ending.displayName} · {ending.email}</p><p>{t('This ends Work access and the Personal link. Saved Personal records remain. This action cannot be undone.')}</p><div className="link-actions">
       <Button disabled={offboarding.busy} onClick={() => void offboarding.run(async () => { await request(`/api/v1/organizations/${company.id}/employees/${ending.id}/offboard`, { method: 'POST' }, true); setEnding(null); offboarded.reload(); state.reload() })}>{t('Permanently offboard employee')}</Button>
       <Button variant="ghost" disabled={offboarding.busy} onClick={() => setEnding(null)}>{t('Cancel')}</Button></div></div>}

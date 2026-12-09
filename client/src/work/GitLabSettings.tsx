@@ -6,8 +6,8 @@ import { intlLocale, t, useLocale } from '../i18n'
 import { Button } from '../components/ui/button'
 import { companySend, type Company } from './company-api'
 
-type Connection = { state: 'Disconnected' | 'Connected' | 'PendingReview' | 'ReconnectRequired'; username: string; providerUserId: number | null; lastError: string; configured: boolean }
-type Configuration = { enabled: boolean; clientId: string; hasSecret: boolean; versionToken: string; callbackUrl: string | null }
+type Connection = { state: 'Disconnected' | 'Connected' | 'PendingReview' | 'ReconnectRequired'; username: string; providerUserId: number | null; lastError: string; configured: boolean; instance?: string }
+type Configuration = { enabled: boolean; clientId: string; hasSecret: boolean; versionToken: string; callbackUrl: string | null; instance: string; instanceLocked?: boolean }
 type Pending = { ownerId: string; displayName: string; email: string; username: string; providerUserId: number; version: number }
 type Permission = { repositoryId: string; name: string; decision: string; error: string; checkedAt: string | null; expiresAt: string | null }
 const states = { Disconnected: 'GitLab is disconnected.', Connected: 'GitLab is connected.', PendingReview: 'GitLab identity is awaiting company manager review.', ReconnectRequired: 'GitLab authorization must be renewed.' }
@@ -19,6 +19,8 @@ const outcomes: Record<string, string> = {
 }
 function failure(error: unknown) {
   if (error instanceof ApiError) {
+    if (error.code === 'gitlab_instance_already_configured') return 'This GitLab server is already configured. Select it from the server list.'
+    if (error.status === 400) return 'Check the GitLab HTTPS URL and OAuth application fields.'
     if (error.code === 'gitlab_configuration_required') return 'GitLab is not configured for this company. Contact the company manager.'
     if (error.status === 412) return 'GitLab settings changed. Reload and retry.'
     if (error.status === 403) return 'Sign in again, then retry the GitLab action.'
@@ -30,7 +32,15 @@ export function GitLabSettings() {
   useLocale()
   const account = useAccount()
   const base = `/api/v1/organizations/${account.organizationId}/gitlab`
-  const connection = useLoad(() => request<Connection>(base + '/connection', undefined, true), base)
+  const empty = '00000000-0000-0000-0000-000000000000'
+  const [instance, setInstance] = useState(() => new URLSearchParams(window.location.search).get('gitlabInstance') ?? empty)
+  const instances = useLoad(async () => {
+    const value = await request<{ instanceId: string; instance: string }[]>(base + '/instances', undefined, true)
+    if (!Array.isArray(value)) throw new Error('invalid_gitlab_instances')
+    return value
+  }, base)
+  const suffix = instance === empty ? '' : '?instance=' + encodeURIComponent(instance)
+  const connection = useLoad(() => request<Connection>(base + '/connection' + suffix, undefined, true), base + suffix)
   const company = useLoad(() => request<Company>('/api/v1/organizations/current', undefined, true), base)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -44,10 +54,10 @@ export function GitLabSettings() {
     setBusy(true); setError(''); setNotice('')
     try {
       if (kind === 'connect') {
-        const result = await companySend<{ redirect: string }>(base + '/start', {})
+        const result = await companySend<{ redirect: string }>(base + '/start' + suffix, {})
         window.location.assign(result.redirect)
       } else if (kind === 'disconnect') {
-        const result = await companySend<{ providerRevocationConfirmed: boolean }>(base + '/connection', undefined, undefined, 'DELETE')
+        const result = await companySend<{ providerRevocationConfirmed: boolean }>(base + '/connection' + suffix, undefined, undefined, 'DELETE')
         setPermissions(null); setConfirmDisconnect(false); connection.reload()
         setNotice(result.providerRevocationConfirmed ? 'GitLab is disconnected.' : 'GitLab is disconnected from Sensei. Revocation in GitLab was not confirmed. Revoke access in GitLab Authorized applications.')
       } else {
@@ -58,10 +68,16 @@ export function GitLabSettings() {
   }
   return <section className="company-section gitlab-settings" aria-labelledby="gitlab-heading">
     <h2 id="gitlab-heading">{t('GitLab connection')}</h2>
+    {instances.error && <><p role="alert">{t('Could not load GitLab servers. Reload the list.')}</p><Button variant="outline" onClick={instances.reload}>{t('Reload GitLab instances')}</Button></>}
+    <label className="field" htmlFor="gitlab-instance"><span>{t('GitLab server')}</span></label><select id="gitlab-instance" value={instance} disabled={busy} onChange={e => { setInstance(e.target.value); setPermissions(null); setNotice(''); setError('') }}>
+      <option value={empty}>https://gitlab.com</option>{instances.data?.filter(x => x.instanceId !== empty).map(x => <option key={x.instanceId} value={x.instanceId}>{x.instance}</option>)}
+      {instance !== empty && !instances.data?.some(x => x.instanceId === instance) && <option value={instance}>{t('New GitLab server')}</option>}
+    </select>
+    {company.data?.isManager && <Button variant="outline" disabled={busy} onClick={() => { setInstance(crypto.randomUUID()); setPermissions(null); setNotice(''); setError('') }}>{t('Add GitLab server')}</Button>}
     {connection.error ? <><p role="alert">{t('Could not load the GitLab connection.')}</p><Button onClick={connection.reload}>{t('Try again')}</Button></> : !connection.data ?
       <p>{t('Loading GitLab connection…')}</p> : <>
         <p>{t(states[connection.data.state] ?? states.Disconnected)}</p>
-        {connection.data.username && <p><a href={`https://gitlab.com/${encodeURIComponent(connection.data.username)}`} target="_blank" rel="noreferrer">@{connection.data.username}</a></p>}
+        {connection.data.username && <p><a href={`${connection.data.instance ?? "https://gitlab.com"}/${encodeURIComponent(connection.data.username)}`} target="_blank" rel="noreferrer">@{connection.data.username}</a></p>}
         {!connection.data.configured && <p>{t('GitLab is not configured for this company. Contact the company manager.')}</p>}
         <p>{t('Sensei requests read-only GitLab API access to verify identity, confirmed emails and repository permissions. Repository source is not fetched. Permissions may be reused for five minutes.')}</p>
         {connection.data.state === 'PendingReview' && <p>{t('The corporate email could not be matched to a confirmed GitLab email. The company manager must review the identity.')}</p>}
@@ -82,13 +98,13 @@ export function GitLabSettings() {
       {item.expiresAt && <span>{t('Valid until {time}', { time: new Date(item.expiresAt).toLocaleString(intlLocale()) })}</span>}
     </li>)}</ul>)}
     {company.error && <><p role="alert">{t('Could not load company GitLab settings.')}</p><Button onClick={company.reload}>{t('Try again')}</Button></>}
-    {company.data?.isManager && <GitLabManager base={base} onChange={connection.reload} />}
+    {company.data?.isManager && <GitLabManager key={instance} base={base} suffix={suffix} onChange={() => { connection.reload(); instances.reload() }} />}
   </section>
 }
 
-function GitLabManager({ base, onChange }: { base: string; onChange: () => void }) {
-  const config = useLoad(() => request<Configuration>(base + '/configuration', undefined, true), base)
-  const pending = useLoad(() => request<Pending[]>(base + '/pending', undefined, true), base)
+function GitLabManager({ base, suffix, onChange }: { base: string; suffix: string; onChange: () => void }) {
+  const config = useLoad(() => request<Configuration>(base + '/configuration' + suffix, undefined, true), base + suffix)
+  const pending = useLoad(() => request<Pending[]>(base + '/pending' + suffix, undefined, true), base + suffix)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -97,7 +113,7 @@ function GitLabManager({ base, onChange }: { base: string; onChange: () => void 
     const form = event.currentTarget; const fields = new FormData(form)
     setBusy(true); setError(''); setNotice('')
     try {
-      await companySend(base + '/configuration', { enabled: fields.has('enabled'), clientId: fields.get('clientId'), clientSecret: fields.get('clientSecret') || null }, config.data.versionToken, 'PUT')
+      await companySend(base + '/configuration' + suffix, { instance: fields.get('instance'), enabled: fields.has('enabled'), clientId: fields.get('clientId'), clientSecret: fields.get('clientSecret') || null }, config.data.versionToken, 'PUT')
       form.reset(); config.reload(); pending.reload(); onChange(); setNotice('GitLab configuration saved. Employees must renew GitLab authorization.')
     } catch (e) { setError(failure(e)) } finally { setBusy(false) }
   }
@@ -107,7 +123,7 @@ function GitLabManager({ base, onChange }: { base: string; onChange: () => void 
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null
     setBusy(true); setError(''); setNotice('')
     try {
-      await companySend(base + `/pending/${row.ownerId}`, { approve: submitter?.value === 'approve', reason: fields.get('reason'), version: row.version })
+      await companySend(base + `/pending/${row.ownerId}` + suffix, { approve: submitter?.value === 'approve', reason: fields.get('reason'), version: row.version })
       pending.reload(); onChange(); setNotice('GitLab identity review saved.')
     } catch (e) { setError(failure(e)) } finally { setBusy(false) }
   }
@@ -115,6 +131,7 @@ function GitLabManager({ base, onChange }: { base: string; onChange: () => void 
     <h3>{t('Company GitLab configuration')}</h3>
     {config.error ? <><p role="alert">{t('Could not load company GitLab settings.')}</p><Button onClick={config.reload}>{t('Try again')}</Button></> : config.data && <form className="company-form" key={config.data.versionToken} onSubmit={event => void save(event)}>
       <fieldset disabled={busy}>
+        <label className="field"><span>{t('GitLab HTTPS base URL')}</span><input name="instance" type="url" required defaultValue={config.data.instance ?? "https://gitlab.com"} readOnly={config.data.instanceLocked ?? !!config.data.clientId} maxLength={256} /></label>
         <label className="company-checkbox"><input name="enabled" type="checkbox" defaultChecked={config.data.enabled} /><span>{t('Enable GitLab.com')}</span></label>
         <label className="field"><span>{t('OAuth application ID')}</span><input name="clientId" defaultValue={config.data.clientId} maxLength={256} autoComplete="off" /></label>
         <label className="field"><span>{t('OAuth application secret')}</span><input name="clientSecret" type="password" maxLength={4096} autoComplete="new-password" /></label>

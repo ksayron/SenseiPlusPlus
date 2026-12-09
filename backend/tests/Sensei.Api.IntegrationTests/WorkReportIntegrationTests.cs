@@ -24,7 +24,7 @@ using Sensei.Modules.Organizations.Domain;
 namespace Sensei.Api.IntegrationTests;
 
 [Collection(PostgreSqlCollection.Name)]
-public sealed class WorkReportIntegrationTests(PostgreSqlFixture fixture)
+public sealed partial class WorkReportIntegrationTests(PostgreSqlFixture fixture)
 {
     private sealed class Clock : TimeProvider
     {
@@ -41,7 +41,10 @@ public sealed class WorkReportIntegrationTests(PostgreSqlFixture fixture)
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);
-            builder.ConfigureTestServices(s => { s.RemoveAll<TimeProvider>(); s.AddSingleton<TimeProvider>(clock); s.RemoveAll<IExternalRepositoryPermissions>(); s.AddSingleton<IExternalRepositoryPermissions>(new Permissions(clock)); });
+            builder.ConfigureTestServices(s => { s.RemoveAll<TimeProvider>(); s.AddSingleton<TimeProvider>(clock); s.RemoveAll<IExternalRepositoryPermissions>(); s.AddSingleton<IExternalRepositoryPermissions>(new Permissions(clock));
+                // Tests advance time explicitly; cleanup runs only at their asserted boundary.
+                foreach (var d in s.Where(d => d.ImplementationType == typeof(WorkReportCleanup)).ToArray()) s.Remove(d);
+            });
         }
     }
     private const string Password = "Report-Test-Password1!";
@@ -110,13 +113,17 @@ public sealed class WorkReportIntegrationTests(PostgreSqlFixture fixture)
                 db.Add(ProjectMembership.Assign(company, project, people[i].Id, i == 3 ? ProjectRole.Observer : i == 0 ? ProjectRole.Developer : ProjectRole.Lead));
                 if (i < 3) db.Add(RepositoryAssignment.Assign(company, project, repo, people[i].Id));
             }
+            db.Add(OrganizationManager.Assign(company, people[4].Id));
             await db.SaveChangesAsync();
         }
         var payload = Payload(company, project, repo); WorkReportReceipt receipt;
         using var restrictedAgent = await Agent(factory, people[0], reports: false);
         Assert.Equal(HttpStatusCode.Forbidden, (await restrictedAgent.PostAsJsonAsync("/api/v1/agent/work/reports", payload)).StatusCode);
         using var agent = await Agent(factory, people[0], reports: true);
-        var submitted = await agent.PostAsJsonAsync("/api/v1/agent/work/reports", payload);
+        var confirmation = payload.CompletedAt.AddSeconds(1);
+        using var delivery = new HttpRequestMessage(HttpMethod.Post, "/api/v1/agent/work/reports") { Content = JsonContent.Create(payload) };
+        delivery.Headers.Add("X-Sensei-Sending-Confirmed-At", confirmation.ToString("O"));
+        var submitted = await agent.SendAsync(delivery);
         Assert.True(submitted.IsSuccessStatusCode, await submitted.Content.ReadAsStringAsync());
         receipt = (await submitted.Content.ReadFromJsonAsync<WorkReportReceipt>())!;
         await using (var scope = factory.Services.CreateAsyncScope())
@@ -130,6 +137,7 @@ public sealed class WorkReportIntegrationTests(PostgreSqlFixture fixture)
         using var lead = await Login(factory, people[1]); using var secondLead = await Login(factory, people[2]); using var observer = await Login(factory, people[3]); using var outsider = await Login(factory, people[4]);
         var detailed = await lead.GetFromJsonAsync<JsonElement>(path);
         Assert.Equal(payload.Questions[0].Answer, detailed.GetProperty("questions")[0].GetProperty("answer").GetString());
+        Assert.Equal(confirmation.UtcTicks / 10, detailed.GetProperty("sendingConfirmedAt").GetDateTimeOffset().UtcTicks / 10);
         Assert.Equal(payload.Id, (await secondLead.GetFromJsonAsync<JsonElement>(path)).GetProperty("id").GetGuid());
         Assert.Equal(repo, detailed.GetProperty("repositoryId").GetGuid());
         Assert.Equal(payload.Fingerprint, detailed.GetProperty("fingerprint").GetString());
@@ -138,7 +146,7 @@ public sealed class WorkReportIntegrationTests(PostgreSqlFixture fixture)
         Assert.Equal(new[] { "id", "summary", "title" }, safe.EnumerateObject().Select(x => x.Name).Order().ToArray());
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync(path)).StatusCode);
         Assert.False(detailed.TryGetProperty("experienceUpdates", out _)); Assert.DoesNotContain("codeReference", detailed.GetRawText());
-        // Schema 2 keeps unresolved review content in expiring details and HOTFIX in the retained header.
+        // Schema 2 retains only the submitted review projection; questionnaire content expires.
         var reviewedId = Guid.NewGuid();
         var reviewed = payload with { Id = reviewedId, CheckId = reviewedId, SchemaVersion = 2, Mode = "Reviewed",
             Review = new(Guid.NewGuid(), 3, payload.CompletedAt.AddSeconds(-1), 1, ["Partial context"],
@@ -165,6 +173,7 @@ public sealed class WorkReportIntegrationTests(PostgreSqlFixture fixture)
         Assert.Equal("HOTFIX", uncheckedSafe.GetProperty("mode").GetString()); Assert.False(uncheckedSafe.TryGetProperty("review", out _));
         Assert.False(uncheckedSafe.TryGetProperty("questions", out _));
         Assert.Equal(new[] { "id", "mode", "summary", "title" }, uncheckedSafe.EnumerateObject().Select(x => x.Name).Order().ToArray());
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync(reviewedPath)).StatusCode); // Management alone grants no details.
         var list = await observer.GetFromJsonAsync<JsonElement>($"/api/v1/organizations/{company}/projects/{project}/reports");
         var uncheckedListRow = list.GetProperty("items").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == hotfixId);
         Assert.Equal("HOTFIX", uncheckedListRow.GetProperty("mode").GetString());
@@ -173,18 +182,21 @@ public sealed class WorkReportIntegrationTests(PostgreSqlFixture fixture)
             var invalid = reviewed with { Review = reviewed.Review! with { Findings = [reviewed.Review.Findings[0] with { Resolution = "Fixed" }] } };
             await Assert.ThrowsAsync<ArgumentException>(() => scope.ServiceProvider.GetRequiredService<WorkReportService>().Submit(people[0].Id, invalid, default));
         }
-        await using (var scope = factory.Services.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
-            db.Add(new Sensei.Host.AccountLinks.WorkOffboarding { OwnerId = people[0].Id, OrganizationId = company, PerformedBy = people[1].Id, EndedAt = clock.Now }); await db.SaveChangesAsync();
-        }
+        using var manager = await Login(factory, people[4]);
+        var csrf = await manager.GetFromJsonAsync<JsonElement>("/api/v1/auth/csrf");
+        manager.DefaultRequestHeaders.Remove("X-CSRF-Token"); manager.DefaultRequestHeaders.Add("X-CSRF-Token", csrf.GetProperty("token").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.PostAsync($"/api/v1/organizations/{company}/employees/{people[0].Id}/offboard", null)).StatusCode);
         Assert.False((await lead.GetFromJsonAsync<JsonElement>(path)).GetProperty("authorActive").GetBoolean());
-        clock.Now = receipt.DetailsExpireAt.AddSeconds(1);
+        clock.Now = receipt.DetailsExpireAt.AddTicks(-1);
         using var futureLead = await Login(factory, people[1]);
+        Assert.Equal(payload.Questions[0].Answer, (await futureLead.GetFromJsonAsync<JsonElement>(path)).GetProperty("questions")[0].GetProperty("answer").GetString());
+        clock.Now = receipt.DetailsExpireAt;
         var expired = await futureLead.GetFromJsonAsync<JsonElement>(path);
         Assert.True(expired.GetProperty("detailsExpired").GetBoolean()); Assert.Equal(JsonValueKind.Null, expired.GetProperty("questions").ValueKind);
         Assert.Equal(payload.Presentation.Summary, expired.GetProperty("summary").GetString());
-        Assert.Equal(JsonValueKind.Null, (await futureLead.GetFromJsonAsync<JsonElement>(reviewedPath)).GetProperty("review").ValueKind);
+        var retained = await futureLead.GetFromJsonAsync<JsonElement>(reviewedPath);
+        Assert.Equal(JsonValueKind.Null, retained.GetProperty("questions").ValueKind);
+        Assert.Equal(reviewed.Review!.Findings[0].Explanation, retained.GetProperty("review").GetProperty("findings")[0].GetProperty("explanation").GetString());
         Assert.Equal("HOTFIX", (await futureLead.GetFromJsonAsync<JsonElement>(hotfixPath)).GetProperty("mode").GetString());
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -192,6 +204,12 @@ public sealed class WorkReportIntegrationTests(PostgreSqlFixture fixture)
             Assert.Equal(3, await service.Cleanup(default)); Assert.Equal(0, await service.Cleanup(default));
             Assert.True(await db.Set<WorkReport>().AnyAsync(x => x.Id == payload.Id));
             Assert.False(await db.Set<WorkReportDetails>().AnyAsync(x => x.ReportId == payload.Id));
+            var row = await db.Set<WorkReport>().SingleAsync(x => x.Id == reviewedId);
+            Assert.Equal(ReportCardContract.Digest(reviewed), row.Digest);
+            Assert.DoesNotContain(payload.Questions[0].Answer, row.Review!);
+            Assert.DoesNotContain(payload.Questions[0].Criterion, row.Review!);
+            Assert.DoesNotContain(payload.Questions[0].Feedback, row.Review!);
+            Assert.Equal(3, JsonSerializer.Deserialize<FinalReportReview>(row.Review!, ReportCardContract.Json)!.Revision);
             db.Remove(await db.Set<RepositoryAssignment>().SingleAsync(x => x.ProjectId == project && x.OwnerId == people[1].Id)); await db.SaveChangesAsync();
         }
         Assert.Equal(HttpStatusCode.NotFound, (await futureLead.GetAsync(path)).StatusCode);

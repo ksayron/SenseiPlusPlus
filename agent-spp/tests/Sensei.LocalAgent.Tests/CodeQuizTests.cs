@@ -56,7 +56,7 @@ public sealed class CodeQuizTests
             using var doc = JsonDocument.Parse(body);
             var instruction = doc.RootElement.GetProperty("messages")[0].GetProperty("content").GetString()!;
             using var data = JsonDocument.Parse(doc.RootElement.GetProperty("messages")[1].GetProperty("content").GetString()!);
-            object output = instruction.StartsWith("Update work-experience") ? new { updates = new[] { new WorkConceptUpdate(concept,3,.2,.43,"Changed","This project evidence supports the new value.","None",false) } } : instruction.StartsWith("Assess")
+            object output = instruction.StartsWith("Update work-experience") ? new { updates = new[] { new WorkConceptUpdate(concept,3,.2, data.RootElement.GetProperty("questions")[0].TryGetProperty("answerAware", out var aware) && aware.ValueKind == JsonValueKind.True ? .2 : .43, data.RootElement.GetProperty("questions")[0].TryGetProperty("answerAware", out var exposed) && exposed.ValueKind == JsonValueKind.True ? "Unassessed" : "Changed", "This project evidence is limited to the supplied answers.","None",false) } } : instruction.StartsWith("Assess")
                 ? new { results = Enumerable.Range(1, 4).Select(i => {
                     var result = new Dictionary<string, object?> { ["id"] = i.ToString(), ["score"] = AssessmentScore, ["feedback"] = "Partly correct; review the invariant." };
                     if (QuoteMode != "missing") result["answerQuote"] = QuoteMode switch { "paraphrased" => "Someone else's answer", "empty" => "", "nonString" => 42, _ => "My explanation" };

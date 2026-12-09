@@ -16,19 +16,33 @@ using Sensei.Modules.Identity.Infrastructure;
 using Sensei.Modules.Learning.Domain;
 using Sensei.Modules.Evidence.Application;
 using Sensei.Modules.Organizations.Domain;
+using Sensei.Modules.Organizations.Application;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Sensei.Api.IntegrationTests;
 
 [Collection(PostgreSqlCollection.Name)]
-public sealed class AccountLinkIntegrationTests(PostgreSqlFixture fixture)
+public sealed partial class AccountLinkIntegrationTests(PostgreSqlFixture fixture)
 {
     private const string Password = "Account-Link-Test-Password1!";
+    private sealed class Permissions : IExternalRepositoryPermissions
+    {
+        public Task<ExternalRepositoryDecision> ReadAsync(Guid o, Guid u, Guid r, CancellationToken ct) => Task.FromResult(ExternalRepositoryDecision.Allowed);
+        public Task<ExternalRepositoryPermission> InspectAsync(Guid o, Guid u, Guid r, CancellationToken ct) => Task.FromResult(new ExternalRepositoryPermission(ExternalRepositoryDecision.Allowed, "Test", "Fixture", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMinutes(5)));
+    }
+    private sealed class LinkFactory(string connection) : SenseiWebApplicationFactory(connection, testOwners: false)
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        { base.ConfigureWebHost(builder); builder.ConfigureTestServices(s => { s.RemoveAll<IExternalRepositoryPermissions>(); s.AddSingleton<IExternalRepositoryPermissions, Permissions>(); }); }
+    }
     private sealed class Harness : IAsyncDisposable
     {
         public readonly SenseiWebApplicationFactory Factory;
         public Guid Company, Manager, Work, Personal, OtherPersonal, Concept, OtherConcept;
         public HttpClient PersonalClient = null!, WorkClient = null!, ManagerClient = null!, OtherClient = null!, Native = null!;
-        public Harness(string connection) => Factory = new(connection, testOwners: false);
+        public Harness(string connection) => Factory = new LinkFactory(connection);
         public HttpClient Client() => Factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new("https://localhost"), AllowAutoRedirect = false });
         public async Task Init()
         {
@@ -193,7 +207,7 @@ public sealed class AccountLinkIntegrationTests(PostgreSqlFixture fixture)
         var auth = await h.Authorize(); var report = Report(auth.Snapshot, .6); await Ok(await h.Stage(auth.Token, report)); await Ok(await h.Apply(report));
         await Ok(await h.ManagerClient.PostAsync($"/api/v1/organizations/{h.Company}/employees/{h.Work}/offboard", null));
         var link = await Get(h.PersonalClient, "/api/v1/auth/account-link"); Assert.Equal(JsonValueKind.Null, link.GetProperty("id").ValueKind);
-        Assert.Equal(.6, await h.Value()); Assert.Equal(HttpStatusCode.Forbidden, (await h.WorkClient.GetAsync("/api/v1/auth/me")).StatusCode);
+        Assert.Equal(.6, await h.Value()); Assert.Equal(HttpStatusCode.Unauthorized, (await h.WorkClient.GetAsync("/api/v1/auth/me")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await h.ManagerClient.PostAsync($"/api/v1/organizations/{h.Company}/employees/{h.Manager}/offboard", null)).StatusCode);
     }
 
@@ -292,7 +306,7 @@ public sealed class AccountLinkIntegrationTests(PostgreSqlFixture fixture)
     }
 
     [Fact]
-    public async Task Current_policy_and_security_stamp_are_checked_again_before_snapshot_or_application()
+    public async Task Current_policy_and_security_stamp_block_new_access_but_not_prepared_Personal_confirmation()
     {
         await using var h = new Harness(fixture.ConnectionString); await h.Init(); await h.Link(); await h.Enable();
         var auth = await h.Authorize(); var report = Report(auth.Snapshot, .6); await Ok(await h.Stage(auth.Token, report));
@@ -301,7 +315,7 @@ public sealed class AccountLinkIntegrationTests(PostgreSqlFixture fixture)
         using var disable = new HttpRequestMessage(HttpMethod.Put, path) { Content = JsonContent.Create(new { enabled = false }) };
         disable.Headers.TryAddWithoutValidation("If-Match", '"' + policy.GetProperty("versionToken").GetString() + '"');
         await Ok(await h.ManagerClient.SendAsync(disable));
-        Assert.Equal(HttpStatusCode.Forbidden, (await h.Apply(report)).StatusCode); Assert.Null(await h.Value());
+        await Ok(await h.Apply(report)); Assert.Equal(.6, await h.Value());
         await h.Enable();
         await using (var scope = h.Factory.Services.CreateAsyncScope())
         {
@@ -310,7 +324,7 @@ public sealed class AccountLinkIntegrationTests(PostgreSqlFixture fixture)
         }
         using var native = h.Client(); native.DefaultRequestHeaders.Authorization = new("Bearer", auth.Token);
         Assert.Equal(HttpStatusCode.Unauthorized, (await native.GetAsync("/api/v1/agent/work-knowledge/snapshot")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await h.Apply(report)).StatusCode);
+        await Ok(await h.Apply(report));
     }
 
     [Fact]

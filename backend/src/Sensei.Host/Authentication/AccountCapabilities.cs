@@ -35,7 +35,9 @@ public static class AccountCapabilities
         var auth = path.StartsWithSegments("/api/v1/auth") && !path.StartsWithSegments("/api/v1/auth/cli-consent");
         var name = endpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName ?? "";
         var workAuthorization = path == "/connect/authorize" && c.Request.Query["scope"].ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(AgentOAuth.WorkModelScope);
-        var shared = auth || workAuthorization || WorkReading.Contains(name);
+        // Interview endpoints enforce owner eligibility or a separate guest capability themselves.
+        var interviewEndpoint = endpoint.Metadata.GetMetadata<Sensei.Modules.Interviews.Api.InterviewEndpoint>() is not null;
+        var shared = auth || workAuthorization || WorkReading.Contains(name) || interviewEndpoint;
         var denied = account.AccountType == AccountType.Personal ? workEndpoint : !workEndpoint && !shared;
         if (denied)
         {

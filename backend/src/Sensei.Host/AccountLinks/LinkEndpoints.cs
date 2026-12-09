@@ -10,7 +10,7 @@ namespace Sensei.Host.AccountLinks;
 
 public sealed class WorkKnowledgeBearerEndpoint;
 public sealed record LinkCode(string Code);
-public sealed record ConfirmDigest(string Digest);
+public sealed record ConfirmDigest(string Digest, string? ApplicationDigest = null);
 public sealed record ApproveRequest(bool Approve);
 public sealed record TransferPolicyRequest(bool Enabled, int Version);
 
@@ -68,7 +68,7 @@ public static class LinkEndpoints
         { await s.Revoke(c.OwnerId(), id, c.RequestAborted); return Results.NoContent(); }).RequireAuthorization(AuthenticationSetup.RecentPolicy).WithName("RevokeWorkKnowledgeAuthorization");
         personal.MapGet("/values", async (HttpContext c, WorkKnowledgeService s) => Results.Ok(await s.Values(c.OwnerId(), c.RequestAborted))).WithName("GetRetainedWorkKnowledge");
         personal.MapGet("/reports", async (int? limit, string? cursor, HttpContext c, WorkKnowledgeService s) => Results.Ok(await s.History(c.OwnerId(), c.RequestAborted, limit, cursor))).WithName("ListPrivateKnowledgeReports");
-        personal.MapPost("/reports/{id:guid}/apply", async (Guid id, ConfirmDigest body, HttpContext c, WorkKnowledgeService s) => Results.Ok(await s.Apply(c.OwnerId(), id, body.Digest, c.RequestAborted)))
+        personal.MapPost("/reports/{id:guid}/apply", async (Guid id, ConfirmDigest body, HttpContext c, WorkKnowledgeService s) => Results.Ok(await s.Apply(c.OwnerId(), id, body.Digest, c.RequestAborted, body.ApplicationDigest)))
             .RequireAuthorization(AuthenticationSetup.RecentPolicy).WithName("ApplyPrivateKnowledgeReport");
         personal.MapGet("/reports/{id:guid}/deletion", async (Guid id, HttpContext c, WorkKnowledgeService s) => Results.Ok(await s.DeletionPreview(c.OwnerId(), id, c.RequestAborted))).WithName("PreviewPrivateKnowledgeDeletion");
         personal.MapPost("/reports/{id:guid}/withdraw", async (Guid id, ConfirmDigest body, HttpContext c, WorkKnowledgeService s) =>

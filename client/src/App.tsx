@@ -30,6 +30,7 @@ import { ConceptPage } from './profile/ConceptKnowledge'
 import { SettingsPage } from './settings/SettingsPage'
 import { PracticePage } from './practice/PracticePage'
 import { InterviewsPage } from './interviews/InterviewsPage'
+import { interviews } from './interviews/api'
 import { KnowledgeChangeList } from './learning/KnowledgeChanges'
 import { all } from './learning/api'
 import type { Topic } from './learning/contracts'
@@ -59,6 +60,16 @@ function App() {
   const locale = useLocale();
   const account = useAccount()
   const isWork = account.accountType === 'Work'
+  const [interviewAccess, setInterviewAccess] = useState<{ owner: string; allowed: boolean } | null>(null)
+  const canConductInterviews = interviewAccess?.owner === account.id ? interviewAccess.allowed : null
+  useEffect(() => {
+    if (!isWork) return
+    let alive = true
+    const refresh = () => { void interviews.access().then(r => { if (alive) setInterviewAccess({ owner: account.id, allowed: r.canConduct }) }).catch(() => { if (alive) setInterviewAccess({ owner: account.id, allowed: false }) }) }
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => { alive = false; window.removeEventListener('focus', refresh) }
+  }, [account.id, isWork])
   const location = useLocation()
   const navigate = useNavigate()
   const segment = location.pathname.split('/')[1]
@@ -100,13 +111,13 @@ function App() {
   }, [reload])
   useEffect(() => {
     if (isWork) {
-      if (location.pathname === '/' || ['practice', 'interviews', 'profile'].includes(segment) || location.pathname.startsWith('/learn/roadmaps/') || location.pathname.startsWith('/learn/sessions') || location.pathname === '/learn/session-setup' || location.pathname === '/learn/code-checks' || location.pathname === '/learn/offline') navigate('/learn', { replace: true })
+      if (location.pathname === '/' || ['practice', 'profile'].includes(segment) || segment === 'interviews' && canConductInterviews === false || location.pathname.startsWith('/learn/roadmaps/') || location.pathname.startsWith('/learn/sessions') || location.pathname === '/learn/session-setup' || location.pathname === '/learn/code-checks' || location.pathname === '/learn/offline') navigate('/learn', { replace: true })
       return
     }
     if (location.pathname === '/learn/offline') { navigate(`/settings${location.search}#accessability`, { replace: true }); return }
     if (location.pathname === '/learn/code-checks' || location.pathname === '/work') navigate(`/practice/code-checks${location.search}`, { replace: true })
     else if (/^\/learn\/(session-setup|sessions(?:\/|$))/.test(location.pathname)) navigate(`${location.pathname.replace('/learn/', '/practice/')}${location.search}${location.hash}`, { replace: true })
-  }, [isWork, segment, location.pathname, location.search, navigate])
+  }, [isWork, canConductInterviews, segment, location.pathname, location.search, navigate])
   useEffect(() => {
     document.title = `${t(viewMeta[view].label)} · Sensei++`
     if (previousPath.current !== location.pathname) (headingRef.current ?? mainRef.current)?.focus({ preventScroll: true })
@@ -144,7 +155,7 @@ function App() {
           onClick={(event) => { if ((event.target as HTMLElement).closest('a')) setNavigationOpen(false) }}>
         <nav className="main-nav" aria-label={t("Main navigation")}>
           <p className="nav-caption">{t("Workspace")}</p>
-          {(isWork ? [{ view: 'learn' as View, icon: BookOpen }, { view: 'work' as View, icon: BriefcaseBusiness }] : navigation).map(({ view: itemView, icon: Icon }) => (
+          {(isWork ? [{ view: 'learn' as View, icon: BookOpen }, { view: 'work' as View, icon: BriefcaseBusiness }, ...(canConductInterviews ? [{ view: 'interviews' as View, icon: Mic }] : [])] : navigation).map(({ view: itemView, icon: Icon }) => (
             <NavLink
               key={itemView}
               className={`nav-item ${view === itemView ? 'nav-item--active' : ''}`}
@@ -177,14 +188,14 @@ function App() {
         <div className="content-frame">
           {!learningDetail && view !== 'practice' && <section className="page-heading reveal">
             <div>
-              <h1 ref={headingRef} tabIndex={-1}>{t(title.title)}</h1>
+              <h1 ref={headingRef} tabIndex={-1}>{t(isWork && view === 'interviews' ? 'Candidate interviews' : title.title)}</h1>
             </div>
           </section>}
 
           {online === false && view !== 'learn' && <OfflineNotice onRetry={() => void reload()} />}
 
           {isWork && view === 'work' && <WorkPage key={account.id} />}
-          {!isWork && view === 'interviews' && <InterviewsPage />}
+          {view === 'interviews' && (!isWork || canConductInterviews) && <InterviewsPage key={account.id} work={isWork} />}
           {view === 'settings' && <SettingsPage key={account.id} />}
           {!isWork && view === 'profile' && (location.pathname.startsWith('/profile/concepts/') ? <Routes key={account.id}><Route path="/profile/concepts/:id" element={<ConceptPage />} /></Routes> : <ProfilePage key={account.id} />)}
           {!isWork && view === 'practice' && <PracticePage />}

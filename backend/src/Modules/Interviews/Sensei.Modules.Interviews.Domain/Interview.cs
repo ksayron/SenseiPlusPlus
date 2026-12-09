@@ -10,6 +10,7 @@ public sealed class InterviewSession
     private InterviewSession() { }
     public Guid Id { get; private set; }
     public Guid OwnerId { get; private set; }
+    public bool OwnerIsInterviewer { get; private set; }
     public InterviewMode Mode { get; private set; }
     public InterviewTarget TargetKind { get; private set; }
     public string Target { get; private set; } = "";
@@ -30,14 +31,16 @@ public sealed class InterviewSession
     public List<InterviewGuestGrant> Guests { get; private set; } = [];
     public List<InterviewCommandReceipt> Receipts { get; private set; } = [];
 
-    public static InterviewSession Create(Guid ownerId, InterviewMode mode, InterviewTarget kind, string target, string level, string language, DateTimeOffset now)
+    public static InterviewSession Create(Guid ownerId, InterviewMode mode, InterviewTarget kind, string target, string level, string language, DateTimeOffset now, bool ownerIsInterviewer = false)
     {
         if (ownerId == Guid.Empty || !Enum.IsDefined(mode) || !Enum.IsDefined(kind)) throw new ArgumentException("Invalid interview owner or mode.");
         if (language is not ("en" or "ru")) throw new ArgumentException("Choose English or Russian.");
         if (string.IsNullOrWhiteSpace(target) || target.Length > 12000) throw new ArgumentException("An interview target of at most 12000 characters is required.");
         if (level is not ("junior" or "middle" or "senior")) throw new ArgumentException("Choose an experience level.");
-        return new() { Id = Guid.NewGuid(), OwnerId = ownerId, Mode = mode, TargetKind = kind, Target = target.Trim(), Level = level, Language = language, Status = InterviewStatus.Active, CreatedAt = now, Version = 1 };
+        if (ownerIsInterviewer && mode != InterviewMode.Human) throw new ArgumentException("Work interviews require the video format.");
+        return new() { Id = Guid.NewGuid(), OwnerId = ownerId, OwnerIsInterviewer = ownerIsInterviewer, Mode = mode, TargetKind = kind, Target = target.Trim(), Level = level, Language = language, Status = InterviewStatus.Active, CreatedAt = now, Version = 1 };
     }
+    public bool IsInterviewer(bool guest) => OwnerIsInterviewer != guest;
     public void CheckVersion(int expected) { if (Version != expected) throw new InterviewVersionException(); }
     public void Touch() => Version++;
     public void RequireActive() { if (Status != InterviewStatus.Active) throw new InvalidOperationException("The interview is not active."); }

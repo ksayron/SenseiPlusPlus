@@ -135,7 +135,12 @@ public sealed class InterviewTests
     {
         var b = new byte[364]; "RIFF"u8.CopyTo(b); "WAVEfmt "u8.CopyTo(b.AsSpan(8)); BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(4), b.Length - 8); BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(16), 16); BinaryPrimitives.WriteInt16LittleEndian(b.AsSpan(20), 1); BinaryPrimitives.WriteInt16LittleEndian(b.AsSpan(22), 1); BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(24), 16000); BinaryPrimitives.WriteInt16LittleEndian(b.AsSpan(34), 16); "data"u8.CopyTo(b.AsSpan(36)); BinaryPrimitives.WriteInt32LittleEndian(b.AsSpan(40), b.Length - 44); return b;
     }
-    private static InterviewService Service(Store store) => new(store, new Clock(), new Events(), new());
+    private static InterviewService Service(Store store) => new(store, new Clock(), new Events(), new(), new PersonalAccess());
+    private sealed class PersonalAccess : IInterviewAccountAccess
+    {
+        public Task<bool> CanConductAsync(Guid owner, CancellationToken ct) => Task.FromResult(false);
+        public Task<bool> OwnerIsInterviewerAsync(Guid owner, CancellationToken ct) => Task.FromResult(false);
+    }
     private sealed class Clock : TimeProvider { public override DateTimeOffset GetUtcNow() => Now; }
     private sealed class Events : IInterviewEvents { public Task ChangedAsync(Guid session, CancellationToken ct) => Task.CompletedTask; }
     private sealed class Model(Action? callback = null, bool fail = false) : IInterviewIntelligence

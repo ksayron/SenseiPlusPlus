@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore;
 using Sensei.BuildingBlocks.Api;
 using Sensei.BuildingBlocks.Persistence;
 using Sensei.Host.Administration;
+using Sensei.Host.Authentication;
+using OpenIddict.Abstractions;
 using Sensei.Modules.Identity.Domain;
 using Sensei.Modules.Identity.Infrastructure;
 using Sensei.Modules.Organizations.Domain;
@@ -16,7 +18,8 @@ public sealed record AccountLinkView(Guid? Id, string? PeerName, string? PeerEma
 public sealed record LinkChallengeView(Guid Id, string State, string InitiatorEmail, string? CandidateEmail,
     string InitiatorType, DateTimeOffset ExpiresAt, string VersionToken, string? Code = null);
 
-public sealed class AccountLinkService(SenseiDbContext db, TransactionRunner tx, UserManager<LoginAccount> users, TimeProvider clock)
+public sealed class AccountLinkService(SenseiDbContext db, TransactionRunner tx, UserManager<LoginAccount> users,
+    TimeProvider clock, IOpenIddictAuthorizationManager authorizations)
 {
     internal DateTimeOffset Now => clock.GetUtcNow();
     internal static string Hash(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
@@ -139,9 +142,26 @@ public sealed class AccountLinkService(SenseiDbContext db, TransactionRunner tx,
         // Leadership must be transferred before permanently offboarding the manager.
         if (await db.Set<OrganizationManager>().AnyAsync(x => x.OwnerId == workId, ct)) throw Error("transfer_management_first");
         if (!await db.Set<WorkOffboarding>().AnyAsync(x => x.OwnerId == workId, ct))
+        {
             db.Add(new WorkOffboarding { OwnerId = workId, OrganizationId = work.OrganizationId!.Value, PerformedBy = manager, EndedAt = Now });
+            var login = await users.FindByIdAsync(workId.ToString());
+            if (login is not null && !(await users.UpdateSecurityStampAsync(login)).Succeeded)
+                throw Error("session_revocation_failed", 500);
+        }
+        // Revoke both native client families, including refresh/code grants, in this transaction.
+        var cli = await db.Set<CliGrant>().Where(x => x.OwnerId == workId && !x.Revoked).ToArrayAsync(ct);
+        var mobile = await db.Set<MobileGrant>().Where(x => x.OwnerId == workId && !x.Revoked).ToArrayAsync(ct);
+        foreach (var grant in cli) grant.Revoked = true;
+        foreach (var grant in mobile) grant.Revoked = true;
+        foreach (var id in cli.Select(x => x.AuthorizationId).Concat(mobile.Select(x => x.AuthorizationId)).Distinct())
+        {
+            var authorization = await authorizations.FindByIdAsync(id, ct);
+            if (authorization is not null && !await authorizations.TryRevokeAsync(authorization, ct))
+                throw Error("session_revocation_failed", 500);
+        }
         var link = await db.Set<PersonalWorkLink>().SingleOrDefaultAsync(x => x.Active && x.WorkId == workId, ct);
         if (link is not null) await End(link, ct);
+        await db.Set<ProjectMembership>().Where(x => x.OwnerId == workId).ExecuteDeleteAsync(ct);
         return true;
     }, ct);
     private async Task<LinkChallengeView> View(AccountLinkChallenge row, CancellationToken ct, string? code = null)

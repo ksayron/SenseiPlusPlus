@@ -16,6 +16,7 @@ public sealed class WorkModelException(string code, bool unknown = false, int? r
 
 public sealed class WorkModelTransport(HttpMessageHandler? handler = null)
 {
+    internal static readonly JsonSerializerOptions ContextJson = new(CodeQuizContract.Json) { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     private HttpClient Client() => handler is null ? new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) : new(handler, disposeHandler: false);
     private static string Path(Connection c, Guid project, Guid repository) => $"api/v1/agent/work/organizations/{c.OrganizationId}/projects/{project}/repositories/{repository}";
     private async Task<T> Backend<T>(Connection c, string path, object? body, CancellationToken ct)
@@ -37,6 +38,7 @@ public sealed class WorkModelTransport(HttpMessageHandler? handler = null)
                     using var error = JsonDocument.Parse(bytes);
                     if (error.RootElement.ValueKind == JsonValueKind.Object && error.RootElement.TryGetProperty("code", out var code) && code.ValueKind == JsonValueKind.String)
                     {
+                        if (code.GetString() is { } contextCode && contextCode.StartsWith("external_context_", StringComparison.Ordinal) && contextCode.Length < 100) throw new AgentException(contextCode);
                         if (response.StatusCode == HttpStatusCode.Conflict && code.GetString() == "model_recipient_changed") throw new WorkModelException("work_model_recipient_changed");
                         if (response.StatusCode == HttpStatusCode.Conflict && code.GetString() is "model_connection_unavailable" or "model_connection_disabled"
                             || response.StatusCode == HttpStatusCode.ServiceUnavailable && code.GetString() == "model_key_unavailable")
@@ -47,22 +49,27 @@ public sealed class WorkModelTransport(HttpMessageHandler? handler = null)
             }
             throw new WorkModelException(response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound ? "work_access_denied_sign_in_or_check_assignments" : "work_model_access_unavailable");
         }
-        return JsonSerializer.Deserialize<T>(await Bounded(response, ct), CodeQuizContract.Json) ?? throw new WorkModelException("work_model_invalid_access_response");
+        return JsonSerializer.Deserialize<T>(await Bounded(response, ct, path.Contains("/context/", StringComparison.Ordinal) ? 4 * 1024 * 1024 : 256 * 1024), CodeQuizContract.Json) ?? throw new WorkModelException("work_model_invalid_access_response");
     }
     public Task<WorkModelMetadata> Metadata(Connection c, Guid project, Guid repository, CancellationToken ct) => Backend<WorkModelMetadata>(c, Path(c, project, repository) + "/model-connection", null, ct);
     public Task<WorkRepositoryChoice[]> Repositories(Connection c, CancellationToken ct) => Backend<WorkRepositoryChoice[]>(c, "api/v1/agent/work/repositories", null, ct);
     public Task<WorkQuizContext> QuizContext(Connection c, Guid project, Guid repository, CancellationToken ct) => Backend<WorkQuizContext>(c, Path(c, project, repository) + "/quiz-context", null, ct);
     public Task<WorkModelCredential> Issue(Connection c, Guid project, Guid repository, WorkModelRequest request, CancellationToken ct) => Backend<WorkModelCredential>(c, Path(c, project, repository) + "/model-credential", request, ct);
 
-    public async Task<string> Complete(WorkModelCredential credential, string instruction, string text, CancellationToken ct, int maxTokens = 256)
+    public Task<ExternalContextProvider[]> ContextProviders(Connection c, Guid project, Guid repository, CancellationToken ct) => Backend<ExternalContextProvider[]>(c, Path(c, project, repository) + "/context/providers", null, ct);
+    public Task<ExternalContextSource[]> ResolveContext(Connection c, Guid project, Guid repository, string provider, ExternalContextResolve input, CancellationToken ct) => Backend<ExternalContextSource[]>(c, Path(c, project, repository) + "/context/resolve/" + Uri.EscapeDataString(provider), input, ct);
+    public Task<ExternalContextSnapshot> CaptureContext(Connection c, Guid project, Guid repository, ExternalContextCapture input, CancellationToken ct) => Backend<ExternalContextSnapshot>(c, Path(c, project, repository) + "/context/capture", input, ct);
+    public Task<ExternalContextFreshness> CheckContext(Connection c, ExternalContextSnapshot input, CancellationToken ct) => Backend<ExternalContextFreshness>(c, Path(c, input.ProjectId, input.RepositoryId) + "/context/check", input, ct);
+
+    public async Task<string> Complete(WorkModelCredential credential, string instruction, string text, CancellationToken ct, int maxTokens = 256, bool externalContext = false)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct); deadline.CancelAfter(TimeSpan.FromSeconds(120)); ct = deadline.Token;
         if (!Uri.TryCreate(credential.Endpoint, UriKind.Absolute, out var uri) || uri.Scheme != "https" || uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0)
             throw new WorkModelException("work_model_invalid_destination");
         if (credential.DispatchBefore <= DateTimeOffset.UtcNow || string.IsNullOrEmpty(credential.ApiKey)) throw new WorkModelException("work_model_credential_expired_reauthorize");
         if (maxTokens is < 1 or > 7000) throw new WorkModelException("work_model_request_too_large");
-        var body = JsonSerializer.SerializeToUtf8Bytes(new { model = credential.Model, messages = new[] { new { role = "system", content = instruction }, new { role = "user", content = text } }, stream = false, max_tokens = maxTokens });
-        if (body.Length > 256 * 1024) throw new WorkModelException("work_model_request_too_large");
+        var body = JsonSerializer.SerializeToUtf8Bytes(new { model = credential.Model, messages = new[] { new { role = "system", content = instruction }, new { role = "user", content = text } }, stream = false, max_tokens = maxTokens }, externalContext ? ContextJson : null);
+        if (body.Length > (externalContext ? 1024 * 1024 : 256 * 1024)) throw new WorkModelException("work_model_request_too_large");
         using var client = Client(); client.Timeout = TimeSpan.FromSeconds(120);
         using var request = new HttpRequestMessage(HttpMethod.Post, uri);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", credential.ApiKey);
@@ -96,12 +103,12 @@ public sealed class WorkModelTransport(HttpMessageHandler? handler = null)
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
         { throw new WorkModelException("work_model_outcome_unknown_explicit_retry_required", unknown: true); }
     }
-    private static async Task<byte[]> Bounded(HttpResponseMessage response, CancellationToken ct)
+    private static async Task<byte[]> Bounded(HttpResponseMessage response, CancellationToken ct, int maximum = 256 * 1024)
     {
         await using var stream = await response.Content.ReadAsStreamAsync(ct); using var buffer = new MemoryStream();
         var bytes = new byte[8192]; int count;
         while ((count = await stream.ReadAsync(bytes, ct)) != 0)
-        { if (buffer.Length + count > 256 * 1024) throw new WorkModelException("work_model_response_too_large"); buffer.Write(bytes, 0, count); }
+        { if (buffer.Length + count > maximum) throw new WorkModelException("work_model_response_too_large"); buffer.Write(bytes, 0, count); }
         return buffer.ToArray();
     }
 }

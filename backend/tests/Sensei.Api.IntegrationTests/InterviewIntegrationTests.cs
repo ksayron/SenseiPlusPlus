@@ -14,6 +14,7 @@ using Sensei.Modules.Identity.Domain;
 using Sensei.Modules.Interviews.Application;
 using Sensei.Modules.Interviews.Domain;
 using Sensei.Modules.Interviews.Infrastructure;
+using Sensei.Modules.Organizations.Domain;
 using System.Buffers.Binary;
 
 namespace Sensei.Api.IntegrationTests;
@@ -52,6 +53,22 @@ public sealed class InterviewIntegrationTests(PostgreSqlFixture fixture)
             var client = Factory.CreateClient(); client.DefaultRequestHeaders.Add("X-Owner-Id", user.Id.ToString()); return client;
         }
         public HttpClient Anonymous() { var client = Factory.CreateClient(); client.DefaultRequestHeaders.Add("X-Owner-Id", "invalid"); return client; }
+        public async Task<HttpClient> WorkOwner(ProjectRole? role = null, bool manager = false, Guid? organizationId = null)
+        {
+            await using var scope = Factory.Services.CreateAsyncScope(); var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+            var organization = organizationId.HasValue ? await db.Set<Organization>().SingleAsync(o => o.Id == organizationId) : Organization.Create("Interview company", Clock.Now);
+            if (!organizationId.HasValue) db.Add(organization);
+            var user = UserAccount.CreateWork(organization.Id, $"interviewer-{Guid.NewGuid():N}@example.test", "Work interviewer", "en", "en", "UTC", Clock.Now);
+            db.Add(user);
+            if (manager) db.Add(OrganizationManager.Assign(organization.Id, user.Id));
+            if (role.HasValue)
+            {
+                var project = ProductProject.Create(organization.Id, "Hiring project", "Interview access", Clock.Now); db.Add(project);
+                db.Add(ProjectMembership.Assign(organization.Id, project.Id, user.Id, role.Value));
+            }
+            await db.CommitAsync(default);
+            var client = Factory.CreateClient(); client.DefaultRequestHeaders.Add("X-Owner-Id", user.Id.ToString()); return client;
+        }
         public async Task Process(Guid id) { await using var scope = Factory.Services.CreateAsyncScope(); await scope.ServiceProvider.GetRequiredService<InterviewProcessor>().ProcessOneAsync(default, id); }
         public async Task<T> Db<T>(Func<SenseiDbContext, Task<T>> query) { await using var scope = Factory.Services.CreateAsyncScope(); return await query(scope.ServiceProvider.GetRequiredService<SenseiDbContext>()); }
         public ValueTask DisposeAsync() => Factory.DisposeAsync();
@@ -88,6 +105,113 @@ public sealed class InterviewIntegrationTests(PostgreSqlFixture fixture)
         Assert.Equal(HttpStatusCode.OK, joined.StatusCode); return (client, (await joined.Content.ReadFromJsonAsync<GuestSession>())!);
     }
     private sealed record JoinRequest(Guid SessionId, string Invitation);
+    [Theory]
+    [InlineData(ProjectRole.Lead, false, true)]
+    [InlineData(ProjectRole.Observer, false, true)]
+    [InlineData(null, true, true)]
+    [InlineData(ProjectRole.Developer, false, false)]
+    [InlineData(null, false, false)]
+    public async Task Work_access_uses_existing_roles_and_only_accepts_video(ProjectRole? role, bool manager, bool allowed)
+    {
+        await using var h = new Harness(fixture); using var owner = await h.WorkOwner(role, manager); await Csrf(owner);
+        var capability = await owner.GetFromJsonAsync<JsonElement>("/api/v1/interviews/access"); Assert.Equal(allowed, capability.GetProperty("canConduct").GetBoolean());
+        Assert.Equal(allowed ? HttpStatusCode.OK : HttpStatusCode.Forbidden, (await owner.GetAsync("/api/v1/interviews")).StatusCode);
+        Assert.Equal(allowed ? HttpStatusCode.OK : HttpStatusCode.Forbidden, (await owner.GetAsync("/api/v1/interviews/runtimes")).StatusCode);
+        foreach (var mode in new[] { InterviewMode.Text, InterviewMode.Voice, InterviewMode.Human })
+        {
+            using var response = await owner.PostAsJsonAsync("/api/v1/interviews", new InterviewSetup(mode, InterviewTarget.Role, "C# .NET", "junior", "en"), Json);
+            Assert.Equal(!allowed ? HttpStatusCode.Forbidden : mode == InterviewMode.Human ? HttpStatusCode.Created : HttpStatusCode.BadRequest, response.StatusCode);
+        }
+        if (!allowed)
+        {
+            using var audio = new HttpRequestMessage(HttpMethod.Post, $"/media/v1/interviews/{Guid.NewGuid()}/audio") { Content = new ByteArrayContent([]) };
+            audio.Content.Headers.ContentType = new("audio/wav");
+            // A developer cannot read an interview through the audio transport either.
+            Assert.Contains((await owner.SendAsync(audio)).StatusCode, new[] { HttpStatusCode.NotFound, HttpStatusCode.Forbidden });
+        }
+    }
+
+    [Fact]
+    public async Task Work_interviewer_owns_results_while_candidate_answers_are_assessed_privately()
+    {
+        await using var h = new Harness(fixture); using var owner = await h.WorkOwner(ProjectRole.Observer); using var personal = await h.Owner();
+        var ownerId = Guid.Parse(owner.DefaultRequestHeaders.GetValues("X-Owner-Id").Single());
+        var organization = await h.Db(db => db.Set<UserAccount>().Where(u => u.Id == ownerId).Select(u => u.OrganizationId!.Value).SingleAsync());
+        using var colleague = await h.WorkOwner(ProjectRole.Lead, organizationId: organization);
+        var s = await Create(owner, InterviewMode.Human); Assert.True(s.OwnerIsInterviewer); Assert.All(s.Questions, q => Assert.NotEmpty(q.Rubric!));
+        var (client, grant) = await Guest(h, owner, s); using var guest = client; guest.DefaultRequestHeaders.Add("X-Interview-Guest", grant.Token);
+        var candidate = await Read(await guest.GetAsync($"/api/v1/interview-guest/{s.Id}"));
+        Assert.All(candidate.Questions, q => { Assert.Null(q.Rubric); Assert.Null(q.Explanation); }); Assert.Empty(candidate.Feedback);
+        foreach (var action in new[] { "next", "observation", "pause", "cancel", "complete", "retry", "assess", "draft", "skip" })
+            Assert.Equal(HttpStatusCode.Forbidden, (await Command(guest, candidate, action, candidate.ActiveQuestionId, "candidate cannot manage", guest: grant.Token)).StatusCode);
+        s = await Read(await owner.GetAsync($"/api/v1/interviews/{s.Id}"));
+        s = await Read(await Command(owner, s, "turn", s.ActiveQuestionId, "Please explain asynchronous waiting."));
+        Assert.Equal(InterviewSpeaker.Interviewer, s.Turns.Last().Speaker); Assert.All(s.Questions, q => Assert.Empty(q.Answer));
+        candidate = await Read(await guest.GetAsync($"/api/v1/interview-guest/{s.Id}"));
+        candidate = await Read(await Command(guest, candidate, "turn", candidate.ActiveQuestionId, "Await does not block the thread.", guest: grant.Token));
+        Assert.Contains(candidate.Turns, t => t.Speaker == InterviewSpeaker.Candidate && t.Text == "Await does not block the thread."); Assert.Contains(candidate.Questions, q => q.AssessmentPending);
+        await h.Process(s.Id);
+        s = await Read(await owner.GetAsync($"/api/v1/interviews/{s.Id}")); Assert.NotEmpty(s.Feedback);
+        s = await Read(await Command(owner, s, "observation", s.ActiveQuestionId, "Private interviewer observation."));
+        candidate = await Read(await guest.GetAsync($"/api/v1/interview-guest/{s.Id}")); Assert.Empty(candidate.Feedback); Assert.DoesNotContain(candidate.Turns, t => t.Speaker == InterviewSpeaker.Observation);
+        foreach (var other in new[] { colleague, personal })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/v1/interviews/{s.Id}")).StatusCode);
+            var history = await other.GetFromJsonAsync<JsonElement>("/api/v1/interviews"); Assert.DoesNotContain(history.GetProperty("items").EnumerateArray(), i => i.GetProperty("id").GetGuid() == s.Id);
+        }
+        s = await Read(await Command(owner, s, "complete", text: "skip-unanswered"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await guest.GetAsync($"/api/v1/interview-guest/{s.Id}")).StatusCode);
+        await h.Process(s.Id); s = await Read(await owner.GetAsync($"/api/v1/interviews/{s.Id}")); Assert.Equal(InterviewStatus.Completed, s.Status);
+        Assert.Contains(s.Feedback, f => f.Evidence == "Await does not block the thread.");
+        Assert.Contains(s.Turns, t => t.Speaker == InterviewSpeaker.Observation);
+        Assert.Equal(0, await h.Db(db => db.Set<Sensei.Modules.Evidence.Domain.KnowledgeState>().CountAsync(k => k.OwnerId == ownerId)));
+    }
+
+    [Fact]
+    public async Task Work_role_removal_revokes_owner_guest_and_room_access()
+    {
+        await using var h = new Harness(fixture); using var owner = await h.WorkOwner(ProjectRole.Lead);
+        var s = await Create(owner, InterviewMode.Human); var (client, grant) = await Guest(h, owner, s); using var guest = client;
+        guest.DefaultRequestHeaders.Add("X-Interview-Guest", grant.Token);
+        var ownerId = Guid.Parse(owner.DefaultRequestHeaders.GetValues("X-Owner-Id").Single());
+        var connector = h.Factory.Server.CreateWebSocketClient(); connector.ConfigureRequest = request => request.Headers["X-Owner-Id"] = ownerId.ToString();
+        using var ws = await connector.ConnectAsync(new Uri("ws://localhost/realtime/interviews"), default);
+        await Send(ws, "{\"protocol\":\"json\",\"version\":1}\u001e"); await Receive(ws);
+        await Send(ws, JsonSerializer.Serialize(new { type = 1, invocationId = "1", target = "Join", arguments = new object?[] { s.Id, null } }) + "\u001e");
+        Assert.DoesNotContain("error", await Receive(ws));
+        await h.Db(async db => { var membership = await db.Set<ProjectMembership>().SingleAsync(m => m.OwnerId == ownerId); membership.ChangeRole(ProjectRole.Developer); await db.CommitAsync(default); return true; });
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync($"/api/v1/interviews/{s.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await guest.GetAsync($"/api/v1/interview-guest/{s.Id}")).StatusCode);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+        try { while (ws.State == WebSocketState.Open) { var read = await ws.ReceiveAsync(new byte[4096], timeout.Token); if (read.MessageType == WebSocketMessageType.Close) break; } }
+        catch (Exception e) when (e is WebSocketException or IOException) { }
+        Assert.NotEqual(WebSocketState.Open, ws.State);
+    }
+
+    [Fact]
+    public async Task Work_audio_attributes_candidate_answers_and_keeps_interviewer_speech_out_of_assessment()
+    {
+        await using var h = new Harness(fixture); using var owner = await h.WorkOwner(ProjectRole.Lead); await Csrf(owner);
+        var s = await Create(owner, InterviewMode.Human); var (client, grant) = await Guest(h, owner, s); using var guest = client;
+        var bytes = new byte[364]; "RIFF"u8.CopyTo(bytes); "WAVEfmt "u8.CopyTo(bytes.AsSpan(8));
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(16), 16); BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(20), 1);
+        BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(22), 1); BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(24), 16000);
+        BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(34), 16); "data"u8.CopyTo(bytes.AsSpan(36)); BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(40), bytes.Length - 44);
+        async Task<HttpResponseMessage> Upload(HttpClient caller, Guid operation, string? token = null)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, $"/media/v1/interviews/{s.Id}/audio") { Content = new ByteArrayContent(bytes) };
+            request.Content.Headers.ContentType = new("audio/wav"); request.Headers.Add("X-Operation-Id", operation.ToString()); request.Headers.Add("X-Interview-Question", s.ActiveQuestionId!.Value.ToString());
+            if (token is not null) request.Headers.Add("X-Interview-Guest", token);
+            return await caller.SendAsync(request);
+        }
+        var interviewer = await Read(await Upload(owner, Guid.NewGuid())); Assert.Equal(InterviewSpeaker.Interviewer, interviewer.Turns.Last().Speaker);
+        Assert.All(interviewer.Questions, q => { Assert.Empty(q.Answer); Assert.False(q.AssessmentPending); });
+        var operation = Guid.NewGuid(); var candidate = await Read(await Upload(guest, operation, grant.Token));
+        Assert.Contains(candidate.Turns, t => t.Speaker == InterviewSpeaker.Candidate && t.Text == "Await does not block the thread."); Assert.Contains(candidate.Questions, q => q.Answer == "Await does not block the thread." && q.AssessmentPending);
+        Assert.Empty(candidate.Feedback); Assert.All(candidate.Questions, q => Assert.Null(q.Rubric));
+        var calls = h.Speech.Calls; var replay = await Read(await Upload(guest, operation, grant.Token)); Assert.Equal(candidate.Version, replay.Version); Assert.Equal(calls, h.Speech.Calls);
+        await h.Process(s.Id); var reviewed = await Read(await owner.GetAsync($"/api/v1/interviews/{s.Id}")); Assert.NotEmpty(reviewed.Feedback);
+    }
     [Theory]
     [InlineData(InterviewTarget.Role, "en")][InlineData(InterviewTarget.Topics, "ru")][InlineData(InterviewTarget.Vacancy, "en")]
     public async Task All_setup_entry_points_persist_scoped_plans(InterviewTarget target, string language)

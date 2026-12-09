@@ -6,8 +6,8 @@ import { date, number, t, useLocale } from '../i18n'
 import { Button } from '../components/ui/button'
 import { CompanySection } from './CompanyControls'
 
-type Summary = { id: string; title: string; summary: string; mode?: string }
-type Detail = Summary & { organizationId?: string; projectId?: string; repositoryId?: string; checkRevision?: number; fingerprint?: string; authorName?: string; authorActive?: boolean; submittedAt?: string; detailsExpireAt?: string; detailsExpired?: boolean; model?: string; assisted?: boolean; answerAware?: boolean; review?: { revision?: number; rulesRevision?: number; limitations: string[]; findings: { id: string; path: string; sourceLine: number; severity: string; confidence: string; message: string; reason: string; suggestedAction: string; resolution: string; explanation: string; limitations: string[] }[] } | null; questions?: { id: string; prompt: string; answer: string; score: number | null; feedback: string; criterion: string }[] | null }
+type Summary = { id: string; title: string; summary: string; mode?: string; contextAccess?: string }
+type Detail = Summary & { contextWarningAccepted?: boolean; externalContext?: { approvedAt: string; sources: { url: string; title: string; author: string; revision: string; fetchedAt: string; text: string; limitations: string[] }[] } | null; organizationId?: string; projectId?: string; repositoryId?: string; checkRevision?: number; fingerprint?: string; authorName?: string; authorActive?: boolean; submittedAt?: string; completedAt?: string | null; sendingConfirmedAt?: string | null; detailsExpireAt?: string; detailsExpired?: boolean; model?: string; assisted?: boolean; answerAware?: boolean; review?: { revision?: number; rulesRevision?: number; limitations: string[]; findings: { id: string; path: string; sourceLine: number; severity: string; confidence: string; message: string; reason: string; suggestedAction: string; resolution: string; explanation: string; limitations: string[] }[] } | null; questions?: { id: string; prompt: string; answer: string; score: number | null; feedback: string; criterion: string }[] | null }
 
 export function WorkReports({ company, project }: { company: string; project: string }) {
   useLocale()
@@ -34,14 +34,15 @@ export function WorkReports({ company, project }: { company: string; project: st
   return <CompanySection title="Check reports">
     <Button variant="ghost" onClick={reload}>{t('Refresh reports')}</Button>
     {list.error ? <p role="alert">{t('Could not load check reports. Refresh and try again.')}</p> : !list.data ? <p role="status">{t('Loading reports…')}</p> : !list.data.length ? <p>{t('No check reports in this project.')}</p> : <ul className="report-list">
-      {list.data.map(row => <li key={row.id}><h3><button className="company-project-link" aria-expanded={selected === row.id} onClick={() => setSelected(selected === row.id ? '' : row.id)}>{row.title}</button></h3>{selected !== row.id && <>{row.mode === 'HOTFIX' && <strong>{t('HOTFIX / unchecked')}</strong>}<p>{row.summary}</p></>}</li>)}
+      {list.data.map(row => <li key={row.id}><h3><button className="company-project-link" aria-expanded={selected === row.id} onClick={() => setSelected(selected === row.id ? '' : row.id)}>{row.contextAccess ? t('GitLab context unavailable') : row.title}</button></h3>{selected !== row.id && <>{row.mode === 'HOTFIX' && <strong>{t('HOTFIX / unchecked')}</strong>}<p>{row.summary}</p></>}</li>)}
     </ul>}
-    {selected && (detail.error ? <p role="alert">{t('This report is unavailable. Refresh reports to check access.')}</p> : !report ? <p role="status">{t('Loading reports…')}</p> : <article className="report-detail" aria-label={report.title}>
+    {selected && (detail.error ? <p role="alert">{t('This report is unavailable. Refresh reports to check access.')}</p> : !report ? <p role="status">{t('Loading reports…')}</p> : <article className="report-detail" aria-label={report.contextAccess ? t('GitLab context unavailable') : report.title}>
+      {report.contextAccess && <p role="status">{t(report.contextAccess === 'Unavailable' ? 'Could not verify GitLab source access. Try refreshing reports again.' : 'This report uses restricted GitLab context. Connect GitLab and check source access, then refresh reports.')}</p>}
       {!list.data?.some(x => x.id === report.id) && <h3>{report.title}</h3>}<p className="report-prose">{report.summary}</p>
       {report.mode === 'HOTFIX' && <p><strong>{t('HOTFIX / unchecked')}</strong> · {t('Code review and questionnaire were bypassed for this HOTFIX.')}</p>}
       {report.submittedAt && <>
-        <p>{report.authorName} · {date(report.submittedAt)}{report.authorActive === false && <> · {t('Former Work account')}</>}</p>
-        {report.mode === 'Reviewed' && <p>{t('Code review and completed questionnaire')}</p>}
+        <p>{report.authorName}{report.authorActive === false && <> · {t('Former Work account')}</>}</p>
+        <dl className="report-metadata"><dt>{t('Developer-reported completion')}</dt><dd>{report.completedAt ? date(report.completedAt) : t('Not recorded')}</dd><dt>{t('Developer-reported sending confirmation')}</dt><dd>{report.sendingConfirmedAt ? date(report.sendingConfirmedAt) : t('Not recorded')}</dd><dt>{t('Received by server')}</dt><dd>{date(report.submittedAt)}</dd></dl>{report.mode === 'Reviewed' && <p>{t('Code review and completed questionnaire')}</p>}
         {report.fingerprint && <details><summary>{t('Submission attributes')}</summary><dl className="report-metadata">
           <dt>{t('Company ID')}</dt><dd>{report.organizationId}</dd><dt>{t('Project ID')}</dt><dd>{report.projectId}</dd><dt>{t('Repository ID')}</dt><dd>{report.repositoryId}</dd>
           <dt>{t('Check revision')}</dt><dd>{report.checkRevision}</dd><dt>{t('Staged fingerprint')}</dt><dd><code>{report.fingerprint}</code></dd>
@@ -49,20 +50,24 @@ export function WorkReports({ company, project }: { company: string; project: st
         </dl></details>}
         {report.mode !== 'HOTFIX' && <><p>{t('AI assessment reported by the agent. Limited to the questions in this check.')} {report.model}</p>
         <p>{t(report.assisted ? 'Assistance used' : 'No assistance reported')}{report.answerAware && <> · {t('Answer previously reviewed')}</>}</p></>}
-        {report.detailsExpired ? <p>{t(report.mode === 'Reviewed' || report.mode === 'HOTFIX' ? 'The report details have expired. The summary remains available.' : 'The retention period for questions and answers has ended. The summary remains available.')}</p> : <>
-          {report.mode !== 'HOTFIX' && report.detailsExpireAt && <p>{t(report.mode === 'Reviewed' ? 'Review details, questions and answers available until {time}' : 'Questions and answers available until {time}', { time: date(report.detailsExpireAt) })}</p>}
-          {report.review && <section><h4>{t('Unresolved review findings')}</h4><p>{t('Review reported by the agent. Findings are model suggestions.')}</p>
+        {report.externalContext && <section className="report-context"><h4>{t('Approved task context')}</h4><p>{t('The report preserves the approved source text. GitLab may now contain a newer version.')}</p>
+          {report.contextWarningAccepted && <p>{t('Sending was confirmed for this historical snapshot.')}</p>}
+          {report.externalContext.sources.map((source, i) => <details key={i}><summary>{source.title}</summary><a href={source.url} target="_blank" rel="noreferrer">{t('Open source in GitLab')}</a><p>{source.author || t('Author unavailable')} · {t('Source version')}: {source.revision}</p><p>{t('Fetched at')}: {date(source.fetchedAt)}</p><pre className="report-context-text">{source.text}</pre>{!!source.limitations.length && <p>{t('Source coverage is limited. Only selected text is included.')}</p>}</details>)}
+        </section>}
+        {report.review && <section><h4>{t('Unresolved review findings')}</h4><p>{t('Review reported by the agent. Findings are model suggestions.')}</p>
             {!report.review.findings.length && <p>{t('No unresolved findings were submitted.')}</p>}
             {!!report.review.limitations.length && <details open><summary>{t('Review limitations')}</summary><ul>{report.review.limitations.map((x, i) => <li key={i}>{x}</li>)}</ul></details>}
             {report.review.findings.map(f => <section className="report-question" key={f.id}><h5>{f.message}</h5><p>{t(f.severity === 'High' ? 'High severity' : f.severity === 'Medium' ? 'Medium severity' : f.severity === 'Low' ? 'Low severity' : 'Information')} · {t(f.confidence === 'High' ? 'High confidence' : f.confidence === 'Medium' ? 'Medium confidence' : 'Low confidence')}</p><code>{f.path} · {t('Preview line')} {f.sourceLine}</code><p className="report-prose">{f.reason}</p><h5>{t('Suggested action')}</h5><p className="report-prose">{f.suggestedAction}</p>{!!f.limitations.length && <ul>{f.limitations.map((x, i) => <li key={i}>{x}</li>)}</ul>}<strong>{t(f.resolution === 'Disputed' ? 'Disputed' : 'Left unchanged')}</strong><h5>{t('Developer explanation')}</h5><p className="report-prose">{f.explanation}</p></section>)}
-          </section>}
+        </section>}
+        {report.mode !== 'HOTFIX' && (report.detailsExpired ? <p>{t(report.mode === 'Reviewed' ? 'The report details have expired. The summary remains available.' : 'The retention period for questions and answers has ended. The summary remains available.')}</p> : <>
+          {report.detailsExpireAt && <p>{t('Questions and answers available until {time}', { time: date(report.detailsExpireAt) })}</p>}
           {report.questions?.map(q => <section className="report-question" key={q.id}>
             <h4>{q.prompt}</h4><strong>{q.score === null ? t('Unassessed') : number(q.score, { style: 'percent', maximumFractionDigits: 0 })}</strong>
             <h5>{t('Final answer')}</h5><p className="report-prose">{q.answer}</p>
             <h5>{t('AI feedback')}</h5><p className="report-prose">{q.feedback}</p>
             <details><summary>{t('Assessment criterion')}</summary><p className="report-prose">{q.criterion}</p></details>
           </section>)}
-        </>}
+        </>)}
       </>}
     </article>)}
   </CompanySection>

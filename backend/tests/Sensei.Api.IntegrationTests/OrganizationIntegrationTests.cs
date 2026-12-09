@@ -243,11 +243,18 @@ public sealed class OrganizationIntegrationTests(PostgreSqlFixture fixture)
     }
 
     [Fact]
-    public async Task Work_cookie_has_only_reading_and_account_functions_and_registration_cannot_select_work_type()
+    public async Task Work_cookie_keeps_personal_features_private_and_registration_cannot_select_work_type()
     {
         await using var h = new Harness(fixture.ConnectionString); var company = await h.Seed("Account boundary"); using var work = await h.Login(company.People[0]);
-        foreach (var path in new[] { "/api/v1/profile", "/api/v1/interviews", "/api/v1/learning/sessions", "/api/v1/learning/code-checks", "/api/v1/learning/knowledge-changes", "/api/v1/evidence/knowledge", "/api/v1/evidence/observations", "/api/v1/sync/snapshot", "/api/v1/learning/offline-packs/personal-library", "/api/v1/admin/session" })
+        foreach (var path in new[] { "/api/v1/profile", "/api/v1/learning/sessions", "/api/v1/learning/code-checks", "/api/v1/learning/knowledge-changes", "/api/v1/evidence/knowledge", "/api/v1/evidence/observations", "/api/v1/sync/snapshot", "/api/v1/learning/offline-packs/personal-library", "/api/v1/admin/session" })
             Assert.Equal(HttpStatusCode.Forbidden, (await work.GetAsync(path)).StatusCode);
+        await Success(await work.GetAsync("/api/v1/interviews"));
+        Assert.True((await work.GetFromJsonAsync<JsonElement>("/api/v1/interviews/access")).GetProperty("canConduct").GetBoolean());
+        var interview = await work.PostAsJsonAsync("/api/v1/interviews", new { mode = "Human", targetKind = "Role", target = "C# .NET", level = "junior", language = "en" });
+        await Success(interview); Assert.True((await Json(interview)).GetProperty("ownerIsInterviewer").GetBoolean());
+        using var unassigned = await h.Login(company.People[1]);
+        Assert.Equal(HttpStatusCode.Forbidden, (await unassigned.GetAsync("/api/v1/interviews")).StatusCode);
+        Assert.False((await unassigned.GetFromJsonAsync<JsonElement>("/api/v1/interviews/access")).GetProperty("canConduct").GetBoolean());
         foreach (var path in new[] { "/api/v1/learning/sessions", "/api/v1/sync/push", $"/api/v1/learning/attempts/{Guid.NewGuid()}/assessments" })
             Assert.Equal(HttpStatusCode.Forbidden, (await work.PostAsJsonAsync(path, new { })).StatusCode);
         await Success(await work.GetAsync("/api/v1/learning/reading-catalogue")); await Success(await work.GetAsync("/api/v1/learning/reading-materials"));

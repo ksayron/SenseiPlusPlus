@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ShieldCheck, RefreshCw } from 'lucide-react'
 import * as api from './api'
 import type { ReviewRun, Resolution, Quiz } from './api'
+import { ExternalContextView } from './ExternalContextPicker'
 import en from './i18n/en.json'
 
 type T = (key: keyof typeof en) => string
@@ -37,6 +38,7 @@ export function CodeReviewPanel({ run, t, changed, questionnaire, activity, dirt
   return <section className="technical-review" aria-labelledby="technical-review-heading">
     <div className="section-toolbar"><h2 id="technical-review-heading"><ShieldCheck size={21} />{t('Technical review')}</h2><span role="status">{t(states[run.state] ?? 'Review incomplete')}</span></div>
     <p className="work-context">{run.binding.repository.projectName} / {run.binding.repository.name} · {run.binding.model.model}</p>
+    {run.binding.externalContext && <ExternalContextView snapshot={run.binding.externalContext} t={t} />}
     {error && <p role="alert" className="error-banner">{t('Could not complete the review action. Saved findings remain available. Reload or retry explicitly.')} <code>{error}</code></p>}
     {conflict && <button onClick={() => { if (confirm(t('Replace unsaved resolutions with the saved version?'))) { setResolutions(run.resolutions ?? []); setContext({}); setConflict(false); setError('') } }}>{t('Load saved resolutions')}</button>}
     {run.error && <p role="status">{t('The last review attempt did not complete.')} <code>{run.error}</code></p>}

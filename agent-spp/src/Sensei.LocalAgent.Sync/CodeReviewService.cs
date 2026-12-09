@@ -56,12 +56,18 @@ public sealed class CodeReviewService(FileAgentStore store, SubmissionService su
             await new CommittedFileReader().StageFingerprint(run.Root, ct) != run.Binding.Rules.StageFingerprint)
             throw new AgentException("stage_changed_preview_again");
     }
-    public async Task<CodeReviewRun> Start(string root, string fingerprint, WorkQuizSelection? selection, ReviewOptions? options, CancellationToken ct)
+    public async Task<CodeReviewRun> Start(string root, string fingerprint, WorkQuizSelection? selection, ReviewOptions? options, CancellationToken ct, Guid? contextId = null)
     {
         var source = await quiz.Preview(root, ct, options);
         if (source.Fingerprint != fingerprint) throw new AgentException("stage_changed_preview_again");
         if (string.IsNullOrWhiteSpace(source.SourceText)) throw new AgentException("preview_has_no_content");
         var prepared = await Adapter.Prepare(root, selection, ct);
+        if (contextId is { } selected)
+        {
+            var snapshot = Adapter.ExternalContext.Get(selected, root, prepared.Binding);
+            prepared.Binding = prepared.Binding with { ExternalContext = snapshot };
+            await Adapter.ExternalContext.RequireAccess(prepared.Binding, ct);
+        }
         var run = new CodeReviewRun(Guid.NewGuid(), source.Root, prepared.Binding.Issuer, prepared.Binding.OwnerId,
             source, prepared.Binding, "Prepared", DateTimeOffset.UtcNow);
         await Current(run, ct); return Save(run);
@@ -197,6 +203,7 @@ public sealed class CodeReviewService(FileAgentStore store, SubmissionService su
                 }
                 var findings = Findings(run, output);
                 var limitations = run.Binding.Rules.Limitations.Concat(Limits(output))
+                    .Concat(run.Binding.ExternalContext is null ? ["external_requirements_not_provided"] : run.Binding.ExternalContext.Sources.SelectMany(x => x.Limitations))
                     .Concat(run.Source.Entries?.Where(e => !e.Included).Select(e => e.Path + ":" + e.Reason) ?? [])
                     .Concat(run.Source.Entries?.SelectMany(e => e.Occurrences.Where(o => !o.Approved).Select(o => e.Path + ":masked_content")) ?? [])
                     .Concat(run.Binding.Rules.Requests.Where(r => r.State == "Pending").Select(r => r.Path + ":context_pending")).Distinct().ToArray();

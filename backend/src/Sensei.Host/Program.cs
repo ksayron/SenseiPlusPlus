@@ -200,6 +200,7 @@ builder.Services
     .AddInterviewRealtime();
 
 builder.Services.AddGitLabIntegration();
+Sensei.Host.ExternalContext.ExternalContextEndpoints.AddExternalContext(builder.Services);
 builder.Services.AddCompanyModelConnections();
 
 builder.Services.AddHealthChecks()
@@ -207,6 +208,7 @@ builder.Services.AddHealthChecks()
 
 builder.Services.AddScoped<ILearningKnowledge, LearningKnowledgeAdapter>();
 builder.Services.AddScoped<Sensei.Modules.Interviews.Application.IInterviewLearningResources, InterviewLearningAdapter>();
+builder.Services.AddScoped<Sensei.Modules.Interviews.Application.IInterviewAccountAccess, InterviewAccountAccess>();
 builder.Services.AddScoped<Sensei.Modules.Evidence.Application.IEvidenceSourceAccess, EvidenceSourceAccess>();
 
 builder.Services.AddSenseiAuthentication(builder.Environment, builder.Configuration);
@@ -345,6 +347,7 @@ Sensei.Host.Onboarding.OnboardingEndpoints.MapCompanyOnboarding(app);
 
 app.MapOrganizationEndpoints();
 app.MapGitLabIntegration();
+Sensei.Host.ExternalContext.ExternalContextEndpoints.MapExternalContext(app);
 app.MapCompanyModelConnections();
 app.MapIdentityEndpoints();
 app.MapLearningEndpoints();

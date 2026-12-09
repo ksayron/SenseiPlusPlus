@@ -53,6 +53,7 @@ public sealed class FileAgentStore
     }
     public T? ReadDocument<T>(string relative) => Read<T>(relative);
     public IDisposable WorkModelLock(Guid id) => Acquire($"work-model-{id:N}.lock", "work_model_already_running");
+    public IDisposable ReportDeliveryLock(Guid id) => Acquire($"report-delivery-{id:N}.lock", "report_delivery_busy");
     public void WriteDocument<T>(string relative, T value) => Write(relative, value);
     private T? Read<T>(string relative)
     {

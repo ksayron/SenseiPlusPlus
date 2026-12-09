@@ -9,7 +9,10 @@ namespace Sensei.Client.Contracts;
 public sealed record ReportPresentation(string Title, string Summary);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FinalReportQuestion(string Id, Guid[] ConceptIds, string Prompt, string Answer,
-    double? Score, string Feedback, string Criterion);
+    double? Score, string Feedback, string Criterion,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? FollowsUpQuestionId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? AssistanceUsed = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? AnswerAware = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FinalReportFinding(string Id, string Path, int SourceLine, string Severity, string Message,
     string Reason, string SuggestedAction, string Confidence, string[] Limitations, string Resolution, string Explanation);
@@ -21,7 +24,9 @@ public sealed record WorkReportSubmission(Guid Id, int SchemaVersion, Guid Organ
     Guid RepositoryId, Guid CheckId, int CheckRevision, string Fingerprint, ReportPresentation Presentation,
     string Model, bool Assisted, bool AnswerAware, DateTimeOffset CompletedAt, FinalReportQuestion[] Questions,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Mode = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FinalReportReview? Review = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FinalReportReview? Review = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExternalContextSnapshot? ExternalContext = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? ContextWarningAccepted = null);
 public sealed record WorkReportReceipt(Guid Id, string Digest, string Path, DateTimeOffset SubmittedAt, DateTimeOffset DetailsExpireAt);
 
 public static class ReportCardContract
@@ -46,7 +51,7 @@ public static class ReportCardContract
         if (value is null || value.Id == Guid.Empty || value.CheckId != value.Id || value.SchemaVersion is not (1 or 2) ||
             value.OrganizationId == Guid.Empty || value.ProjectId == Guid.Empty || value.RepositoryId == Guid.Empty || value.CheckRevision < 1 ||
             value.Fingerprint is not { Length: 64 } || value.Fingerprint.Any(c => !Uri.IsHexDigit(c)) ||
-            value.Questions is not { Length: <= 8 } || value.Questions.Any(q => q is null) ||
+            value.Questions is not { Length: <= CodeQuizContract.MaximumQuestions } || value.Questions.Any(q => q is null) ||
             value.Questions.Select(q => q.Id).Distinct().Count() != value.Questions.Length)
             throw new ArgumentException("invalid_work_report");
         var hotfix = value.SchemaVersion == 2 && value.Mode == "HOTFIX";
@@ -56,6 +61,14 @@ public static class ReportCardContract
             !hotfix && (value.Questions.Length == 0 || value.CompletedAt == default || !Text(value.Model, 200)) ||
             value.Mode == "Reviewed" && value.Review is null)
             throw new ArgumentException("invalid_work_report");
+        if (value.ExternalContext is not null)
+        {
+            if (value.SchemaVersion != 2 || value.Mode is not ("Reviewed" or "HOTFIX")) throw new ArgumentException("invalid_work_report_context");
+            ExternalContextContract.Validate(value.ExternalContext);
+            if (value.ExternalContext.OrganizationId != value.OrganizationId || value.ExternalContext.ProjectId != value.ProjectId || value.ExternalContext.RepositoryId != value.RepositoryId)
+                throw new ArgumentException("invalid_work_report_context");
+        }
+        else if (value.ContextWarningAccepted is not null) throw new ArgumentException("invalid_work_report_context");
         ValidatePresentation(value.Presentation);
         if (value.Review is { } r)
         {

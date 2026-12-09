@@ -22,12 +22,13 @@ namespace Sensei.LocalAgent.Cli;
 public sealed class LocalAgentWebHost : IAsyncDisposable
 {
     private static readonly JsonSerializerOptions Wire = new(AgentJson.Options) { WriteIndented = false, RespectRequiredConstructorParameters = true };
-    private static readonly HashSet<string> Methods = ["state", "quiz.settings", "quiz.test", "quiz.preview", "quiz.inspect", "quiz.list", "quiz.generate", "quiz.get", "quiz.answers", "quiz.grade", "quiz.reassess", "quiz.sync", "auth.login", "auth.logout", "concepts", "review.list", "review.get", "review.start", "review.run", "review.resolve", "review.provide", "review.questions", "hotfix.list", "hotfix.get", "hotfix.start", "hotfix.update", "hotfix.preview", "hotfix.send", "report.get", "report.generate", "report.update", "report.preview", "report.send", "report.knowledge.connect", "report.knowledge.poll", "report.knowledge.assess", "report.knowledge.submit"];
+    private static readonly HashSet<string> Methods = ["state", "quiz.settings", "quiz.test", "quiz.preview", "quiz.inspect", "quiz.list", "quiz.generate", "quiz.get", "quiz.answers", "quiz.grade", "quiz.reassess", "quiz.sync", "auth.login", "auth.logout", "concepts", "context.saved", "context.reuse", "context.providers", "context.resolve", "context.capture", "context.check", "review.list", "review.get", "review.start", "review.run", "review.resolve", "review.provide", "review.questions", "hotfix.list", "hotfix.get", "hotfix.start", "hotfix.update", "hotfix.preview", "hotfix.send", "report.get", "report.generate", "report.update", "report.preview", "report.send", "report.knowledge.connect", "report.knowledge.poll", "report.knowledge.assess", "report.knowledge.submit"];
     private readonly WebApplication app;
     private readonly AgentOperations operations;
     private readonly Func<bool, string> currentAccount;
     private readonly ConcurrentDictionary<Guid, Operation> jobs = new();
     private readonly CancellationTokenSource lifetime = new();
+    private Task? deliveryPump;
     private readonly SemaphoreSlim mutations = new(1);
     private readonly object launchLock = new();
     private readonly string accessToken = Token();
@@ -98,7 +99,7 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
         {
             var request = await JsonSerializer.DeserializeAsync<Query>(context.Request.Body, Wire, context.RequestAborted) ?? throw new AgentException("invalid_request");
             var readMethod = request.Method.StartsWith("work.", StringComparison.Ordinal) ? request.Method[5..] : request.Method;
-            if (readMethod is not ("review.list" or "review.get" or "hotfix.list" or "hotfix.get" or "report.get" or "state" or "quiz.settings" or "quiz.preview" or "quiz.inspect" or "quiz.list" or "quiz.get")) throw new AgentException("invalid_request");
+            if (readMethod is not ("context.saved" or "context.providers" or "context.check" or "review.list" or "review.get" or "hotfix.list" or "hotfix.get" or "report.get" or "state" or "quiz.settings" or "quiz.preview" or "quiz.inspect" or "quiz.list" or "quiz.get")) throw new AgentException("invalid_request");
             await context.Response.WriteAsJsonAsync(await dispatcher.Dispatch(request.Method, request.Params, context.RequestAborted), Wire);
         });
         app.MapPost("/api/v1/operations", async (HttpContext context) =>
@@ -130,13 +131,28 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
         app.MapGet("/", () => Results.File(Path.Combine(assets, "index.html"), "text/html"));
         await app.StartAsync(ct);
         host.Address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single().TrimEnd('/');
+        host.deliveryPump = host.ResumeDeliveries();
         return host;
+    }
+
+    private async Task ResumeDeliveries()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
+        try
+        {
+            do
+            {
+                try { await operations.RetryWorkDeliveries(lifetime.Token); }
+                catch (Exception e) when (e is AgentException or TransportException or HttpRequestException or IOException) { }
+            } while (await timer.WaitForNextTickAsync(lifetime.Token));
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
     }
 
     private async Task Execute(Operation job)
     {
         var method = job.Method.StartsWith("work.", StringComparison.Ordinal) ? job.Method[5..] : job.Method;
-        var mutates = method is not ("review.list" or "review.get" or "hotfix.list" or "hotfix.get" or "report.get" or "state" or "quiz.settings" or "quiz.preview" or "quiz.inspect" or "quiz.list" or "quiz.get" or "concepts");
+        var mutates = method is not ("context.saved" or "context.providers" or "context.check" or "review.list" or "review.get" or "hotfix.list" or "hotfix.get" or "report.get" or "state" or "quiz.settings" or "quiz.preview" or "quiz.inspect" or "quiz.list" or "quiz.get" or "concepts");
         var held = false;
         try
         {
@@ -196,6 +212,7 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await lifetime.CancelAsync();
+        if (deliveryPump is not null) await deliveryPump;
         await Task.WhenAll(jobs.Values.Select(j => j.Task ?? Task.CompletedTask));
         await app.StopAsync(); await app.DisposeAsync();
         foreach (var job in jobs.Values) job.Cancel.Dispose();

@@ -68,6 +68,7 @@ public sealed class GitLabIntegrationTests(PostgreSqlFixture fixture)
                 Assert.Equal("gavriki/sensei-integration-demo", body.GetProperty("variables").GetProperty("path").GetString());
                 return Json(new { data = new { currentUser = new { id = $"gid://gitlab/User/{user}", active = Active }, project = new { id = $"gid://gitlab/Project/{ProjectId}", userPermissions = new { downloadCode = Download } } } });
             }
+            if (path == $"/api/v4/projects/{ProjectId}") return Json(new { http_url_to_repo = "https://gitlab.com/gavriki/sensei-integration-demo.git", ssh_url_to_repo = "git@gitlab.com:gavriki/sensei-integration-demo.git" });
             Assert.Equal($"/api/v4/projects/{ProjectId}/members/all/{user}", path);
             // The effective-membership endpoint is used for both direct and inherited/group access.
             return Member ? Json(new { id = user, state = "active", expires_at = (string?)null }) : Json(new { message = "404" }, HttpStatusCode.NotFound);

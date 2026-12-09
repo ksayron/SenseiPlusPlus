@@ -193,3 +193,13 @@ summary { cursor: pointer; font-weight: 800; padding: .5rem 0; }
 @media (max-width: 600px) { .report-metadata { grid-template-columns: minmax(0, 1fr); } .report-metadata dd + dt { margin-top: .5rem; } }
 .report-attributes { margin-block: 1.25rem; min-width: 0; }
 .report-payload { max-width: 100%; max-height: 28rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: .75rem; background: var(--canvas); border: 1px solid var(--line); border-radius: 12px; }
+
+.external-context { margin-block: 1.5rem; padding-block: 1rem; border-block: 1px solid var(--line); min-width: 0; }
+.external-context label { display: grid; gap: .35rem; margin-block: .75rem; }
+.external-context input:not([type=checkbox]), .external-context select, .external-context textarea { width: 100%; min-width: 0; }
+.external-context form { display: flex; align-items: end; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+.external-context form label { flex: 1 1 16rem; margin: 0; }
+.external-context-source { padding-block: .75rem; border-top: 1px solid var(--line); }
+.external-context .external-context-select { display: flex; align-items: center; gap: .5rem; }
+.external-context a, .external-context p { overflow-wrap: anywhere; }
+.external-context pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow: auto; padding: .75rem; background: var(--surface); }

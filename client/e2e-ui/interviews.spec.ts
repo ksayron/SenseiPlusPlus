@@ -7,14 +7,16 @@ const id = 'fe760f41-45e8-488a-91cf-aabac9db3167'
 const qid = 'a108567e-ecab-4708-8fe3-052d6b2c76f8'
 const question = { id: qid, parentId: null, position: 0, topic: 'async', prompt: 'Explain async/await and cancellation.', answer: '', assisted: false, assessmentPending: false, rubric: 'Await does not block a thread during asynchronous I/O. Cancellation is cooperative.', explanation: 'Separate waiting from doing work.' }
 function data(mode: 'Text' | 'Human' | 'Voice' = 'Text') { return { id, mode, targetKind: 'Role', target: 'Junior C# / .NET backend developer', level: 'junior', language: 'en', planVersion: 'fixture-v1', status: 'Active', createdAt: '2026-11-28T14:00:00Z', version: 1, activeQuestionId: qid, followupRound: false, failure: null as string | null, coverage: 'Reviewed C#/.NET question pack.', questions: [structuredClone(question)], turns: [] as { id: string; questionId: string; speaker: string; text: string; createdAt: string }[], feedback: [] as { questionId: string; score: number; summary: string; evidence: string; nextStep: string; followup: string; model: string }[] } }
-async function fixtures(page: Page, mode: 'Text' | 'Human' | 'Voice' = 'Text') {
-  const state = data(mode); const requests: { action: string; body: Record<string, unknown> }[] = []; let authReads = 0; let guestEnded = false; let exists = false
-  const view = (guest = false) => ({ ...state, questions: state.questions.map(q => ({ ...q, rubric: guest || state.status === 'Completed' ? q.rubric : null, explanation: guest || state.status === 'Completed' ? q.explanation : null })), feedback: guest || state.status === 'Completed' ? state.feedback : [] })
+async function fixtures(page: Page, mode: 'Text' | 'Human' | 'Voice' = 'Text', work = false, eligible = true) {
+  const state = { ...data(mode), ownerIsInterviewer: work }; const requests: { action: string; body: Record<string, unknown> }[] = []; let authReads = 0; let guestEnded = false; let exists = false
+  const view = (guest = false) => ({ ...state, questions: state.questions.map(q => ({ ...q, rubric: guest !== work || !work && state.status === 'Completed' ? q.rubric : null, explanation: guest !== work || !work && state.status === 'Completed' ? q.explanation : null })), feedback: guest !== work || !work && state.status === 'Completed' ? state.feedback : [] })
   await page.route('**/health', route => route.fulfill({ json: { status: 'Healthy' } }))
   await page.route('**/api/v1/**', async route => {
     const path = new URL(route.request().url()).pathname.replace(/\/$/, ''); const method = route.request().method()
-    if (path === '/api/v1/auth/me') { authReads++; return route.fulfill({ json: { id: '38c9c405-e215-4376-879a-e4ede44ca3fa', email: 'practice@example.test', displayName: 'Interview tester' } }) }
+    if (path === '/api/v1/auth/me') { authReads++; return route.fulfill({ json: { id: '38c9c405-e215-4376-879a-e4ede44ca3fa', email: 'practice@example.test', displayName: 'Interview tester', accountType: work ? 'Work' : 'Personal' } }) }
+    if (path === '/api/v1/profile') return route.fulfill({ status: 404, json: { title: 'No profile in this fixture' } })
     if (path === '/api/v1/auth/csrf') return route.fulfill({ json: { token: 'csrf-fixture' } })
+    if (path === '/api/v1/interviews/access') return route.fulfill({ json: { canConduct: eligible } })
     if (path === '/api/v1/interviews/runtimes') return route.fulfill({ json: { languageModel: false, transcription: false, speech: false, profile: 'fixture', detail: 'Test fixture' } })
     if (path === '/api/v1/interviews' && method === 'GET') return route.fulfill({ json: { items: exists ? [state] : [] } })
     if (path === '/api/v1/interviews' && method === 'POST') { const setup = route.request().postDataJSON(); Object.assign(state, setup); exists = true; requests.push({ action: 'create', body: setup }); return route.fulfill({ status: 201, json: view() }) }
@@ -40,6 +42,69 @@ async function fixtures(page: Page, mode: 'Text' | 'Human' | 'Voice' = 'Text') {
   })
   return { state, requests, authReads: () => authReads, endGuest: () => { guestEnded = true } }
 }
+
+for (const language of ['en', 'ru'] as const) {
+  test(`Work interviewer uses video setup and private guidance in ${language}`, async ({ page }, info) => {
+    const f = await fixtures(page, 'Human', true)
+    await page.goto('/interviews')
+    await selectInterfaceLanguage(page, language)
+    const ru = language === 'ru'
+    await page.getByRole('button', { name: ru ? 'Подготовить интервью' : 'Prepare an interview', exact: true }).click()
+    await expect(page.getByRole('radio')).toHaveCount(0)
+    await expect(page.getByText(ru ? 'Письменная тренировка' : 'Written practice', { exact: true })).toHaveCount(0)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.screenshot({ animations: 'disabled', path: `test-results/interviews/${info.project.name}-work-setup-${language}.png`, fullPage: true })
+    await page.getByRole('button', { name: ru ? 'Начать интервью' : 'Start interview', exact: true }).click()
+    await expect(page.getByRole('heading', { name: ru ? 'Комната интервьюера' : 'Interviewer room', exact: true })).toBeVisible()
+    expect(f.requests.find(r => r.action === 'create')?.body.mode).toBe('Human')
+    await expect(page.getByRole('heading', { name: ru ? 'Пригласить кандидата' : 'Invite a candidate', exact: true })).toBeVisible()
+    await expect(page.getByText(question.rubric, { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: ru ? 'Отправить ответ' : 'Send answer', exact: true })).toHaveCount(0)
+    await page.getByRole('button', { name: ru ? 'Создать приглашение' : 'Create invitation', exact: true }).click()
+    await expect(page.getByLabel(ru ? 'Ссылка приглашения' : 'Invitation link')).toHaveValue(new RegExp(`/candidate-interview-room/${id}#invite=`))
+    await page.getByLabel(ru ? 'Ваше наблюдение для итогового разбора' : 'Your observation for the final review').fill('Private interviewer note')
+    await page.getByRole('button', { name: ru ? 'Сохранить наблюдение' : 'Save observation', exact: true }).click()
+    expect(f.requests.some(r => r.action === 'observation')).toBe(true)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.screenshot({ animations: 'disabled', path: `test-results/interviews/${info.project.name}-work-room-${language}.png`, fullPage: true })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+    await page.getByRole('button', { name: ru ? 'Завершить интервью; отметить остальные вопросы пропущенными' : 'Finish interview; mark remaining questions skipped', exact: true }).click()
+    await expect(page.getByText(ru ? 'Разбор ИИ по ответам кандидата. Сохранённые результаты доступны только интервьюеру.' : 'AI feedback on the candidate’s answers. Saved results are visible only to you.', { exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: ru ? 'Что потренировать дальше' : 'What to practise next', exact: true })).toHaveCount(0)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.screenshot({ animations: 'disabled', path: `test-results/interviews/${info.project.name}-work-review-${language}.png`, fullPage: true })
+  })
+
+  test(`invited candidate answers without private guidance in ${language}`, async ({ page }, info) => {
+    const f = await fixtures(page, 'Human', true)
+    await page.goto(`/candidate-interview-room/${id}#invite=${'b'.repeat(64)}`)
+    await selectInterfaceLanguage(page, language)
+    const ru = language === 'ru'
+    await expect(page.getByText(ru ? /Стенограмма и разбор ИИ сохраняются у интервьюера/ : /The interviewer retains the transcript and AI feedback/)).toBeVisible()
+    await page.getByRole('button', { name: ru ? 'Войти как кандидат' : 'Join as candidate', exact: true }).click()
+    await expect(page.getByRole('heading', { name: ru ? 'Комната кандидата' : 'Candidate room', exact: true })).toBeVisible()
+    expect(f.authReads()).toBe(0)
+    await expect(page.getByText(question.rubric, { exact: true })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: ru ? 'План вопросов' : 'Question guide', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: ru ? 'Создать приглашение' : 'Create invitation', exact: true })).toHaveCount(0)
+    await page.getByLabel(ru ? 'Или напишите ответ' : 'Or type your answer').fill('Await does not block a thread.')
+    await page.getByRole('button', { name: ru ? 'Отправить ответ' : 'Send answer', exact: true }).click()
+    expect(f.requests.some(r => r.action === 'turn' && r.body.text === 'Await does not block a thread.')).toBe(true)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.screenshot({ animations: 'disabled', path: `test-results/interviews/${info.project.name}-candidate-${language}.png`, fullPage: true })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+    f.endGuest()
+    await expect(page.getByRole('heading', { name: ru ? 'Доступ кандидата завершён' : 'Candidate access has ended', exact: true })).toBeVisible({ timeout: 7000 })
+  })
+}
+
+test('developer-only Work account has no Interviews tab or direct interview screen', async ({ page }) => {
+  await fixtures(page, 'Human', true, false)
+  await page.goto(`/interviews/${id}`)
+  await expect(page).toHaveURL(/\/learn$/)
+  await expect(page.getByRole('link', { name: 'Interviews', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Interviewer room', exact: true })).toHaveCount(0)
+})
 
 test('setup preserves all entry points, formats and independent interview language', async ({ page }, info) => {
   const fixture = await fixtures(page)

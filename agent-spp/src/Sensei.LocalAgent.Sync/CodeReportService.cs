@@ -16,6 +16,7 @@ public sealed class CodeReportService(FileAgentStore store, SubmissionService su
     HttpMessageHandler? handler = null)
 {
     private readonly WorkKnowledgeConnectionService knowledge = new(store, handler);
+    private WorkReportOutbox Outbox => new(store, submissions, handler);
     private CodeReviewService Reviews => new(store, submissions, quiz);
     private static string File(Guid id) => $"code-report-{id:N}.protected";
     private static string Content(CodeQuizSession s) => ReportCardContract.Digest(new { s.Id, s.Fingerprint, s.Questions, s.CompletedAt, s.Assisted, s.Work });
@@ -46,18 +47,20 @@ public sealed class CodeReportService(FileAgentStore store, SubmissionService su
         Bound(s);
         var d = store.WithLock(() => store.ReadDocument<CodeReportDraft>(File(s.Id)));
         if (d is not null) d = Load(s);
+        var delivery = s.Work is null ? null : Outbox.Get(s.Id);
+        if (d is not null && delivery is not null) d = d with { WorkAttempted = true, WorkReceipt = delivery.Receipt ?? d.WorkReceipt };
         var k = s.Work is null ? null : Connection(s.Id);
-        return new { draft = d, personalImport = s.Receipt, personalUpdates = s.ExperienceUpdates,
+        return new { draft = d, delivery, personalImport = s.Receipt, personalUpdates = s.ExperienceUpdates,
             authorizationUrl = k is null ? null : new Uri(new Uri(k.Server), k.Request.AuthorizationPath).AbsoluteUri,
             authorizationExpiresAt = k?.Request.ExpiresAt, authorized = k?.Snapshot is not null,
             privateReport = k?.Outputs?.PrivateReport, privateDigest = k?.Outputs is null ? null : WorkKnowledgeContract.Digest(k.Outputs.PrivateReport),
             privateReceipt = k?.Receipt };
     }
-    private async Task Current(CodeQuizSession s, CancellationToken ct)
+    private async Task Current(CodeQuizSession s, CancellationToken ct, bool requireWorkAccess = true)
     {
         Bound(s);
         if (s.SourcePreview is null) throw new AgentException("report_original_preview_required");
-        var now = await quiz.Preview(s.Root, ct, s.SourcePreview.Review);
+        var now = await quiz.Preview(s.Root, ct, s.SourcePreview.Review, requireWorkAccess);
         if (now.Fingerprint != s.Fingerprint) throw new AgentException("stage_changed_preview_again");
         if (s.ReviewRunId is { } review && quiz.Sessions(s.Root).Any(x => x.ReviewRunId == review && x.Id != s.Id && x.CompletedAt is not null && x.CreatedAt > s.CreatedAt))
             throw new AgentException("report_final_attempt_required");
@@ -101,8 +104,12 @@ public sealed class CodeReportService(FileAgentStore store, SubmissionService su
         var excluded = s.Work is null ? Array.Empty<string>() : new[] { s.Work.Repository.ProjectName, s.Work.Repository.Name };
         if (excluded.Any(x => x.Length >= 3 && (p.Title + " " + p.Summary).Contains(x, StringComparison.OrdinalIgnoreCase)) || SecretGuard.Contains(p.Title + " " + p.Summary))
             throw new AgentException("private_feedback_contains_work_context");
-        if (ContainsSource(s, p.Title + "\n" + p.Summary)) throw new AgentException("private_feedback_contains_work_context");
+        if (ContainsSource(s, p.Title + "\n" + p.Summary) || ContainsExternal(s, p.Title + "\n" + p.Summary)) throw new AgentException("private_feedback_contains_work_context");
     }
+    private static bool ContainsExternal(CodeQuizSession s, string narrative) =>
+        (s.Work?.ExternalContext?.Sources ?? []).Any(x => narrative.Contains(x.Url, StringComparison.OrdinalIgnoreCase) ||
+            x.Title.Length >= 8 && narrative.Contains(x.Title, StringComparison.OrdinalIgnoreCase) ||
+            x.Text.Split('\n').Select(line => line.Trim()).Any(line => line.Length >= 32 && narrative.Contains(line, StringComparison.Ordinal)));
     private static bool ContainsSource(CodeQuizSession s, string narrative) =>
         (s.SourcePreview?.SourceText ?? "").Split('\n').Select(x => x.Trim().TrimStart('+', '-').Trim())
             .Any(line => line.Length >= 32 && narrative.Contains(line, StringComparison.Ordinal));
@@ -117,7 +124,7 @@ public sealed class CodeReportService(FileAgentStore store, SubmissionService su
         var d = Load(s);
         if (d.Version != version) throw new AgentException("report_preview_changed");
         DraftPresentation(work); DraftPresentation(personal);
-        if (d.WorkAttempted && d.Work != work || (d.PersonalAttempted || s.Receipt is not null || Connection(s.Id)?.Receipt is not null) && d.Personal != personal)
+        if ((d.WorkAttempted || Outbox.Get(s.Id) is not null) && d.Work != work || (d.PersonalAttempted || s.Receipt is not null || Connection(s.Id)?.Receipt is not null) && d.Personal != personal)
             throw new AgentException("report_not_editable");
         if (d.Work == work && d.Personal == personal) return View(s);
         Save(d with { Work = work, Personal = personal, Version = d.Version + 1,
@@ -130,8 +137,10 @@ public sealed class CodeReportService(FileAgentStore store, SubmissionService su
         var payload = new WorkReportSubmission(s.Id, s.ReviewRunId is null ? 1 : 2, w.Repository.OrganizationId, w.Repository.ProjectId,
             w.Repository.RepositoryId, s.Id, s.Revision, s.Fingerprint, d.Work, s.Model, s.Assisted,
             s.ReplacesId is not null, s.CompletedAt!.Value, s.Questions.Select(q => new FinalReportQuestion(q.Id,
-                CodeQuizContract.Concepts(q), q.Prompt, q.Answer, q.Score, q.Feedback, q.Rubric)).ToArray(),
-            s.ReviewRunId is null ? null : "Reviewed", s.ReviewRunId is { } reviewId ? Reviews.Projection(reviewId) : null);
+                CodeQuizContract.Concepts(q), q.Prompt, q.Answer, q.Score, q.Feedback, q.Rubric,
+                q.FollowsUpQuestionId, q.AssistanceUsed, q.AnswerAware)).ToArray(),
+            s.ReviewRunId is null ? null : "Reviewed", s.ReviewRunId is { } reviewId ? Reviews.Projection(reviewId) : null,
+            w.ExternalContext, w.ExternalContext is null ? null : true);
         ReportCardContract.Validate(payload);
         var text = JsonSerializer.Serialize(payload, ReportCardContract.Json);
         if (SecretGuard.Contains(text)) throw new AgentException("work_report_contains_prohibited_content");
@@ -144,6 +153,8 @@ public sealed class CodeReportService(FileAgentStore store, SubmissionService su
     public async Task<object> Preview(CodeQuizSession s, string destination, CancellationToken ct)
     {
         var d = Load(s);
+        if (destination == "Work" && Outbox.Get(s.Id) is { } queued)
+            return new { payload = queued.Payload, digest = queued.Digest };
         // A dispatched payload may already be stored remotely. Recovery must show that exact
         // payload even after local Git changes, without generating a new submission.
         if (destination == "Work" && d.WorkAttempted && d.WorkPreview is not null)
@@ -152,8 +163,10 @@ public sealed class CodeReportService(FileAgentStore store, SubmissionService su
         if (destination == "Work")
         {
             if (s.ReviewRunId is { } reviewId) await Reviews.RequireReady(reviewId, ct);
+            var freshness = s.Work is null ? null : await quiz.WorkAdapter.ExternalContext.Check(s.Work, ct);
+            if (freshness is { Accessible: false }) throw new AgentException("external_context_access_unavailable");
             var payload = Build(s, d); Save(d with { WorkPreview = payload }, d);
-            return new { payload, digest = ReportCardContract.Digest(payload) };
+            return new { payload, digest = ReportCardContract.Digest(payload), contextFreshness = freshness };
         }
         if (destination != "Personal" || s.Work is not null) throw new AgentException("invalid_report_destination");
         Portable(s, d.Personal); s = quiz.SetPresentation(s, d.Personal);
@@ -171,28 +184,19 @@ public sealed class CodeReportService(FileAgentStore store, SubmissionService su
         }
         if (destination != "Work" || d.WorkPreview is null || ReportCardContract.Digest(d.WorkPreview) != digest) throw new AgentException("report_preview_changed");
         if (d.WorkReceipt is not null) return View(s);
-        if (!d.WorkAttempted)
+        if (!d.WorkAttempted && Outbox.Get(s.Id) is null)
         {
-            await Current(s, ct);
+            await Current(s, ct, requireWorkAccess: false);
             if (s.ReviewRunId is { } reviewId)
             {
-                await Reviews.RequireReady(reviewId, ct);
                 if (ReportCardContract.Digest(Reviews.Projection(reviewId)) != ReportCardContract.Digest(d.WorkPreview.Review)) throw new AgentException("report_preview_changed");
                 Reviews.Freeze(reviewId, d.WorkPreview.Review!.Revision);
             }
         }
+        Outbox.Enqueue(s.Root, d.WorkPreview, s.OwnerId, s.Issuer, legacyAttempt: d.WorkAttempted);
         Save(d with { WorkAttempted = true }, d);
-        d = d with { WorkAttempted = true };
-        var connection = await submissions.ActiveWork(ct);
-        Bound(s);
-        using var client = handler is null ? new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) : new HttpClient(handler, false);
-        client.BaseAddress = AgentConnection.Server(connection.Issuer, connection.AllowInsecureLoopback);
-        client.Timeout = TimeSpan.FromSeconds(30); client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", connection.AccessToken);
-        using var response = await client.PostAsJsonAsync("api/v1/agent/work/reports", d.WorkPreview, ReportCardContract.Json, ct);
-        if (!response.IsSuccessStatusCode) throw new AgentException(response.StatusCode == System.Net.HttpStatusCode.Forbidden ? "work_report_sign_in_again_required" : "work_report_send_failed");
-        var receipt = await response.Content.ReadFromJsonAsync<WorkReportReceipt>(ReportCardContract.Json, ct) ?? throw new AgentException("invalid_report_receipt");
-        if (receipt.Id != s.Id || receipt.Digest != digest || receipt.Path != $"/work?project={s.Work!.Repository.ProjectId}&report={s.Id}") throw new AgentException("invalid_report_receipt");
-        Bound(s); Save(d with { WorkReceipt = receipt }, d); return View(s);
+        await Outbox.Dispatch(s.Id, ct);
+        return View(s);
     }
     public async Task<object> ConnectKnowledge(CodeQuizSession s, CancellationToken ct)
     {
@@ -211,7 +215,7 @@ public sealed class CodeReportService(FileAgentStore store, SubmissionService su
         if (prior.Outputs is not null)
         {
             var status = await knowledge.Status(s.Id, ct);
-            if (status?.State == "Applied") return View(s);
+            if (status?.State is "Applied" or "HistoryOnly") return View(s);
             if (status is not null && status.State != "Pending") throw new AgentException("knowledge_report_inactive");
         }
         var saved = await knowledge.Snapshot(s.Id, refresh, ct);
@@ -226,13 +230,25 @@ public sealed class CodeReportService(FileAgentStore store, SubmissionService su
         var evidence = attempts.SelectMany((a, index) => a.Questions.SelectMany(q => CodeQuizContract.Concepts(q).Where(ids.Contains)
             .Select(id => new WorkConceptEvidence(id, d.ConceptNames?.GetValueOrDefault(id) ?? "Concept", q.Rubric,
                 q.Score is null ? "Unassessed" : q.Score >= 1 ? "Correct" : q.Score > 0 ? "Partial" : "Incorrect",
-                q.Feedback, a.Assisted ? "AssistanceUsed" : "None", a.ReplacesId is not null, index + 1)))).ToArray();
+                q.Feedback, (q.AssistanceUsed ?? a.Assisted) ? "AssistanceUsed" : "None",
+                q.AnswerAware ?? a.ReplacesId is not null, index + 1, FreshCase: q.FollowsUpQuestionId is not null)))).ToArray();
         var frozen = JsonSerializer.SerializeToElement(new { s.Id, d.Work, s.CompletedAt }, ReportCardContract.Json);
         var outputs = await WorkKnowledgeAssessment.Finish(frozen, snapshot, evidence, s.Id, (prior.Outputs?.PrivateReport.Revision ?? 0) + 1, null,
             (instruction, data, token) => quiz.CompleteReport(s, instruction, data, token), ct,
             [s.Work.Repository.ProjectName, s.Work.Repository.Name]);
         Portable(s, d.Personal);
-        outputs = outputs with { PrivateReport = outputs.PrivateReport with { Presentation = d.Personal } };
+        if (outputs.PrivateReport.Concepts.Any(x => ContainsExternal(s, x.Feedback))) throw new AgentException("private_feedback_contains_work_context");
+        var activities = new List<WorkEvidenceFact>();
+        if (s.Questions.Any(x => !string.IsNullOrWhiteSpace(x.Feedback))) activities.Add(new("ExplanationReceived", "Unknown", "Unspecified", false));
+        if (s.Assisted) activities.Add(new("ModelAssistance", "Unknown", "AssistanceUsed", s.ReplacesId is not null));
+        if (s.ReviewRunId is { } runId)
+        {
+            var resolutions = Reviews.Get(runId).Resolutions ?? [];
+            if (resolutions.Any(x => x.State == "Fixed")) activities.Add(new("CorrectionReported", "Unknown", "Unspecified", false));
+            if (resolutions.Any(x => x.State == "Disputed")) activities.Add(new("FindingRejected", "Unknown", "Unspecified", false));
+        }
+        outputs = outputs with { PrivateReport = outputs.PrivateReport with { Presentation = d.Personal, Activities = activities.ToArray() } };
+        WorkKnowledgeContract.ValidateAgainst(outputs.PrivateReport, snapshot);
         Bound(s); knowledge.SaveOutputs(s.Id, outputs); return View(s);
     }
     public async Task<object> SubmitKnowledge(CodeQuizSession s, string digest, CancellationToken ct)

@@ -33,6 +33,7 @@ const router = createBrowserRouter([
   { path: '/company/verify/:id', element: <AuthGate><CompanyTokenPage /></AuthGate> },
   { path: '/auth/result', element: <ExternalAuthenticationResult /> },
   { path: '/interview-room/:id', element: <GuestInterviewPage /> },
+  { path: '/candidate-interview-room/:id', element: <GuestInterviewPage candidate /> },
   { path: '/agent/authorize', element: <AuthGate><PersonalRoute><AgentConsentPage /></PersonalRoute></AuthGate> },
   { path: '/agent/work/authorize', element: <AuthGate><AgentConsentPage work /></AuthGate> },
   { path: '/connections', element: <ConnectionsRedirect /> },

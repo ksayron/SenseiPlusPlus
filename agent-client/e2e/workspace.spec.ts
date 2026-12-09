@@ -1,11 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
-import type { Quiz, ReviewRun, HotfixDraft } from '../src/api'
+import type { Quiz, ReviewRun, HotfixDraft, ExternalContextSnapshot, ExternalContextSource } from '../src/api'
+import { readFileSync } from 'node:fs'
+const ruMessages: Record<string, string> = JSON.parse(readFileSync(new URL('../src/i18n/ru.json', import.meta.url), 'utf8'))
 
 const root = 'D:\\Projects\\Orders'
 const source = 'diff --git a/Batch.cs b/Batch.cs\n--- a/Batch.cs\n+++ b/Batch.cs\n@@ -1,3 +1,7 @@\n+public async Task ProcessBatch(CancellationToken token)\n+{\n+    await using var scope = services.CreateAsyncScope();\n+    var worker = scope.ServiceProvider.GetRequiredService<BatchWorker>();\n+    await worker.Run(token);\n+}'
 function quiz(): Quiz { return { id: '5b4cbab5-a79f-4645-9024-09059893c057', title: 'Batch processing scope', fingerprint: 'a'.repeat(64), model: 'Codex CLI', assisted: false, revision: 1, createdAt: '2026-12-06T09:00:00Z', completedAt: null, receipt: null, sourcePreview: { root, fingerprint: 'a'.repeat(64), files: ['Batch.cs'], sourceText: source }, questions: ['Why is a scope created for each batch?', 'When is the worker disposed?', 'What happens when processing is cancelled?', 'What changes if the worker becomes a singleton?'].map((prompt, i) => ({ id: String(i + 1), conceptId: 'topic', prompt, codeReference: '+    await using var scope = services.CreateAsyncScope();', answer: '', score: null, rubric: null, feedback: null })) } }
-async function fixture(page: Page, options: { conflict?: boolean; failGrade?: boolean; initial?: boolean; work?: boolean; failSecondPreview?: boolean; modelEnabled?: boolean; signedIn?: boolean; legacyRemotes?: boolean; review?: boolean; staleGeneration?: boolean; failKnowledge?: boolean; findings?: boolean } = {}) {
+async function fixture(page: Page, options: { conflict?: boolean; failGrade?: boolean; initial?: boolean; work?: boolean; failSecondPreview?: boolean; modelEnabled?: boolean; signedIn?: boolean; legacyRemotes?: boolean; review?: boolean; staleGeneration?: boolean; failKnowledge?: boolean; findings?: boolean; questionCount?: number; followup?: boolean; queued?: boolean; context?: boolean } = {}) {
   let current = quiz(), generated = !!options.initial, previews = 0
+  if (options.questionCount) current.questions = current.questions.slice(0, options.questionCount)
   const recipient = { repository: { organizationId: 'company', projectId: 'project', projectName: 'Orders team', repositoryId: 'repository', name: 'Orders', remote: 'https://gitlab.com/company/orders.git' }, model: { endpoint: 'https://model.example/v1/chat/completions', model: 'Company model', recipientRevision: 1, enabled: true }, rulesRevision: 3, matchedRemotes: ['upstream'] }
   if (options.work) current = { ...current, work: recipient, sourcePreview: { ...current.sourcePreview!, workTargets: [recipient], workRemotes: options.legacyRemotes ? undefined : [{ name: 'origin', identities: ['gitlab.com/fork/orders'], hasUnsupportedAddress: false }, { name: 'upstream', identities: ['gitlab.com/company/orders'], hasUnsupportedAddress: false }] } }
   if (options.review) current.sourcePreview = { ...current.sourcePreview!, complete: false, payloadDigest: 'safe-digest',
@@ -13,8 +16,10 @@ async function fixture(page: Page, options: { conflict?: boolean; failGrade?: bo
     sourceText: source + '\n+token=***\n+token=***',
     entries: [{ path: 'Batch.cs', included: true, reason: null, occurrences: [{ id: 'first', line: 11, kind: 'sensitive_value', approved: false }, { id: 'second', line: 12, kind: 'sensitive_value', approved: false }] }, { path: 'logo.png', included: false, reason: 'binary', occurrences: [] }] }
   let reviewRun: ReviewRun | null = null, hotfix: HotfixDraft | null = null
+  const contextSource: ExternalContextSource = { reference: { provider: 'gitlab', instanceId: '00000000-0000-0000-0000-000000000000', containerId: '700', kind: 'issue', resourceId: '1' }, url: 'https://gitlab.company.test/gitlab/company/orders/-/issues/1', title: 'Order batch requirements', author: 'project-lead', revision: 'revision-one', fetchedAt: '2026-12-08T10:00:00Z', text: 'Use a new scope for every batch.\nPreserve cancellation and authorization.', hash: 'a'.repeat(64), limitations: [] }
+  let contextSnapshot: ExternalContextSnapshot | null = null
   const operations = new Map<string, unknown>()
-  let reports = { draft: null as null | { version: number; work: { title: string; summary: string }; personal: { title: string; summary: string }; workAttempted: boolean; personalAttempted: boolean; workReceipt: { path: string } | null }, personalImport: null as Quiz['receipt'], personalUpdates: [{ conceptId: 'topic', previousValue: .4, newValue: .5, feedback: 'Scope ownership is identified.', assistance: 'None', answerAware: false, state: 'Changed' }], authorized: false, authorizationUrl: null, authorizationExpiresAt: null, privateReport: null, privateDigest: null, privateReceipt: null }
+  let reports = { delivery: null as null | { state: string; confirmedAt: string; error: string | null }, draft: null as null | { version: number; work: { title: string; summary: string }; personal: { title: string; summary: string }; workAttempted: boolean; personalAttempted: boolean; workReceipt: { path: string } | null }, personalImport: null as Quiz['receipt'], personalUpdates: [{ conceptId: 'topic', previousValue: .4, newValue: .5, feedback: 'Scope ownership is identified.', assistance: 'None', answerAware: false, state: 'Changed' }], authorized: false, authorizationUrl: null, authorizationExpiresAt: null, privateReport: null, privateDigest: null, privateReceipt: null }
   await page.route('**/api/v1/**', async route => {
     const path = new URL(route.request().url()).pathname
     const body = route.request().postDataJSON() ?? {}
@@ -32,6 +37,8 @@ async function fixture(page: Page, options: { conflict?: boolean; failGrade?: bo
         if (body.method === 'hotfix.get') value = hotfix
         if (body.method === 'quiz.list') value = generated ? [current] : []
         if (body.method === 'quiz.get') value = current
+        if (body.method === 'context.saved') value = []
+        if (body.method === 'context.providers') value = options.context ? [{ provider: 'gitlab', instanceId: contextSource.reference.instanceId, instance: 'https://gitlab.company.test/gitlab', kinds: ['issue', 'discussion', 'wiki', 'document'] }] : []
         if (body.method === 'report.get') value = reports
         if (body.method === 'quiz.inspect') {
           expect(body.params.occurrenceId).toBe('first')
@@ -54,17 +61,23 @@ async function fixture(page: Page, options: { conflict?: boolean; failGrade?: bo
       } else if (path.endsWith('/operations')) {
         let error: string | null = null
         let result: unknown = null
+        if (body.method === 'context.resolve') result = [contextSource]
+        if (body.method === 'context.capture') {
+          expect(body.params.capture.sources[0].expectedHash).toBe(contextSource.hash)
+          contextSnapshot = { id: 'approved-context', ownerId: 'owner', organizationId: 'company', projectId: 'project', repositoryId: 'repository', approvedAt: '2026-12-08T10:01:00Z', sources: [contextSource] }; result = contextSnapshot
+        }
         if (body.method === 'review.start') {
-          reviewRun = { id: 'review-fixture', root, source: current.sourcePreview!, binding: { ...recipient, rules: { requests: [], limitations: [] } }, state: 'Prepared', revision: 1, createdAt: new Date().toISOString(), completedAt: null, error: null, findings: null, resolutions: null, limitations: null, quizId: null, frozen: false }; result = reviewRun
+          if (contextSnapshot) expect(body.params.contextId).toBe(contextSnapshot.id)
+          reviewRun = { id: 'review-fixture', root, source: current.sourcePreview!, binding: { ...recipient, externalContext: contextSnapshot, rules: { requests: [], limitations: [] } }, state: 'Prepared', revision: 1, createdAt: new Date().toISOString(), completedAt: null, error: null, findings: null, resolutions: null, limitations: null, quizId: null, frozen: false }; result = reviewRun
         }
         if (body.method === 'review.run') {
           reviewRun = { ...reviewRun!, state: 'Completed', completedAt: new Date().toISOString(), revision: reviewRun!.revision + 1, findings: options.findings ? [{ id: 'f1', path: 'Batch.cs', sourceLine: 7, severity: 'Low', kind: 'Clarity', confidence: 'Medium', message: 'Clarify the worker name', reason: 'The local name is ambiguous.', suggestedAction: 'Keep the project convention or clarify the name.', limitations: [], patch: { title: 'Minor naming edits', edits: [{ path: 'Batch.cs', sourceLine: 7, before: 'worker', after: 'batchWorker' }, { path: 'Helpers.cs', sourceLine: 12, before: 'worker', after: 'batchWorker' }] } }] : [], resolutions: [], limitations: options.review ? ['logo.png:binary'] : [] }; result = reviewRun
         }
         if (body.method === 'review.resolve') { reviewRun = { ...reviewRun!, resolutions: body.params.resolutions, revision: reviewRun!.revision + 1 }; result = reviewRun }
         if (body.method === 'review.questions') { generated = true; current = { ...current, reviewRunId: reviewRun!.id }; reviewRun = { ...reviewRun!, quizId: current.id }; result = current }
-        if (body.method === 'hotfix.start') { hotfix = { id: 'hotfix-fixture', root, source: current.sourcePreview!, binding: { repository: recipient.repository }, presentation: { title: '', summary: '' }, revision: 1, createdAt: new Date().toISOString(), attempted: false, receipt: null }; result = hotfix }
+        if (body.method === 'hotfix.start') { if (contextSnapshot) expect(body.params.contextId).toBe(contextSnapshot.id); hotfix = { id: 'hotfix-fixture', root, source: current.sourcePreview!, binding: { repository: recipient.repository }, presentation: { title: '', summary: '' }, revision: 1, createdAt: new Date().toISOString(), attempted: false, receipt: null }; result = hotfix }
         if (body.method === 'hotfix.update') { hotfix = { ...hotfix!, presentation: body.params.presentation, revision: hotfix!.revision + 1 }; result = hotfix }
-        if (body.method === 'hotfix.preview') result = { digest: 'hotfix-digest', payload: { schemaVersion: 2, mode: 'HOTFIX', organizationId: 'company', projectId: 'project', repositoryId: 'repository', checkRevision: hotfix!.revision, fingerprint: current.fingerprint, presentation: hotfix!.presentation, questions: [] } }
+        if (body.method === 'hotfix.preview') result = { digest: 'hotfix-digest', payload: { schemaVersion: 2, mode: 'HOTFIX', externalContext: contextSnapshot, organizationId: 'company', projectId: 'project', repositoryId: 'repository', checkRevision: hotfix!.revision, fingerprint: current.fingerprint, presentation: hotfix!.presentation, questions: [] } }
         if (body.method === 'hotfix.send') { expect(body.params.confirmedUnchecked).toBe(true); hotfix = { ...hotfix!, attempted: true, receipt: { path: '/work?project=project&report=hotfix-fixture' } }; result = hotfix }
         if (body.method === 'quiz.generate') { if (options.staleGeneration) error = 'stage_changed_preview_again'; else generated = true }
         if (body.method === 'quiz.answers') {
@@ -73,17 +86,21 @@ async function fixture(page: Page, options: { conflict?: boolean; failGrade?: bo
         }
         if (body.method === 'quiz.grade') {
           if (options.failGrade) error = 'codex_cli_failed'
-          else current = { ...current, revision: current.revision + 1, completedAt: new Date().toISOString(), questions: current.questions.map(q => ({ ...q, score: .75, rubric: 'A scoped worker is disposed after its batch.', feedback: 'The scope lifetime is identified. Explain asynchronous disposal too.' })) }
+          else {
+            const firstHelpedPass = options.followup && !current.questions.some(q => q.followsUpQuestionId)
+            current = { ...current, revision: current.revision + 1, pendingAssisted: false, completedAt: firstHelpedPass ? null : new Date().toISOString(), questions: current.questions.map(q => ({ ...q, score: .75, rubric: 'A scoped worker is disposed after its batch.', feedback: 'The scope lifetime is identified. Explain asynchronous disposal too.' })) }
+            if (firstHelpedPass) current.questions.push({ ...quiz().questions[0], id: 'fresh-case', followsUpQuestionId: current.questions[0].id, prompt: 'What happens if the second batch reuses a disposed worker?', assistanceUsed: false, answerAware: false })
+          }
         }
         if (body.method === 'quiz.sync') current = { ...current, receipt: { id: current.id, digest: 'fixture', path: '/learn/code-checks/' + current.id } }
         if (body.method === 'report.generate') { reports = { ...reports, draft: { version: 1, work: { title: 'Batch scope', summary: 'Added a separate scope and asynchronous disposal for each batch.' }, personal: { title: 'Batch scope', summary: 'Added a separate scope and asynchronous disposal for each batch.' }, workAttempted: false, personalAttempted: false, workReceipt: null } }; result = reports }
         if (body.method === 'report.update') { reports = { ...reports, draft: { ...reports.draft!, work: body.params.work, personal: body.params.personal, version: reports.draft!.version + 1 } }; result = reports }
-        if (body.method === 'report.preview') result = { digest: 'preview-digest', payload: { presentation: body.params.destination === 'Work' ? reports.draft!.work : reports.draft!.personal, model: current.model, completedAt: current.completedAt, assisted: current.assisted,
+        if (body.method === 'report.preview') result = { contextFreshness: contextSnapshot ? { changed: true } : null, digest: 'preview-digest', payload: { externalContext: body.params.destination === 'Work' ? contextSnapshot : null, presentation: body.params.destination === 'Work' ? reports.draft!.work : reports.draft!.personal, model: current.model, completedAt: current.completedAt, assisted: current.assisted,
           questions: current.questions.map(q => body.params.destination === 'Work' ? { id: q.id, prompt: q.prompt, answer: q.answer, score: q.score, feedback: q.feedback, criterion: q.rubric, conceptIds: [q.conceptId] } : q),
           ...(body.params.destination === 'Personal' ? { experienceUpdates: reports.personalUpdates } : { schemaVersion: current.reviewRunId ? 2 : 1, organizationId: 'company', projectId: 'project', repositoryId: 'repository', checkRevision: current.revision, fingerprint: current.fingerprint, answerAware: true,
             ...(reviewRun ? { mode: 'Reviewed', review: { id: reviewRun.id, revision: reviewRun.revision, rulesRevision: 3, limitations: reviewRun.limitations, findings: reviewRun.findings!.filter(f => reviewRun!.resolutions!.find(r => r.findingId === f.id)?.state !== 'Fixed').map(f => { const r = reviewRun!.resolutions!.find(r => r.findingId === f.id)!; const { patch: _patch, kind: _kind, ...finding } = f; return { ...finding, resolution: r.state, explanation: r.explanation } }) } } : {}) }) } }
         if (body.method === 'report.send') {
-          if (body.params.destination === 'Work') reports = { ...reports, draft: { ...reports.draft!, workAttempted: true, workReceipt: { path: '/work?project=project&report=' + current.id } } }
+          if (body.params.destination === 'Work') reports = { ...reports, draft: { ...reports.draft!, workAttempted: true, workReceipt: options.queued ? null : { path: '/work?project=project&report=' + current.id } }, delivery: options.queued ? { state: 'Waiting', confirmedAt: '2026-12-07T09:00:00Z', error: 'work_report_send_failed' } : null }
           else { current = { ...current, receipt: { id: current.id, digest: 'fixture', path: '/learn/code-checks/' + current.id } }; reports = { ...reports, personalImport: current.receipt } }
           result = reports
         }
@@ -241,7 +258,7 @@ for (const locale of ['en', 'ru'] as const) for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height: 950 })
     await page.addInitScript(locale => localStorage.setItem('sensei-agent:locale', locale), locale)
     await fixture(page, { work: true, review: true })
-    const text = (en: string, ru: string) => locale === 'ru' ? ru : en
+    const text = (en: string, ru?: string) => locale === 'ru' ? ruMessages[en] ?? ru ?? en : en
     await page.getByRole('button', { name: text('Preview staged code', 'Посмотреть подготовленный код'), exact: true }).click()
     await expect(page.getByText(text('Binary file', 'Двоичный файл'), { exact: true })).toBeVisible()
     await expect(page.getByRole('checkbox', { name: 'logo.png' })).toBeDisabled()
@@ -346,7 +363,7 @@ for (const locale of ['en', 'ru'] as const) for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height: 950 })
     await page.addInitScript(locale => { localStorage.setItem('sensei-agent:mode', 'Work'); localStorage.setItem('sensei-agent:locale', locale) }, locale)
     await fixture(page, { work: true, findings: true })
-    const text = (en: string, ru: string) => locale === 'ru' ? ru : en
+    const text = (en: string, ru?: string) => locale === 'ru' ? ruMessages[en] ?? ru ?? en : en
     await page.getByRole('button', { name: text('Preview staged code', 'Посмотреть подготовленный код'), exact: true }).click()
     await page.getByLabel(text('Project and repository', 'Проект и репозиторий')).selectOption('project:repository')
     await page.getByRole('button', { name: text('Run code review', 'Выполнить код-ревью'), exact: true }).click()
@@ -369,8 +386,8 @@ for (const locale of ['en', 'ru'] as const) for (const width of [1440, 320]) {
       await page.getByRole('button', { name: text('Choose a question ', 'Выбрать вопрос ') + i, exact: true }).click()
       await page.getByLabel(text('Your answer', 'Ваш ответ'), { exact: true }).fill('The worker scope is disposed after the batch completes.')
     }
-    await page.getByRole('button', { name: text('Get AI feedback', 'Получить разбор ИИ'), exact: true }).click()
-    await page.getByRole('button', { name: text('Prepare reports', 'Подготовить отчёты'), exact: true }).click()
+    await page.getByRole('button', { name: text('Get AI feedback'), exact: true }).click()
+    await page.getByRole('button', { name: text('Prepare reports'), exact: true }).click()
     await page.getByRole('button', { name: text('Preview Work report', 'Предпросмотр рабочего отчёта'), exact: true }).click()
     const finalPreview = page.locator('.report-exact-preview')
     await expect(finalPreview).toContainText('The project convention is retained for now.')
@@ -384,7 +401,7 @@ for (const locale of ['en', 'ru'] as const) for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height: 950 })
     await page.addInitScript(locale => { localStorage.setItem('sensei-agent:mode', 'Work'); localStorage.setItem('sensei-agent:locale', locale) }, locale)
     await fixture(page, { work: true, modelEnabled: false })
-    const text = (en: string, ru: string) => locale === 'ru' ? ru : en
+    const text = (en: string, ru?: string) => locale === 'ru' ? ruMessages[en] ?? ru ?? en : en
     await page.getByRole('button', { name: text('Preview staged code', 'Посмотреть подготовленный код'), exact: true }).click()
     await page.getByLabel(text('Project and repository', 'Проект и репозиторий')).selectOption('project:repository')
     await expect(page.getByRole('button', { name: text('Run code review', 'Выполнить код-ревью'), exact: true })).toBeDisabled()
@@ -401,5 +418,91 @@ for (const locale of ['en', 'ru'] as const) for (const width of [1440, 320]) {
     await expect(page.getByRole('link', { name: text('Open Work card', 'Открыть отчёт Work'), exact: true })).toHaveAttribute('href', /report=hotfix-fixture/)
     await page.reload()
     await expect(page.getByRole('heading', { name: text('HOTFIX / unchecked', 'HOTFIX / без проверки'), exact: true })).toBeVisible()
+  })
+}
+
+for (const locale of ['en', 'ru'] as const) {
+  for (const width of [1440, 390]) test(`one-question change asks a fresh case after answer help (${locale}, ${width})`, async ({ page }, info) => {
+    await page.addInitScript(value => localStorage.setItem('sensei-agent:locale', value), locale)
+    const text = (key: string) => locale === 'en' ? key : ruMessages[key]
+    await page.setViewportSize({ width, height: 960 })
+    await fixture(page, { initial: true, questionCount: 1, followup: true })
+    await page.getByRole('button', { name: 'Batch processing scope', exact: false }).click()
+    await page.getByLabel(text('Your answer'), { exact: true }).fill('The caller creates and disposes the batch scope.')
+    await page.getByLabel(text('I used hints or AI when answering')).check()
+    await page.getByRole('button', { name: text('Get AI feedback'), exact: true }).click()
+    await expect(page.getByText(text('Fresh case after answer help'))).toBeVisible()
+    await expect(page.getByLabel(text('Your answer'), { exact: true })).toBeEditable()
+    await expect(page.getByLabel(text('I used hints or AI when answering'))).not.toBeChecked()
+    await page.screenshot({ path: info.outputPath(`fresh-case-${locale}.png`), fullPage: true, animations: 'disabled' })
+    await page.getByLabel(text('Your answer'), { exact: true }).fill('The second batch cannot use a worker after its scope was disposed.')
+    await page.getByRole('button', { name: text('Get AI feedback'), exact: true }).click()
+    await expect(page.getByRole('button', { name: text('Prepare reports'), exact: true })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
+}
+
+for (const locale of ['en', 'ru'] as const) for (const width of [1440, 390]) {
+  test(`confirmed lead report waits locally with recorded date (${locale}, ${width})`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 960 })
+    await page.addInitScript(value => localStorage.setItem('sensei-agent:locale', value), locale)
+    const text = (key: string) => locale === 'en' ? key : ruMessages[key]
+    await fixture(page, { work: true, initial: true, questionCount: 1, queued: true })
+    await page.getByRole('button', { name: 'Batch processing scope', exact: false }).click()
+    await page.getByLabel(text('Your answer'), { exact: true }).fill('The caller owns the scope until the batch finishes.')
+    await page.getByRole('button', { name: text('Get AI feedback'), exact: true }).click()
+    await page.getByRole('button', { name: text('Prepare reports'), exact: true }).click()
+    await page.getByRole('button', { name: text('Preview Work report'), exact: true }).click()
+    await page.getByRole('button', { name: text('Confirm Work sending'), exact: true }).click()
+    await expect(page.getByRole('status').filter({ hasText: text('Report saved on this device. Delivery retries while the agent is running.') })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: text('Sending confirmed on this device') })).toBeVisible()
+    await expect(page.locator('#work-report-title')).toBeDisabled()
+    await page.screenshot({ path: info.outputPath(`lead-queue-${locale}.png`), fullPage: true, animations: 'disabled' })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
+}
+
+for (const locale of ['en', 'ru'] as const) for (const width of [1440, 320]) {
+  test(`GitLab context selection ${locale} ${width}px`, async ({ page }) => {
+    await page.addInitScript(({ locale }) => { localStorage.setItem('sensei-agent:locale', locale); localStorage.setItem('sensei-agent:mode', 'Work') }, { locale })
+    await page.setViewportSize({ width, height: 1000 })
+    await fixture(page, { work: true, context: true })
+    const label = (en: string) => locale === 'ru' ? ruMessages[en] : en
+    await page.getByRole('button', { name: label('Preview staged code'), exact: true }).click()
+    await page.getByLabel(label('Project and repository')).selectOption('project:repository')
+    await page.getByLabel(label('Source URL')).fill('https://gitlab.company.test/gitlab/company/orders/-/issues/1')
+    await page.getByRole('button', { name: label('Load source'), exact: true }).click()
+    await page.locator('.external-context-source summary').click()
+    await expect(page.getByLabel(label('Source text'))).toHaveValue('Use a new scope for every batch.\nPreserve cancellation and authorization.')
+    await page.getByLabel(label('Include source')).check()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `test-results/gitlab-context-selection-${locale}-${width}.png`, fullPage: true, animations: 'disabled' })
+    await page.getByRole('button', { name: label('Approve selected context'), exact: true }).click()
+    await expect(page.getByRole('status').filter({ hasText: label('Approved snapshot') })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Order batch requirements' })).toBeVisible()
+    await page.getByRole('button', { name: label('Run code review'), exact: true }).click()
+    await expect(page.getByRole('button', { name: label('Start questionnaire'), exact: true })).toBeVisible()
+  })
+}
+
+for (const locale of ['en', 'ru'] as const) for (const width of [1440, 320]) {
+  test(`HOTFIX retains selected GitLab context ${locale} ${width}px`, async ({ page }) => {
+    await page.addInitScript(({ locale }) => { localStorage.setItem('sensei-agent:locale', locale); localStorage.setItem('sensei-agent:mode', 'Work') }, { locale })
+    await page.setViewportSize({ width, height: 1000 }); await fixture(page, { work: true, context: true, modelEnabled: false })
+    const label = (en: string) => locale === 'ru' ? ruMessages[en] : en
+    await page.getByRole('button', { name: label('Preview staged code'), exact: true }).click()
+    await page.getByLabel(label('Project and repository')).selectOption('project:repository')
+    await page.getByLabel(label('Source URL')).fill('https://gitlab.company.test/gitlab/company/orders/-/issues/1')
+    await page.getByRole('button', { name: label('Load source'), exact: true }).click()
+    await page.locator('.external-context-source summary').click(); await page.getByLabel(label('Include source')).check()
+    await page.getByRole('button', { name: label('Approve selected context'), exact: true }).click()
+    await page.getByRole('button', { name: label('Prepare unchecked HOTFIX'), exact: true }).click()
+    await page.getByLabel(label('Report title'), { exact: true }).fill('Emergency batch fix')
+    await page.getByLabel(label('Implementation summary'), { exact: true }).fill('Corrected cancellation handling.')
+    await page.getByRole('button', { name: label('Preview unchecked report'), exact: true }).click()
+    await expect(page.getByRole('heading', { name: label('Approved task context'), exact: true })).toBeVisible()
+    await page.getByRole('checkbox', { name: label('Send this report without code review or questionnaire results.'), exact: true }).check()
+    await page.getByRole('button', { name: label('Send unchecked HOTFIX'), exact: true }).click()
+    await expect(page.getByRole('link', { name: label('Open Work card'), exact: true })).toBeVisible()
   })
 }

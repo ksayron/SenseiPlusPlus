@@ -5,7 +5,7 @@ export type Status = 'Active' | 'Paused' | 'ReviewPending' | 'ReviewFailed' | 'C
 export interface Question { id: string; parentId: string | null; position: number; topic: string; prompt: string; answer: string; assisted: boolean; assessmentPending: boolean; rubric: string | null; explanation: string | null }
 export interface Turn { id: string; questionId: string | null; speaker: 'Candidate' | 'Interviewer' | 'Assistant' | 'Help' | 'Observation'; text: string; createdAt: string }
 export interface Feedback { questionId: string; score: number | null; summary: string; evidence: string; nextStep: string; followup: string | null; model: string }
-export interface Interview { id: string; mode: Mode; targetKind: 'Role' | 'Topics' | 'Vacancy'; target: string; level: string; language: 'en' | 'ru'; planVersion: string; status: Status; createdAt: string; version: number; activeQuestionId: string | null; followupRound: boolean; failure: string | null; coverage: string; questions: Question[]; turns: Turn[]; feedback: Feedback[] }
+export interface Interview { ownerIsInterviewer?: boolean; id: string; mode: Mode; targetKind: 'Role' | 'Topics' | 'Vacancy'; target: string; level: string; language: 'en' | 'ru'; planVersion: string; status: Status; createdAt: string; version: number; activeQuestionId: string | null; followupRound: boolean; failure: string | null; coverage: string; questions: Question[]; turns: Turn[]; feedback: Feedback[] }
 export interface Summary { id: string; mode: Mode; target: string; language: string; status: Status; createdAt: string; version: number }
 export interface Runtimes { languageModel: boolean; transcription: boolean; speech: boolean; profile: string; detail: string }
 export interface Setup { mode: Mode; targetKind: 'Role' | 'Topics' | 'Vacancy'; target: string; level: string; language: 'en' | 'ru' }
@@ -14,6 +14,7 @@ const guestRoot = '/api/v1/interview-guest'
 const version = (n: number) => `"${btoa(`v1:${n}`).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_')}"`
 const post = (body: unknown, v?: number, token?: string): RequestInit => ({ method: 'POST', body: JSON.stringify(body), headers: { ...(v ? { 'If-Match': version(v) } : {}), ...(token ? { 'X-Interview-Guest': token } : {}) } })
 export const interviews = {
+  access: () => request<{ canConduct: boolean }>(`${root}/access`, undefined, true),
   list: () => request<{ items: Summary[] }>(root, undefined, true),
   recommendations: (id: string) => request<{ items: { topic: string; title: string; url: string }[] }>(`${root}/${id}/recommendations`, undefined, true),
   health: () => request<Runtimes>(`${root}/runtimes`, undefined, true),

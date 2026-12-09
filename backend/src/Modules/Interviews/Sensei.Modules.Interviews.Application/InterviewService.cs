@@ -15,21 +15,24 @@ public sealed class InterviewWorkControl
     public void Cancel(Guid id) { if (active.TryGetValue(id, out var cts)) try { cts.Cancel(); } catch (ObjectDisposedException) { } }
 }
 
-public sealed class InterviewService(IInterviewStore store, TimeProvider clock, IInterviewEvents events, InterviewWorkControl work)
+public sealed class InterviewService(IInterviewStore store, TimeProvider clock, IInterviewEvents events, InterviewWorkControl work, IInterviewAccountAccess access)
 {
     public async Task<InterviewView> CreateAsync(Guid owner, InterviewSetup setup, CancellationToken ct)
     {
         if ((await store.ListAsync(owner, ct)).Count(s => s.Status is InterviewStatus.Active or InterviewStatus.Paused or InterviewStatus.ReviewPending) >= 10) throw new InvalidOperationException("Finish or cancel an existing interview first.");
-        var s = InterviewSession.Create(owner, setup.Mode, setup.TargetKind, setup.Target, setup.Level, setup.Language, clock.GetUtcNow());
+        var ownerIsInterviewer = await access.OwnerIsInterviewerAsync(owner, ct);
+        var s = InterviewSession.Create(owner, setup.Mode, setup.TargetKind, setup.Target, setup.Level, setup.Language, clock.GetUtcNow(), ownerIsInterviewer);
         InterviewCatalog.Populate(s);
         if (s.Mode == InterviewMode.Voice) s.Turns.Add(InterviewTurn.Create(s.Id, s.ActiveQuestionId, Guid.NewGuid(), InterviewSpeaker.Assistant, s.Questions[0].Prompt, clock.GetUtcNow()));
         await store.AddAsync(s, ct); await store.CommitAsync(ct); return InterviewViews.Map(s);
     }
-    public Task<IReadOnlyList<InterviewSummary>> ListAsync(Guid owner, CancellationToken ct) => store.ListAsync(owner, ct);
+    public async Task<IReadOnlyList<InterviewSummary>> ListAsync(Guid owner, CancellationToken ct)
+    { await access.OwnerIsInterviewerAsync(owner, ct); return await store.ListAsync(owner, ct); }
     public async Task<InterviewSession> OwnedAsync(Guid owner, Guid id, CancellationToken ct)
     {
         var s = await store.GetAsync(id, ct);
         if (s is null || s.OwnerId != owner) throw new ResourceNotFoundException();
+        if (s.OwnerIsInterviewer != await access.OwnerIsInterviewerAsync(owner, ct)) throw new ResourceNotFoundException();
         return s;
     }
     public async Task<InterviewView> GetAsync(Guid owner, Guid id, CancellationToken ct) => InterviewViews.Map(await OwnedAsync(owner, id, ct));
@@ -46,11 +49,14 @@ public sealed class InterviewService(IInterviewStore store, TimeProvider clock, 
     public async Task<InterviewView> GuestCommandAsync(Guid id, string token, int version, string action, InterviewAction command, CancellationToken ct)
     {
         var s = await GuestAsync(id, token, ct);
-        if (action is not ("next" or "observation" or "turn")) throw new UnauthorizedAccessException("This action belongs to the candidate.");
+        if (s.OwnerIsInterviewer ? action is not ("turn" or "help") : action is not ("next" or "observation" or "turn")) throw new UnauthorizedAccessException("This action belongs to the other participant.");
         return await ApplyAsync(s, version, action, command, true, ct);
     }
     private async Task<InterviewView> ApplyAsync(InterviewSession s, int version, string action, InterviewAction c, bool guest, CancellationToken ct)
     {
+        var interviewer = s.IsInterviewer(guest);
+        if (s.OwnerIsInterviewer && !guest && action is not ("turn" or "next" or "observation" or "pause" or "resume" or "cancel" or "complete" or "retry" or "assess" or "skip"))
+            throw new UnauthorizedAccessException("This action belongs to the candidate.");
         if (c.OperationId == Guid.Empty) throw new ArgumentException("An operation ID is required.");
         if (c.Text is null || c.SourceDigest is null) throw new ArgumentException("Command text and digest cannot be null.");
         var fingerprint = Hash(JsonSerializer.Serialize(new { action, c.QuestionId, c.Text, c.SourceDigest, guest }));
@@ -71,8 +77,8 @@ public sealed class InterviewService(IInterviewStore store, TimeProvider clock, 
             case "turn":
                 if (q is null || s.ActiveQuestionId != q.Id) throw new InvalidOperationException("This answer belongs to an older question.");
                 work.Cancel(s.Id);
-                s.Turns.Add(InterviewTurn.Create(s.Id, q.Id, c.OperationId, guest ? InterviewSpeaker.Interviewer : InterviewSpeaker.Candidate, c.Text.Trim(), now));
-                if (!guest) { q.Append(c.Text.Trim()); q.RequestAssessment(); s.ClearFailure(); }
+                s.Turns.Add(InterviewTurn.Create(s.Id, q.Id, c.OperationId, interviewer ? InterviewSpeaker.Interviewer : InterviewSpeaker.Candidate, c.Text.Trim(), now));
+                if (!interviewer) { q.Append(c.Text.Trim()); q.RequestAssessment(); s.ClearFailure(); }
                 s.Touch(); break;
             case "skip":
                 work.Cancel(s.Id);
@@ -91,7 +97,7 @@ public sealed class InterviewService(IInterviewStore store, TimeProvider clock, 
                 if (s.Status is not (InterviewStatus.Active or InterviewStatus.Paused) || q is null) throw new InvalidOperationException("Help is available during the interview.");
                 q.MarkAssisted(); s.Turns.Add(InterviewTurn.Create(s.Id, q.Id, c.OperationId, InterviewSpeaker.Help, q.Explanation, now)); s.Touch(); break;
             case "observation":
-                if (!guest) throw new UnauthorizedAccessException("Human observations belong to the interviewer.");
+                if (!interviewer) throw new UnauthorizedAccessException("Human observations belong to the interviewer.");
                 s.Turns.Add(InterviewTurn.Create(s.Id, q?.Id, c.OperationId, InterviewSpeaker.Observation, c.Text.Trim(), now)); s.Touch(); break;
             case "submit":
             case "complete":
@@ -121,6 +127,7 @@ public sealed class InterviewService(IInterviewStore store, TimeProvider clock, 
     {
         var s = await store.GetAsync(id, ct);
         if (s is null || !s.GuestAccessAllowed || invitation is null || invitation.Length != 64) throw new UnauthorizedAccessException("Invitation unavailable.");
+        await access.OwnerIsInterviewerAsync(s.OwnerId, ct);
         var grant = s.Guests.SingleOrDefault(g => Same(g.InvitationHash, Hash(invitation)) && g.CanJoin(clock.GetUtcNow()));
         if (grant is null) throw new UnauthorizedAccessException("Invitation unavailable.");
         var token = Token(); grant.Join(Hash(token), clock.GetUtcNow()); s.Touch(); await store.CommitAsync(ct); await events.ChangedAsync(id, ct); return new(id, token, grant.ExpiresAt);
@@ -130,6 +137,7 @@ public sealed class InterviewService(IInterviewStore store, TimeProvider clock, 
         if (token.Length != 64) throw new UnauthorizedAccessException("Guest session unavailable.");
         var s = await store.GetAsync(id, ct);
         if (s is null || !s.GuestAccessAllowed || !s.Guests.Any(g => g.Valid(clock.GetUtcNow()) && Same(g.SessionHash!, Hash(token)))) throw new UnauthorizedAccessException("Guest session unavailable.");
+        await access.OwnerIsInterviewerAsync(s.OwnerId, ct);
         return s;
     }
     public async Task<InterviewView> GuestViewAsync(Guid id, string token, CancellationToken ct) => InterviewViews.Map(await GuestAsync(id, token, ct), true);

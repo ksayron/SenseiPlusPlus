@@ -503,6 +503,10 @@ namespace Sensei.Host.Persistence.Migrations
                     b.Property<Guid>("PersonalId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("PreparationJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<Guid?>("ReplacesId")
                         .HasColumnType("uuid");
 
@@ -850,6 +854,9 @@ namespace Sensei.Host.Persistence.Migrations
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("InstanceId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ClientId")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -857,6 +864,11 @@ namespace Sensei.Host.Persistence.Migrations
 
                     b.Property<bool>("Enabled")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Instance")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
                     b.Property<string>("ProtectedSecret")
                         .IsRequired()
@@ -866,7 +878,7 @@ namespace Sensei.Host.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("integer");
 
-                    b.HasKey("OrganizationId");
+                    b.HasKey("OrganizationId", "InstanceId");
 
                     b.ToTable("gitlab_configuration", "organizations");
                 });
@@ -877,6 +889,9 @@ namespace Sensei.Host.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("InstanceId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset?>("ConnectedAt")
@@ -919,11 +934,11 @@ namespace Sensei.Host.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("integer");
 
-                    b.HasKey("OrganizationId", "OwnerId");
+                    b.HasKey("OrganizationId", "OwnerId", "InstanceId");
 
                     b.HasIndex("OwnerId");
 
-                    b.HasIndex("OrganizationId", "Instance", "ProviderUserId")
+                    b.HasIndex("OrganizationId", "InstanceId", "ProviderUserId")
                         .IsUnique();
 
                     b.ToTable("gitlab_connections", "organizations");
@@ -952,6 +967,9 @@ namespace Sensei.Host.Persistence.Migrations
                     b.Property<DateTimeOffset>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid>("InstanceId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid");
 
@@ -971,7 +989,7 @@ namespace Sensei.Host.Persistence.Migrations
 
                     b.HasIndex("ExpiresAt");
 
-                    b.HasIndex("OrganizationId", "OwnerId");
+                    b.HasIndex("OrganizationId", "OwnerId", "InstanceId");
 
                     b.ToTable("gitlab_flows", "organizations");
                 });
@@ -1009,12 +1027,17 @@ namespace Sensei.Host.Persistence.Migrations
                     b.Property<DateTimeOffset?>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid>("InstanceId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Version")
                         .HasColumnType("integer");
 
                     b.HasKey("OrganizationId", "OwnerId", "RepositoryId");
 
                     b.HasIndex("OrganizationId", "RepositoryId");
+
+                    b.HasIndex("OrganizationId", "OwnerId", "InstanceId");
 
                     b.ToTable("gitlab_permissions", "organizations");
                 });
@@ -1025,6 +1048,9 @@ namespace Sensei.Host.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("RepositoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("InstanceId")
                         .HasColumnType("uuid");
 
                     b.Property<long>("ProviderProjectId")
@@ -1309,6 +1335,9 @@ namespace Sensei.Host.Persistence.Migrations
                     b.Property<DateTimeOffset>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("ContextWarningAccepted")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset>("DetailsExpireAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1316,6 +1345,9 @@ namespace Sensei.Host.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ExternalContext")
+                        .HasColumnType("text");
 
                     b.Property<string>("Fingerprint")
                         .IsRequired()
@@ -1342,6 +1374,12 @@ namespace Sensei.Host.Persistence.Migrations
 
                     b.Property<Guid>("RepositoryId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Review")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset?>("SendingConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset>("SubmittedAt")
                         .HasColumnType("timestamp with time zone");
@@ -2298,6 +2336,12 @@ namespace Sensei.Host.Persistence.Migrations
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uuid")
                         .HasColumnName("owner_id");
+
+                    b.Property<bool>("OwnerIsInterviewer")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("owner_is_interviewer");
 
                     b.Property<string>("PlanVersion")
                         .IsRequired()
@@ -4630,23 +4674,23 @@ namespace Sensei.Host.Persistence.Migrations
                 {
                     b.HasOne("Sensei.Host.GitLab.GitLabConnection", null)
                         .WithMany()
-                        .HasForeignKey("OrganizationId", "OwnerId")
+                        .HasForeignKey("OrganizationId", "OwnerId", "InstanceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
             modelBuilder.Entity("Sensei.Host.GitLab.GitLabPermission", b =>
                 {
-                    b.HasOne("Sensei.Host.GitLab.GitLabConnection", null)
-                        .WithMany()
-                        .HasForeignKey("OrganizationId", "OwnerId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("Sensei.Modules.Organizations.Domain.RegisteredRepository", null)
                         .WithMany()
                         .HasForeignKey("OrganizationId", "RepositoryId")
                         .HasPrincipalKey("OrganizationId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sensei.Host.GitLab.GitLabConnection", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "OwnerId", "InstanceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
