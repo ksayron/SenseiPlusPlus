@@ -161,6 +161,7 @@ public sealed partial class WorkReportIntegrationTests(PostgreSqlFixture fixture
         var hotfixId = Guid.NewGuid();
         var hotfix = payload with { Id = hotfixId, CheckId = hotfixId, SchemaVersion = 2, Mode = "HOTFIX", Model = "", Assisted = false,
             AnswerAware = false, CompletedAt = default, Questions = [], Review = null };
+        clock.Now = clock.Now.AddMinutes(1);
         var hotfixResponse = await agent.PostAsJsonAsync("/api/v1/agent/work/reports", hotfix);
         Assert.True(hotfixResponse.IsSuccessStatusCode, await hotfixResponse.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.OK, (await agent.PostAsJsonAsync("/api/v1/agent/work/reports", hotfix)).StatusCode);
@@ -174,6 +175,29 @@ public sealed partial class WorkReportIntegrationTests(PostgreSqlFixture fixture
         Assert.False(uncheckedSafe.TryGetProperty("questions", out _));
         Assert.Equal(new[] { "id", "mode", "summary", "title" }, uncheckedSafe.EnumerateObject().Select(x => x.Name).Order().ToArray());
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync(reviewedPath)).StatusCode); // Management alone grants no details.
+        // Newest timestamp first; the older two submissions share a clock tick and are ordered by UUID.
+        var listUrl = $"/api/v1/organizations/{company}/projects/{project}/reports";
+        var ids = new List<Guid>();
+        string? next = null;
+        do
+        {
+            var slice = await observer.GetFromJsonAsync<JsonElement>(listUrl + "?limit=1" + (next is null ? "" : "&cursor=" + next));
+            ids.Add(Assert.Single(slice.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
+            next = slice.TryGetProperty("nextCursor", out var token) ? token.GetString() : null;
+            if (ids.Count == 1)
+            {
+                Assert.NotNull(next);
+                Assert.Equal(HttpStatusCode.BadRequest, (await lead.GetAsync(listUrl + "?cursor=" + next)).StatusCode);
+            }
+            Assert.InRange(ids.Count, 1, 3);
+        } while (next is not null);
+        Assert.Equal(new[] { hotfixId }.Concat(new[] { payload.Id, reviewedId }.Order()).ToArray(), ids.ToArray());
+        // A v1 cursor with a real visible ID but a nonmatching timestamp is still invalid.
+        var stale = Sensei.BuildingBlocks.Api.HttpContract.Page(new[] { hotfixId, reviewedId }, 1, null,
+            $"work-reports:{company}:{project}:{people[3].Id}:Observer", _ => receipt.SubmittedAt.ToString("O"), id => id).NextCursor;
+        var staleResult = await observer.GetAsync(listUrl + "?cursor=" + stale);
+        Assert.Equal(HttpStatusCode.BadRequest, staleResult.StatusCode);
+        Assert.Equal("invalid_cursor", (await staleResult.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
         var list = await observer.GetFromJsonAsync<JsonElement>($"/api/v1/organizations/{company}/projects/{project}/reports");
         var uncheckedListRow = list.GetProperty("items").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == hotfixId);
         Assert.Equal("HOTFIX", uncheckedListRow.GetProperty("mode").GetString());
@@ -201,6 +225,7 @@ public sealed partial class WorkReportIntegrationTests(PostgreSqlFixture fixture
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var service = scope.ServiceProvider.GetRequiredService<WorkReportService>(); var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+            clock.Now = clock.Now.AddMinutes(1); // The last report was submitted one minute later.
             Assert.Equal(3, await service.Cleanup(default)); Assert.Equal(0, await service.Cleanup(default));
             Assert.True(await db.Set<WorkReport>().AnyAsync(x => x.Id == payload.Id));
             Assert.False(await db.Set<WorkReportDetails>().AnyAsync(x => x.ReportId == payload.Id));

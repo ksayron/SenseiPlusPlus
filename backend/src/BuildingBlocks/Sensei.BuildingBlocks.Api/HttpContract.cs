@@ -77,13 +77,7 @@ public static class HttpContract
         return Results.Created(location, value);
     }
 
-    public static PageEnvelope<T> Page<T>(
-        IReadOnlyCollection<T> orderedItems,
-        int? requestedLimit,
-        string? cursor,
-        string endpoint,
-        Func<T, string> stableSortValue,
-        Func<T, Guid> id)
+    public static int PageLimit(int? requestedLimit)
     {
         var limit = requestedLimit ?? DefaultLimit;
         if (limit is < 1 or > MaximumLimit)
@@ -95,19 +89,32 @@ public static class HttpContract
                 $"limit must be between 1 and {MaximumLimit}.");
         }
 
+        return limit;
+    }
+
+    public static (string SortValue, Guid Id) PageAnchor(string cursor, string endpoint)
+    {
+        if (string.IsNullOrWhiteSpace(cursor)) throw InvalidCursor();
+        var state = DecodeCursor(cursor);
+        if (state.Version != CursorVersion || !string.Equals(state.Endpoint, endpoint, StringComparison.Ordinal))
+            throw InvalidCursor();
+        return (state.SortValue, state.Id);
+    }
+
+    public static PageEnvelope<T> Page<T>(
+        IReadOnlyCollection<T> orderedItems,
+        int? requestedLimit,
+        string? cursor,
+        string endpoint,
+        Func<T, string> stableSortValue,
+        Func<T, Guid> id)
+    {
+        var limit = PageLimit(requestedLimit);
         var items = orderedItems.ToArray();
         var start = 0;
         if (cursor is not null)
         {
-            if (string.IsNullOrWhiteSpace(cursor))
-            {
-                throw InvalidCursor();
-            }
-            var state = DecodeCursor(cursor);
-            if (state.Version != CursorVersion || !string.Equals(state.Endpoint, endpoint, StringComparison.Ordinal))
-            {
-                throw InvalidCursor();
-            }
+            var state = PageAnchor(cursor, endpoint);
 
             var index = Array.FindIndex(items, item =>
                 id(item) == state.Id && string.Equals(stableSortValue(item), state.SortValue, StringComparison.Ordinal));
@@ -155,7 +162,7 @@ public static class HttpContract
         "Validation failed",
         "If-Match must contain exactly one strong ETag emitted by this API.");
 
-    private static ApiContractException InvalidCursor() => new(
+    public static ApiContractException InvalidCursor() => new(
         "invalid_cursor",
         StatusCodes.Status400BadRequest,
         "Invalid cursor",

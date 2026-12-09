@@ -147,8 +147,18 @@ public sealed class WorkReportService(SenseiDbContext db, TransactionRunner tx, 
             var allowed = (await organizations.Repositories(actor, company, project, ct)).Select(x => x.Id).ToArray();
             query = query.Where(x => allowed.Contains(x.RepositoryId) && (role == ProjectRole.Lead || x.AuthorId == actor));
         }
-        var rows = await query.OrderByDescending(x => x.SubmittedAt).ThenBy(x => x.Id).ToArrayAsync(ct);
-        var page = HttpContract.Page(rows, limit, cursor, $"work-reports:{company}:{project}:{actor}:{role}", x => x.SubmittedAt.ToString("O"), x => x.Id);
+        var endpoint = $"work-reports:{company}:{project}:{actor}:{role}";
+        var size = HttpContract.PageLimit(limit);
+        if (cursor is not null)
+        {
+            var anchor = HttpContract.PageAnchor(cursor, endpoint);
+            // v1 cursors are valid only while the exact anchor is still visible to this actor.
+            var stamp = await query.Where(x => x.Id == anchor.Id).Select(x => (DateTimeOffset?)x.SubmittedAt).SingleOrDefaultAsync(ct);
+            if (stamp is not { } time || time.ToString("O") != anchor.SortValue) throw HttpContract.InvalidCursor();
+            query = query.Where(x => x.SubmittedAt < time || (x.SubmittedAt == time && x.Id.CompareTo(anchor.Id) > 0));
+        }
+        var rows = await query.OrderByDescending(x => x.SubmittedAt).ThenBy(x => x.Id).Take(size + 1).ToArrayAsync(ct);
+        var page = HttpContract.Page(rows, size, null, endpoint, x => x.SubmittedAt.ToString("O"), x => x.Id);
         var items = new List<object>();
         foreach (var row in page.Items)
         {
