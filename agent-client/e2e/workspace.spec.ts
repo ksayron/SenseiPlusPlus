@@ -6,7 +6,7 @@ const ruMessages: Record<string, string> = JSON.parse(readFileSync(new URL('../s
 const root = 'D:\\Projects\\Orders'
 const source = 'diff --git a/Batch.cs b/Batch.cs\n--- a/Batch.cs\n+++ b/Batch.cs\n@@ -1,3 +1,7 @@\n+public async Task ProcessBatch(CancellationToken token)\n+{\n+    await using var scope = services.CreateAsyncScope();\n+    var worker = scope.ServiceProvider.GetRequiredService<BatchWorker>();\n+    await worker.Run(token);\n+}'
 function quiz(): Quiz { return { id: '5b4cbab5-a79f-4645-9024-09059893c057', title: 'Batch processing scope', fingerprint: 'a'.repeat(64), model: 'Codex CLI', assisted: false, revision: 1, createdAt: '2026-12-06T09:00:00Z', completedAt: null, receipt: null, sourcePreview: { root, fingerprint: 'a'.repeat(64), files: ['Batch.cs'], sourceText: source }, questions: ['Why is a scope created for each batch?', 'When is the worker disposed?', 'What happens when processing is cancelled?', 'What changes if the worker becomes a singleton?'].map((prompt, i) => ({ id: String(i + 1), conceptId: 'topic', prompt, codeReference: '+    await using var scope = services.CreateAsyncScope();', answer: '', score: null, rubric: null, feedback: null })) } }
-async function fixture(page: Page, options: { conflict?: boolean; failGrade?: boolean; initial?: boolean; work?: boolean; failSecondPreview?: boolean; modelEnabled?: boolean; signedIn?: boolean; legacyRemotes?: boolean; review?: boolean; staleGeneration?: boolean; failKnowledge?: boolean; findings?: boolean; questionCount?: number; followup?: boolean; queued?: boolean; context?: boolean } = {}) {
+async function fixture(page: Page, options: { reviewGate?: Promise<void>; conflict?: boolean; failGrade?: boolean; initial?: boolean; work?: boolean; failSecondPreview?: boolean; modelEnabled?: boolean; signedIn?: boolean; legacyRemotes?: boolean; review?: boolean; staleGeneration?: boolean; failKnowledge?: boolean; findings?: boolean; questionCount?: number; followup?: boolean; queued?: boolean; context?: boolean } = {}) {
   let current = quiz(), generated = !!options.initial, previews = 0
   if (options.questionCount) current.questions = current.questions.slice(0, options.questionCount)
   const recipient = { repository: { organizationId: 'company', projectId: 'project', projectName: 'Orders team', repositoryId: 'repository', name: 'Orders', remote: 'https://gitlab.com/company/orders.git' }, model: { endpoint: 'https://model.example/v1/chat/completions', model: 'Company model', recipientRevision: 1, enabled: true }, rulesRevision: 3, matchedRemotes: ['upstream'] }
@@ -33,7 +33,7 @@ async function fixture(page: Page, options: { conflict?: boolean; failGrade?: bo
         if (body.method === 'state') value = { workSupported: !!options.work, workProfile: { signedIn: options.signedIn ?? true, displayName: 'Work Alex', issuer: 'http://127.0.0.1:5062/' }, profile: { signedIn: options.signedIn ?? true, displayName: 'Alex', issuer: 'http://127.0.0.1:5062/' } }
         if (body.method === 'review.list') value = reviewRun ? [reviewRun] : []
         if (body.method === 'hotfix.list') value = hotfix ? [hotfix] : []
-        if (body.method === 'review.get') value = reviewRun
+        if (body.method === 'review.progress' || body.method === 'review.get') value = reviewRun
         if (body.method === 'hotfix.get') value = hotfix
         if (body.method === 'quiz.list') value = generated ? [current] : []
         if (body.method === 'quiz.get') value = current
@@ -71,7 +71,11 @@ async function fixture(page: Page, options: { conflict?: boolean; failGrade?: bo
           reviewRun = { id: 'review-fixture', root, source: current.sourcePreview!, binding: { ...recipient, externalContext: contextSnapshot, rules: { requests: [], limitations: [] } }, state: 'Prepared', revision: 1, createdAt: new Date().toISOString(), completedAt: null, error: null, findings: null, resolutions: null, limitations: null, quizId: null, frozen: false }; result = reviewRun
         }
         if (body.method === 'review.run') {
-          reviewRun = { ...reviewRun!, state: 'Completed', completedAt: new Date().toISOString(), revision: reviewRun!.revision + 1, findings: options.findings ? [{ id: 'f1', path: 'Batch.cs', sourceLine: 7, severity: 'Low', kind: 'Clarity', confidence: 'Medium', message: 'Clarify the worker name', reason: 'The local name is ambiguous.', suggestedAction: 'Keep the project convention or clarify the name.', limitations: [], patch: { title: 'Minor naming edits', edits: [{ path: 'Batch.cs', sourceLine: 7, before: 'worker', after: 'batchWorker' }, { path: 'Helpers.cs', sourceLine: 12, before: 'worker', after: 'batchWorker' }] } }] : [], resolutions: [], limitations: options.review ? ['logo.png:binary'] : [] }; result = reviewRun
+          if (options.reviewGate) {
+            reviewRun = { ...reviewRun!, state: 'Reviewing', stage: 'Analyze', progress: 25, revision: reviewRun!.revision + 1 }
+            await options.reviewGate
+          }
+          reviewRun = { ...reviewRun!, state: 'Completed', stage: 'Done', progress: 100, completedAt: new Date().toISOString(), revision: reviewRun!.revision + 1, findings: options.findings ? [{ id: 'f1', path: 'Batch.cs', sourceLine: 7, severity: 'Low', kind: 'Clarity', confidence: 'Medium', message: 'Clarify the worker name', reason: 'The local name is ambiguous.', suggestedAction: 'Keep the project convention or clarify the name.', limitations: [], patch: { title: 'Minor naming edits', edits: [{ path: 'Batch.cs', sourceLine: 7, before: 'worker', after: 'batchWorker' }, { path: 'Helpers.cs', sourceLine: 12, before: 'worker', after: 'batchWorker' }] } }] : [], resolutions: [], limitations: options.review ? ['logo.png:binary'] : [] }; result = reviewRun
         }
         if (body.method === 'review.resolve') { reviewRun = { ...reviewRun!, resolutions: body.params.resolutions, revision: reviewRun!.revision + 1 }; result = reviewRun }
         if (body.method === 'review.questions') { generated = true; current = { ...current, reviewRunId: reviewRun!.id }; reviewRun = { ...reviewRun!, quizId: current.id }; result = current }
@@ -169,7 +173,9 @@ for (const locale of ['en', 'ru'] as const) for (const width of [1440, 320]) {
   test(`Work ${locale} ${width}px company recipient and local grading`, async ({ page }) => {
     await page.setViewportSize({ width, height: 950 })
     await page.addInitScript(locale => { localStorage.setItem('sensei-agent:locale', locale); localStorage.setItem('sensei-agent:mode', 'Work') }, locale)
-    await fixture(page, { work: true })
+    let finishReview!: () => void
+    const reviewGate = new Promise<void>(resolve => { finishReview = resolve })
+    await fixture(page, { work: true, reviewGate })
     await expect(page.getByLabel(locale === 'ru' ? 'Тип аккаунта' : 'Account type')).toHaveValue('Work')
     await page.getByRole('button', { name: locale === 'ru' ? 'Посмотреть подготовленный код' : 'Preview staged code', exact: true }).click()
     const picker = page.getByLabel(locale === 'ru' ? 'Проект и репозиторий' : 'Project and repository')
@@ -181,7 +187,11 @@ for (const locale of ['en', 'ru'] as const) for (const width of [1440, 320]) {
     await expect(page.getByText('https://model.example/v1/chat/completions', { exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.screenshot({ path: `test-results/work-preview-${locale}-${width}.png`, fullPage: true, animations: 'disabled' })
+    const progress = page.getByRole("progressbar", { name: locale === "en" ? /Review stages/ : /\u042d\u0442\u0430\u043f\u044b/ })
     await page.getByRole('button', { name: locale === 'ru' ? 'Выполнить код-ревью' : 'Run code review', exact: true }).click()
+    await expect(progress).toHaveAttribute("value", "25")
+    finishReview()
+    await expect(progress).toHaveAttribute("value", "100")
     await page.getByRole('button', { name: locale === 'ru' ? 'Начать опрос' : 'Start questionnaire', exact: true }).click()
     for (let i = 1; i <= 4; i++) {
       await page.getByRole('button', { name: (locale === 'ru' ? 'Выбрать вопрос ' : 'Choose a question ') + i, exact: true }).click()

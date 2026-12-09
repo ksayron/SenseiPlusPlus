@@ -22,7 +22,7 @@ namespace Sensei.LocalAgent.Cli;
 public sealed class LocalAgentWebHost : IAsyncDisposable
 {
     private static readonly JsonSerializerOptions Wire = new(AgentJson.Options) { WriteIndented = false, RespectRequiredConstructorParameters = true };
-    private static readonly HashSet<string> Methods = ["state", "quiz.settings", "quiz.test", "quiz.preview", "quiz.inspect", "quiz.list", "quiz.generate", "quiz.get", "quiz.answers", "quiz.grade", "quiz.reassess", "quiz.sync", "auth.login", "auth.logout", "concepts", "context.saved", "context.reuse", "context.providers", "context.resolve", "context.capture", "context.check", "review.list", "review.get", "review.start", "review.run", "review.resolve", "review.provide", "review.questions", "hotfix.list", "hotfix.get", "hotfix.start", "hotfix.update", "hotfix.preview", "hotfix.send", "report.get", "report.generate", "report.update", "report.preview", "report.send", "report.knowledge.connect", "report.knowledge.poll", "report.knowledge.assess", "report.knowledge.submit"];
+    private static readonly HashSet<string> Methods = ["state", "quiz.settings", "quiz.test", "quiz.preview", "quiz.inspect", "quiz.list", "quiz.generate", "quiz.get", "quiz.answers", "quiz.grade", "quiz.reassess", "quiz.sync", "auth.login", "auth.logout", "concepts", "context.saved", "context.reuse", "context.providers", "context.resolve", "context.capture", "context.check", "review.list", "review.progress", "review.get", "review.start", "review.run", "review.resolve", "review.provide", "review.questions", "hotfix.list", "hotfix.get", "hotfix.start", "hotfix.update", "hotfix.preview", "hotfix.send", "report.get", "report.generate", "report.update", "report.preview", "report.send", "report.knowledge.connect", "report.knowledge.poll", "report.knowledge.assess", "report.knowledge.submit"];
     private readonly WebApplication app;
     private readonly AgentOperations operations;
     private readonly Func<bool, string> currentAccount;
@@ -99,7 +99,7 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
         {
             var request = await JsonSerializer.DeserializeAsync<Query>(context.Request.Body, Wire, context.RequestAborted) ?? throw new AgentException("invalid_request");
             var readMethod = request.Method.StartsWith("work.", StringComparison.Ordinal) ? request.Method[5..] : request.Method;
-            if (readMethod is not ("context.saved" or "context.providers" or "context.check" or "review.list" or "review.get" or "hotfix.list" or "hotfix.get" or "report.get" or "state" or "quiz.settings" or "quiz.preview" or "quiz.inspect" or "quiz.list" or "quiz.get")) throw new AgentException("invalid_request");
+            if (readMethod is not ("context.saved" or "context.providers" or "context.check" or "review.list" or "review.progress" or "review.get" or "hotfix.list" or "hotfix.get" or "report.get" or "state" or "quiz.settings" or "quiz.preview" or "quiz.inspect" or "quiz.list" or "quiz.get")) throw new AgentException("invalid_request");
             await context.Response.WriteAsJsonAsync(await dispatcher.Dispatch(request.Method, request.Params, context.RequestAborted), Wire);
         });
         app.MapPost("/api/v1/operations", async (HttpContext context) =>
@@ -152,7 +152,7 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
     private async Task Execute(Operation job)
     {
         var method = job.Method.StartsWith("work.", StringComparison.Ordinal) ? job.Method[5..] : job.Method;
-        var mutates = method is not ("context.saved" or "context.providers" or "context.check" or "review.list" or "review.get" or "hotfix.list" or "hotfix.get" or "report.get" or "state" or "quiz.settings" or "quiz.preview" or "quiz.inspect" or "quiz.list" or "quiz.get" or "concepts");
+        var mutates = method is not ("context.saved" or "context.providers" or "context.check" or "review.list" or "review.progress" or "review.get" or "hotfix.list" or "hotfix.get" or "report.get" or "state" or "quiz.settings" or "quiz.preview" or "quiz.inspect" or "quiz.list" or "quiz.get" or "concepts");
         var held = false;
         try
         {

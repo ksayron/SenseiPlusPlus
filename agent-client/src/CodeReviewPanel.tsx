@@ -6,7 +6,9 @@ import { ExternalContextView } from './ExternalContextPicker'
 import en from './i18n/en.json'
 
 type T = (key: keyof typeof en) => string
-const states: Record<string, keyof typeof en> = { Prepared: 'Review prepared', Reviewing: 'Review interrupted or running', NeedsContext: 'Additional context requested', Completed: 'Review completed', Incomplete: 'Review incomplete' }
+const states: Record<string, keyof typeof en> = { Prepared: 'Review prepared', Reviewing: 'Review interrupted or running', NeedsContext: 'Additional context requested', Completed: 'Review completed', Incomplete: 'Review incomplete', Partial: 'Partial review', Failed: 'Review failed', Cancelled: 'Review cancelled' }
+const stages: Record<string, keyof typeof en> = { Validate: 'Check repository access and staged changes', Analyze: 'Analyze staged changes', Context: 'Check requested context', Verify: 'Verify the staged snapshot', Done: 'Review saved' }
+type Status = Pick<ReviewRun, 'id' | 'revision' | 'state' | 'stage' | 'progress'>
 const severities: Record<string, keyof typeof en> = { Info: 'Information', Low: 'Low severity', Medium: 'Medium severity', High: 'High severity' }
 const confidences: Record<string, keyof typeof en> = { Low: 'Low confidence', Medium: 'Medium confidence', High: 'High confidence' }
 export function CodeReviewPanel({ run, t, changed, questionnaire, activity, dirty, blocked, hasQuestionnaire }: { run: ReviewRun; t: T; changed: (r: ReviewRun) => void; questionnaire: (q: Quiz) => void; activity: (v: boolean) => void; dirty: (v: boolean) => void; blocked: boolean; hasQuestionnaire: boolean }) {
@@ -14,6 +16,30 @@ export function CodeReviewPanel({ run, t, changed, questionnaire, activity, dirt
   const [busy, setBusy] = useState(false), [error, setError] = useState('')
   const [context, setContext] = useState<Record<string, string>>({})
   const [conflict, setConflict] = useState(false)
+  const [monitor, setMonitor] = useState(false)
+  const [snapshot, setSnapshot] = useState<Status | null>(null)
+  const status = snapshot?.id === run.id && snapshot.revision > run.revision ? snapshot : run
+  const percent = status.progress ?? (status.state === 'Completed' ? 100 : 0)
+  useEffect(() => {
+    if (!monitor && !(blocked && !run.completedAt) && (run.state !== 'Reviewing' || !api.pendingOperation())) return
+    let stopped = false, timer: ReturnType<typeof setTimeout>
+    async function inspect() {
+      try {
+        const next = await api.query<Status>('work.review.progress', { id: run.id })
+        if (!stopped && next?.id === run.id) {
+          setSnapshot(next)
+          if (next.revision > run.revision && ['Completed', 'Partial', 'Failed', 'Cancelled', 'NeedsContext'].includes(next.state)) {
+            const full = await api.query<ReviewRun>('work.review.get', { id: run.id })
+            if (!stopped && full?.id === run.id && full.revision >= next.revision) changed(full)
+            return
+          }
+        }
+      } catch { /* Polling is read-only; do not retry a mutation. */ }
+      if (!stopped) timer = setTimeout(inspect, 750)
+    }
+    void inspect()
+    return () => { stopped = true; clearTimeout(timer) }
+  }, [monitor, blocked, run.id, run.state, run.completedAt, run.revision, changed])
   const modified = JSON.stringify(resolutions) !== JSON.stringify(run.resolutions ?? []) || Object.values(context).some(Boolean)
   useEffect(() => { dirty(modified); return () => dirty(false) }, [modified, dirty])
   const allResolved = (run.findings ?? []).every(f => resolutions.some(r => r.findingId === f.id && (r.state === 'Fixed' || r.explanation.trim())))
@@ -22,7 +48,7 @@ export function CodeReviewPanel({ run, t, changed, questionnaire, activity, dirt
     setResolutions(rows => [...rows.filter(r => r.findingId !== id), ...(state ? [{ findingId: id, state, explanation }] : [])])
   }
   async function action(method: string, params: object = {}) {
-    setBusy(true); activity(true); setError('')
+    setMonitor(method === 'review.run'); setBusy(true); activity(true); setError('')
     try {
       let current = run
       if (method === 'review.questions' && unsavedResolutions) current = await api.run<ReviewRun>('work.review.resolve', { id: run.id, revision: run.revision, resolutions })
@@ -33,10 +59,14 @@ export function CodeReviewPanel({ run, t, changed, questionnaire, activity, dirt
       const code = e instanceof api.AgentError ? e.code : 'request_failed'; setError(code); if (code === 'review_revision_changed') setConflict(true)
       // Recover the persisted attempt/error state after a failed or uncertain provider call.
       try { changed(await api.query<ReviewRun>('work.review.get', { id: run.id })) } catch { /* Keep the current local view. */ }
-    } finally { setBusy(false); activity(false) }
+    } finally { setMonitor(false); setBusy(false); activity(false) }
   }
   return <section className="technical-review" aria-labelledby="technical-review-heading">
-    <div className="section-toolbar"><h2 id="technical-review-heading"><ShieldCheck size={21} />{t('Technical review')}</h2><span role="status">{t(states[run.state] ?? 'Review incomplete')}</span></div>
+    <div className="section-toolbar"><h2 id="technical-review-heading"><ShieldCheck size={21} />{t('Technical review')}</h2><span role="status">{t(states[status.state] ?? 'Review incomplete')}</span></div>
+    <div className="review-progress"><label htmlFor="technical-review-progress">{t('Review stages')} · {percent}%</label>{' '}
+      <progress id="technical-review-progress" max={100} value={percent} />{' '}
+      {status.stage && stages[status.stage] && <span role="status">{t(stages[status.stage])}</span>}
+    </div>
     <p className="work-context">{run.binding.repository.projectName} / {run.binding.repository.name} · {run.binding.model.model}</p>
     {run.binding.externalContext && <ExternalContextView snapshot={run.binding.externalContext} t={t} />}
     {error && <p role="alert" className="error-banner">{t('Could not complete the review action. Saved findings remain available. Reload or retry explicitly.')} <code>{error}</code></p>}
@@ -53,9 +83,10 @@ export function CodeReviewPanel({ run, t, changed, questionnaire, activity, dirt
         {run.binding.rules.requests.some(r => r.state === 'Pending') && <button disabled={busy || blocked || conflict} onClick={() => void action('review.run', { limited: true })}>{t('Continue with available context')}</button>}</div>
     </>}
     {(run.limitations?.length || run.binding.rules.limitations.length) ? <details open className="review-limits"><summary>{t('Review limitations')}</summary><ul>{[...new Set([...(run.limitations ?? []), ...run.binding.rules.limitations])].map(x => <li key={x}>{x}</li>)}</ul></details> : null}
-    {run.completedAt && <>
-      {!run.findings?.length && <p>{t('No findings in the reviewed content. Coverage limitations still apply.')}</p>}
-      {!!run.findings?.length && <p>{t('Findings are model suggestions. Record a resolution for each finding before starting the questionnaire.')}</p>}
+    {run.state === 'Partial' && <p role="alert">{t('Only saved findings are shown. Retry the review to start the questionnaire.')}</p>}
+    {(run.completedAt || run.state === 'Partial') && <>
+      {run.completedAt && !run.findings?.length && <p>{t('No findings in the reviewed content. Coverage limitations still apply.')}</p>}
+      {run.completedAt && !!run.findings?.length && <p>{t('Findings are model suggestions. Record a resolution for each finding before starting the questionnaire.')}</p>}
       {run.findings?.map(f => {
         const resolution = resolutions.find(r => r.findingId === f.id)
         return <article key={f.id} className="review-finding">
@@ -63,14 +94,14 @@ export function CodeReviewPanel({ run, t, changed, questionnaire, activity, dirt
           <h3>{f.message}</h3><p className="report-prose">{f.reason}</p><p className="report-prose">{f.suggestedAction}</p>
           {!!f.limitations.length && <ul>{f.limitations.map((x, i) => <li key={i}>{x}</li>)}</ul>}
           {f.patch && <details><summary>{t('Optional patch suggestion')}: {f.patch.title}</summary><p>{t('Patch suggestions are optional and are not applied by the agent.')}</p>{f.patch.edits.map((e, i) => <div key={i}><code>{e.path}</code><pre className="review-patch"><code>{'- ' + e.before + '\n+ ' + e.after}</code></pre></div>)}</details>}
-          <fieldset disabled={busy || blocked || conflict || run.frozen} className="review-resolution"><label htmlFor={'resolution-' + f.id}>{t('Finding resolution')}</label><select id={'resolution-' + f.id} value={resolution?.state ?? ''} onChange={e => edit(f.id, e.target.value, resolution?.explanation ?? '')}>
+          {run.completedAt && <fieldset disabled={busy || blocked || conflict || run.frozen} className="review-resolution"><label htmlFor={'resolution-' + f.id}>{t('Finding resolution')}</label><select id={'resolution-' + f.id} value={resolution?.state ?? ''} onChange={e => edit(f.id, e.target.value, resolution?.explanation ?? '')}>
             <option value="">{t('Not resolved')}</option><option value="Fixed">{t('Fixed')}</option><option value="Disputed">{t('Disputed')}</option><option value="Left">{t('Left unchanged')}</option></select>
             <label htmlFor={'explanation-' + f.id}>{t('Explanation')}</label><textarea id={'explanation-' + f.id} rows={3} maxLength={2000} required={resolution?.state === 'Disputed' || resolution?.state === 'Left'} value={resolution?.explanation ?? ''} onChange={e => edit(f.id, resolution?.state ?? '', e.target.value)} />
-          </fieldset>
+          </fieldset>}
         </article>
       })}
-      <div className="actions">{!run.frozen && <button disabled={busy || blocked || conflict || !unsavedResolutions || !allResolved} onClick={() => void action('review.resolve', { resolutions })}>{t('Save finding resolutions')}</button>}
-        {!hasQuestionnaire && <button className="primary" disabled={busy || blocked || conflict || !allResolved || Object.values(context).some(Boolean)} onClick={() => void action('review.questions')}>{t(run.quizId ? 'Open questionnaire' : 'Start questionnaire')}</button>}</div>
+      {run.completedAt && <div className="actions">{!run.frozen && <button disabled={busy || blocked || conflict || !unsavedResolutions || !allResolved} onClick={() => void action('review.resolve', { resolutions })}>{t('Save finding resolutions')}</button>}
+        {!hasQuestionnaire && <button className="primary" disabled={busy || blocked || conflict || !allResolved || Object.values(context).some(Boolean)} onClick={() => void action('review.questions')}>{t(run.quizId ? 'Open questionnaire' : 'Start questionnaire')}</button>}</div>}
     </>}
   </section>
 }

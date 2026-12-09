@@ -129,6 +129,7 @@ public sealed class AgentOperations(FileAgentStore store, SubmissionService subm
                 return (object?)await quizzes.WorkAdapter.ExternalContext.Check(run.Binding, ct) ?? new { };
             }
             case "review.list": { var a = Args<QuizRoot>(p); RequireRoot(a.Root); return Reviews.List(a.Root); }
+            case "review.progress": { var review = Review(Args<QuizId>(p).Id); return new { review.Id, review.State, review.Stage, review.Progress, review.Revision }; }
             case "review.get": return Review(Args<QuizId>(p).Id);
             case "review.start":
             {

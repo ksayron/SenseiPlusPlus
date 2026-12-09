@@ -12,7 +12,7 @@ public sealed record FindingResolution(string FindingId, string State, string Ex
 public sealed record CodeReviewRun(Guid Id, string Root, string Issuer, Guid OwnerId, StagePreview Source,
     WorkQuizBinding Binding, string State, DateTimeOffset CreatedAt, int Revision = 1,
     CodeReviewFinding[]? Findings = null, FindingResolution[]? Resolutions = null, string[]? Limitations = null,
-    DateTimeOffset? CompletedAt = null, string? Error = null, Guid? QuizId = null, bool Frozen = false);
+    DateTimeOffset? CompletedAt = null, string? Error = null, Guid? QuizId = null, bool Frozen = false, string? Stage = null, int Progress = 0);
 
 /// <summary>Protected, snapshot-bound Work review. This service has no Git/file write or patch-apply operation.</summary>
 public sealed class CodeReviewService(FileAgentStore store, SubmissionService submissions, CodeQuizService quiz)
@@ -163,15 +163,20 @@ public sealed class CodeReviewService(FileAgentStore store, SubmissionService su
         var run = Get(id);
         if (run.Revision != revision) throw new AgentException("review_revision_changed");
         if (run.CompletedAt is not null || run.Frozen) throw new AgentException("review_not_editable");
-        await Current(run, ct);
         // An interrupted call remains durable and can only be retried via this explicit operation.
-        run = Save(Next(run) with { State = "Reviewing", Error = null }, run.Revision);
+        run = Save(Next(run) with { State = "Reviewing", Stage = "Validate", Error = null }, run.Revision);
         try
         {
+            await Current(run, ct);
+            run = Save(Next(run) with { Stage = "Analyze", Progress = Math.Max(run.Progress, 25) }, run.Revision);
             for (var round = 0; round < 5; round++)
             {
+                if (run.Stage != "Analyze") run = Save(Next(run) with { Stage = "Analyze" }, run.Revision);
                 var anchors = Anchors(run.Source);
-                var response = await Adapter.Complete(run.Binding, """
+                JsonElement output;
+                try
+                {
+                    var response = await Adapter.Complete(run.Binding, """
                     Review the supplied approved STAGED diff in Russian. Return JSON only:
                     {findings:[{id,path,sourceLine,severity,kind,message,reason,suggestedAction,confidence,limitations:[],patch:null|{title,edits:[{path,sourceLine,before,after}]}}],limitations:[],contextRequests:[{path,reason}]}.
                     severity: Info|Low|Medium|High. kind: Style|Clarity|Correctness|Security|Maintainability. confidence: High|Medium|Low.
@@ -183,12 +188,25 @@ public sealed class CodeReviewService(FileAgentStore store, SubmissionService su
                     """, new { stagedLines = anchors.Select(a => new { sourceLine = a.Key, path = a.Value.Path, text = a.Value.Text }),
                         approvedDiff = run.Source.SourceText, excluded = run.Source.Entries?.Where(e => !e.Included),
                         requests = run.Binding.Rules.Requests, proceedWithAvailableContext = limited }, ct, 7000);
-                var output = response.Output;
+                    output = response.Output;
+                }
+                catch (WorkModelException ex) when (ex.Code is "work_model_rate_limited" or "work_model_unavailable" or "work_model_quota_unavailable_contact_manager" || ex.Code == "work_model_outcome_unknown_explicit_retry_required" && !ct.IsCancellationRequested)
+                {
+                    // Never re-dispatch a provider request. Coverage is still known even if there are no findings.
+                    await Current(run, ct);
+                    ct.ThrowIfCancellationRequested();
+                    var coverage = (run.Limitations ?? []).Concat(run.Binding.Rules.Limitations)
+                        .Concat(run.Source.Entries?.Where(e => !e.Included).Select(e => e.Path + ":" + e.Reason) ?? [])
+                        .Distinct().ToArray();
+                    return Save(Next(run) with { State = run.Findings is null ? "Failed" : "Partial", Error = ex.Code, Limitations = coverage }, run.Revision);
+                }
                 if (output.TryGetProperty("refusal", out var refusal) && refusal.ValueKind != JsonValueKind.Null) throw new AgentException("review_model_refused");
                 var requests = output.GetProperty("contextRequests").EnumerateArray().ToArray();
                 if (requests.Length > 20 || limited && requests.Length != 0) throw new AgentException("invalid_review_response");
                 if (requests.Length > 0)
                 {
+                    var intermediate = Findings(run, output);
+                    var intermediateLimits = Limits(output);
                     foreach (var request in requests)
                     {
                         var path = Text(request, "path", 500); var reason = Text(request, "reason", 1000);
@@ -197,27 +215,48 @@ public sealed class CodeReviewService(FileAgentStore store, SubmissionService su
                         var next = await rules.RequestContext(run.Binding.Rules.Id, path, reason, token => Adapter.Access(run.Binding, token), ct);
                         run = Save(Next(run) with { Binding = run.Binding with { Rules = next } }, run.Revision);
                     }
+                    await Current(run, ct);
+                    run = Save(Next(run) with { Findings = MergeFindings(run.Findings, intermediate), Limitations = (run.Limitations ?? []).Concat(intermediateLimits).Distinct().ToArray(), Stage = "Context", Progress = Math.Max(run.Progress, 50) }, run.Revision);
                     if (run.Binding.Rules.Requests.Any(r => r.State == "Pending"))
                         return Save(Next(run) with { State = "NeedsContext" }, run.Revision);
                     continue;
                 }
+                // Only the final response has seen all of the approved context.
                 var findings = Findings(run, output);
                 var limitations = run.Binding.Rules.Limitations.Concat(Limits(output))
                     .Concat(run.Binding.ExternalContext is null ? ["external_requirements_not_provided"] : run.Binding.ExternalContext.Sources.SelectMany(x => x.Limitations))
                     .Concat(run.Source.Entries?.Where(e => !e.Included).Select(e => e.Path + ":" + e.Reason) ?? [])
                     .Concat(run.Source.Entries?.SelectMany(e => e.Occurrences.Where(o => !o.Approved).Select(o => e.Path + ":masked_content")) ?? [])
                     .Concat(run.Binding.Rules.Requests.Where(r => r.State == "Pending").Select(r => r.Path + ":context_pending")).Distinct().ToArray();
+                run = Save(Next(run) with { Stage = "Verify", Progress = 75 }, run.Revision);
                 await Current(run, ct);
-                return Save(Next(run) with { State = "Completed", Findings = findings, Resolutions = [], Limitations = limitations, CompletedAt = DateTimeOffset.UtcNow }, run.Revision);
+                ct.ThrowIfCancellationRequested();
+                return Save(Next(run) with { State = "Completed", Stage = "Done", Progress = 100, Findings = findings, Resolutions = [], Limitations = limitations, CompletedAt = DateTimeOffset.UtcNow }, run.Revision);
             }
-            return Save(Next(run) with { State = "NeedsContext", Error = "review_context_round_limit" }, run.Revision);
+            await Current(run, ct);
+            return Save(Next(run) with { State = "Partial", Error = "review_context_round_limit" }, run.Revision);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
-            var error = ex switch { AgentException a => a.Code, WorkModelException w => w.Code, OperationCanceledException => "cancelled", _ => "invalid_review_response" };
-            Save(Next(run) with { State = "Incomplete", Error = error }, run.Revision);
+            // Only bounded, application-owned categories are persisted. Never serialize provider messages.
+            var unknown = ex is WorkModelException { Code: "work_model_outcome_unknown_explicit_retry_required" };
+            var cancelled = ct.IsCancellationRequested && (ex is OperationCanceledException || unknown);
+            Save(Next(run) with { State = cancelled ? "Cancelled" : "Failed",
+                Error = unknown ? "work_model_outcome_unknown_explicit_retry_required" : cancelled ? "cancelled" : ex is AgentException { Code: "review_not_grounded_in_stage" or "invalid_review_response" or "stage_changed_preview_again" or "review_context_excluded" } known ? known.Code : "review_not_completed" }, run.Revision);
             throw;
         }
+    }
+    private static CodeReviewFinding[] MergeFindings(CodeReviewFinding[]? earlier, CodeReviewFinding[] current)
+    {
+        var merged = (earlier ?? []).ToDictionary(f => f.Id, StringComparer.Ordinal);
+        foreach (var finding in current)
+        {
+            if (merged.TryGetValue(finding.Id, out var previous) && (previous.Path != finding.Path || previous.SourceLine != finding.SourceLine))
+                throw new AgentException("invalid_review_response");
+            merged[finding.Id] = finding;
+        }
+        if (merged.Count > 60) throw new AgentException("invalid_review_response");
+        return merged.Values.ToArray();
     }
     public async Task<CodeReviewRun> Provide(Guid id, int revision, Guid request, string text, CancellationToken ct)
     {

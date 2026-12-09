@@ -223,6 +223,23 @@ public sealed partial class WorkQuizTests
         Assert.DoesNotContain("patch", JsonSerializer.Serialize(h.Network.SentWork, ReportCardContract.Json));
     }
     [Fact]
+    public async Task Unavailable_provider_reports_failed_coverage_without_advancing_or_redispatching()
+    {
+        using var h = new Harness();
+        var preview = await h.Service.Preview(h.Fixture.RepositoryRoot, default);
+        var reviews = new CodeReviewService(h.Fixture.Store, h.Session, h.Service);
+        var run = await reviews.Start(preview.Root, preview.Fingerprint, new(h.Network.Project, h.Network.Repository, 1), preview.Review, default);
+        h.Network.ReviewResult = _ => {
+            Assert.Equal(25, reviews.Get(run.Id).Progress);
+            throw new WorkModelException("work_model_rate_limited");
+        };
+        run = await reviews.Run(run.Id, run.Revision, false, default);
+        Assert.Equal("Failed", run.State); Assert.Equal("work_model_rate_limited", run.Error);
+        Assert.Null(run.CompletedAt); Assert.Equal(1, h.Network.Calls);
+        await Assert.ThrowsAsync<AgentException>(() => reviews.RequireReady(run.Id, default));
+        Assert.Null(h.Network.SentWork);
+    }
+    [Fact]
     public async Task Invalid_review_is_saved_as_incomplete_and_changed_stage_cannot_continue()
     {
         using var h = new Harness(); h.Network.ReviewResult = data => ReviewResponse(data, true);
@@ -231,7 +248,7 @@ public sealed partial class WorkQuizTests
         var run = await reviews.Start(preview.Root, preview.Fingerprint, new(h.Network.Project, h.Network.Repository, 1), preview.Review, default);
         await Assert.ThrowsAsync<AgentException>(() => reviews.Run(run.Id, run.Revision, false, default));
         run = new CodeReviewService(h.Fixture.Store, h.Session, h.Service).Get(run.Id);
-        Assert.Equal("Incomplete", run.State); Assert.Null(run.CompletedAt); Assert.Equal("review_not_grounded_in_stage", run.Error);
+        Assert.Equal("Failed", run.State); Assert.Null(run.CompletedAt); Assert.Equal("review_not_grounded_in_stage", run.Error);
         h.Network.ReviewResult = data => ReviewResponse(data);
         run = await reviews.Run(run.Id, run.Revision, false, default);
         run = reviews.Resolve(run.Id, run.Revision, [new("f1", "Fixed", "")]);
@@ -283,6 +300,36 @@ public sealed partial class WorkQuizTests
         run = await restarted.Run(run.Id, run.Revision, true, default);
         Assert.Equal("Completed", run.State); Assert.Contains(run.Limitations!, x => x.StartsWith("src/missing.txt:", StringComparison.Ordinal));
         Assert.NotNull(run.CompletedAt);
+    }
+    [Fact]
+    public async Task Partial_review_preserves_validated_findings_until_an_explicit_successful_retry_supersedes_them()
+    {
+        using var h = new Harness(); var requested = false;
+        h.Network.ReviewResult = data => {
+            if (requested) throw new WorkModelException("work_model_rate_limited");
+            requested = true;
+            var output = JsonSerializer.SerializeToElement(ReviewResponse(data));
+            return new { findings = output.GetProperty("findings"), limitations = new[] { "Context not yet supplied" }, contextRequests = new[] { new { path = "src/missing.txt", reason = "Need the caller's contract." } } };
+        };
+        var p = await h.Service.Preview(h.Fixture.RepositoryRoot, default);
+        var reviews = new CodeReviewService(h.Fixture.Store, h.Session, h.Service);
+        var run = await reviews.Start(p.Root, p.Fingerprint, new(h.Network.Project, h.Network.Repository, 1), p.Review, default);
+        run = await reviews.Run(run.Id, run.Revision, false, default);
+        Assert.Equal("NeedsContext", run.State); Assert.Null(run.CompletedAt);
+        var request = Assert.Single(run.Binding.Rules.Requests); Assert.Equal("Pending", request.State);
+        Assert.Equal("complete_review_first", (await Assert.ThrowsAsync<AgentException>(() => reviews.Questions(run.Id, default))).Code);
+        var restarted = new CodeReviewService(h.Fixture.Store, h.Session, h.Service);
+        run = await restarted.Provide(run.Id, run.Revision, request.Id, "The caller supplies a nonempty filter.", default);
+        Assert.Equal("Provided", Assert.Single(run.Binding.Rules.Requests).State);
+        Assert.Equal("DeveloperProvided", Assert.Single(run.Binding.Rules.Context).Kind);
+        run = await restarted.Run(run.Id, run.Revision, true, default);
+        Assert.Equal("Partial", run.State); Assert.Equal(50, run.Progress); Assert.Null(run.CompletedAt);
+        Assert.Equal("f1", Assert.Single(run.Findings!).Id); Assert.Contains("Context not yet supplied", run.Limitations!);
+        await Assert.ThrowsAsync<AgentException>(() => restarted.Questions(run.Id, default));
+        h.Network.ReviewResult = _ => new { findings = Array.Empty<object>(), limitations = Array.Empty<string>(), contextRequests = Array.Empty<object>() };
+        run = await restarted.Run(run.Id, run.Revision, true, default);
+        Assert.Equal("Completed", run.State); Assert.Equal(100, run.Progress);
+        Assert.Empty(run.Findings!); Assert.DoesNotContain("Context not yet supplied", run.Limitations!); Assert.Null(h.Network.SentWork);
     }
     [Fact]
     public async Task Minor_patch_can_span_files_and_resolutions_have_revision_conflicts()
