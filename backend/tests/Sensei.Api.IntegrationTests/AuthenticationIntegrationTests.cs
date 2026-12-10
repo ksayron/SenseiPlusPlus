@@ -132,18 +132,27 @@ public sealed class AuthenticationIntegrationTests(PostgreSqlFixture fixture)
         var account = await Register(a); await Register(b);
         var topics = await a.GetFromJsonAsync<JsonElement>("/api/v1/learning/topics?limit=100&search=value-reference-fixture");
         var concept = topics.GetProperty("items").EnumerateArray().Single(x => x.GetProperty("concept").GetProperty("key").GetString() == "value-reference-fixture").GetProperty("concept").GetProperty("id").GetGuid();
-        var start = await Create(a, "/api/v1/learning/sessions", new { operationId = Guid.NewGuid(), setup = new { count = 3, conceptId = concept, types = new[] { "Prediction" } } });
-        var session = start.GetProperty("session"); var id = session.GetProperty("id").GetGuid(); var item = session.GetProperty("items")[0].GetProperty("id").GetGuid();
-        using var attemptRequest = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/learning/sessions/{id}/items/{item}/attempts") { Content = JsonContent.Create(new { operationId = Guid.NewGuid(), answer = new { selected = new[] { "a" } } }) };
-        attemptRequest.Headers.TryAddWithoutValidation("If-Match", $"\"{session.GetProperty("versionToken").GetString()}\"");
-        var submitted = await a.SendAsync(attemptRequest); Assert.Equal(HttpStatusCode.OK, submitted.StatusCode);
-        var attemptId = (await submitted.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("outcomeId").GetGuid();
+        // Historical rows stay readable to their owner; arranging them must not depend on retired writes.
+        var owner = account.GetProperty("id").GetGuid();
+        Guid id, item, attemptId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var runtime = scope.ServiceProvider.GetRequiredService<LearningRuntime>();
+            id = (await runtime.Start(owner, Guid.NewGuid(), new(3, concept, Types: [Sensei.Modules.Learning.Domain.ExerciseType.Prediction]), default)).SessionId;
+            var historical = await runtime.Session(owner, id, default);
+            item = historical.Items[0].Id;
+            attemptId = (await runtime.ItemAction(owner, id, item, historical.Session.Version, "attempts", new(Guid.NewGuid(), new(["a"])), default)).OutcomeId;
+        }
+        var session = await a.GetFromJsonAsync<JsonElement>($"/api/v1/learning/sessions/{id}");
+        Assert.Equal(id, session.GetProperty("id").GetGuid());
         b.DefaultRequestHeaders.Add("X-Owner-Id", account.GetProperty("id").GetString());
         foreach (var path in new[] { $"sessions/{id}", $"sessions/{id}/summary", $"sessions/{id}/items/{item}", $"sessions/{id}/items/{item}/assistance", $"attempts/{attemptId}" })
             Assert.Equal(HttpStatusCode.NotFound, (await b.GetAsync("/api/v1/learning/" + path)).StatusCode);
         using var mutate = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/learning/sessions/{id}/pause") { Content = JsonContent.Create(new { operationId = Guid.NewGuid() }) };
         mutate.Headers.TryAddWithoutValidation("If-Match", $"\"{session.GetProperty("versionToken").GetString()}\"");
-        Assert.Equal(HttpStatusCode.NotFound, (await b.SendAsync(mutate)).StatusCode);
+        using var rejected = await b.SendAsync(mutate);
+        Assert.Equal(HttpStatusCode.Gone, rejected.StatusCode);
+        Assert.Equal("practice_schema_retired", (await rejected.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
         foreach (var path in new[] { "learning/sessions", "learning/activity", "learning/goals", "evidence/observations" })
             Assert.Empty((await b.GetFromJsonAsync<JsonElement>("/api/v1/" + path)).GetProperty("items").EnumerateArray());
         Assert.Equal(HttpStatusCode.NotFound, (await b.PostAsJsonAsync("/api/v1/evidence/observations", new { conceptId = concept, aspect = "Forged source", signalKind = "Scenario", sourceKind = "Attempt", sourceId = attemptId, assistance = "None", conditions = "Cannot reference another owner attempt" })).StatusCode);

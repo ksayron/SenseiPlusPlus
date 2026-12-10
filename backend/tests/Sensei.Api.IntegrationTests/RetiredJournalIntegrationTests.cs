@@ -63,7 +63,7 @@ public sealed class RetiredJournalIntegrationTests(PostgreSqlFixture fixture)
             await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO work_reflection.work_episodes (id, owner_id, title, setting, event_date, role, summary, is_archived, created_at, updated_at, version) VALUES ({episode}, {owner.Id}, 'Retired episode', 'PersonalProject', CURRENT_DATE, 'Developer', 'Fixture', false, {now}, {now}, 1)");
             // Some older installations also had additional context tables.
             await db.Database.ExecuteSqlRawAsync("CREATE TABLE work_reflection.context_snapshots (id uuid PRIMARY KEY)");
-            await db.Database.MigrateAsync();
+            await db.GetService<IMigrator>().MigrateAsync("20261203184259_RetireWorkJournals");
             db.ChangeTracker.Clear();
             Assert.Equal(0, await JournalSchemaCount(db));
             Assert.True(await db.Set<UserAccount>().AnyAsync(x => x.Id == owner.Id));

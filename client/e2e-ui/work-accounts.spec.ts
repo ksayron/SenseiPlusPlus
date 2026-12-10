@@ -18,6 +18,7 @@ async function setup(page: Page, locale: 'en' | 'ru') {
     requests.push(path)
     const account = { id: control.type === 'Work' ? 'work-owner' : 'personal-owner', displayName: control.type === 'Work' ? control.displayName : 'Personal developer', email: 'developer@example.test', uiLocale: locale, answerLanguage: 'en', timeZone: 'UTC', accountType: control.type, organizationId: control.type === 'Work' ? 'company-1' : null }
     if (path === '/api/v1/auth/me') return control.offline ? route.abort('internetdisconnected') : route.fulfill({ json: account })
+    if (path === '/api/v1/interviews/access') return route.fulfill({ json: { canConduct: false } })
     if (path === '/api/v1/auth/csrf') return route.fulfill({ json: { token: 'csrf' } })
     if (path === '/api/v1/auth/connections') return route.fulfill({ json: control.hasAgent ? [{ id: 'work-agent', createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 86400000).toISOString(), revoked: control.revoked }] : [] })
     if (path === '/api/v1/auth/reauthentication') return route.fulfill({ status: control.confirmed ? 204 : 403 })

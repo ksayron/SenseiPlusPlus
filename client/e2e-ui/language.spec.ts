@@ -14,6 +14,7 @@ async function fixtures(page: Page, signedIn = true) {
   await page.route('**/api/v1/**', route => {
     const path = new URL(route.request().url()).pathname.replace(/\/$/, '')
     const method = route.request().method()
+    if (path === '/api/v1/practice/scenarios' || path === '/api/v1/practice/runs') return route.fulfill({ json: [] })
     if (path.endsWith('/import')) return route.fulfill({ status: 404 })
     if (path === '/api/v1/auth/me') return signedIn ? route.fulfill({ json: { id: 'language-owner', email: 'anna@example.test', displayName: 'Анна' } }) : route.fulfill({ status: 401 })
     if (path === '/api/v1/auth/csrf') return route.fulfill({ json: { token: 'language-csrf' } })
@@ -70,6 +71,7 @@ test('preserves profile input, protocol values and errors across language change
   const other = await page.context().newPage()
   await fixtures(other)
   await other.goto('/profile')
+  await expect(other.getByRole('button', { name: 'Edit profile', exact: true })).toBeVisible()
   await selectInterfaceLanguage(other, 'ru')
   await expect(page.getByLabel(ru['Display name'])).toHaveValue('Мой текст')
   await expect(page.getByRole('radio', { name: ru['Mentor'], exact: true })).toBeChecked()
@@ -87,6 +89,7 @@ test('preserves profile input, protocol values and errors across language change
 test('Russian workspace routes reflow and learning content stays in its source language', async ({ page }, info) => {
   await fixtures(page)
   await page.goto('/')
+  await expect(page.locator('.account-menu-trigger')).toBeVisible()
   await selectInterfaceLanguage(page, 'ru')
   await expect(page).toHaveTitle('Главная · Sensei++')
   await page.screenshot({ path: `${process.env.SPA_SCREENSHOT_DIR ?? "test-results/language"}/${info.project.name}-workspace-ru.png`, fullPage: true })
@@ -96,7 +99,8 @@ test('Russian workspace routes reflow and learning content stays in its source l
     await page.goto(path)
     await expect(page.locator('html')).toHaveAttribute('lang', 'ru')
     await expect(page.locator('.language-picker select, .account-menu-trigger')).toBeVisible()
-    await expect(page.locator('h1').first()).toBeVisible()
+    if (path === '/learn/code-checks') await expect(page.getByRole('heading', { name: ru['Code checks'], level: 2, exact: true })).toBeVisible()
+    else await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true)
   }
   await page.goto('/learn/materials/language-material')
@@ -121,36 +125,32 @@ test('uses the browser language on the first visit and accepts an explicit Engli
 
 test('keeps a saved practice draft and protocol choices when switching languages', async ({ page }) => {
   await fixtures(page)
-  const session = {
-    id: 'language-session', state: 'Active', position: 0, requestedCount: 1, actualCount: 1,
-    returnContext: '/learn', createdAt: '2026-11-26T12:00:00Z', versionToken: 'session-v1',
-    items: [{ id: 'language-item', exerciseVersionId: 'exercise', conceptId: concept.id, position: 0,
-      type: 'MultipleChoice', locale: 'en', prompt: [{ kind: 'paragraph', text: 'Which answer belongs to the original exercise?' }],
-      interaction: { choices: [{ id: 'original-choice', text: 'Original answer' }], multiple: false, oneToOne: false },
-      draft: { answer: null as unknown, note: '' }, outcome: null, hintUsed: false, referenceUsed: false, revealed: false,
-      hintCount: 0, materialVersionId: null, feedback: [] }],
-  }
-  const writes: unknown[] = []
-  await page.route('**/api/v1/learning/sessions/language-session**', route => {
-    if (route.request().method() === 'GET') return route.fulfill({ json: session })
-    const body = route.request().postDataJSON()
-    writes.push(body)
-    session.items[0].draft = { answer: body.answer, note: body.note }
-    session.versionToken = `session-v${writes.length + 1}`
-    return route.fulfill({ json: { outcomeId: 'saved', receiptVersionToken: session.versionToken, replayed: false, session } })
+  const choice = 'ack-after-write'
+  const run = { id: 'language-run', scenarioKey: 'message-ack', schemaVersion: 2, definitionHash: 'abc',
+    title: 'Retry boundaries', locale: 'en', layout: 'lesson', step: 0, stepCount: 1, version: 1, completed: false,
+    current: { id: 'decision', kind: 'choice', phase: 'learning', title: 'Choose when to acknowledge', prompt: 'When should the message be acknowledged?',
+      options: [{ id: choice, text: 'After committing the transaction' }], state: { answer: { choice: null as string | null },
+        help: 0, submitted: false, correct: null, feedback: null, trace: null, experiments: 0 } } }
+  const writes: string[] = []
+  await page.route('**/api/v1/practice/runs/language-run**', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: run })
+    const command = route.request().postDataJSON()
+    writes.push(command.action)
+    run.current.state.answer = command.answer
+    run.version++
+    return route.fulfill({ json: run })
   })
-  await page.goto('/learn/sessions/language-session')
-  await page.getByRole('radio', { name: 'Original answer' }).check()
-  await page.getByRole('textbox').fill('Мой ход рассуждений')
-  await expect(page.locator('.save-status')).toHaveText('Saved')
-  const savedCount = writes.length
-  expect(savedCount).toBeGreaterThan(0)
+  await page.goto('/practice/runs/language-run')
+  const option = page.getByRole('radio', { name: /After committing the transaction/ })
+  await option.check()
+  const status = page.locator('.scenario-workspace-header [role=status]')
+  await expect(status).toContainText('Saved to server')
+  expect(run.current.state.answer.choice).toBe(choice)
   await selectInterfaceLanguage(page, 'ru')
-  await expect(page.getByRole('heading', { name: 'Практическое занятие' })).toBeVisible()
-  await expect(page.locator('.save-status')).toHaveText('Сохранено')
-  await expect(page.getByRole('textbox')).toHaveValue('Мой ход рассуждений')
-  await expect(page.getByRole('radio', { name: 'Original answer' })).toBeChecked()
-  await expect(page.getByRole('button', { name: 'Отправить ответ', exact: true })).toBeEnabled()
-  expect(writes).toHaveLength(savedCount)
-  expect(session.items[0].draft).toMatchObject({ answer: { selected: ['original-choice'] }, note: 'Мой ход рассуждений' })
+  await expect(status).toContainText('Сохранено на сервере')
+  await expect(option).toBeChecked()
+  await expect(page.getByRole('button', { name: ru['Check answer'], exact: true })).toBeEnabled()
+  await page.reload()
+  await expect(option).toBeChecked()
+  expect(writes).toEqual(['save'])
 })

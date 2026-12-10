@@ -99,7 +99,7 @@ test('profile, settings connections and sign-out stay reachable through the menu
   await page.getByRole('button', { name: 'RU', exact: true }).click()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('heading', { name: 'Настройки', exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Подключения', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Связи', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Accessability', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Офлайн-библиотека', exact: true })).toBeVisible()
   await page.screenshot({ path: info.outputPath('settings-ru.png'), fullPage: true })

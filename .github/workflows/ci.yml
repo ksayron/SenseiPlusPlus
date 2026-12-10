@@ -31,6 +31,8 @@ jobs:
         run: python3 scripts/Test-LearningDemo.py
       - name: Verify generated OpenAPI contract
         run: git diff --exit-code -- docs/api/openapi-v1.json
+      - name: Build the isolated Practice test runner image
+        run: docker build --tag sensei-practice-runner:2 backend/practice-runner
       - name: Unit, architecture, and PostgreSQL integration tests
         run: dotnet test backend/Sensei.sln --configuration Release --no-build --logger "trx;LogFileName=tests.trx"
 
@@ -55,10 +57,14 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  ui-browser:
-    name: ui-browser
+  ui-browser-project:
+    name: ui-browser (${{ matrix.project }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, tablet, phone]
     defaults:
       run:
         working-directory: client
@@ -71,15 +77,30 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:ui -- --workers=2
+      - run: npm run test:ui -- --workers=2 --project "$PLAYWRIGHT_PROJECT"
+        env:
+          PLAYWRIGHT_PROJECT: ${{ matrix.project }}
       - run: npm run test:demo
+        if: matrix.project == 'desktop'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ui-browser-evidence
+          name: ui-browser-evidence-${{ matrix.project }}
           path: |
             client/test-results
             docs/ui/spa-screenshots
+
+  ui-browser:
+    name: ui-browser
+    needs: ui-browser-project
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require all UI browser projects
+        env:
+          UI_BROWSER_RESULT: ${{ needs['ui-browser-project'].result }}
+        run: test "$UI_BROWSER_RESULT" = success
 
   learning-browser:
     name: learning-browser
@@ -121,8 +142,17 @@ jobs:
         working-directory: client
       - name: Create disposable model credential protection for browser hosts
         run: |
+          mkdir -p -- "$(dirname -- "$ModelCredentials__CertificatePath")" "$ModelCredentials__KeyRingPath"
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=Sensei browser test protection" -keyout "$RUNNER_TEMP/sensei-model-credentials.key" -out "$RUNNER_TEMP/sensei-model-credentials.crt"
           openssl pkcs12 -export -inkey "$RUNNER_TEMP/sensei-model-credentials.key" -in "$RUNNER_TEMP/sensei-model-credentials.crt" -out "$ModelCredentials__CertificatePath" -passout env:ModelCredentials__CertificatePassword
+      - name: Seed the disposable browser database with the current reading library
+        env:
+          ASPNETCORE_ENVIRONMENT: Testing
+        run: >-
+          dotnet backend/src/Sensei.Host/bin/Release/net10.0/Sensei.Host.dll
+          --reading-library=publish
+          --reviewer="Synthetic CI fixture"
+          --notes="Disposable browser test database only; not an editorial approval."
       - run: npm run test:e2e
         working-directory: client
       - run: npm run build

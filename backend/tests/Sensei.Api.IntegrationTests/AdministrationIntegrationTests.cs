@@ -31,6 +31,13 @@ public sealed class AdministrationIntegrationTests(PostgreSqlFixture fixture) : 
         await using var scope = f.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<SenseiDbContext>().Set<AccountAccess>().Where(x => accounts.Contains(x.OwnerId)).ExecuteDeleteAsync();
     }
+    // Arrange pre-retirement history without reopening the retired HTTP write protocol.
+    private static async Task<T> Historical<T>(SenseiWebApplicationFactory factory, Func<LearningRuntime, Task<T>> arrange)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        return await arrange(scope.ServiceProvider.GetRequiredService<LearningRuntime>());
+    }
+
     private static async Task<JsonElement> FindResource(HttpClient client, string path, Guid id)
     {
         string? cursor = null;
@@ -141,17 +148,19 @@ public sealed class AdministrationIntegrationTests(PostgreSqlFixture fixture) : 
         using var f = new SenseiWebApplicationFactory(fixture.ConnectionString, false);
         var (editor, _) = await Account(f, StaffRole.Editor); using var staff = editor;
         var (_, packId, definition) = await Publish(staff);
-        var (learner, _) = await Account(f, StaffRole.Learner); using var c = learner;
+        var (learner, identity) = await Account(f, StaffRole.Learner); using var c = learner; var owner = identity.GetProperty("id").GetGuid();
         var oldDownload = (await c.GetFromJsonAsync<OfflinePack>("/api/v1/learning/offline-packs/personal-library", ContentJson.Options))!;
         var content = ContentJson.Read<OfflinePackContent>(oldDownload.Content); var exercise = content.Exercises.First(x => x.PackVersionId == packId && x.Type == ExerciseType.Prediction);
-        var started = await Good(await c.PostAsJsonAsync("/api/v1/learning/sessions", new StartSessionRequest(Guid.NewGuid(), new(3, exercise.PrimaryConceptId, Types: [ExerciseType.Prediction])), ContentJson.Options));
-        var session = started.GetProperty("session"); var sid = session.GetProperty("id").GetGuid(); var item = session.GetProperty("items")[0].GetProperty("id").GetGuid();
+        var started = await Historical(f, r => r.Start(owner, Guid.NewGuid(), new(3, exercise.PrimaryConceptId, Types: [ExerciseType.Prediction]), default));
+        var session = await Historical(f, r => r.Session(owner, started.SessionId, default));
+        var sid = started.SessionId; var item = session.Items[0].Id;
         var pack = await FindResource(staff, "/api/v1/admin/packs", packId);
         await Good(await Send(staff, HttpMethod.Post, $"/api/v1/admin/packs/{packId}/withdraw", null, pack));
         var freshDownload = (await c.GetFromJsonAsync<OfflinePack>("/api/v1/learning/offline-packs/personal-library", ContentJson.Options))!;
         Assert.DoesNotContain(ContentJson.Read<OfflinePackContent>(freshDownload.Content).Exercises, x => x.PackVersionId == packId);
-        var answered = await Good(await Send(c, HttpMethod.Post, $"/api/v1/learning/sessions/{sid}/items/{item}/attempts", new ItemCommand(Guid.NewGuid(), ContentJson.Read<EvaluationDefinition>(exercise.EvaluationJson).Accepted[0]), session));
-        Assert.Equal("Completed", answered.GetProperty("session").GetProperty("state").GetString());
+        await Historical(f, r => r.ItemAction(owner, sid, item, session.Session.Version, "attempts", new ItemCommand(Guid.NewGuid(), ContentJson.Read<EvaluationDefinition>(exercise.EvaluationJson).Accepted[0]), default));
+        var answered = await Good(await c.GetAsync($"/api/v1/learning/sessions/{sid}"));
+        Assert.Equal("Completed", answered.GetProperty("state").GetString());
         var topic = await FindResource(staff, "/api/v1/admin/topics", exercise.PrimaryConceptId);
         var archived = await Good(await Send(staff, HttpMethod.Post, $"/api/v1/admin/topics/{exercise.PrimaryConceptId}/availability", new TopicAvailabilityInput(false), topic));
         Assert.True((await Good(await c.GetAsync($"/api/v1/learning/materials/{definition.VersionId("lesson")}"))).TryGetProperty("blocks", out _));
@@ -159,7 +168,7 @@ public sealed class AdministrationIntegrationTests(PostgreSqlFixture fixture) : 
         var offlineId = Guid.NewGuid();
         var operation = new SyncOperationRequest(Guid.NewGuid(), 1, device, 1, new DateTimeOffset(2099, 1, 1, 0, 0, 0, TimeSpan.Zero), "session.create", offlineId, null,
             JsonSerializer.SerializeToElement(new OfflineSessionInput(oldDownload.Manifest.Sha256, new(3, exercise.PrimaryConceptId), [new(Guid.NewGuid(), exercise.Id)]), ContentJson.Options), null);
-        var receipt = await Good(await c.PostAsJsonAsync("/api/v1/sync/push", new PushRequest(device, [operation]), ContentJson.Options)); Assert.Equal("accepted", receipt.GetProperty("receipts")[0].GetProperty("status").GetString());
+        var receipt = await Historical(f, r => r.Push(owner, device, [new SyncCommand(operation.OperationId, operation.SchemaVersion, device, operation.ClientSequence, operation.RecordedAt, operation.Kind, offlineId, null, operation.Payload, null)], default)); Assert.Equal("accepted", Assert.Single(receipt).Status);
         var (stranger, _) = await Account(f, StaffRole.Learner); using var other = stranger;
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/v1/learning/materials/{definition.VersionId("lesson")}")).StatusCode);
         var restored = await Good(await Send(staff, HttpMethod.Post, $"/api/v1/admin/topics/{exercise.PrimaryConceptId}/availability", new TopicAvailabilityInput(true), archived)); Assert.True(restored.GetProperty("isActive").GetBoolean());
@@ -213,10 +222,12 @@ public sealed class AdministrationIntegrationTests(PostgreSqlFixture fixture) : 
         var (learner, identity) = await Account(f, StaffRole.Learner); using var c = learner;
         Guid topic;
         await using (var scope = f.Services.CreateAsyncScope()) topic = (await scope.ServiceProvider.GetRequiredService<SenseiDbContext>().Set<LearningPackVersion>().SingleAsync(x => x.Id == packId)).ConceptId;
-        var started = await Good(await c.PostAsJsonAsync("/api/v1/learning/sessions", new StartSessionRequest(Guid.NewGuid(), new(3, topic, Types: [ExerciseType.MultipleChoice])), ContentJson.Options)); var session = started.GetProperty("session");
-        var sid = session.GetProperty("id").GetGuid(); var item = session.GetProperty("items")[0].GetProperty("id").GetGuid();
-        var hinted = await Good(await Send(c, HttpMethod.Post, $"/api/v1/learning/sessions/{sid}/items/{item}/assistance", new ItemCommand(Guid.NewGuid(), Assistance: "Hint"), session));
-        await Good(await Send(c, HttpMethod.Post, $"/api/v1/learning/sessions/{sid}/items/{item}/attempts", new ItemCommand(Guid.NewGuid(), new(["a", "b"]), "Private learner explanation"), hinted.GetProperty("session")));
+        var owner = identity.GetProperty("id").GetGuid();
+        var started = await Historical(f, r => r.Start(owner, Guid.NewGuid(), new(3, topic, Types: [ExerciseType.MultipleChoice]), default));
+        var sid = started.SessionId;
+        var session = await Historical(f, r => r.Session(owner, sid, default)); var item = session.Items[0].Id;
+        var hinted = await Historical(f, r => r.ItemAction(owner, sid, item, session.Session.Version, "assistance", new ItemCommand(Guid.NewGuid(), Assistance: "Hint"), default));
+        await Historical(f, r => r.ItemAction(owner, sid, item, hinted.ReceiptVersion, "attempts", new ItemCommand(Guid.NewGuid(), new(["a", "b"]), "Private learner explanation"), default));
         var date = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd"); var response = await staff.GetAsync($"/api/v1/admin/analytics?from={date}&to={date}&topic={topic}"); var report = await Good(response);
         Assert.Equal(1, report.GetProperty("learning").GetProperty("started").GetInt32()); Assert.Equal(1, report.GetProperty("learning").GetProperty("completed").GetInt32());
         Assert.Equal(1, report.GetProperty("learning").GetProperty("correctObjective").GetInt32()); Assert.Equal(1, report.GetProperty("learning").GetProperty("assistedAttempts").GetInt32()); Assert.Equal(0, report.GetProperty("learning").GetProperty("selfReviews").GetInt32());

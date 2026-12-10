@@ -7,6 +7,7 @@ const concept = {
   locale: 'en', difficulty: 'Intermediate', isActive: true, createdAt: '2026-10-01T09:00:00Z', versionToken: 'v1',
 }
 const topic = { concept, relations: [], materialVersions: ['material-1'], availableFamilies: 3 }
+const material = { id: 'material-1', title: 'Reliable delivery guide', summary: concept.description, locale: 'en', concepts: [concept], reading: { lastOpenedAt: null, isRead: false, isBookmarked: false, blockIndex: 0, version: 0 } }
 const observation = {
   id: 'signal-1', conceptId: concept.id, aspect: 'Explained retry limits from memory',
   signalKind: 'Explanation', sourceKind: 'Declaration', assistance: 'None', status: 'Active', observedAt: '2026-10-01T09:00:00Z',
@@ -23,11 +24,12 @@ async function fixtures(page: Page) {
       '/api/v1/auth/me': { id: 'appearance-owner', email: 'appearance@example.test', displayName: 'Appearance test' },
       '/api/v1/auth/csrf': { token: 'appearance-csrf' },
       '/api/v1/profile': { account: { displayName: 'Appearance test', email: 'appearance@example.test', createdAt: '2026-09-03T09:00:00Z' }, focus: { specialization: '', stack: '' }, statistics: { assessedTopics: 0, totalTopics: 1, codeChecks: 0 }, topics: [], recentChanges: [], updatedAt: '2026-12-02T09:00:00Z' },
-      '/api/v1/learning/reading-materials': [],
+      '/api/v1/learning/reading-catalogue': { topics: [topic], materials: [material] },
+      '/api/v1/learning/reading-materials': [material],
       '/api/v1/learning/code-checks': { focus: { specialization: '', stack: '' }, checks: [], concepts: [], recommendations: [] },
       '/api/v1/learning/topics/concept-1': topic,
       '/api/v1/evidence/knowledge/concept-1': { familyCount: 0, assistedCount: 0 },
-      '/api/v1/learning/materials/material-1': { id: 'material-1', locale: 'en', blocks: [
+      '/api/v1/learning/reading-materials/material-1': { material, blocks: [
         { kind: 'heading', text: 'Where retries belong' },
         { kind: 'paragraph', text: 'Keep each retry tied to an explicit delivery boundary.' },
         { kind: 'code', language: 'csharp', text: 'await DeliverAsync(message, cancellationToken);' },
@@ -105,41 +107,50 @@ test('appearance preserves task input, route and reload preference', async ({ pa
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'coastal-night')
 })
 
-test('failed goal saves retain input and allow recovery', async ({ page }) => {
-  await page.goto('/learn')
-  const input = page.getByLabel('Goal description')
-  await input.fill('Keep this goal after failure')
-  await page.getByLabel('Topic or learning path').selectOption('topic:concept-1')
-  await page.getByRole('button', { name: 'Add goal', exact: true }).click()
-  await expect(page.getByRole('alert')).toHaveText('Could not save. Please retry.')
-  await expect(input).toHaveValue('Keep this goal after failure')
-  await expect(page.getByLabel('Topic or learning path')).toHaveValue('topic:concept-1')
+test('failed profile saves retain input and allow recovery', async ({ page }) => {
+  let attempts = 0
+  await page.route('**/api/v1/profile', route => {
+    if (route.request().method() !== 'PUT') return route.fallback()
+    expect(route.request().postDataJSON().displayName).toBe('Updated developer')
+    return ++attempts === 1 ? route.fulfill({ status: 503 }) : route.fulfill({ json: {} })
+  })
+  await page.goto('/profile')
+  await page.getByRole('button', { name: 'Edit profile' }).click()
+  const input = page.getByLabel('Display name', { exact: true })
+  await input.fill('Updated developer')
+  const save = page.getByRole('button', { name: 'Save profile' })
+  await save.click()
+  await expect(page.getByRole('alert').filter({ hasText: 'Could not save your profile' })).toBeVisible()
+  await expect(input).toHaveValue('Updated developer')
+  await save.click()
+  await expect(input).toBeHidden()
+  expect(attempts).toBe(2)
 })
 
-test('topic tabs support keyboard, URLs and technical content in both themes', async ({ page }, info) => {
-  await page.goto('/learn/topics/concept-1?section=overview')
-  const overview = page.getByRole('tab', { name: 'overview', exact: true })
-  await expect(overview).toHaveAttribute('aria-selected', 'true')
-  await overview.focus()
-  await page.keyboard.press('ArrowRight')
+test('material library supports keyboard, URLs and technical content in both themes', async ({ page }, info) => {
+  await page.goto('/learn/topics/concept-1')
+  const guide = page.getByRole('link', { name: /Reliable delivery guide/ })
+  await guide.focus()
+  await expect(guide).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/section=material/)
-  await expect(page.getByRole('tabpanel', { name: 'material', exact: true })).toContainText('Where retries belong')
+  await expect(page).toHaveURL(/learn\/materials\/material-1/)
+  await expect(page.getByRole('heading', { name: 'Where retries belong' })).toBeVisible()
+  await expect(page.locator('code')).toHaveText('await DeliverAsync(message, cancellationToken);')
   for (const appearance of ['coastal', 'coastal-night']) {
     if (appearance === 'coastal-night') await toggleNightAppearance(page)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.screenshot({ path: `${process.env.SPA_SCREENSHOT_DIR ?? '../docs/ui/spa-screenshots'}/${info.project.name}-${appearance}-material.png`, fullPage: true })
   }
   await page.reload()
-  await expect(page.getByRole('tab', { name: 'material', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('heading', { name: 'Where retries belong' })).toBeVisible()
 })
 
 test('enlarged text and reduced motion keep learning actions available', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/learn')
   await page.addStyleTag({ content: 'html { font-size: 200%; }' })
-  await expect(page.getByLabel('Goal description')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Browse topics', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Open material library', exact: true }).click()
+  await expect(page.getByLabel('Search materials')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
@@ -147,7 +158,8 @@ test('action labels and identifying field boundaries meet contrast targets', asy
   await page.goto('/learn')
   for (const appearance of ['coastal', 'coastal-night']) {
     if (appearance === 'coastal-night') await toggleNightAppearance(page)
-    const action = page.getByRole('link', { name: 'Browse topics', exact: true })
+    await page.goto('/learn')
+    const action = page.getByRole('link', { name: 'Open material library', exact: true })
     for (const hover of [false, true]) {
       if (hover) await action.hover()
       // Measure the requested appearance after CSS transitions finish.
@@ -166,7 +178,8 @@ test('action labels and identifying field boundaries meet contrast targets', asy
       })
       expect(ratio).toBeGreaterThanOrEqual(4.5)
     }
-    const ratio = await page.getByLabel('Goal description').evaluate(element => {
+    await action.click()
+    const ratio = await page.getByLabel('Search materials').evaluate(element => {
       const luminance = (color: string) => {
         const rgb = color.match(/[\d.]+/g)!.slice(0, 3).map(Number).map(value => {
           const v = value / 255

@@ -11,6 +11,7 @@ using Sensei.Modules.Learning.Application;
 using Sensei.Modules.Learning.Domain;
 using Sensei.Modules.Evidence.Domain;
 using Sensei.BuildingBlocks.Application;
+using Sensei.BuildingBlocks.Api;
 
 namespace Sensei.Api.IntegrationTests;
 
@@ -23,6 +24,29 @@ public sealed class LearningIntegrationTests(PostgreSqlFixture fixture)
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
+    [Theory]
+    [InlineData("POST", "/api/v1/learning/session-previews")]
+    [InlineData("POST", "/api/v1/learning/sessions")]
+    [InlineData("PUT", "/api/v1/learning/sessions/00000000-0000-0000-0000-000000000001/items/00000000-0000-0000-0000-000000000002/draft")]
+    [InlineData("POST", "/api/v1/sync/push")]
+    public async Task Retired_mutations_return_the_replacement_without_writing_history(string verb, string path)
+    {
+        using var factory = fixture.CreateFactory();
+        using var client = await Client(factory);
+        var owner = Owner(client);
+        using var request = new HttpRequestMessage(new HttpMethod(verb), path) { Content = JsonContent.Create(new { operationId = Guid.NewGuid() }) };
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Gone, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("practice_schema_retired", problem.GetProperty("code").GetString());
+        Assert.Equal("/practice", problem.GetProperty("practiceUrl").GetString());
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+        Assert.False(await db.Set<LearningSession>().AnyAsync(x => x.OwnerId == owner));
+        Assert.False(await db.Set<OperationReceipt>().AnyAsync(x => x.OwnerId == owner));
+        Assert.False(await db.Set<SyncOperationReceipt>().AnyAsync(x => x.OwnerId == owner));
+    }
+
     [Fact]
     public async Task Clock_controlled_reviews_keep_original_admissions_after_withdrawal_and_restart()
     {
@@ -31,14 +55,14 @@ public sealed class LearningIntegrationTests(PostgreSqlFixture fixture)
         using var client = await Client(factory);
         var owner = Guid.Parse(client.DefaultRequestHeaders.GetValues("X-Owner-Id").Single());
         var concept = await Concept("value-reference-fixture");
-        var objective = await Start(client, ExerciseType.MultipleChoice);
-        await Body(await Command(client, $"sessions/{Id(objective)}/items/{Id(Item(objective))}/attempts", new ItemCommand(Guid.NewGuid(), new Answer(["c"])), Token(objective)));
+        var objective = await Start(factory, client, ExerciseType.MultipleChoice);
+        await Change(factory, client, (r, account) => r.ItemAction(account, Id(objective), Id(Item(objective)), Version(objective), "attempts", new ItemCommand(Guid.NewGuid(), new Answer(["c"])), default));
         async Task Review(string rating)
         {
-            var session = await Start(client, ExerciseType.Flashcard);
-            var path = $"sessions/{Id(session)}/items/{Id(Item(session))}";
-            session = (await Body(await Command(client, path + "/assistance", new ItemCommand(Guid.NewGuid(), Assistance: "Reveal"), Token(session)))).GetProperty("session");
-            await Body(await Command(client, path + "/self-reviews", new ItemCommand(Guid.NewGuid(), Rating: rating), Token(session)));
+            var session = await Start(factory, client, ExerciseType.Flashcard);
+            var item = Item(session);
+            session = (await Change(factory, client, (r, account) => r.ItemAction(account, Id(session), Id(item), Version(session), "assistance", new ItemCommand(Guid.NewGuid(), Assistance: "Reveal"), default))).GetProperty("session");
+            await Change(factory, client, (r, account) => r.ItemAction(account, Id(session), Id(item), Version(session), "self-reviews", new ItemCommand(Guid.NewGuid(), Rating: rating), default));
         }
         await Review("Again"); await Review("Partly"); await Review("Recalled");
         clock.Now = clock.Now.AddHours(72).AddMilliseconds(-1);
@@ -51,7 +75,9 @@ public sealed class LearningIntegrationTests(PostgreSqlFixture fixture)
             var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
             var contributions = await db.Set<KnowledgeContribution>().Where(x => x.OwnerId == owner).ToArrayAsync();
             Assert.Equal(2, contributions.Count(x => x.Admitted));
-            Assert.Equal(.05, (await db.Set<KnowledgeState>().SingleAsync(x => x.OwnerId == owner)).Estimate);
+            var state = await db.Set<KnowledgeState>().SingleAsync(x => x.OwnerId == owner);
+            Assert.Equal("transfer-v2", state.PolicyVersion);
+            Assert.Null(state.Estimate); // Legacy self-reviews are retained, not transfer evidence.
             latestObservation = contributions.Where(x => x.Admitted).OrderByDescending(x => x.ReceivedAt).First().ObservationId;
         }
         var observation = await Body(await client.GetAsync($"/api/v1/evidence/observations/{latestObservation}"));
@@ -67,7 +93,9 @@ public sealed class LearningIntegrationTests(PostgreSqlFixture fixture)
             return true;
         }, default);
         var context = verification.ServiceProvider.GetRequiredService<SenseiDbContext>();
-        Assert.Equal(0, (await context.Set<KnowledgeState>().SingleAsync(x => x.OwnerId == owner)).Estimate);
+        var rebuilt = await context.Set<KnowledgeState>().SingleAsync(x => x.OwnerId == owner);
+        Assert.Equal("transfer-v2", rebuilt.PolicyVersion);
+        Assert.Null(rebuilt.Estimate);
         Assert.Equal(2, await context.Set<KnowledgeContribution>().CountAsync(x => x.OwnerId == owner && x.Admitted));
         Assert.Equal(clock.Now, (await context.Set<SelfReviewAllowance>().SingleAsync(x => x.OwnerId == owner)).LastAdmittedAt);
     }
@@ -132,7 +160,7 @@ public sealed class LearningIntegrationTests(PostgreSqlFixture fixture)
     {
         using var factory = fixture.CreateFactory();
         using var client = await Client(factory);
-        var session = await Start(client, ExerciseType.Matching);
+        var session = await Start(factory, client, ExerciseType.Matching);
         var item = Item(session);
         var versionId = item.GetProperty("exerciseVersionId").GetGuid();
         var answer = await Correct(item);
@@ -143,11 +171,11 @@ public sealed class LearningIntegrationTests(PostgreSqlFixture fixture)
         await db.SaveChangesAsync();
         try
         {
-            var preview = await Body(await client.PostAsJsonAsync("/api/v1/learning/session-previews", new SessionSetup(3, item.GetProperty("conceptId").GetGuid(), Types: [ExerciseType.Matching]), Json));
-            Assert.Equal(0, preview.GetProperty("actualCount").GetInt32());
+            var preview = await Historical(factory, r => r.Preview(Owner(client), new(3, item.GetProperty("conceptId").GetGuid(), Types: [ExerciseType.Matching]), default));
+            Assert.Equal(0, preview.ActualCount);
             var saved = await Body(await client.GetAsync($"/api/v1/learning/sessions/{Id(session)}"));
             Assert.Equal(versionId, Item(saved).GetProperty("exerciseVersionId").GetGuid());
-            var accepted = await Body(await Command(client, $"sessions/{Id(session)}/items/{Id(item)}/attempts", new ItemCommand(Guid.NewGuid(), answer), Token(session)));
+            var accepted = await Change(factory, client, (r, account) => r.ItemAction(account, Id(session), Id(item), Version(session), "attempts", new ItemCommand(Guid.NewGuid(), answer), default));
             Assert.Equal(1, Item(accepted.GetProperty("session")).GetProperty("feedback")[0].GetProperty("score").GetInt32());
         }
         finally
@@ -176,11 +204,33 @@ public sealed class LearningIntegrationTests(PostgreSqlFixture fixture)
         using var request = new HttpRequestMessage(new HttpMethod(method), "/api/v1/learning/" + path) { Content = JsonContent.Create(body, options: Json) };
         if (version is not null) request.Headers.TryAddWithoutValidation("If-Match", $"\"{version}\""); return await client.SendAsync(request);
     }
-    private async Task<JsonElement> Start(HttpClient client, ExerciseType type = ExerciseType.Prediction, int count = 3)
+    // Use real application transactions to arrange historical activity. HTTP reads below deliberately
+    // go through the current host; no test switch reopens the retired write routes.
+    private static Guid Owner(HttpClient client) => Guid.Parse(client.DefaultRequestHeaders.GetValues("X-Owner-Id").Single());
+
+    private static async Task<T> Historical<T>(WebApplicationFactory<Program> factory, Func<LearningRuntime, Task<T>> action)
     {
-        var body = await Body(await client.PostAsJsonAsync("/api/v1/learning/sessions", new StartSessionRequestForTest(Guid.NewGuid(), new SessionSetup(count, await Concept("value-reference-fixture"), Types: [type], ReturnContext: "/practice")), Json)); return body.GetProperty("session");
+        await using var scope = factory.Services.CreateAsyncScope();
+        return await action(scope.ServiceProvider.GetRequiredService<LearningRuntime>());
     }
-    private sealed record StartSessionRequestForTest(Guid OperationId, SessionSetup Setup);
+
+    private async Task<JsonElement> Start(WebApplicationFactory<Program> factory, HttpClient client, ExerciseType type = ExerciseType.Prediction, int count = 3)
+        => await StartHistorical(factory, client, new(count, await Concept("value-reference-fixture"), Types: [type], ReturnContext: "/practice"));
+
+    private static async Task<JsonElement> StartHistorical(WebApplicationFactory<Program> factory, HttpClient client, SessionSetup setup)
+    {
+        var outcome = await Historical(factory, r => r.Start(Owner(client), Guid.NewGuid(), setup, default));
+        return await client.GetFromJsonAsync<JsonElement>($"/api/v1/learning/sessions/{outcome.SessionId}");
+    }
+
+    private static async Task<JsonElement> Change(WebApplicationFactory<Program> factory, HttpClient client, Func<LearningRuntime, Guid, Task<CommandOutcome>> apply)
+    {
+        var result = await Historical(factory, r => apply(r, Owner(client)));
+        var session = await client.GetFromJsonAsync<JsonElement>($"/api/v1/learning/sessions/{result.SessionId}");
+        return JsonSerializer.SerializeToElement(new { result.OutcomeId, result.Replayed, session }, Json);
+    }
+
+    private static int Version(JsonElement session) => HttpContract.RequireVersion('"' + Token(session) + '"');
     private static string Token(JsonElement session) => session.GetProperty("versionToken").GetString()!;
     private static Guid Id(JsonElement session) => session.GetProperty("id").GetGuid();
     private static JsonElement Item(JsonElement session) => session.GetProperty("items")[session.GetProperty("position").GetInt32()];
@@ -196,59 +246,67 @@ public sealed class LearningIntegrationTests(PostgreSqlFixture fixture)
         using var factory = fixture.CreateFactory(); using var client = await Client(factory);
         foreach (var type in Enum.GetValues<ExerciseType>().Where(x => x != ExerciseType.Flashcard))
         {
-            var session = await Start(client, type); var item = Item(session); var path = $"sessions/{Id(session)}/items/{Id(item)}/attempts";
-            var invalid = await Command(client, path, new ItemCommand(Guid.NewGuid(), new Answer(["unknown"])), Token(session)); Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+            var session = await Start(factory, client, type); var item = Item(session);
+            await Assert.ThrowsAnyAsync<ArgumentException>(() => Historical(factory, r => r.ItemAction(Owner(client), Id(session), Id(item), Version(session), "attempts", new(Guid.NewGuid(), new Answer(["unknown"])), default)));
             var original = (await Body(await client.GetAsync($"/api/v1/learning/sessions/{Id(session)}"))); Assert.Equal(Token(session), Token(original));
-            var accepted = await Body(await Command(client, path, new ItemCommand(Guid.NewGuid(), await Correct(item), "This note is not graded."), Token(session)));
+            var correctAnswer = await Correct(item);
+            var accepted = await Change(factory, client, (r, account) => r.ItemAction(account, Id(session), Id(item), Version(session), "attempts", new ItemCommand(Guid.NewGuid(), correctAnswer, "This note is not graded."), default));
             session = accepted.GetProperty("session"); var feedback = Item(session).GetProperty("feedback")[0]; Assert.Equal(1, feedback.GetProperty("score").GetInt32()); Assert.Equal("This note is not graded.", feedback.GetProperty("note").GetString());
-            if (session.GetProperty("state").GetString() == "Active") await Body(await Command(client, $"sessions/{Id(session)}/end", new { operationId = Guid.NewGuid() }, Token(session)));
+            if (session.GetProperty("state").GetString() == "Active") await Change(factory, client, (r, account) => r.Lifecycle(account, Id(session), Version(session), Guid.NewGuid(), "end", default));
         }
     }
     [Fact]
     public async Task Draft_pause_resume_feedback_advance_and_receipt_replay_survive_restart()
     {
-        using var factory = fixture.CreateFactory(); using var client = await Client(factory); var session = await Start(client); var item = Item(session);
-        var saved = await Body(await Command(client, $"sessions/{Id(session)}/items/{Id(item)}/draft", new { operationId = Guid.NewGuid(), answer = new Answer(["a"]), note = "Preserve this draft" }, Token(session), "PUT")); session = saved.GetProperty("session");
-        session = (await Body(await Command(client, $"sessions/{Id(session)}/pause", new { operationId = Guid.NewGuid() }, Token(session)))).GetProperty("session");
+        using var factory = fixture.CreateFactory(); using var client = await Client(factory); var session = await Start(factory, client); var item = Item(session);
+        var saved = await Change(factory, client, (r, account) => r.SaveDraft(account, Id(session), Id(item), Version(session), Guid.NewGuid(), new(new Answer(["a"]), "Preserve this draft"), default)); session = saved.GetProperty("session");
+        session = (await Change(factory, client, (r, account) => r.Lifecycle(account, Id(session), Version(session), Guid.NewGuid(), "pause", default))).GetProperty("session");
         using var restarted = fixture.CreateFactory(); using var otherClient = restarted.CreateClient(); otherClient.DefaultRequestHeaders.Add("X-Owner-Id", client.DefaultRequestHeaders.GetValues("X-Owner-Id").Single());
         var resumed = await Body(await otherClient.GetAsync($"/api/v1/learning/sessions/{Id(session)}")); Assert.Equal("Preserve this draft", Item(resumed).GetProperty("draft").GetProperty("note").GetString());
-        session = (await Body(await Command(otherClient, $"sessions/{Id(session)}/resume", new { operationId = Guid.NewGuid() }, Token(session)))).GetProperty("session");
-        var operation = Guid.NewGuid(); var payload = new ItemCommand(operation, await Correct(item)); var submissionPath = $"sessions/{Id(session)}/items/{Id(item)}/attempts"; var stale = Token(session);
-        var accepted = await Body(await Command(client, submissionPath, payload, stale)); session = accepted.GetProperty("session"); Assert.Equal(0, session.GetProperty("position").GetInt32());
-        session = (await Body(await Command(client, $"sessions/{Id(session)}/advance", new { operationId = Guid.NewGuid() }, Token(session)))).GetProperty("session");
-        var replay = await Body(await Command(client, submissionPath, payload, stale)); Assert.True(replay.GetProperty("replayed").GetBoolean()); Assert.Equal(accepted.GetProperty("outcomeId").GetGuid(), replay.GetProperty("outcomeId").GetGuid()); Assert.Equal(Token(session), Token(replay.GetProperty("session")));
-        var conflict = await Command(client, submissionPath, payload with { Note = "different" }, stale); Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
+        session = (await Change(restarted, otherClient, (r, account) => r.Lifecycle(account, Id(session), Version(session), Guid.NewGuid(), "resume", default))).GetProperty("session");
+        var operation = Guid.NewGuid(); var payload = new ItemCommand(operation, await Correct(item)); var staleVersion = Version(session);
+        var accepted = await Change(factory, client, (r, account) => r.ItemAction(account, Id(session), Id(item), staleVersion, "attempts", payload, default)); session = accepted.GetProperty("session"); Assert.Equal(0, session.GetProperty("position").GetInt32());
+        session = (await Change(factory, client, (r, account) => r.Lifecycle(account, Id(session), Version(session), Guid.NewGuid(), "advance", default))).GetProperty("session");
+        var replay = await Change(factory, client, (r, account) => r.ItemAction(account, Id(session), Id(item), staleVersion, "attempts", payload, default)); Assert.True(replay.GetProperty("replayed").GetBoolean()); Assert.Equal(accepted.GetProperty("outcomeId").GetGuid(), replay.GetProperty("outcomeId").GetGuid()); Assert.Equal(Token(session), Token(replay.GetProperty("session")));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Historical(factory, r => r.ItemAction(Owner(client), Id(session), Id(item), staleVersion, "attempts", payload with { Note = "different" }, default)));
     }
     [Fact]
     public async Task Initial_presentation_has_no_keys_and_owners_cannot_read_nested_resources()
     {
-        using var factory = fixture.CreateFactory(); using var client = await Client(factory); using var other = await Client(factory); var session = await Start(client); var item = Item(session);
+        using var factory = fixture.CreateFactory(); using var client = await Client(factory); using var other = await Client(factory); var session = await Start(factory, client); var item = Item(session);
         var json = session.GetRawText(); Assert.DoesNotContain("evaluationJson", json); Assert.DoesNotContain("referenceAnswer", json); Assert.DoesNotContain("accepted", json); Assert.DoesNotContain("explanation", json);
         foreach (var path in new[] { $"sessions/{Id(session)}", $"sessions/{Id(session)}/summary", $"sessions/{Id(session)}/items/{Id(item)}", $"sessions/{Id(session)}/items/{Id(item)}/assistance" }) Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync("/api/v1/learning/" + path)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await Command(other, $"sessions/{Id(session)}/end", new { operationId = Guid.NewGuid() }, Token(session))).StatusCode);
+        Assert.Equal(HttpStatusCode.Gone, (await Command(other, $"sessions/{Id(session)}/end", new { operationId = Guid.NewGuid() }, Token(session))).StatusCode);
     }
     [Fact]
     public async Task Concurrent_starts_and_duplicate_submissions_have_single_committed_effect()
     {
         using var factory = fixture.CreateFactory(); using var client = await Client(factory); var setup = new SessionSetup(3, await Concept("value-reference-fixture"), Types: [ExerciseType.Prediction]);
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        async Task<HttpResponseMessage> StartRace() { await gate.Task; return await client.PostAsJsonAsync("/api/v1/learning/sessions", new StartSessionRequestForTest(Guid.NewGuid(), setup), Json); }
-        var starts = new[] { StartRace(), StartRace() }; gate.SetResult(); var responses = await Task.WhenAll(starts); Assert.Single(responses, x => x.IsSuccessStatusCode); Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Conflict);
-        var session = (await Body(responses.Single(x => x.IsSuccessStatusCode))).GetProperty("session"); var item = Item(session); var answer = await Correct(item); var operation = Guid.NewGuid();
+        async Task<(JsonElement? Session, Exception? Error)> StartRace()
+        {
+            await gate.Task;
+            try { return (await StartHistorical(factory, client, setup), null); }
+            catch (InvalidOperationException error) { return (null, error); }
+        }
+        var starts = new[] { StartRace(), StartRace() }; gate.SetResult();
+        var responses = await Task.WhenAll(starts);
+        Assert.Single(responses, x => x.Error?.Message == "Resume or end the existing session first.");
+        var session = Assert.Single(responses, x => x.Session.HasValue).Session!.Value; var item = Item(session); var answer = await Correct(item); var operation = Guid.NewGuid();
         var submitGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        async Task<JsonElement> SubmitRace() { await submitGate.Task; return await Body(await Command(client, $"sessions/{Id(session)}/items/{Id(item)}/attempts", new ItemCommand(operation, answer), Token(session))); }
+        async Task<JsonElement> SubmitRace() { await submitGate.Task; return await Change(factory, client, (r, account) => r.ItemAction(account, Id(session), Id(item), Version(session), "attempts", new ItemCommand(operation, answer), default)); }
         var submissions = new[] { SubmitRace(), SubmitRace() }; submitGate.SetResult(); var results = await Task.WhenAll(submissions); Assert.Equal(results[0].GetProperty("outcomeId").GetGuid(), results[1].GetProperty("outcomeId").GetGuid());
         await using var scope = factory.Services.CreateAsyncScope(); var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>(); var itemId = Id(item); Assert.Equal(1, await db.Set<LearningAttempt>().CountAsync(x => x.ItemId == itemId));
     }
     [Fact]
-    public async Task Two_tab_drafts_reject_stale_writes_and_preconditions_are_distinct()
+    public async Task Historical_drafts_reject_stale_versions_and_retired_endpoint_rejects_all_writes()
     {
-        using var factory = fixture.CreateFactory(); using var client = await Client(factory); var session = await Start(client); var path = $"sessions/{Id(session)}/items/{Id(Item(session))}/draft";
+        using var factory = fixture.CreateFactory(); using var client = await Client(factory); var session = await Start(factory, client); var path = $"sessions/{Id(session)}/items/{Id(Item(session))}/draft";
         var payload = new { operationId = Guid.NewGuid(), answer = new Answer(["a"]), note = "acknowledged" };
-        Assert.Equal((HttpStatusCode)428, (await Command(client, path, payload, null, "PUT")).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Command(client, path, payload, "bad-token", "PUT")).StatusCode);
-        await Body(await Command(client, path, payload, Token(session), "PUT"));
-        Assert.Equal(HttpStatusCode.PreconditionFailed, (await Command(client, path, new { operationId = Guid.NewGuid(), answer = new Answer(["b"]), note = "stale" }, Token(session), "PUT")).StatusCode);
+        Assert.Equal(HttpStatusCode.Gone, (await Command(client, path, payload, null, "PUT")).StatusCode);
+        Assert.Equal(HttpStatusCode.Gone, (await Command(client, path, payload, "bad-token", "PUT")).StatusCode);
+        await Change(factory, client, (r, account) => r.SaveDraft(account, Id(session), Id(Item(session)), Version(session), Guid.NewGuid(), new(new Answer(["a"]), "acknowledged"), default));
+        await Assert.ThrowsAsync<ConcurrencyConflictException>(() => Historical(factory, r => r.SaveDraft(Owner(client), Id(session), Id(Item(session)), Version(session), Guid.NewGuid(), new(new Answer(["b"]), "stale"), default)));
         var saved = await Body(await client.GetAsync($"/api/v1/learning/sessions/{Id(session)}")); Assert.Equal("acknowledged", Item(saved).GetProperty("draft").GetProperty("note").GetString());
     }
     [Fact]
@@ -257,10 +315,10 @@ public sealed class LearningIntegrationTests(PostgreSqlFixture fixture)
         using var factory = fixture.CreateFactory(); using var client = await Client(factory);
         for (var i = 0; i < 2; i++)
         {
-            var session = await Start(client, ExerciseType.Flashcard); var item = Item(session); var path = $"sessions/{Id(session)}/items/{Id(item)}";
-            Assert.Equal(HttpStatusCode.BadRequest, (await Command(client, path + "/self-reviews", new ItemCommand(Guid.NewGuid(), Rating: "Recalled"), Token(session))).StatusCode);
-            session = (await Body(await Command(client, path + "/assistance", new ItemCommand(Guid.NewGuid(), Assistance: "Reveal"), Token(session)))).GetProperty("session");
-            await Body(await Command(client, path + "/self-reviews", new ItemCommand(Guid.NewGuid(), Rating: "Recalled"), Token(session)));
+            var session = await Start(factory, client, ExerciseType.Flashcard); var item = Item(session);
+            await Assert.ThrowsAnyAsync<ArgumentException>(() => Historical(factory, r => r.ItemAction(Owner(client), Id(session), Id(item), Version(session), "self-reviews", new(Guid.NewGuid(), Rating: "Recalled"), default)));
+            session = (await Change(factory, client, (r, account) => r.ItemAction(account, Id(session), Id(item), Version(session), "assistance", new ItemCommand(Guid.NewGuid(), Assistance: "Reveal"), default))).GetProperty("session");
+            await Change(factory, client, (r, account) => r.ItemAction(account, Id(session), Id(item), Version(session), "self-reviews", new ItemCommand(Guid.NewGuid(), Rating: "Recalled"), default));
         }
         var owner = Guid.Parse(client.DefaultRequestHeaders.GetValues("X-Owner-Id").Single()); await using var scope = factory.Services.CreateAsyncScope(); var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
         var contributions = await db.Set<KnowledgeContribution>().Where(x => x.OwnerId == owner).ToArrayAsync(); Assert.Equal(2, contributions.Length); Assert.Single(contributions, x => x.Admitted); Assert.Null((await db.Set<KnowledgeState>().SingleAsync(x => x.OwnerId == owner)).Estimate);
@@ -269,25 +327,26 @@ public sealed class LearningIntegrationTests(PostgreSqlFixture fixture)
     public async Task Deferred_mode_is_rejected_and_shortage_does_not_repeat_families()
     {
         using var factory = fixture.CreateFactory(); using var client = await Client(factory); var concept = await Concept("oop-fixture");
-        var response = await client.PostAsJsonAsync("/api/v1/learning/sessions", new StartSessionRequestForTest(Guid.NewGuid(), new SessionSetup(3, concept, FeedbackPolicy: "EndOfSession")), Json); Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var preview = await Body(await client.PostAsJsonAsync("/api/v1/learning/session-previews", new SessionSetup(10, concept), Json)); Assert.Equal(1, preview.GetProperty("actualCount").GetInt32());
-        var session = (await Body(await client.PostAsJsonAsync("/api/v1/learning/sessions", new StartSessionRequestForTest(Guid.NewGuid(), new SessionSetup(10, concept)), Json))).GetProperty("session"); Assert.Equal(1, session.GetProperty("items").GetArrayLength());
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => StartHistorical(factory, client, new(3, concept, FeedbackPolicy: "EndOfSession")));
+        var preview = await Historical(factory, r => r.Preview(Owner(client), new(10, concept), default)); Assert.Equal(1, preview.ActualCount);
+        var session = await StartHistorical(factory, client, new(10, concept)); Assert.Equal(1, session.GetProperty("items").GetArrayLength());
     }
 
     [Fact]
     public async Task Failure_after_evidence_staging_rolls_back_answer_projection_and_receipt()
     {
-        using var normal = fixture.CreateFactory(); using var client = await Client(normal); var session = await Start(client); var item = Item(session); var operation = Guid.NewGuid();
+        using var normal = fixture.CreateFactory(); using var client = await Client(normal); var session = await Start(normal, client); var item = Item(session); var operation = Guid.NewGuid();
         using var failing = fixture.CreateFactory().WithWebHostBuilder(builder => builder.ConfigureServices(services => services.AddScoped<ILearningKnowledge, FailingKnowledge>()));
         using var faultClient = failing.CreateClient(); faultClient.DefaultRequestHeaders.Add("X-Owner-Id", client.DefaultRequestHeaders.GetValues("X-Owner-Id").Single());
-        var payload = new ItemCommand(operation, await Correct(item)); var path = $"sessions/{Id(session)}/items/{Id(item)}/attempts";
-        Assert.Equal(HttpStatusCode.InternalServerError, (await Command(faultClient, path, payload, Token(session))).StatusCode);
+        var payload = new ItemCommand(operation, await Correct(item));
+        var fault = await Assert.ThrowsAsync<Exception>(() => Historical(failing, r => r.ItemAction(Owner(faultClient), Id(session), Id(item), Version(session), "attempts", payload, default)));
+        Assert.Equal("Injected projection failure", fault.Message);
         await using (var scope = normal.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>(); var itemId = Id(item); var owner = Guid.Parse(client.DefaultRequestHeaders.GetValues("X-Owner-Id").Single());
             Assert.False(await db.Set<LearningAttempt>().AnyAsync(x => x.ItemId == itemId)); Assert.False(await db.Set<OperationReceipt>().AnyAsync(x => x.OperationId == operation)); Assert.False(await db.Set<KnowledgeContribution>().AnyAsync(x => x.OwnerId == owner)); Assert.False(await db.Set<KnowledgeState>().AnyAsync(x => x.OwnerId == owner));
         }
-        var accepted = await Body(await Command(client, path, payload, Token(session))); Assert.False(accepted.GetProperty("replayed").GetBoolean());
+        var accepted = await Change(normal, client, (r, account) => r.ItemAction(account, Id(session), Id(item), Version(session), "attempts", payload, default)); Assert.False(accepted.GetProperty("replayed").GetBoolean());
     }
     private sealed class FailingKnowledge(KnowledgeService knowledge) : ILearningKnowledge
     {
@@ -311,15 +370,33 @@ public sealed class LearningIntegrationTests(PostgreSqlFixture fixture)
         for (var iteration = 0; iteration < 2; iteration++)
         {
             var types = Enum.GetValues<ExerciseType>().Where(x => x != ExerciseType.Flashcard).ToArray();
-            var session = (await Body(await client.PostAsJsonAsync("/api/v1/learning/sessions", new StartSessionRequestForTest(Guid.NewGuid(), new SessionSetup(3, concept, Types: types)), Json))).GetProperty("session");
+            var session = await StartHistorical(factory, client, new(3, concept, Types: types));
             for (var index = 0; index < 3; index++)
             {
-                var item = Item(session); session = (await Body(await Command(client, $"sessions/{Id(session)}/items/{Id(item)}/attempts", new ItemCommand(Guid.NewGuid(), await Correct(item)), Token(session)))).GetProperty("session");
-                if (index < 2) session = (await Body(await Command(client, $"sessions/{Id(session)}/advance", new { operationId = Guid.NewGuid() }, Token(session)))).GetProperty("session");
+                var item = Item(session); var correctAnswer = await Correct(item); session = (await Change(factory, client, (r, account) => r.ItemAction(account, Id(session), Id(item), Version(session), "attempts", new ItemCommand(Guid.NewGuid(), correctAnswer), default))).GetProperty("session");
+                if (index < 2) session = (await Change(factory, client, (r, account) => r.Lifecycle(account, Id(session), Version(session), Guid.NewGuid(), "advance", default))).GetProperty("session");
             }
         }
         var roadmaps = (await Body(await client.GetAsync("/api/v1/learning/roadmaps?limit=100"))).GetProperty("items"); var roadmap = roadmaps.EnumerateArray().Single(x => x.GetProperty("title").GetString()!.StartsWith("C# fundamentals"));
         var view = await Body(await client.GetAsync($"/api/v1/learning/roadmaps/{Id(roadmap)}")); var stage = view.GetProperty("stages")[0];
+        Assert.Equal("No objective evidence", stage.GetProperty("evidenceStatus").GetString());
+        // Only transfer evidence contributes to the current roadmap. Arrange persisted
+        // completed runs as the boundary fixture; producing them is covered by PracticeScenarioIntegrationTests.
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+            var owner = Owner(client); var now = DateTimeOffset.UtcNow;
+            Assert.Equal(6, await db.Set<KnowledgeContribution>().Where(x => x.OwnerId == owner && x.ConceptId == concept).CountAsync());
+            for (var index = 0; index < 6; index++)
+            {
+                var key = $"roadmap-transfer-{index}";
+                var run = new PracticeRun { OwnerId = owner, ScenarioKey = key, DefinitionHash = key, CreatedAt = now, CompletedAt = now };
+                db.Add(run);
+                db.Add(new PracticeEvidence { OwnerId = owner, RunId = run.Id, ConceptId = concept, Family = key, DefinitionHash = key, Score = 1, Weight = 1, ReceivedAt = now });
+            }
+            await db.SaveChangesAsync();
+        }
+        view = await Body(await client.GetAsync($"/api/v1/learning/roadmaps/{Id(roadmap)}")); stage = view.GetProperty("stages")[0];
         Assert.Equal("Evidence requirement met", stage.GetProperty("evidenceStatus").GetString()); Assert.Equal("Not visited", stage.GetProperty("traversal").GetString()); Assert.Equal(JsonValueKind.Null, view.GetProperty("enrollment").ValueKind);
         Assert.Equal("Insufficient exercise coverage", view.GetProperty("stages")[1].GetProperty("evidenceStatus").GetString());
         var evidence = await Body(await client.GetAsync($"/api/v1/evidence/knowledge/{concept}")); Assert.Equal(6, evidence.GetProperty("familyCount").GetInt32()); Assert.DoesNotContain("estimate", evidence.GetRawText(), StringComparison.OrdinalIgnoreCase);
@@ -328,10 +405,11 @@ public sealed class LearningIntegrationTests(PostgreSqlFixture fixture)
     [Fact]
     public async Task Manual_attempt_labels_are_untrusted_and_withdrawal_rebuilds_without_removing_attempts()
     {
-        using var factory = fixture.CreateFactory(); using var client = await Client(factory); var session = await Start(client); var item = Item(session); var concept = item.GetProperty("conceptId").GetGuid();
+        using var factory = fixture.CreateFactory(); using var client = await Client(factory); var session = await Start(factory, client); var item = Item(session); var concept = item.GetProperty("conceptId").GetGuid();
         await Body(await client.PostAsJsonAsync("/api/v1/evidence/observations", new { conceptId = concept, aspect = "Untrusted label", signalKind = "Scenario", sourceKind = "Attempt", sourceId = Guid.NewGuid(), assistance = "None", conditions = "Manual claim" }));
         var unknown = await Body(await client.GetAsync($"/api/v1/evidence/knowledge/{concept}")); Assert.Equal(0, unknown.GetProperty("familyCount").GetInt32());
-        var accepted = await Body(await Command(client, $"sessions/{Id(session)}/items/{Id(item)}/attempts", new ItemCommand(Guid.NewGuid(), await Correct(item)), Token(session))); var attemptId = accepted.GetProperty("outcomeId").GetGuid();
+        var correctAnswer = await Correct(item);
+        var accepted = await Change(factory, client, (r, account) => r.ItemAction(account, Id(session), Id(item), Version(session), "attempts", new ItemCommand(Guid.NewGuid(), correctAnswer), default)); var attemptId = accepted.GetProperty("outcomeId").GetGuid();
         var observations = (await Body(await client.GetAsync($"/api/v1/evidence/observations?conceptId={concept}&includeInactive=true&limit=100"))).GetProperty("items"); var observation = observations.EnumerateArray().Single(x => x.GetProperty("sourceId").GetGuid() == attemptId);
         using var request = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/evidence/observations/{Id(observation)}/status") { Content = JsonContent.Create(new { status = "Withdrawn" }) }; request.Headers.TryAddWithoutValidation("If-Match", $"\"{Token(observation)}\""); await Body(await client.SendAsync(request));
         var excluded = await Body(await client.GetAsync($"/api/v1/evidence/knowledge/{concept}")); Assert.Equal(0, excluded.GetProperty("familyCount").GetInt32());
@@ -352,11 +430,20 @@ public sealed class LearningIntegrationTests(PostgreSqlFixture fixture)
     [Fact]
     public async Task Assisted_answers_and_answer_aware_retries_preserve_original_and_do_not_meet_roadmap_requirement()
     {
-        using var factory = fixture.CreateFactory(); using var client = await Client(factory); var session = await Start(client); var item = Item(session); var path = $"sessions/{Id(session)}/items/{Id(item)}";
-        session = (await Body(await Command(client, path + "/assistance", new ItemCommand(Guid.NewGuid(), Assistance: "Hint"), Token(session)))).GetProperty("session");
-        var submitted = await Body(await Command(client, path + "/attempts", new ItemCommand(Guid.NewGuid(), await Correct(item)), Token(session))); session = submitted.GetProperty("session");
-        var retried = await Body(await Command(client, path + "/attempts", new ItemCommand(Guid.NewGuid(), await Correct(item), PreviousAttemptId: submitted.GetProperty("outcomeId").GetGuid()), Token(session)));
+        using var factory = fixture.CreateFactory(); using var client = await Client(factory); var session = await Start(factory, client); var item = Item(session);
+        session = (await Change(factory, client, (r, account) => r.ItemAction(account, Id(session), Id(item), Version(session), "assistance", new ItemCommand(Guid.NewGuid(), Assistance: "Hint"), default))).GetProperty("session");
+        var correctAnswer = await Correct(item);
+        var submitted = await Change(factory, client, (r, account) => r.ItemAction(account, Id(session), Id(item), Version(session), "attempts", new ItemCommand(Guid.NewGuid(), correctAnswer), default)); session = submitted.GetProperty("session");
+        var retried = await Change(factory, client, (r, account) => r.ItemAction(account, Id(session), Id(item), Version(session), "attempts", new ItemCommand(Guid.NewGuid(), correctAnswer, PreviousAttemptId: submitted.GetProperty("outcomeId").GetGuid()), default));
         var feedback = Item(retried.GetProperty("session")).GetProperty("feedback"); Assert.Equal(2, feedback.GetArrayLength()); Assert.False(feedback[0].GetProperty("answerAware").GetBoolean()); Assert.True(feedback[1].GetProperty("answerAware").GetBoolean()); Assert.True(feedback[0].GetProperty("assisted").GetBoolean());
-        var evidence = await Body(await client.GetAsync($"/api/v1/evidence/knowledge/{item.GetProperty("conceptId").GetGuid()}")); Assert.Equal(1, evidence.GetProperty("familyCount").GetInt32()); Assert.Equal(0, evidence.GetProperty("qualifyingFamilies").GetInt32());
+        var evidence = await Body(await client.GetAsync($"/api/v1/evidence/knowledge/{item.GetProperty("conceptId").GetGuid()}")); Assert.Equal(0, evidence.GetProperty("familyCount").GetInt32()); Assert.Equal(0, evidence.GetProperty("qualifyingFamilies").GetInt32());
+        await using var scope = factory.Services.CreateAsyncScope();
+        var owner = Owner(client); var sessionId = Id(session);
+        var history = await scope.ServiceProvider.GetRequiredService<SenseiDbContext>().Set<KnowledgeContribution>()
+            .Where(x => x.OwnerId == owner && x.SessionId == sessionId).ToListAsync();
+        Assert.Equal(2, history.Count);
+        Assert.Single(history.Select(x => x.FamilyId).Distinct());
+        Assert.Contains(history, x => x.Assisted && !x.AnswerAware);
+        Assert.Contains(history, x => x.AnswerAware);
     }
 }

@@ -65,7 +65,11 @@ public sealed class MobileAuthenticationIntegrationTests(PostgreSqlFixture fixtu
         native.DefaultRequestHeaders.Authorization = new("Bearer", tokens.GetProperty("access_token").GetString());
         var profile = await native.GetFromJsonAsync<JsonElement>("/api/v1/auth/me"); Assert.Equal(owner, profile.GetProperty("id").GetGuid());
         Assert.Equal(HttpStatusCode.OK, (await native.GetAsync("/api/v1/learning/topics")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await native.PostAsJsonAsync("/api/v1/learning/session-previews", new { count = 3 })).StatusCode);
+        using var retired = await native.PostAsJsonAsync("/api/v1/learning/session-previews", new { count = 3 });
+        Assert.Equal(HttpStatusCode.Gone, retired.StatusCode);
+        var problem = await retired.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("practice_schema_retired", problem.GetProperty("code").GetString());
+        Assert.Equal("/practice", problem.GetProperty("practiceUrl").GetString());
         foreach (var path in new[] { "/api/v1/learning/concepts", "/api/v1/learning/offline-packs", "/api/v1/evidence/observations", "/api/v1/auth/connections" })
             Assert.Equal(HttpStatusCode.Unauthorized, (await native.GetAsync(path)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await native.GetAsync("/api/v1/agent/profile")).StatusCode);
@@ -98,7 +102,7 @@ public sealed class MobileAuthenticationIntegrationTests(PostgreSqlFixture fixtu
         Assert.Equal(HttpStatusCode.Unauthorized, (await native.GetAsync("/api/v1/auth/me")).StatusCode);
     }
     [Fact]
-    public async Task Native_learning_mutations_keep_owner_versions_and_replay_receipts()
+    public async Task Native_material_views_keep_owner_scoped_replay_receipts_and_retired_writes_are_gone()
     {
         using var f = new SenseiWebApplicationFactory(fixture.ConnectionString, testOwners: false);
         await using (var scope = f.Services.CreateAsyncScope())
@@ -108,25 +112,29 @@ public sealed class MobileAuthenticationIntegrationTests(PostgreSqlFixture fixtu
         var tokensA = await Authorize(browserA, a); var tokensB = await Authorize(browserB, b);
         a.DefaultRequestHeaders.Authorization = new("Bearer", tokensA.GetProperty("access_token").GetString());
         b.DefaultRequestHeaders.Authorization = new("Bearer", tokensB.GetProperty("access_token").GetString());
-        var created = await a.PostAsJsonAsync("/api/v1/learning/sessions", new { operationId = Guid.NewGuid(), setup = new { count = 3, types = new[] { "Prediction" } } });
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        var session = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("session");
-        var id = session.GetProperty("id").GetGuid(); var version = session.GetProperty("versionToken").GetString();
-        Assert.Equal(HttpStatusCode.NotFound, (await b.GetAsync($"/api/v1/learning/sessions/{id}")).StatusCode);
-        var operation = Guid.NewGuid();
-        async Task<HttpResponseMessage> Pause(HttpClient client, Guid operationId, string? token)
+        Guid material;
+        await using (var scope = f.Services.CreateAsyncScope())
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/learning/sessions/{id}/pause") { Content = JsonContent.Create(new { operationId }) };
-            if (token is not null) request.Headers.TryAddWithoutValidation("If-Match", '"' + token + '"');
-            return await client.SendAsync(request);
+            var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+            material = await db.Set<Sensei.Modules.Learning.Domain.MaterialLocalization>()
+                .Where(x => x.Available && x.PackVersionId == null).Select(x => x.Id).FirstAsync();
         }
-        Assert.Equal(HttpStatusCode.NotFound, (await Pause(b, Guid.NewGuid(), version)).StatusCode);
-        Assert.Equal(HttpStatusCode.PreconditionRequired, (await Pause(a, Guid.NewGuid(), null)).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await Pause(a, operation, version)).StatusCode);
-        var replay = await Pause(a, operation, version);
-        Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
-        Assert.True((await replay.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("replayed").GetBoolean());
-        Assert.Equal(HttpStatusCode.PreconditionFailed, (await Pause(a, Guid.NewGuid(), version)).StatusCode);
+        var input = new { operationId = Guid.NewGuid(), materialVersionId = material };
+        async Task<bool> Record(HttpClient native)
+        {
+            using var response = await native.PostAsJsonAsync("/api/v1/learning/material-views", input);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var receipt = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(input.operationId, receipt.GetProperty("operationId").GetGuid());
+            return receipt.GetProperty("replayed").GetBoolean();
+        }
+        Assert.False(await Record(a));
+        Assert.True(await Record(a));
+        Assert.False(await Record(b));
+        Assert.True(await Record(b));
+        using var retired = await a.PostAsJsonAsync("/api/v1/learning/sessions", new { operationId = Guid.NewGuid() });
+        Assert.Equal(HttpStatusCode.Gone, retired.StatusCode);
+        Assert.Equal("practice_schema_retired", (await retired.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
     }
 
     [Fact]

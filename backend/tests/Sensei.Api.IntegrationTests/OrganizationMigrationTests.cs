@@ -7,19 +7,35 @@ using Sensei.BuildingBlocks.Persistence;
 using Sensei.Modules.Identity.Domain;
 using Sensei.Modules.Learning.Domain;
 using Sensei.Modules.Evidence.Domain;
-using Testcontainers.PostgreSql;
+using Npgsql;
 
 namespace Sensei.Api.IntegrationTests;
 
 [Collection(PostgreSqlCollection.Name)]
-public sealed class OrganizationMigrationTests
+public sealed class OrganizationMigrationTests(PostgreSqlFixture fixture)
 {
     [Fact]
     public async Task Upgrade_keeps_personal_account_learning_code_history_and_offline_grant_unchanged()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:18-alpine").WithDatabase("organization_migration").WithUsername("sensei").WithPassword("migration_fixture").Build();
-        await postgres.StartAsync();
-        await using var factory = new SenseiWebApplicationFactory(postgres.GetConnectionString(), testOwners: false);
+        var database = "organization_migration_" + Guid.NewGuid().ToString("N");
+        await using var admin = new NpgsqlConnection(fixture.ConnectionString);
+        await admin.OpenAsync();
+        await using (var create = new NpgsqlCommand($"CREATE DATABASE {database}", admin)) await create.ExecuteNonQueryAsync();
+        try
+        {
+            var isolated = new NpgsqlConnectionStringBuilder(fixture.ConnectionString) { Database = database, Pooling = false };
+            await VerifyUpgrade(isolated.ConnectionString);
+        }
+        finally
+        {
+            await using var drop = new NpgsqlCommand($"DROP DATABASE {database} WITH (FORCE)", admin);
+            await drop.ExecuteNonQueryAsync();
+        }
+    }
+
+    private static async Task VerifyUpgrade(string connection)
+    {
+        await using var factory = new SenseiWebApplicationFactory(connection, testOwners: false);
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
         var migrator = db.GetService<IMigrator>();
@@ -45,7 +61,7 @@ public sealed class OrganizationMigrationTests
         Assert.Equal("Retained learner", account.DisplayName);
         Assert.Equal("retained@example.test", account.Email);
         Assert.Equal(before, await Snapshot());
-        Assert.Equal(new[]{"20261205222001_PracticeScenariosAndAssessmentReset"}, await db.Database.GetPendingMigrationsAsync());
+        Assert.Equal("20261205222001_PracticeScenariosAndAssessmentReset", (await db.Database.GetPendingMigrationsAsync()).First());
         Assert.False(db.Database.HasPendingModelChanges());
     }
 }

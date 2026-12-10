@@ -3,8 +3,8 @@ import { expect, test } from '@playwright/test'
 
 for (const locale of ['en', 'ru']) test(`practice navigation and profile editing in ${locale}`, async ({ page }, info) => {
   const labels = locale === 'ru'
-    ? { edit: 'Редактировать профиль', name: 'Имя', mentor: 'Ментор', specialization: 'Специализация', search: 'мобил', option: 'Мобильная разработка', save: 'Сохранить профиль', cancel: 'Отмена', work: 'Практика', saved: 'Профиль сохранён на сервере.' }
-    : { edit: 'Edit profile', name: 'Display name', mentor: 'Mentor', specialization: 'Specialization', search: 'mobile', option: 'Mobile development', save: 'Save profile', cancel: 'Cancel', work: 'Practice', saved: 'Profile saved on the server.' }
+    ? { edit: 'Редактировать профиль', name: 'Имя', mentor: 'Ментор', specialization: 'Специализация', search: 'мобил', option: 'Мобильная разработка', save: 'Сохранить профиль', cancel: 'Отмена', checks: 'Проверки кода', saved: 'Профиль сохранён на сервере.' }
+    : { edit: 'Edit profile', name: 'Display name', mentor: 'Mentor', specialization: 'Specialization', search: 'mobile', option: 'Mobile development', save: 'Save profile', cancel: 'Cancel', checks: 'Code checks', saved: 'Profile saved on the server.' }
   const profile = {
     account: { displayName: 'Developer', email: 'developer@example.test', createdAt: '2026-11-01T09:00:00Z', version: 1, avatar: 'robot' },
     focus: { specialization: 'backend', stack: 'C#, .NET' }, specializations: ['backend', 'frontend', 'mobile', 'gamedev'],
@@ -29,6 +29,12 @@ for (const locale of ['en', 'ru']) test(`practice navigation and profile editing
       profile.focus.specialization = body.specialization
       return route.fulfill({ json: { version: 2 } })
     }
+    if (path === '/api/v1/practice/runs') return route.fulfill({ json: [] })
+    if (path === '/api/v1/practice/scenarios') return route.fulfill({ json: [
+      { key: 'message-ack', title: 'Acknowledgements', layout: 'lesson' },
+      { key: 'di-scope', title: 'Dependency scopes', layout: 'lab' },
+      { key: 'http-retry', title: 'HTTP retries', layout: 'lab' },
+    ].map(card => ({ ...card, description: card.title, codeAvailable: false, materialKey: null })) })
     if (path.startsWith('/api/v1/learning/reading-materials')) return route.fulfill({ json: [] })
     if (path === '/api/v1/profile') return route.fulfill({ json: profile })
     if (path === '/api/v1/learning/code-checks') return route.fulfill({ json: { focus: profile.focus, concepts: [], recommendations: [], checks: [{ id: 'check-1', title: 'Personal project change', model: 'test/model', receivedAt: '2026-12-03T09:00:00Z', payload: { questions: [], assisted: false }, impacts: [] }] } })
@@ -68,7 +74,7 @@ for (const locale of ['en', 'ru']) test(`practice navigation and profile editing
   await expect(page.getByRole('heading', { name: 'Updated developer', exact: true })).toBeVisible()
   await page.goto('/learn/code-checks?check=check-1')
   await expect(page).toHaveURL('/practice/code-checks?check=check-1')
-  await expect(page.getByRole('heading', { level: 1, name: labels.work, exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: labels.checks, exact: true })).toBeVisible()
   await expect(page.locator('.code-check-entry details').first()).toHaveAttribute('open', '')
   await expect(page.getByRole('combobox', { name: labels.specialization, exact: true })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -79,7 +85,9 @@ for (const locale of ['en', 'ru']) test(`practice navigation and profile editing
   await page.screenshot({ path: `test-results/work-profile/${info.project.name}-${locale}-night.png`, fullPage: true })
   await page.goto('/practice')
   await expect(page.getByRole('heading', { name: locale === 'ru' ? 'Практические задания' : 'Practical exercises', exact: true })).toBeVisible()
-  await expect(page.locator('.practice-exercises li')).toHaveCount(3)
+  for (const key of ['message-ack', 'di-scope', 'http-retry']) {
+    await expect(page.locator(`.scenario-catalogue a[href="/practice/scenarios/${key}"]`)).toBeVisible()
+  }
   await expect(page.locator('.main-nav a[href="/work"]')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: `test-results/work-profile/${info.project.name}-${locale}-practice.png`, fullPage: true })

@@ -35,7 +35,7 @@ test('journals are absent from the client and old links open the knowledge profi
   for (const oldPath of ['/reflect', '/experience?entry=old-id', '/experience/old-entry', '/reflect/old-episode']) {
     await page.goto(oldPath)
     await expect(page).toHaveURL(/\/profile$/)
-    await expect(page.getByRole('heading', { name: 'Practice estimates', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Concept estimates', exact: true })).toBeVisible()
     await expect(page.locator('.profile-activity > div')).toHaveCount(2)
     await expect(page.locator('.profile-activity')).not.toContainText('Reflections')
     await expect(page.locator('.profile-activity')).not.toContainText('Experience')

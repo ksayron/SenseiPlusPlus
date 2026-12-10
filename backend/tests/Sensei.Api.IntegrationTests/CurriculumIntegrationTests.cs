@@ -153,7 +153,7 @@ public sealed class CurriculumIntegrationTests(PostgreSqlFixture fixture)
     }
 
     [Fact]
-    public async Task Only_exact_published_packs_activate_an_idempotent_roadmap_and_serve_practice()
+    public async Task Only_exact_published_packs_activate_an_idempotent_roadmap_with_available_families()
     {
         using var factory = fixture.CreateFactory();
         var bundle = SyntheticBundle();
@@ -182,9 +182,12 @@ public sealed class CurriculumIntegrationTests(PostgreSqlFixture fixture)
         client.DefaultRequestHeaders.Add("X-Owner-Id", owner.ToString());
         foreach (var conceptId in new[] { installed[0].ConceptId, installed[^1].ConceptId })
         {
-            var preview = await client.PostAsJsonAsync("/api/v1/learning/session-previews", new SessionSetup(5, conceptId), ContentJson.Options);
-            preview.EnsureSuccessStatusCode();
-            Assert.Equal(5, (await preview.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("actualCount").GetInt32());
+            // Test the curriculum's selectable families independently of the retired client protocol.
+            var selection = await scope.ServiceProvider.GetRequiredService<LearningRuntime>().Preview(owner, new SessionSetup(5, conceptId), default);
+            Assert.Equal(5, selection.ActualCount);
+            using var retired = await client.PostAsJsonAsync("/api/v1/learning/session-previews", new SessionSetup(5, conceptId), ContentJson.Options);
+            Assert.Equal(HttpStatusCode.Gone, retired.StatusCode);
+            Assert.Equal("practice_schema_retired", (await retired.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
         }
         var map = await client.GetAsync($"/api/v1/learning/roadmaps/{roadmap.Id}");
         Assert.Equal(HttpStatusCode.OK, map.StatusCode);
