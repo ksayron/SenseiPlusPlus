@@ -27,7 +27,7 @@ test('Work discovers only actor-visible repositories without a second assignment
   await page.getByRole('link', { name: 'Smart Saved', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Smart Saved' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'saved/bot' })).toHaveAttribute('href','https://gitlab.com/saved/bot')
-  await expect(page.getByText('GitLab repository access does not grant a Sensei project role.')).toBeVisible()
+  await expect(page.getByRole('link', {name:'Project settings'})).toHaveCount(0)
   expect(paths.some(p => p.includes('/projects/saved'))).toBe(false)
   for (const name of ['Team','Reviews','Policies']) await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0)
   revoked = true

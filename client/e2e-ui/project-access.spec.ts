@@ -81,7 +81,7 @@ for (const locale of ['en', 'ru'] as const) {
     await page.screenshot({ path: testInfo.outputPath(`project-access-${locale}.png`), fullPage: true })
     control.denyGrant = true
     await denied.getByRole('button', { name: text('Grant repository access to {name}').replace('{name}', 'Blair — разработчик корпоративной платформы'), exact: true }).click()
-    await expect(page.getByRole('alert')).toHaveText(text('Repository permission is not verified.'))
+    await expect(page.locator('[data-tone=error]')).toContainText(text('Repository permission is not verified.'))
     await expect(denied.getByRole('cell').first()).toContainText(text('Not assigned'))
     expect(control.writes).toBe(3)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -113,7 +113,7 @@ test('stale project mutations refresh data without replaying the write', async (
   const fixture = await setup(page); fixture.control.linked = true; fixture.control.conflict = true
   await fixture.open(); const table = page.getByRole('table')
   await table.getByRole('button', { name: 'Remove assignment for Blair — разработчик корпоративной платформы', exact: true }).click()
-  await expect(page.getByRole('alert')).toHaveText('Project changed. Review the current data before trying again.')
+  await expect(page.locator('[data-tone=error]')).toContainText('Project changed. Review the current data before trying again.')
   await expect(table.getByRole('button', { name: 'Remove assignment for Blair — разработчик корпоративной платформы', exact: true })).toBeEnabled()
   expect(fixture.control.writes).toBe(1); expect(fixture.control.assigned).toBe(true)
 })
@@ -147,6 +147,7 @@ for (const manager of [true, false]) {
     if (manager) {
       await action.click()
       await expect(page).toHaveURL(/section=integrations&integration=gitlab/)
+      await page.getByRole('tab',{name:'Import',exact:true}).click()
       await expect(page.getByRole('heading', { name: 'Import from GitLab' })).toBeVisible()
     } else {
       await expect(action).toHaveCount(0)
