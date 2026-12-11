@@ -52,7 +52,9 @@ export function MaterialLibrary() {
   const current = topicId ? hierarchy.byId.get(topicId) : undefined
   const matches = (search.trim() ? catalog.data?.filter(topic => conceptSearchText(topic.concept).includes(search.trim().toLocaleLowerCase())) : []) ?? []
   const matchedMaterialIds = hierarchy.matchingMaterialIds(new Set(matches.map(topic => topic.concept.id)))
-  const update = (key: string, value: string) => { const next = new URLSearchParams(query); if (value) next.set(key, value); else next.delete(key); setQuery(next, { replace: true }) }
+  // A breadcrumb can update browser history before React commits its new route.
+  // Merge a rapid filter edit into that destination, not the previous folder.
+  const update = (key: string, value: string) => { const next = new URLSearchParams(window.location.search); if (value) next.set(key, value); else next.delete(key); setQuery(next, { replace: true }) }
   const visible = state.data?.filter(material => (selectedLanguage === 'all' || material.locale === selectedLanguage) &&
     (!search.trim() || [material.title, material.summary, ...material.concepts.map(conceptName)].join(' ').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()) || matchedMaterialIds.has(material.id)) &&
     (status === 'all' || status === 'saved' && material.reading.isBookmarked || status === 'read' && material.reading.isRead || status === 'started' && !!material.reading.lastOpenedAt && !material.reading.isRead)) ?? []
