@@ -17,15 +17,20 @@ var submissions = new SubmissionService(sync, transport);
 var model = new FixtureModel(concept);
 var quizzes = new CodeQuizService(fixture.Store, submissions, model);
 quizzes.Configure("fixture/model:free", "fixture-model-secret");
-fixture.Write("src/Batch.cs", "// local-preview-only-marker\npublic int Double(int value) => checked(value * 2);\n");
+const string reviewedSource = "// local-preview-only-marker\npublic int Double(int value) => checked(value * 2);\n";
+fixture.Write("src/Batch.cs", reviewedSource);
 fixture.Run("add", "src/Batch.cs");
 var assets = Path.Combine(project, "agent-client", "dist");
 await Browser("draft");
 var original = quizzes.Sessions(fixture.RepositoryRoot).Single().SourcePreview!.SourceText;
 fixture.Write("src/Batch.cs", "public int Changed(int value) => value + 17;\n"); fixture.Run("add", "src/Batch.cs");
 await Browser("resume");
+if (transport.Imports != 0 || quizzes.Sessions(fixture.RepositoryRoot).Single().Receipt is not null)
+    throw new InvalidOperationException("A changed stage must not deliver a report.");
+fixture.Write("src/Batch.cs", reviewedSource); fixture.Run("add", "src/Batch.cs");
+await Browser("report");
 var completed = quizzes.Sessions(fixture.RepositoryRoot).Single();
-if (completed.Receipt is null || completed.SourcePreview!.SourceText != original || transport.Imports != 1 || model.Calls != 3)
+if (completed.Receipt is null || completed.SourcePreview!.SourceText != original || transport.Imports != 1 || model.Calls != 4)
     throw new InvalidOperationException("Connected UI did not preserve the snapshot or complete the controlled-provider flow.");
 Console.WriteLine("PASS: real HTTP host + browser; DPAPI draft/restart, changed Git index, generation/grading, explicit sync. Provider and Sensei transport are controlled fixtures.");
 
@@ -69,7 +74,9 @@ sealed class FixtureModel(Guid concept) : HttpMessageHandler
         var instruction = messages[0].GetProperty("content").GetString()!;
         using var data = JsonDocument.Parse(messages[1].GetProperty("content").GetString()!);
         object result;
-        if (instruction.StartsWith("Update work-experience", StringComparison.Ordinal))
+        if (instruction.StartsWith("Prepare two short reports", StringComparison.Ordinal))
+            result = new { work = new { title = "Checked arithmetic", summary = "Made overflow behavior explicit." }, personal = new { title = "Arithmetic checks", summary = "Reasoned about overflow behavior and boundary cases." } };
+        else if (instruction.StartsWith("Update work-experience", StringComparison.Ordinal))
             result = new { updates = new[] { new WorkConceptUpdate(concept, 3, .2, .43, "Changed", "The answer explains overflow behavior.", "None", false) } };
         else if (instruction.StartsWith("Assess", StringComparison.Ordinal))
             result = new { results = Enumerable.Range(1, 4).Select(i => new { id = i.ToString(), score = .75, feedback = "The answer identifies checked arithmetic and the overflow case." }) };
