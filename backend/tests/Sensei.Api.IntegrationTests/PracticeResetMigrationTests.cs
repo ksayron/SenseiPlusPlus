@@ -24,7 +24,12 @@ public sealed class PracticeResetMigrationTests
         var now=DateTimeOffset.UtcNow;var user=UserAccount.Create("reset@example.test","Retained","ru","en","UTC",now);
         var concept=Concept.Create("reset-test","Retained concept","Retained description","en",ConceptDifficulty.Beginner,now);
         var material=new LearningMaterial{Key="reset-test-material"};var article=new MaterialLocalization{MaterialId=material.Id,ConceptId=concept.Id,Locale="ru",BlocksJson=ContentJson.Write(new[]{new ContentBlock("paragraph","Retained text")})};
-        db.AddRange(user,concept,material,article,new LearningSession{OwnerId=user.Id,CreatedAt=now,UpdatedAt=now},
+        // Seed the account using only columns present before the assessment reset.
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO identity.users (id,email,display_name,ui_locale,answer_language,time_zone,created_at,version,account_type)
+            VALUES ({user.Id},{user.Email},{user.DisplayName},{user.UiLocale},{user.AnswerLanguage},{user.TimeZone},{now},{user.Version},'Personal')
+            """);
+        db.AddRange(concept,material,article,new LearningSession{OwnerId=user.Id,CreatedAt=now,UpdatedAt=now},
             new CodeQuizAssessment{Id=Guid.NewGuid(),OwnerId=user.Id,Title="Invalid test data",Model="fixture",PayloadJson="{}",Digest=new string('a',64),StageFingerprint=new string('b',64),ReceivedAt=now},
             new RetainedWorkKnowledge{PersonalId=user.Id,ConceptId=concept.Id,Value=.7,Version=2},
             new OfflinePackGrant{OwnerId=user.Id,Digest=new string('c',64),ContentJson="{}",IssuedAt=now});
