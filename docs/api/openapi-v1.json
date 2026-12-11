@@ -669,6 +669,64 @@
         ]
       }
     },
+    "/api/v1/work/me/reports": {
+      "get": {
+        "tags": [
+          "Sensei.Host"
+        ],
+        "operationId": "ListMyWorkReports",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size from 1 to 100; defaults to 25.",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Opaque nextCursor from the preceding page. Keep owner and filters unchanged.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelopeOfMyReportItem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/learning/knowledge-changes": {
       "get": {
         "tags": [
@@ -927,6 +985,404 @@
           },
           "403": {
             "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/step-up": {
+      "get": {
+        "tags": [
+          "Sensei.Host"
+        ],
+        "operationId": "GetWorkAuthenticator",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/step-up/enroll": {
+      "post": {
+        "tags": [
+          "Sensei.Host"
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReauthenticateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/step-up/enroll/confirm": {
+      "post": {
+        "tags": [
+          "Sensei.Host"
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Confirmation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/step-up/verify": {
+      "post": {
+        "tags": [
+          "Sensei.Host"
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Proof"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/step-up/disable": {
+      "post": {
+        "tags": [
+          "Sensei.Host"
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Proof"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/step-up/recovery-codes": {
+      "post": {
+        "tags": [
+          "Sensei.Host"
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Proof"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/work/me/profile": {
+      "get": {
+        "tags": [
+          "Work profile"
+        ],
+        "operationId": "GetWorkProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkProfileResource"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Work profile"
+        ],
+        "operationId": "UpdateWorkProfile",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Strong ETag of the resource's current version, including double quotes. Required for this mutation.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWorkProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkProfileResource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required"
           }
         },
         "security": [
@@ -9915,6 +10371,255 @@
         ]
       }
     },
+    "/api/v1/organizations/{company}/gitlab/project-discovery": {
+      "get": {
+        "tags": [
+          "GitLab Work integration"
+        ],
+        "operationId": "DiscoverGitLabProjects",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitLabProjectDiscovery"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{company}/gitlab/repository-import": {
+      "get": {
+        "tags": [
+          "GitLab Work integration"
+        ],
+        "operationId": "DiscoverGitLabRepositories",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "instance",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitLabImportCatalog"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "GitLab Work integration"
+        ],
+        "operationId": "ImportGitLabRepositories",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "instance",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitLabImportInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitLabImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/organizations/{company}/gitlab/pending": {
       "get": {
         "tags": [
@@ -10095,6 +10800,84 @@
         "security": [
           {
             "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/agent/work/organizations/{company}/projects/{project}/repositories/{repository}/context/issues": {
+      "get": {
+        "tags": [
+          "External context"
+        ],
+        "operationId": "ListSelectedRepositoryIssues",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "AgentBearer": [ ]
           }
         ]
       }
@@ -17068,6 +17851,10 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "avatar": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -17806,6 +18593,23 @@
           },
           "versionToken": {
             "type": "string"
+          }
+        }
+      },
+      "Confirmation": {
+        "required": [
+          "setupToken",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "setupToken": {
+            "type": "string",
+            "nullable": true
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -19024,6 +19828,248 @@
           }
         }
       },
+      "GitLabDiscoveredProject": {
+        "required": [
+          "id",
+          "name",
+          "repositories"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "repositories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GitLabDiscoveredRepository"
+            }
+          }
+        }
+      },
+      "GitLabDiscoveredRepository": {
+        "required": [
+          "id",
+          "name",
+          "path",
+          "remote"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "remote": {
+            "type": "string"
+          }
+        }
+      },
+      "GitLabImportCatalog": {
+        "required": [
+          "repositories",
+          "truncated"
+        ],
+        "type": "object",
+        "properties": {
+          "repositories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GitLabImportRepository"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "groupMappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GitLabImportGroupMapping"
+            },
+            "nullable": true
+          }
+        }
+      },
+      "GitLabImportGroupMapping": {
+        "required": [
+          "groupPath",
+          "projectId"
+        ],
+        "type": "object",
+        "properties": {
+          "groupPath": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "GitLabImportInput": {
+        "type": "object",
+        "properties": {
+          "mappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GitLabImportMapping"
+            },
+            "nullable": true
+          },
+          "groupMappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GitLabImportGroupMapping"
+            },
+            "nullable": true
+          },
+          "removedGroupPaths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        }
+      },
+      "GitLabImportMapping": {
+        "required": [
+          "repositoryId",
+          "projectId"
+        ],
+        "type": "object",
+        "properties": {
+          "repositoryId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int64"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "GitLabImportRepository": {
+        "required": [
+          "id",
+          "name",
+          "group",
+          "path",
+          "remote",
+          "providerGroupId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "remote": {
+            "type": "string"
+          },
+          "providerGroupId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "GitLabImportResult": {
+        "required": [
+          "registered",
+          "linked"
+        ],
+        "type": "object",
+        "properties": {
+          "registered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "linked": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "mappedGroups": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32",
+            "default": 0
+          }
+        }
+      },
       "GitLabPendingView": {
         "required": [
           "ownerId",
@@ -19127,6 +20173,28 @@
               }
             ],
             "format": "int32"
+          }
+        }
+      },
+      "GitLabProjectDiscovery": {
+        "required": [
+          "projects",
+          "incomplete",
+          "connected"
+        ],
+        "type": "object",
+        "properties": {
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GitLabDiscoveredProject"
+            }
+          },
+          "incomplete": {
+            "type": "boolean"
+          },
+          "connected": {
+            "type": "boolean"
           }
         }
       },
@@ -20184,6 +21252,39 @@
           }
         }
       },
+      "MyReportItem": {
+        "required": [
+          "id",
+          "title",
+          "mode",
+          "submittedAt",
+          "projectName",
+          "repositoryName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "repositoryName": {
+            "type": "string"
+          }
+        }
+      },
       "OfflinePack": {
         "required": [
           "manifest",
@@ -20473,6 +21574,25 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MembershipView"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PageEnvelopeOfMyReportItem": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyReportItem"
             }
           },
           "nextCursor": {
@@ -21017,6 +22137,23 @@
           null
         ]
       },
+      "Proof": {
+        "required": [
+          "code",
+          "method"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "method": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "ProvisionInput": {
         "required": [
           "email",
@@ -21413,6 +22550,10 @@
           },
           "effectiveAccess": {
             "type": "boolean"
+          },
+          "providerManaged": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -21444,6 +22585,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "providerManaged": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -22529,6 +23674,23 @@
           }
         }
       },
+      "UpdateWorkProfileRequest": {
+        "required": [
+          "displayName",
+          "avatar"
+        ],
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatar": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "UserAccessRequest": {
         "required": [
           "role",
@@ -23036,6 +24198,26 @@
           }
         }
       },
+      "WorkProfileResource": {
+        "required": [
+          "displayName",
+          "avatar",
+          "versionToken"
+        ],
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "avatar": {
+            "type": "string",
+            "nullable": true
+          },
+          "versionToken": {
+            "type": "string"
+          }
+        }
+      },
       "WorkReportSubmission": {
         "required": [
           "id",
@@ -23203,6 +24385,9 @@
     },
     {
       "name": "InterviewEndpoints"
+    },
+    {
+      "name": "Work profile"
     },
     {
       "name": "Authentication"

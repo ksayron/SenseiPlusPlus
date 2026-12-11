@@ -1,5 +1,8 @@
 [CmdletBinding()]
-param()
+param(
+    [ValidateSet('Client', 'ClientOld')]
+    [string]$Frontend = 'Client'
+)
 $ErrorActionPreference = 'Stop'
 $senseiRoot = Split-Path -Parent $PSScriptRoot
 $senseiLogs = Join-Path $senseiRoot '.tmp/code-demo-services'
@@ -27,7 +30,7 @@ try {
         Start-Sleep -Seconds 1
     }
     & (Join-Path $PSScriptRoot 'Start-Local.ps1') -Service Migrate
-    foreach ($service in @(@{ Name='Backend'; Port=7082 }, @{ Name='Client'; Port=5173 })) {
+    foreach ($service in @(@{ Name='Backend'; Port=7082 }, @{ Name=$Frontend; Port=5173 })) {
         if (Get-NetTCPConnection -State Listen -LocalPort $service.Port -ErrorAction SilentlyContinue) {
             # An HTTP Vite instance on the same port cannot serve the agent's HTTPS issuer.
             $senseiHealthUrl = 'https://localhost:{0}/health' -f $service.Port
@@ -37,6 +40,14 @@ try {
             }
             catch {
                 throw "$($service.Name): port $($service.Port) is occupied, but $senseiHealthUrl is unavailable. Stop the conflicting process and rerun scripts/Start-CodeDemo.ps1."
+            }
+            if ($service.Name -in @('Client', 'ClientOld')) {
+                $folder = if ($service.Name -eq 'ClientOld') { 'client-old' } else { 'client' }
+                $expected = [regex]::Match([IO.File]::ReadAllText((Join-Path $senseiRoot "$folder/index.html")), '<title>[^<]+</title>').Value
+                $served = (Invoke-WebRequest -Uri "https://localhost:$($service.Port)/" -TimeoutSec 5).Content
+                if (-not $expected -or -not $served.Contains($expected)) {
+                    throw "A different frontend is serving port $($service.Port). Stop that frontend before switching to $Frontend."
+                }
             }
             Write-Output "$($service.Name): port $($service.Port) is already listening."
             continue

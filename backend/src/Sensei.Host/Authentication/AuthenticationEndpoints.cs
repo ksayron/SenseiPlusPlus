@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
@@ -16,13 +17,16 @@ namespace Sensei.Host.Authentication;
 public sealed record RegisterRequest(string Email, string Password, string DisplayName, string UiLocale = "en", string AnswerLanguage = "en", string TimeZone = "UTC");
 public sealed record LoginRequest(string Email, string Password);
 public sealed record ReauthenticateRequest(string Password);
-public sealed record AccountSession(Guid Id, string Email, string DisplayName, string UiLocale, string AnswerLanguage, string TimeZone, AccountType AccountType, Guid? OrganizationId);
+public sealed record AccountSession(Guid Id, string Email, string DisplayName, string UiLocale, string AnswerLanguage, string TimeZone, AccountType AccountType, Guid? OrganizationId,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Avatar = null);
 public sealed record CsrfToken(string Token);
 
 public static class AuthenticationEndpoints
 {
     public static void MapSenseiAuthentication(this WebApplication app)
     {
+        WorkAuthenticator.Map(app);
+        app.MapWorkProfile();
         var g = app.MapGroup("/api/v1/auth").WithTags("Authentication");
         g.MapGet("/csrf", (HttpContext c, IAntiforgery csrf) =>
         {
@@ -96,7 +100,8 @@ public static class AuthenticationEndpoints
         await signIn.SignInWithClaimsAsync(account, isPersistent: false,
             [new Claim(AuthenticationSetup.AuthTimeClaim, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture))]);
     }
-    private static AccountSession Map(UserAccount p) => new(p.Id, p.Email, p.DisplayName, p.UiLocale, p.AnswerLanguage, p.TimeZone, p.AccountType, p.OrganizationId);
+    private static AccountSession Map(UserAccount p) => new(p.Id, p.Email, p.DisplayName, p.UiLocale, p.AnswerLanguage, p.TimeZone, p.AccountType, p.OrganizationId,
+        p.AccountType == AccountType.Work ? p.WorkAvatar : null);
     private static IResult IdentityFailure(HttpContext c, IdentityResult result) =>
         HttpContract.Problem(c, "validation_failed", 400, "Account cannot be registered", string.Join(" ", result.Errors.Select(x => x.Code switch
         {

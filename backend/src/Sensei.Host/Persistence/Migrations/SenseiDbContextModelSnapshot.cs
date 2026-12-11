@@ -994,6 +994,39 @@ namespace Sensei.Host.Persistence.Migrations
                     b.ToTable("gitlab_flows", "organizations");
                 });
 
+            modelBuilder.Entity("Sensei.Host.GitLab.GitLabGroupMapping", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("InstanceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("GroupPath")
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("ProviderGroupId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("OrganizationId", "InstanceId", "GroupPath");
+
+                    b.HasIndex("OrganizationId", "ProjectId");
+
+                    b.HasIndex("OrganizationId", "InstanceId", "ProviderGroupId")
+                        .IsUnique();
+
+                    b.ToTable("gitlab_group_mappings", "organizations");
+                });
+
             modelBuilder.Entity("Sensei.Host.GitLab.GitLabPermission", b =>
                 {
                     b.Property<Guid>("OrganizationId")
@@ -1955,6 +1988,11 @@ namespace Sensei.Host.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("version");
 
+                    b.Property<string>("WorkAvatar")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("work_avatar");
+
                     b.HasKey("Id")
                         .HasName("pk_users");
 
@@ -1978,6 +2016,8 @@ namespace Sensei.Host.Persistence.Migrations
                             t.HasCheckConstraint("ck_users_id_not_empty", "id <> '00000000-0000-0000-0000-000000000000'::uuid");
 
                             t.HasCheckConstraint("ck_users_version_positive", "version >= 1");
+
+                            t.HasCheckConstraint("ck_users_work_avatar", "work_avatar IS NULL OR (account_type = 'Work' AND work_avatar IN ('robot', 'mentor'))");
                         });
                 });
 
@@ -4675,6 +4715,22 @@ namespace Sensei.Host.Persistence.Migrations
                     b.HasOne("Sensei.Host.GitLab.GitLabConnection", null)
                         .WithMany()
                         .HasForeignKey("OrganizationId", "OwnerId", "InstanceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Host.GitLab.GitLabGroupMapping", b =>
+                {
+                    b.HasOne("Sensei.Host.GitLab.GitLabConfiguration", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "InstanceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Sensei.Modules.Organizations.Domain.ProductProject", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId", "ProjectId")
+                        .HasPrincipalKey("OrganizationId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

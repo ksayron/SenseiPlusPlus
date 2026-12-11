@@ -45,6 +45,12 @@ public sealed class ExternalContextIntegrationTests(PostgreSqlFixture fixture)
             else if (path.EndsWith("/api/graphql")) result = new { data = new { currentUser = new { id = $"gid://gitlab/User/{userId}", active = true }, project = new { id = "gid://gitlab/Project/700", userPermissions = new { downloadCode = true } } } };
             else if (path.Contains("/members/all/")) result = new { id = userId, state = "active", expires_at = (string?)null };
             else if (Denied && (path.Contains("/issues/") || path.Contains("/wikis/") || path.Contains("/repository/"))) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+            else if (path.EndsWith("/projects/700/issues"))
+            {
+                Assert.Contains("state=opened", uri.Query);
+                if (Denied) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden));
+                result = uri.Query.Contains("scope=assigned_to_me") || uri.Query.Contains("page=2&") || uri.Query.EndsWith("page=2") ? Array.Empty<object>() : new object[]{new {iid=1, project_id=700, state="opened",title="Catalogue limit"}};
+            }
             else if (path.EndsWith("/issues/1/discussions")) result = new[] { new { id = "thread", notes = new[] { new { id = 91, body = "Use stable ordering.", system = false, author = new { username = "lead" }, updated_at = UpdatedAt } } } };
             else if (path.EndsWith("/issues/1/notes/91")) result = new { id = 91, body = "Use stable ordering.", author = new { username = "lead" }, updated_at = UpdatedAt };
             else if (path.EndsWith("/issues/1")) result = new { id = 9001, iid = 1, title = "Catalogue limit", description = Requirement, author = new { username = "lead" }, updated_at = UpdatedAt };
@@ -52,7 +58,7 @@ public sealed class ExternalContextIntegrationTests(PostgreSqlFixture fixture)
             else if (path.EndsWith("/merge_requests/2")) result = new { id = 9002, iid = 2, title = "Catalogue change", description = "Preserve authorization.", author = new { username = "developer" }, updated_at = UpdatedAt };
             else if (path.EndsWith("/wikis/requirements")) result = new { title = "Catalogue requirements", content = "Validate the result limit.", format = "markdown" };
             else if (path.EndsWith("/repository/files/docs/spec.md")) result = new { encoding = "base64", content = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("Documented catalogue contract.")), commit_id = new string('b', 40) };
-            else if (path.EndsWith("/projects/700") || path.EndsWith("/projects/company/repository")) result = new { id = 700, web_url = uri.GetLeftPart(UriPartial.Authority) + (uri.Host == "gitlab.company.test" ? "/gitlab" : "") + "/company/repository", http_url_to_repo = uri.GetLeftPart(UriPartial.Authority) + (uri.Host == "gitlab.company.test" ? "/gitlab" : "") + "/company/repository.git", ssh_url_to_repo = "git@" + uri.Host + ":company/repository.git" };
+            else if (path.EndsWith("/projects/700") || path.EndsWith("/projects/company/repository")) result = new { id = 700, path_with_namespace = "company/repository", web_url = uri.GetLeftPart(UriPartial.Authority) + (uri.Host == "gitlab.company.test" ? "/gitlab" : "") + "/company/repository", http_url_to_repo = uri.GetLeftPart(UriPartial.Authority) + (uri.Host == "gitlab.company.test" ? "/gitlab" : "") + "/company/repository.git", ssh_url_to_repo = "git@" + uri.Host + ":company/repository.git" };
             else if (path.Contains("/repository/files/")) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
             else throw new InvalidOperationException("Unexpected provider request: " + path);
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(result) });
@@ -158,6 +164,18 @@ public sealed class ExternalContextIntegrationTests(PostgreSqlFixture fixture)
     {
         await using var h = new Harness(fixture.ConnectionString); await h.Seed();
         var issue = await h.Resolve("https://gitlab.com/company/repository/-/issues/1"); Assert.Equal(2, issue.Length);
+        var alias = await h.Resolve("https://gitlab.com/company/repository/-/work_items/1");
+        Assert.Equal(issue[0].Reference, alias[0].Reference); Assert.Equal(issue[0].Url, alias[0].Url);
+        Task<GitLabIssueChoice[]> Choices(bool mine, int page=1) => h.With<GitLabIssueChoice[], GitLabService>(g=>g.IssueChoices(h.Owner,h.Company,h.Repository,"https://gitlab.com/company/repository.git",mine,page,default));
+        await h.With<int,SenseiDbContext>(async db=>{
+            if (!await db.Set<GitLabRepositoryIdentity>().AnyAsync(p=>p.RepositoryId==h.Repository && p.OrganizationId==h.Company))
+                db.Add(new GitLabRepositoryIdentity{OrganizationId=h.Company,RepositoryId=h.Repository,ProviderProjectId=700});
+            return await db.SaveChangesAsync();
+        });
+        Assert.Empty(await Choices(true));
+        Assert.Equal(issue[0].Url, Assert.Single(await Choices(false)).Locator);
+        Assert.Empty(await Choices(false,2));
+
         var privateIssue = await h.Resolve("https://gitlab.company.test/gitlab/company/repository/-/issues/1", h.PrivateInstance);
         Assert.Equal(issue[0].Reference.ContainerId, privateIssue[0].Reference.ContainerId);
         Assert.NotEqual(issue[0].Reference.InstanceId, privateIssue[0].Reference.InstanceId);

@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#315bdb"/><path d="M115 51H76c-13 0-22 10-22 23s9 23 22 23h20c13 0 22 10 22 23s-9 23-22 23H54" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"/><path d="M139 55v26m-13-13h26m-13 36v26m-13-13h26" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="48 171 586 586">
+  <style>:root{color:#24272b}@media(prefers-color-scheme:dark){:root{color:#f2f3f4}}</style>
+  <g fill="currentColor">
+    <!-- One silhouette; the face and the slim underside of the brim are clear space. -->
+    <path fill-rule="evenodd" d="M68 452Q92 425 315 270Q340 252 366 269Q546 394 609 448Q625 462 612 475Q579 500 531 515C550 602 471 667 341 667S130 602 151 515Q99 497 70 475Q56 464 68 452ZM74 466C162 409 510 396 608 466C456 418 215 424 74 466ZM213 453Q198 478 195 504C165 516 156 553 177 589C203 632 262 655 341 655S479 632 505 589C525 553 515 515 487 504Q483 479 468 453Q340 436 213 453Z"/>
+    <path d="M230 502C245 475 283 474 302 501C306 507 300 512 295 508C276 490 254 492 238 508C233 512 228 508 230 502ZM379 502C396 475 433 475 451 501C455 507 449 512 444 508C426 490 404 492 387 508C382 512 377 508 379 502ZM321 530Q340 527 360 530Q372 533 363 545L349 559Q341 567 333 559L319 545Q311 534 321 530Z"/>
+    <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="10" d="M192 547Q219 543 248 551M196 583Q218 574 248 573M434 551Q462 543 490 547M434 573Q462 574 485 583"/>
+  </g>
+</svg>

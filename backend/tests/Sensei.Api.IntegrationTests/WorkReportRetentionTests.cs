@@ -15,10 +15,20 @@ namespace Sensei.Api.IntegrationTests;
 
 public sealed partial class WorkReportIntegrationTests
 {
-    private static async Task<(Guid Owner, WorkReportSubmission Payload)> SeedReportScope(SenseiDbContext db, DateTimeOffset now)
+    private static async Task<(Guid Owner, WorkReportSubmission Payload)> SeedReportScope(SenseiDbContext db, DateTimeOffset now, bool historicalSchema=false)
     {
         var company = Organization.Create("Retention fixture", now); db.Add(company);
-        var owner = UserAccount.CreateWork(company.Id, $"retention-{Guid.NewGuid():N}@example.test", "Retained author", "en", "en", "UTC", now); db.Add(owner);
+        var owner = UserAccount.CreateWork(company.Id, $"retention-{Guid.NewGuid():N}@example.test", "Retained author", "en", "en", "UTC", now);
+        if (!historicalSchema) db.Add(owner);
+        else
+        {
+            // This migration fixture predates WorkAvatar; use the user columns present at the starting revision.
+            await db.SaveChangesAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO identity.users (id, email, display_name, ui_locale, answer_language, time_zone, created_at, version, account_type, organization_id)
+                VALUES ({owner.Id}, {owner.Email}, {owner.DisplayName}, 'en', 'en', 'UTC', {now}, 1, 'Work', {company.Id})
+                """);
+        }
         var project = ProductProject.Create(company.Id, "Retention project", "", now); db.Add(project);
         var repository = RegisteredRepository.Register(company.Id, "Fixture", "https://gitlab.com/example/retention.git", now); db.Add(repository);
         db.Add(ProjectRepository.Link(company.Id, project.Id, repository.Id));
@@ -80,7 +90,7 @@ public sealed partial class WorkReportIntegrationTests
             await using var db = BackupRecovery.Context(connection.ConnectionString);
             await db.GetService<IMigrator>().MigrateAsync("20261207112120_WorkTechnicalReviews");
             var clock = new Clock { Now = new(2025, 1, 31, 10, 0, 0, TimeSpan.Zero) };
-            var seed = await SeedReportScope(db, clock.Now);
+            var seed = await SeedReportScope(db, clock.Now, historicalSchema:true);
             var variants = new[] {
                 seed.Payload,
                 seed.Payload with { Id = Guid.NewGuid(), SchemaVersion = 1, Mode = null, Review = null },

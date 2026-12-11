@@ -133,8 +133,11 @@ internal sealed partial class OrganizationService(SenseiDbContext db, Transactio
     public async Task<IReadOnlyCollection<RepositoryLinkView>> RepositoryLinks(Guid actor, Guid organization, Guid project, CancellationToken ct)
     {
         await Accessible(actor, organization, project, true, ct);
-        return await (from link in db.Set<ProjectRepository>() join r in db.Set<RegisteredRepository>() on link.RepositoryId equals r.Id
-            where link.OrganizationId == organization && link.ProjectId == project orderby r.Id select new RepositoryLinkView(r.Id, r.Name)).ToArrayAsync(ct);
+        var links = await (from link in db.Set<ProjectRepository>() join r in db.Set<RegisteredRepository>() on link.RepositoryId equals r.Id
+            where link.OrganizationId == organization && link.ProjectId == project && r.OrganizationId == organization orderby r.Id
+            select new RepositoryLinkView(r.Id, r.Name, false)).ToArrayAsync(ct);
+        var managed = await external.ManagedAsync(organization, links.Select(x => x.Id).ToArray(), ct);
+        return links.Select(x => x with { ProviderManaged = managed.Contains(x.Id) }).ToArray();
     }
     public Task<ProjectView> LinkRepository(Guid actor, Guid organization, Guid project, Guid repository, bool link, int version, CancellationToken ct) =>
         Change(actor, organization, project, version, async p =>
@@ -149,7 +152,7 @@ internal sealed partial class OrganizationService(SenseiDbContext db, Transactio
     {
         await Accessible(actor, organization, project, true, ct);
         return await db.Set<RegisteredRepository>().AsNoTracking().Where(x => x.OrganizationId == organization)
-            .OrderBy(x => x.Id).Select(x => new RepositoryLinkView(x.Id, x.Name)).ToArrayAsync(ct);
+            .OrderBy(x => x.Id).Select(x => new RepositoryLinkView(x.Id, x.Name, false)).ToArrayAsync(ct);
     }
     public async Task<IReadOnlyCollection<RepositoryAccessView>> RepositoryAccess(Guid actor, Guid organization, Guid project, Guid repository, CancellationToken ct)
     {
@@ -159,6 +162,7 @@ internal sealed partial class OrganizationService(SenseiDbContext db, Transactio
         var members = await Members(actor, organization, project, ct);
         var assigned = await db.Set<RepositoryAssignment>().AsNoTracking()
             .Where(x => x.OrganizationId == organization && x.ProjectId == project && x.RepositoryId == repository).Select(x => x.OwnerId).ToArrayAsync(ct);
+        var managed = (await external.ManagedAsync(organization, [repository], ct)).Contains(repository);
         var result = new List<RepositoryAccessView>();
         foreach (var member in members)
         {
@@ -167,8 +171,8 @@ internal sealed partial class OrganizationService(SenseiDbContext db, Transactio
                 : new ExternalRepositoryPermission(ExternalRepositoryDecision.Unknown, "GitLab.com", "account_inactive");
             var hasAssignment = assigned.Contains(member.Id);
             result.Add(new(member.Id, member.DisplayName, member.Role, active, hasAssignment, permission,
-                active && member.Role != ProjectRole.Observer && hasAssignment && permission.Decision == ExternalRepositoryDecision.Allowed
-                && permission.ExpiresAt > clock.GetUtcNow()));
+                active && member.Role != ProjectRole.Observer && (managed || hasAssignment) && permission.Decision == ExternalRepositoryDecision.Allowed
+                && permission.ExpiresAt > clock.GetUtcNow(), managed));
         }
         // Recheck after collecting permission data: an intervening role change must not return a privileged roster.
         await Accessible(actor, organization, project, true, ct);
@@ -192,13 +196,17 @@ internal sealed partial class OrganizationService(SenseiDbContext db, Transactio
     public async Task<IReadOnlyCollection<RepositoryView>> Repositories(Guid actor, Guid organization, Guid project, CancellationToken ct)
     {
         await Accessible(actor, organization, project, false, ct);
-        if (await Role(actor, project, ct) is null or ProjectRole.Observer) return Array.Empty<RepositoryView>();
-        var candidates = await (from grant in db.Set<RepositoryAssignment>() join r in db.Set<RegisteredRepository>() on grant.RepositoryId equals r.Id
-            where grant.OrganizationId == organization && grant.ProjectId == project && grant.OwnerId == actor orderby r.Id
+        if (await Role(actor, project, ct) is not (ProjectRole.Lead or ProjectRole.Developer)) return Array.Empty<RepositoryView>();
+        var candidates = await (from link in db.Set<ProjectRepository>() join r in db.Set<RegisteredRepository>() on link.RepositoryId equals r.Id
+            where link.OrganizationId == organization && link.ProjectId == project && r.OrganizationId == organization orderby r.Id
             select new RepositoryView(r.Id, r.Name, r.Remote, r.Version)).ToArrayAsync(ct);
+        var managed = await external.ManagedAsync(organization, candidates.Select(x => x.Id).ToArray(), ct);
+        var assigned = await db.Set<RepositoryAssignment>().Where(x => x.OrganizationId == organization && x.ProjectId == project && x.OwnerId == actor)
+            .Select(x => x.RepositoryId).ToHashSetAsync(ct);
         var allowed = new List<RepositoryView>();
         foreach (var r in candidates)
         {
+            if (!managed.Contains(r.Id) && !assigned.Contains(r.Id)) continue;
             if (await external.ReadAsync(organization, actor, r.Id, ct) != ExternalRepositoryDecision.Allowed) continue;
             var permission = await external.InspectAsync(organization, actor, r.Id, ct);
             if (permission.Decision == ExternalRepositoryDecision.Allowed && permission.ExpiresAt > clock.GetUtcNow())
@@ -209,8 +217,19 @@ internal sealed partial class OrganizationService(SenseiDbContext db, Transactio
     public async Task<RepositoryView> Repository(Guid actor, Guid organization, Guid project, Guid repository, CancellationToken ct)
     {
         await Accessible(actor, organization, project, false, ct);
-        if (await Role(actor, project, ct) is null or ProjectRole.Observer || !await db.Set<RepositoryAssignment>().AnyAsync(x => x.OrganizationId == organization && x.ProjectId == project && x.RepositoryId == repository && x.OwnerId == actor, ct)) throw new ResourceNotFoundException();
+        if (await Role(actor, project, ct) is not (ProjectRole.Developer or ProjectRole.Lead) ||
+            !await db.Set<ProjectRepository>().AnyAsync(x => x.OrganizationId == organization && x.ProjectId == project && x.RepositoryId == repository, ct))
+            throw new ResourceNotFoundException();
+        var providerManaged = (await external.ManagedAsync(organization, [repository], ct)).Contains(repository);
+        if (!providerManaged &&
+            !await db.Set<RepositoryAssignment>().AnyAsync(x => x.OrganizationId == organization && x.ProjectId == project && x.RepositoryId == repository && x.OwnerId == actor, ct))
+            throw new ResourceNotFoundException();
         if (await external.ReadAsync(organization, actor, repository, ct) != ExternalRepositoryDecision.Allowed) throw new AccessDeniedException("Repository permission is not verified.");
-        return View(await Registered(organization, repository, ct));
+        var view = View(await Registered(organization, repository, ct));
+        if (!providerManaged) return view;
+        var verified = await external.InspectAsync(organization, actor, repository, ct);
+        if (verified.Decision != ExternalRepositoryDecision.Allowed || verified.ExpiresAt is null || verified.ExpiresAt <= clock.GetUtcNow())
+            throw new AccessDeniedException("Repository permission is not verified.");
+        return view with { PermissionExpiresAt = verified.ExpiresAt };
     }
 }

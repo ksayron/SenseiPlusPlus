@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.WebUtilities;
 namespace Sensei.Host.GitLab;
 
 public sealed record GitLabTokens(string AccessToken, string RefreshToken, DateTimeOffset ExpiresAt);
-public sealed record GitLabIdentity(long Id, string Username, bool Active, string[] ConfirmedEmails);
+public sealed record GitLabIdentity(long Id, string Username, bool Active);
 public sealed record GitLabCapability(long ProjectId, bool Member, bool DownloadCode, bool Active, long UserId);
 public sealed class GitLabRemoteException(string code, bool credentialsInvalid = false) : Exception(code)
 {
@@ -60,19 +60,9 @@ public sealed partial class GitLabApi(HttpClient http, TimeProvider clock)
         using var user = await Get("/api/v4/user", token, ct); var root = user.RootElement;
         var id = root.GetProperty("id").GetInt64();
         if (id <= 0) throw new GitLabRemoteException("provider_response_invalid");
-        var emails = new List<string>();
-        // Bounded pagination: a missing match is pending review, never an inferred verified email.
-        for (var page = 1; page <= 10; page++)
-        {
-            using var result = await Get($"/api/v4/user/emails?per_page=100&page={page}", token, ct);
-            var items = result.RootElement.EnumerateArray().ToArray();
-            foreach (var item in items)
-                if (item.TryGetProperty("confirmed_at", out var confirmed) && confirmed.ValueKind == JsonValueKind.String &&
-                    DateTimeOffset.TryParse(confirmed.GetString(), out _)) emails.Add(item.GetProperty("email").GetString()!);
-            if (items.Length < 100) break;
-        }
+        // Stable ID + active state are sufficient. Do not request private/secondary email addresses.
         return new(id, root.GetProperty("username").GetString() ?? "", root.GetProperty("state").GetString() == "active" &&
-            (!root.TryGetProperty("locked", out var locked) || locked.ValueKind == JsonValueKind.False), emails.ToArray());
+            (!root.TryGetProperty("locked", out var locked) || locked.ValueKind == JsonValueKind.False));
     }
 
     public async Task<GitLabCapability> Capability(string token, string path, long userId, CancellationToken ct)

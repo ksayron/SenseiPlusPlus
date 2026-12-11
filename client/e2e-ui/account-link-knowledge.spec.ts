@@ -121,9 +121,10 @@ for (const locale of ['en', 'ru'] as const) {
   test(`standing company policy and permanent offboarding (${locale})`, async ({ page }, info) => {
     const f = await setup(page, locale, true)
     await page.goto('/work')
+    await page.getByRole('link', { name: tr(locale, 'Policies'), exact: true }).click()
     await page.getByRole('button', { name: tr(locale, 'Enable knowledge transfer'), exact: true }).click()
     await expect(page.getByText(tr(locale, 'Knowledge transfer is enabled.'))).toBeVisible()
-    await page.getByRole('button', { name: tr(locale, 'Employees'), exact: true }).click()
+    await page.getByRole('link', { name: tr(locale, 'People'), exact: true }).click()
     await page.getByRole('button', { name: tr(locale, 'Permanently offboard employee'), exact: true }).click()
     await expect(page.getByText(tr(locale, 'This ends Work access and the Personal link. Saved Personal records remain. This action cannot be undone.'))).toBeVisible()
     await page.locator('.link-confirmation').getByRole('button', { name: tr(locale, 'Permanently offboard employee'), exact: true }).click()

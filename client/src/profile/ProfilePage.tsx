@@ -1,3 +1,4 @@
+import { ContextHelp } from '../components/ContextHelp'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, BookOpen, CheckCheck, RefreshCw, Pencil } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -52,8 +53,8 @@ export function ProfilePage() {
     </section>
     {editing && <ProfileEditor profile={data} onCancel={() => { setEditing(false); editButton.current?.focus() }} onSaved={() => { setEditing(false); state.reload(); editButton.current?.focus() }} />}
     <section className="profile-work-stack" aria-labelledby="work-stack-title">
-      <h2 id="work-stack-title">{t('Technologies from work evidence')}</h2>
-      <p>{t('Detected from code snippets in active synced checks. This list describes technology use, not proficiency.')}</p>
+      <div className="context-help-heading"><h2 id="work-stack-title">{t('Technologies from work evidence')}</h2><ContextHelp subject={t('Technologies from work evidence')}>{t('Detected from code snippets in active synced checks. This list describes technology use, not proficiency.')}</ContextHelp></div>
+      
       {data.technologies?.length ? <ul>{data.technologies.map(technology => <li key={technology.name}><strong>{technology.name}</strong>
         <Link to={`/practice/code-checks?check=${technology.checkIds[0]}`}>{t('View source check')}</Link></li>)}</ul> : <Link to="/practice/code-checks">{t('Open work checks')}</Link>}
       {!!data.retainedTechnologies?.length && <ul>{data.retainedTechnologies.map(technology => <li key={technology.name}><strong>{technology.name}</strong><a href="#retained-work-knowledge">{t('View Work-derived results')}</a></li>)}</ul>}

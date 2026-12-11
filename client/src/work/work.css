@@ -1,4 +1,22 @@
-.work-page { display: grid; gap: 2rem; max-width: 68rem; }
+.work-page { display: grid; gap: 1.5rem; max-width: 68rem; }
+.work-context-layout { display: grid; grid-template-columns: minmax(8.25rem, 10.5rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.work-context-content { display: grid; gap: 1.25rem; min-width: 0; }
+.work-context-content > h2 { margin: 0; }
+.work-context-nav { display: flex; flex-direction: column; gap: .25rem; border-inline-end: 1px solid var(--border); padding-inline-end: .75rem; min-width: 0; }
+.work-context-nav > a { display: flex; align-items: center; min-height: 44px; padding: .35rem .65rem; border-radius: var(--radius-md, .5rem); color: var(--foreground); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.work-context-nav > a:hover { background: var(--muted); }
+.work-context-nav > a[aria-current="page"] { background: var(--secondary); color: var(--secondary-foreground); box-shadow: inset 3px 0 var(--primary); font-weight: 800; }
+.work-breadcrumb { display: flex; flex-wrap: wrap; gap: .35rem .5rem; margin-bottom: .65rem; overflow-wrap: anywhere; }
+.work-integration-nav { flex-direction: row; flex-wrap: wrap; border: 0; }
+.work-setup-notice { background: var(--muted); border-inline-start: 3px solid var(--primary); padding: .75rem; }
+.work-overview-links { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; list-style: none; padding: 0; }
+.work-recent-reviews > li { padding-block: .75rem; }
+.work-status-tag { align-self: center; color: var(--foreground); background: var(--secondary); border-radius: 1rem; font-size: .8rem; padding: .2rem .6rem; }
+@media (max-width: 880px) {
+  .work-context-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .work-context-nav { flex-direction: row; flex-wrap: wrap; border: 0; padding: 0; }
+}
+
 .review-rules { margin-block: 1.5rem 2rem; padding-block: .25rem 1.5rem; border-bottom: 2px solid var(--border); min-width: 0; }
 .review-rules p, .review-rules li { max-width: 70ch; overflow-wrap: anywhere; }
 .rules-form textarea { resize: vertical; min-height: 8rem; line-height: 1.6; }
@@ -15,6 +33,7 @@
 .review-rules summary { min-height: 44px; padding-block: .6rem; cursor: pointer; overflow-wrap: anywhere; }
 .rules-conflict { padding: 1rem; border: 2px solid var(--border); border-radius: 12px; margin-block: 1rem; }
 .work-company h2, .work-projects h2, .work-account-settings h2 { margin: 0 0 .75rem; }
+.work-company h2 { font-size: clamp(1.35rem, 2vw, 1.75rem); line-height: 1.2; }
 .work-company p { margin: 0; }
 .work-project-list { list-style: none; padding: 0; margin: 0; border-top: 2px solid var(--border); }
 .work-project-list li { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; padding: 1.25rem 0; border-bottom: 2px solid var(--border); }
@@ -38,6 +57,9 @@
 .company-section { border-top: 2px solid var(--border); padding-top: 1.5rem; min-width: 0; }
 .company-section h2 { margin: 0 0 1rem; font-size: 1.125rem; font-weight: 800; }
 .company-section h3 { margin: 1.5rem 0 .75rem; }
+.gitlab-import fieldset { min-width: 0; margin: .75rem 0; }
+.gitlab-import select { max-width: 100%; }
+.gitlab-import > a { margin-inline-end: 1rem; }
 .company-form { max-width: 36rem; margin: 1rem 0; }
 .company-form fieldset { display: grid; gap: 1rem; border: 0; padding: 0; margin: 0; min-width: 0; }
 .company-form .field, .company-inline .field { display: grid; gap: .4rem; min-width: 0; }

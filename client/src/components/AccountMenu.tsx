@@ -1,7 +1,7 @@
 import { useAccount } from '../auth/AccountContext'
 import { useState } from 'react'
 import { Popover } from '@base-ui/react/popover'
-import { Languages, LogOut, Menu, Moon, Settings, UserRound } from 'lucide-react'
+import { Languages, LogOut, Mail, Menu, Moon, Settings, UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { setLocale, t, useLocale } from '../i18n'
 import { ProfileAvatar } from '../profile/ProfileAvatar'
@@ -28,9 +28,9 @@ export function AccountMenu({ displayName, email, avatar, appearance, onToggleAp
     <Popover.Portal>
       <Popover.Positioner className="account-menu-positioner" side="bottom" align="end" sideOffset={8} collisionPadding={12}>
         <Popover.Popup className="account-menu-popup" aria-label={t('Account menu')}>
-          {!isWork && <Link className="account-menu-item" to="/profile" onClick={() => setOpen(false)}>
+          <Link className="account-menu-item" to="/profile" onClick={() => setOpen(false)}>
             <UserRound size={19} aria-hidden="true" />{t('Profile')}
-          </Link>}
+          </Link>
           <label className="account-menu-row account-menu-theme">
             <Moon size={19} aria-hidden="true" /><span>{t('Night appearance')}</span>
             <Switch className="account-menu-switch" checked={appearance === 'coastal-night'} onCheckedChange={onToggleAppearance} />
@@ -46,9 +46,9 @@ export function AccountMenu({ displayName, email, avatar, appearance, onToggleAp
             <Settings size={19} aria-hidden="true" />{t('Settings')}
           </Link>
           <div className="account-menu-divider" />
-          <Link className="account-menu-item" to="/company/invitations" onClick={() => setOpen(false)}>
-            <Settings size={19} aria-hidden="true" />{t('Company invitations')}
-          </Link>
+          {!isWork && <Link className="account-menu-item" to="/company/invitations" onClick={() => setOpen(false)}>
+            <Mail size={19} aria-hidden="true" />{t('Company invitations')}
+          </Link>}
           <Link className="account-menu-item account-menu-signout" to="/sign-out" onClick={() => setOpen(false)}>
             <LogOut size={19} aria-hidden="true" />{t('Sign out')}
           </Link>

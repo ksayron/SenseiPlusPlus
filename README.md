@@ -1,5 +1,7 @@
 # Sensei++
 
+**Local web clients:** Run `./scripts/Start-Local.ps1 -Service Client` for Client 2.0, or `./scripts/Start-Local.ps1 -Service ClientOld` for the original learning client. Both use the configured frontend origin (normally https://localhost:5173) so OAuth redirects keep working. Stop the active frontend before switching; the backend can stay running. On a fresh checkout, run `npm ci` in each client folder you intend to launch. The combined code-demo launcher also accepts `-Frontend ClientOld`.
+
 The [separate administration app](admin-client/README.md) provides Editor content/topic management and Admin user access, bans, aggregate analytics, and audit history. Start it with `./scripts/Start-Local.ps1 -Service Admin`; see [the implementation guide](docs/37-admin-application.md).
 
 The [offline PWA implementation](docs/26-offline-learning.md) adds downloaded practice, durable device saves, goals/roadmaps, profile priorities, review scheduling and owner-scoped synchronization. Launch the built client with `./scripts/Start-Local.ps1 -Service Client -Offline`, then enable it in **Learn → Offline library**.

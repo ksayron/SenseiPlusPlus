@@ -136,3 +136,6 @@ New saved checks retain that exact preview and read-only coverage in protected l
 ## Work review extension
 
 The existing questionnaire is now preceded by staged-code review and local finding resolution, with optional minor patch previews. Normal Work sending remains completion-based. An explicit unchecked HOTFIX bypasses both review and questionnaire. See [the implementation and verification boundaries](49-work-code-review.md).
+
+### Optional GitLab issue context
+After selecting an authorized Work repository, **Task context → Assigned to me** lists its open GitLab issues. Select **All open issues** for tasks assigned to someone else. Open an issue to preview it, then select sources or excerpts and approve them explicitly. Browsing does not change an issue or send it to the model. The optional URL field accepts both GitLab issue links and issue-backed `/-/work_items/<iid>` links on the configured server. Both the API and local agent must include issue-picker support.

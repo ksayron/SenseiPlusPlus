@@ -64,7 +64,7 @@ public static class ExternalAuthenticationEndpoints
                 if (!signedIn) return Problem(c, "authentication_required", 401);
                 account = await users.FindByIdAsync(c.OwnerId().ToString());
                 if (account is null) return Problem(c, "authentication_required", 401);
-                if (body.Purpose == "link" && !IsRecent(c.User)) return Problem(c, "recent_authentication_required", 403);
+                if (body.Purpose == "link" && !await WorkAuthenticator.IsRecent(c)) return Problem(c, "recent_authentication_required", 403);
                 var logins = await users.GetLoginsAsync(account);
                 if (body.Purpose is "refresh" or "reauthenticate" && !logins.Any(x => x.LoginProvider == name)) return Problem(c, "provider_not_linked", 409);
                 if (body.Purpose == "link" && logins.Any(x => x.LoginProvider == name)) return Problem(c, "provider_already_linked", 409);
@@ -176,7 +176,7 @@ public static class ExternalAuthenticationEndpoints
             if (account is null || account.SecurityStamp != flow.SecurityStamp || !await SameAccount(c, flow, users)) return Result("account_changed");
             if (flow.Purpose == "link")
             {
-                if (!IsRecent(c.User)) return Result("recent_authentication_required");
+                if (!await WorkAuthenticator.IsRecent(c)) return Result("recent_authentication_required");
                 if (bound is not null && bound.Id != account.Id) return Result("provider_identity_conflict");
                 var existing = (await users.GetLoginsAsync(account)).SingleOrDefault(x => x.LoginProvider == flow.Provider);
                 if (existing is not null && existing.ProviderKey != key) return Result("provider_already_linked");

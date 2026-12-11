@@ -22,7 +22,7 @@ public sealed class AgentOperations(FileAgentStore store, SubmissionService subm
     private sealed record QuizId(Guid Id);
     private sealed record QuizConfiguration(string Model, string? ApiKey = null, bool? Reasoning = null);
     private sealed record QuizGenerate(string Root, string Fingerprint, WorkQuizSelection? Selection = null, ReviewOptions? Review = null, Guid? ContextId = null);
-    private sealed record ContextRequest(string Root, WorkQuizSelection Selection, string? Provider = null, Sensei.Client.Contracts.ExternalContextResolve? Resolve = null, Sensei.Client.Contracts.ExternalContextCapture? Capture = null, Guid? ContextId = null);
+    private sealed record ContextRequest(string Root, WorkQuizSelection Selection, string? Provider = null, Sensei.Client.Contracts.ExternalContextResolve? Resolve = null, Sensei.Client.Contracts.ExternalContextCapture? Capture = null, Guid? ContextId = null, bool Mine = true, int Page = 1);
     private sealed record QuizAnswers(Guid Id, int Revision, Dictionary<string, string> Answers, bool Assisted);
     private sealed record ReportEdit(Guid Id, int Version, Sensei.Client.Contracts.ReportPresentation Work, Sensei.Client.Contracts.ReportPresentation Personal);
     private sealed record ReportPreview(Guid Id, string Destination);
@@ -104,6 +104,7 @@ public sealed class AgentOperations(FileAgentStore store, SubmissionService subm
             case "quiz.get": return CodeQuizService.View(Session(Args<QuizId>(p).Id));
             case "context.saved":
             case "context.reuse":
+            case "context.issues":
             case "context.providers":
             case "context.resolve":
             case "context.capture":
@@ -118,6 +119,7 @@ public sealed class AgentOperations(FileAgentStore store, SubmissionService subm
                     await adapter.ExternalContext.RequireAccess(binding with { ExternalContext = snapshot }, ct);
                     return snapshot;
                 }
+                if (method == "context.issues") return await adapter.ExternalContext.Issues(binding, a.Mine, a.Page, ct);
                 if (method == "context.providers") return await adapter.ExternalContext.Providers(binding, ct);
                 if (method == "context.resolve" && a.Provider is not null && a.Resolve is not null) return await adapter.ExternalContext.Resolve(binding, a.Provider, a.Resolve, ct);
                 if (method == "context.capture" && a.Capture is not null) return await adapter.ExternalContext.Capture(binding, a.Capture, ct);

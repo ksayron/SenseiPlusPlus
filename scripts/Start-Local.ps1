@@ -1,7 +1,7 @@
 #requires -Version 7.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Backend', 'Client', 'Admin', 'Migrate', 'Check', 'DemoProfile')]
+    [ValidateSet('Backend', 'Client', 'ClientOld', 'Admin', 'Migrate', 'Check', 'DemoProfile')]
     [string]$Service = 'Backend',
     [string]$EnvFile = (Join-Path $PSScriptRoot '../.env'),
     [switch]$Offline,
@@ -104,7 +104,11 @@ try {
         else {
             Remove-Item Env:SENSEI_WEB_HTTPS_CERT, Env:SENSEI_WEB_HTTPS_KEY -ErrorAction SilentlyContinue
         }
-        $senseiFrontendDirectory = if ($Service -eq 'Admin') { 'admin-client' } else { 'client' }
+        $senseiFrontendDirectory = switch ($Service) {
+            'Admin' { 'admin-client' }
+            'ClientOld' { 'client-old' }
+            default { 'client' }
+        }
         $senseiFrontendPort = if ($Service -eq 'Admin') { 5175 } else { $senseiOrigin.Port }
         if ($Service -eq 'Admin') { $env:VITE_LEARNER_URL = $senseiOrigin.AbsoluteUri.TrimEnd('/') }
         Set-Location (Join-Path $senseiRoot $senseiFrontendDirectory)

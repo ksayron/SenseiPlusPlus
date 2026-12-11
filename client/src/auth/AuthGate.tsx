@@ -5,7 +5,6 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Moon, Sun } from 'lucide-react'
 import { ApiError, request, resetCsrf, setAuthenticatedOwner } from '../api'
 import { Button } from '../components/ui/button'
-import { Mentor } from '../components/Mentor'
 import { loadAppearance, setAppearance } from '../theme/appearance'
 import './auth.css'
 import { AccountContext, useAccount, type Account } from './AccountContext'
@@ -88,8 +87,8 @@ function SignInForm({ onSignedIn, onContinueOffline }: { onSignedIn: (account: A
     finally { setBusy(false) }
   }
   return <main className="auth-shell">
-    <header className="auth-header"><Link className="brand" to="/"><span className="brand-mark">S<span>++</span></span><span className="brand-name">Sensei<span>++</span></span></Link><div className="auth-header-actions"><LanguagePicker /><Button variant="ghost" aria-label={t("Night appearance")} aria-pressed={appearance === 'coastal-night'} onClick={() => { const next = appearance === 'coastal' ? 'coastal-night' : 'coastal'; setAppearance(next); updateAppearance(next) }}>{appearance === 'coastal' ? <Moon size={18} /> : <Sun size={18} />} {appearance === 'coastal' ? t("Night") : t("Day")}</Button></div></header>
-    <div className="auth-layout"><section className="auth-intro"><Mentor /><h1>{t("Learning and code checks")}</h1><p>{t("Read C# and .NET materials and view your code checks.")}</p></section>
+    <header className="auth-header"><Link className="brand" to="/"><span className="brand-mark" aria-hidden="true" /><span className="brand-name">Sensei<span>++</span></span></Link><div className="auth-header-actions"><LanguagePicker /><Button variant="ghost" aria-label={t("Night appearance")} aria-pressed={appearance === 'coastal-night'} onClick={() => { const next = appearance === 'coastal' ? 'coastal-night' : 'coastal'; setAppearance(next); updateAppearance(next) }}>{appearance === 'coastal' ? <Moon size={18} /> : <Sun size={18} />} {appearance === 'coastal' ? t("Night") : t("Day")}</Button></div></header>
+    <div className="auth-layout professional-auth"><section className="auth-intro"><h1>{t("Learning and code checks")}</h1><p>{t("Read C# and .NET materials and view your code checks.")}</p></section>
     <section className="auth-form-panel" aria-labelledby="auth-title"><h2 id="auth-title">{register ? t("Create your account") : t("Sign in to Sensei++")}</h2>
       <ProviderSignIn disabled={busy} />
       <form className="editor-form" onSubmit={submit}>

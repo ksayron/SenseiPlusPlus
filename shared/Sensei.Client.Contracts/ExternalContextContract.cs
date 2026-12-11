@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 namespace Sensei.Client.Contracts;
 
 // Provider identifiers are opaque. A document or conversation provider need not implement tasks.
+public sealed record GitLabIssueChoice(long Iid, string Title, string Locator, Guid InstanceId);
 public sealed record ExternalResourceRef(string Provider, Guid InstanceId, string ContainerId, string Kind, string ResourceId);
 public sealed record ExternalContextProvider(string Provider, Guid InstanceId, string Instance, string[] Kinds);
 public sealed record ExternalContextSource(ExternalResourceRef Reference, string Url, string Title, string Author,

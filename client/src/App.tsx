@@ -1,3 +1,6 @@
+import { Settings as SettingsIcon } from 'lucide-react'
+import './shell-v2.css'
+import { CompanyInboxPage } from './work/CompanyOnboarding'
 import { WorkPage } from './work/WorkPage'
 import { AccountMenu } from './components/AccountMenu'
 import { t, useLocale } from './i18n'
@@ -11,6 +14,7 @@ import {
   CloudOff,
   Home,
   Menu,
+  Mail,
   Mic,
   RefreshCw,
   ShieldCheck,
@@ -19,12 +23,12 @@ import {
 } from 'lucide-react'
 import { api, request } from './api'
 import type { Concept } from './types'
-import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useAccount } from './auth/AccountContext'
 import { loadAppearance, setAppearance } from './theme/appearance'
 import { Button } from './components/ui/button'
-import { Mentor } from './components/Mentor'
 import { LearningPage } from './learning/LearningPage'
+import { WorkProfilePage } from './work/WorkProfilePage'
 import { ProfilePage, type DeveloperProfile } from './profile/ProfilePage'
 import { ConceptPage } from './profile/ConceptKnowledge'
 import { SettingsPage } from './settings/SettingsPage'
@@ -35,7 +39,7 @@ import { KnowledgeChangeList } from './learning/KnowledgeChanges'
 import { all } from './learning/api'
 import type { Topic } from './learning/contracts'
 
-type View = 'home' | 'learn' | 'practice' | 'interviews' | 'profile' | 'settings' | 'work'
+type View = 'home' | 'learn' | 'practice' | 'interviews' | 'profile' | 'settings' | 'work' | 'invitations'
 
 const viewMeta: Record<View, { label: string; eyebrow: string; title: string; icon: typeof Home }> = {
   home: { label: 'Home', eyebrow: 'Your workbench', title: 'Home', icon: Home },
@@ -43,6 +47,7 @@ const viewMeta: Record<View, { label: string; eyebrow: string; title: string; ic
   practice: { label: 'Practice', eyebrow: '', title: 'Practice', icon: Dumbbell },
   interviews: { label: 'Interviews', eyebrow: '', title: 'Interview practice', icon: Mic },
   profile: { label: 'Profile', eyebrow: '', title: 'Profile', icon: UserRound },
+  invitations: { label: 'Company invitations', eyebrow: '', title: 'Company invitations', icon: Mail },
   work: { label: 'Work', eyebrow: '', title: 'Work', icon: BriefcaseBusiness },
   settings: { label: 'Settings', eyebrow: '', title: 'Settings', icon: UserRound },
 }
@@ -73,7 +78,7 @@ function App() {
   const location = useLocation()
   const navigate = useNavigate()
   const segment = location.pathname.split('/')[1]
-  const view: View = ['learn', 'practice', 'interviews', 'profile', 'settings', 'work'].includes(segment) ? segment as View : 'home'
+  const view: View = /^\/company\/invitations\/?$/.test(location.pathname) ? 'invitations' : ['learn', 'practice', 'interviews', 'profile', 'settings', 'work'].includes(segment) ? segment as View : 'home'
   const setView = (next: View) => navigate(next === 'home' ? '/' : `/${next}`)
   const [appearance, updateAppearance] = useState(loadAppearance)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -111,7 +116,7 @@ function App() {
   }, [reload])
   useEffect(() => {
     if (isWork) {
-      if (location.pathname === '/' || ['practice', 'profile'].includes(segment) || segment === 'interviews' && canConductInterviews === false || location.pathname.startsWith('/learn/roadmaps/') || location.pathname.startsWith('/learn/sessions') || location.pathname === '/learn/session-setup' || location.pathname === '/learn/code-checks' || location.pathname === '/learn/offline') navigate('/learn', { replace: true })
+      if (location.pathname === '/' || segment === 'practice' || segment === 'interviews' && canConductInterviews === false || location.pathname.startsWith('/learn/roadmaps/') || location.pathname.startsWith('/learn/sessions') || location.pathname === '/learn/session-setup' || location.pathname === '/learn/code-checks' || location.pathname === '/learn/offline') navigate('/learn', { replace: true })
       return
     }
     if (location.pathname === '/learn/offline') { navigate(`/settings${location.search}#accessability`, { replace: true }); return }
@@ -132,8 +137,11 @@ function App() {
     updateAppearance(next)
   }
 
+  if (isWork && view === 'profile' && !/^\/profile\/?$/.test(location.pathname)) return <Navigate replace to="/profile" />
+  if (isWork && view === 'invitations') return <Navigate replace to="/work" />
+
   return (
-    <div className="app-shell">
+    <div className="app-shell shell-v2" data-work-view={view === 'work'}>
       <a className="skip-link" href="#main-content">{t("Skip to content")}</a>
       <aside className="sidebar" onKeyDown={(event) => {
         if (event.key === 'Escape' && navigationOpen) {
@@ -142,20 +150,20 @@ function App() {
         }
       }}>
         <div className="sidebar-heading">
-        <Link className="brand" to="/" aria-label={t("Sensei++ home")} onClick={() => setNavigationOpen(false)}>
-          <span className="brand-mark">S<span>++</span></span>
+        <Link className="brand" to={isWork ? '/work' : '/'} aria-label={t("Sensei++ home")} onClick={() => setNavigationOpen(false)}>
+          <span className="brand-mark" aria-hidden="true" />
           <span className="brand-name">Sensei<span>++</span></span>
         </Link>
         <Button variant="ghost" className="navigation-toggle" ref={navigationToggleRef}
           aria-label={t("Workspace navigation")} aria-controls="workspace-navigation" aria-expanded={navigationOpen}
           onClick={() => setNavigationOpen(open => !open)}>
-          {navigationOpen ? <X size={18} /> : <Menu size={18} />} {t(" Menu")}</Button>
+          {navigationOpen ? <X size={19} /> : <Menu size={19} />}</Button>
         </div>
         <div id="workspace-navigation" className="sidebar-navigation" data-open={navigationOpen}
           onClick={(event) => { if ((event.target as HTMLElement).closest('a')) setNavigationOpen(false) }}>
         <nav className="main-nav" aria-label={t("Main navigation")}>
           <p className="nav-caption">{t("Workspace")}</p>
-          {(isWork ? [{ view: 'learn' as View, icon: BookOpen }, { view: 'work' as View, icon: BriefcaseBusiness }, ...(canConductInterviews ? [{ view: 'interviews' as View, icon: Mic }] : [])] : navigation).map(({ view: itemView, icon: Icon }) => (
+          {[...(isWork ? [{ view: 'learn' as View, icon: BookOpen }, { view: 'work' as View, icon: BriefcaseBusiness }, ...(canConductInterviews ? [{ view: 'interviews' as View, icon: Mic }] : [])] : navigation), {view:'settings' as View,icon:SettingsIcon}].map(({ view: itemView, icon: Icon }) => (
             <NavLink
               key={itemView}
               className={`nav-item ${view === itemView ? 'nav-item--active' : ''}`}
@@ -178,15 +186,15 @@ function App() {
 
       <main className="main-area" id="main-content" ref={mainRef} tabIndex={-1}>
         <header className="topbar">
-          <div className="breadcrumbs"><span>Sensei++</span><ChevronRight size={14} /><strong>{t(title.label)}</strong></div>
+          <div className="breadcrumbs"><span>{isWork ? t('Work') : locale === 'ru' ? 'Личное пространство' : 'Personal'}</span><ChevronRight size={13} aria-hidden="true" /><strong>{t(view === 'work' ? 'Workspace' : title.label)}</strong></div>
           <div className="topbar-actions">
             <AccountMenu key={location.pathname} email={account.email} displayName={profile?.account.displayName || account.displayName || account.email}
-              avatar={profile?.account.avatar} appearance={appearance} onToggleAppearance={toggleAppearance} />
+              avatar={isWork ? account.avatar : profile?.account.avatar} appearance={appearance} onToggleAppearance={toggleAppearance} />
           </div>
         </header>
 
         <div className="content-frame">
-          {!learningDetail && view !== 'practice' && <section className="page-heading reveal">
+          {!learningDetail && view !== 'practice' && view !== 'work' && <section className="page-heading reveal">
             <div>
               <h1 ref={headingRef} tabIndex={-1}>{t(isWork && view === 'interviews' ? 'Candidate interviews' : title.title)}</h1>
             </div>
@@ -196,7 +204,9 @@ function App() {
 
           {isWork && view === 'work' && <WorkPage key={account.id} />}
           {view === 'interviews' && (!isWork || canConductInterviews) && <InterviewsPage key={account.id} work={isWork} />}
-          {view === 'settings' && <SettingsPage key={account.id} />}
+          {view === 'invitations' && <CompanyInboxPage key={account.id} />}
+          {view === 'settings' && <SettingsPage key={account.id} appearance={appearance} onToggleAppearance={toggleAppearance} />}
+          {isWork && view === 'profile' && <WorkProfilePage key={account.id} />}
           {!isWork && view === 'profile' && (location.pathname.startsWith('/profile/concepts/') ? <Routes key={account.id}><Route path="/profile/concepts/:id" element={<ConceptPage />} /></Routes> : <ProfilePage key={account.id} />)}
           {!isWork && view === 'practice' && <PracticePage />}
           {!isWork && view === 'home' && (
@@ -235,44 +245,33 @@ function Dashboard({ loading, concepts, profile, onNavigate }: {
   onNavigate: (view: View) => void
 }) {
   useLocale();
-  const navigate = useNavigate()
   const focusConcept = concepts[0]
 
   return (
-    <div className="dashboard-grid">
-      <section className="focus-card reveal reveal--1">
-        <div className="focus-copy">
+    <div className="dashboard-grid professional-dashboard">
+      <section className="professional-focus">
+        <div className="professional-focus-copy">
           <h2>{focusConcept ? t("Read about {v0}.", { v0: focusConcept.name }) : t("Browse learning materials")}</h2>
           <p>{focusConcept ? focusConcept.description : t("Choose a concept to explore")}</p>
-          <Button className="ink-button" onClick={() => onNavigate('learn')}>
+          <Button onClick={() => onNavigate('learn')}>
             {t("Topic library")} <ArrowRight size={17} />
           </Button>
         </div>
-        <div className="focus-visual" aria-hidden="true"><Mentor /></div>
       </section>
 
-      <section className="metrics-row reveal reveal--2">
-        <Metric icon={<BookOpen size={19} />} value={loading ? '—' : concepts.length} label={t("active concepts")} tone="lime" />
-        <Metric icon={<ShieldCheck size={19} />} value={loading ? '—' : profile?.statistics.assessedTopics ?? '—'} label={t("Topics assessed")} tone="blue" />
+      <section className="professional-metrics">
+        <Metric icon={<BookOpen size={19} />} value={loading ? '—' : concepts.length} label={t("active concepts")} />
+        <Metric icon={<ShieldCheck size={19} />} value={loading ? '—' : profile?.statistics.assessedTopics ?? '—'} label={t("Topics assessed")} />
       </section>
 
-      <section className="practice-path" aria-labelledby="practice-path-title">
-        <header className="path-heading"><BookOpen size={25} /><div><h2 id="practice-path-title">{t("Learning tools")}</h2></div></header>
-        <div className="path-steps">
-          <div className="path-step path-step--learn">
-            <Button className="path-node" onClick={() => onNavigate('learn')} aria-label={t("Open learning materials")}><BookOpen size={32} /></Button>
-            <div><h3>{t("Open learning materials")}</h3><p>{focusConcept?.name ?? t("Choose a concept to explore")}</p></div>
-          </div>
-          <div className="path-step path-step--checks">
-            <Button className="path-node" onClick={() => navigate('/practice/code-checks')} aria-label={t("Check your code")}><ShieldCheck size={32} /></Button>
-            <div><h3>{t("Check your code")}</h3><p>{t("Answer questions about your changes and sync the result from VS Code.")}</p></div>
-          </div>
-          <div className="path-step path-step--profile">
-            <Button className="path-node" onClick={() => onNavigate('profile')} aria-label={t("Review your knowledge")}><UserRound size={32} /></Button>
-            <div><h3>{t("Review your knowledge")}</h3><p>{t("See your topic estimates and choose what to practise next.")}</p></div>
-          </div>
-        </div>
-        <Link className="path-library" to="/learn/materials">{t("Explore all topics")} <ArrowRight size={18} /></Link>
+      <section className="professional-tools" aria-labelledby="practice-path-title">
+        <h2 id="practice-path-title">{t("Learning tools")}</h2>
+        <ul>
+          <li><Link to="/learn" aria-label={t("Open learning materials")}><BookOpen size={18} aria-hidden="true" /><div><strong>{t("Open learning materials")}</strong><p>{focusConcept?.name ?? t("Choose a concept to explore")}</p></div><ArrowRight size={16} aria-hidden="true" /></Link></li>
+          <li><Link to="/practice/code-checks" aria-label={t("Check your code")}><ShieldCheck size={18} aria-hidden="true" /><div><strong>{t("Check your code")}</strong><p>{t("Answer questions about your changes and sync the result from VS Code.")}</p></div><ArrowRight size={16} aria-hidden="true" /></Link></li>
+          <li><Link to="/profile" aria-label={t("Review your knowledge")}><UserRound size={18} aria-hidden="true" /><div><strong>{t("Review your knowledge")}</strong><p>{t("See your topic estimates and choose what to practise next.")}</p></div><ArrowRight size={16} aria-hidden="true" /></Link></li>
+        </ul>
+        <Link className="professional-library-link" to="/learn/materials">{t("Explore all topics")} <ArrowRight size={16} aria-hidden="true" /></Link>
       </section>
 
       <section className="panel profile-panel reveal reveal--4">
@@ -285,9 +284,9 @@ function Dashboard({ loading, concepts, profile, onNavigate }: {
   )
 }
 
-function Metric({ icon, value, label, tone }: { icon: ReactNode; value: string | number; label: string; tone: string }) {
+function Metric({ icon, value, label }: { icon: ReactNode; value: string | number; label: string }) {
   useLocale();
-  return <div className={`metric metric--${tone}`}><span>{icon}</span><strong>{value}</strong><p>{label}</p></div>
+  return <div className="professional-metric"><span aria-hidden="true">{icon}</span><strong>{value}</strong><p>{label}</p></div>
 }
 
 function PanelHeader({ label, action, onAction }: { label: string; action: string; onAction: () => void }) {

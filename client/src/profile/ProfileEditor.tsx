@@ -1,3 +1,4 @@
+import { feedback, feedbackError } from '../work/ConsoleFeedbackV2'
 import { useState } from 'react'
 import { request } from '../api'
 import { t } from '../i18n'
@@ -19,8 +20,8 @@ export function ProfileEditor({ profile, onSaved, onCancel }: { profile: Develop
     try {
       await request('/api/v1/profile', { method: 'PUT', body: JSON.stringify({ displayName: name.trim(), avatar, specialization, version: profile.account.version }) }, true)
       window.dispatchEvent(new Event('sensei-profile-updated'))
-      onSaved()
-    } catch { setError('Could not save your profile. Retry, or cancel and refresh the profile before editing again.') }
+      feedback(t('Profile saved on the server.')); onSaved()
+    } catch { const detail='Could not save your profile. Retry, or cancel and refresh the profile before editing again.';setError(detail);feedbackError(t(detail)) }
     finally { setSaving(false) }
   }
   return <form className="profile-editor" onSubmit={event => { void save(event) }} aria-labelledby="profile-edit-title" aria-busy={saving}>

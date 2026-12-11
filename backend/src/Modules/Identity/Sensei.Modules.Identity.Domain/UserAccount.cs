@@ -11,6 +11,7 @@ public sealed class UserAccount
     public Guid? OrganizationId { get; private set; }
     public string Email { get; private set; } = string.Empty;
     public string DisplayName { get; private set; } = string.Empty;
+    public string? WorkAvatar { get; private set; }
     public string UiLocale { get; private set; } = string.Empty;
     public string AnswerLanguage { get; private set; } = string.Empty;
     public string TimeZone { get; private set; } = string.Empty;
@@ -74,6 +75,21 @@ public sealed class UserAccount
         UiLocale = uiLocale.Trim();
         AnswerLanguage = answerLanguage.Trim();
         TimeZone = timeZone.Trim();
+        Version++;
+    }
+
+    public void UpdateWorkProfile(string? displayName, string? avatar, int expectedVersion)
+    {
+        if (AccountType != AccountType.Work || OrganizationId is null)
+            throw new InvalidOperationException("A Work account is required.");
+        EnsureVersion(expectedVersion);
+        var name = displayName?.Trim();
+        if (string.IsNullOrEmpty(name) || name.Length > 200 || name.Any(char.IsControl))
+            throw new ArgumentException("Use a display name from 1 to 200 characters.");
+        if (avatar is not (null or "robot" or "mentor"))
+            throw new ArgumentException("Select a supported Work avatar.");
+        DisplayName = name;
+        WorkAvatar = avatar;
         Version++;
     }
 

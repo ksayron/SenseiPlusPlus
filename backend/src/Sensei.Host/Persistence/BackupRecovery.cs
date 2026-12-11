@@ -61,7 +61,7 @@ public static class BackupRecovery
             await db.Database.ExecuteSqlRawAsync(sql, ct);
         }
         await db.Set<ExternalAuthFlow>().ExecuteDeleteAsync(ct);
-        await db.Set<IdentityUserToken<Guid>>().ExecuteDeleteAsync(ct);
+        await db.Set<IdentityUserToken<Guid>>().Where(x => x.LoginProvider != Sensei.Host.Authentication.WorkAuthenticator.Provider || x.Name != "active").ExecuteDeleteAsync(ct);
         // A restored snapshot may contain answers whose original server deadline has passed.
         // Remove them while the database is still isolated, before a host can serve it.
         var expiredQuestionnaires = await db.Set<Sensei.Host.Reports.WorkReportDetails>()

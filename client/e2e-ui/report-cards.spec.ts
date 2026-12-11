@@ -205,3 +205,43 @@ for (const locale of ['en', 'ru'] as const) {
     await expect(page.getByRole('article', { name: 'Message retries' })).toContainText('Record a stable operation identity.')
   })
 }
+
+for(const locale of ['en','ru'] as const) test(`report tiles from overview through reviews ${locale}`,async({page},info)=>{
+ await setup(page,locale,'Lead','Reviewed')
+ const rows=[{id:'report',title:'Keep watchlist additions idempotent',summary:'Adding the same company twice leaves a single saved watchlist entry.'},{id:'hot',title:'Restore the order draft',summary:'Retain the pending order when the submission outcome is unclear.',mode:'HOTFIX'},{id:'restricted',title:'hidden stale title',summary:'hidden stale summary',contextAccess:'Denied'}]
+ await page.route('**/organizations/company/projects/project/reports?*',r=>r.fulfill({json:{items:rows,nextCursor:null}}))
+ await page.goto('/work?project=project&section=overview')
+ const cards=page.locator('.review-tile');await expect(cards).toHaveCount(3);await expect(cards.first()).toContainText(rows[0].summary);await expect(cards.nth(1)).toContainText(tr(locale,'HOTFIX / unchecked'));await expect(cards.last()).not.toContainText('hidden stale')
+ const screenshot=async(name:string)=>page.screenshot({path:info.outputPath(name+'.png'),fullPage:true,animations:'disabled'})
+ await screenshot('overview');await cards.first().getByRole('link').click();await expect(page).toHaveURL(/report=report/);await expect(page.locator('.report-detail')).toBeVisible()
+ await page.getByRole('button',{name:rows[0].title,exact:true}).click();await expect(page.locator('.report-detail')).toHaveCount(0);await expect(cards.first()).toContainText(rows[0].summary);await screenshot('reviews')
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+})
+
+test('background refresh restores page depth and disclosures without retaining revoked data',async({page})=>{
+ const f=await setup(page,'en','Lead','Reviewed')
+ let generation=0,revoked=false
+ await page.route(/\/projects\/project\/reports\?/,r=>{
+   const cursor=new URL(r.request().url()).searchParams.get('cursor')
+   if(!cursor){generation++;return r.fulfill({json:{items:[{id:'new',title:'Newest',summary:''}],nextCursor:'page-'+generation}})}
+   if(revoked)return r.fulfill({status:403,json:{}})
+   return r.fulfill({json:{items:[{id:'report',title:'Message retries',summary}],nextCursor:null}})
+ })
+ await page.goto('/work?project=project&section=reviews')
+ await page.getByRole('button',{name:'Load more reports'}).click()
+ await page.getByRole('button',{name:'Message retries'}).click()
+ const article=page.getByRole('article',{name:'Message retries'})
+ const question=article.locator('details.report-question').filter({hasText:'How are duplicate messages detected?'})
+ await question.locator(':scope > summary').click()
+ await expect(question).toHaveAttribute('open','')
+ const before=generation;await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
+ await expect.poll(()=>generation).toBeGreaterThan(before)
+ await expect(page.getByRole('button',{name:'Message retries'})).toBeVisible()
+ await expect(question).toHaveAttribute('open','');await expect(question.getByText('Final answer')).toBeVisible()
+ f.state.expired=true;await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
+ await expect(article.getByText(tr('en','The report details have expired. The summary remains available.'))).toBeVisible()
+ await expect(question).toHaveCount(0)
+ revoked=true;await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
+ await expect(page.getByRole('alert').filter({hasText:'Could not load check reports'})).toBeVisible()
+ await expect(article).toHaveCount(0);await expect(page.getByRole('button',{name:'Message retries'})).toHaveCount(0)
+})

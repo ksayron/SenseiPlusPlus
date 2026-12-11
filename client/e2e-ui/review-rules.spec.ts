@@ -37,7 +37,7 @@ async function setup(page: Page, locale = 'en') {
     }
     return envelope([])
   })
-  await page.goto('/work'); await page.getByRole('button', { name: 'Purchasing platform', exact: true }).click()
+  await page.goto('/work'); await page.getByRole('link', { name: 'Purchasing platform', exact: true }).click(); await page.getByRole('link', { name: text('Reviews'), exact: true }).first().click(); await page.getByRole('link',{name:locale==='ru'?'Настройки проекта':'Project settings'}).click()
   const region = page.getByRole('region', { name: text('Project review rules'), exact: true })
   await expect(region.getByRole('textbox', { name: text('Review instruction'), exact: true })).toBeVisible()
   return { control, region, text, errors }
@@ -52,7 +52,7 @@ for (const locale of ['en', 'ru']) test(`lead edits versioned rules and download
   await region.getByLabel(text('Reference title'), { exact: true }).fill('Architecture')
   await region.getByLabel(text('Article HTTPS URL'), { exact: true }).fill('https://wiki.example.invalid/design')
   await region.getByRole('button', { name: text('Save review rules'), exact: true }).click()
-  await expect(region.getByText(text('Review rules saved on the server.'), { exact: true })).toBeVisible()
+  await expect(page.locator('.v2-org-toast[data-tone=success]').getByText(text('Review rules saved on the server.'), { exact: true })).toBeVisible()
   await expect(region.getByRole('button', { name: text('Save review rules'), exact: true })).toBeEnabled()
   expect(control.writes).toBe(1)
   const downloadPromise = page.waitForEvent('download')

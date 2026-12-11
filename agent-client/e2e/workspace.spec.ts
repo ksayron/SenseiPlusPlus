@@ -6,11 +6,11 @@ const ruMessages: Record<string, string> = JSON.parse(readFileSync(new URL('../s
 const root = 'D:\\Projects\\Orders'
 const source = 'diff --git a/Batch.cs b/Batch.cs\n--- a/Batch.cs\n+++ b/Batch.cs\n@@ -1,3 +1,7 @@\n+public async Task ProcessBatch(CancellationToken token)\n+{\n+    await using var scope = services.CreateAsyncScope();\n+    var worker = scope.ServiceProvider.GetRequiredService<BatchWorker>();\n+    await worker.Run(token);\n+}'
 function quiz(): Quiz { return { id: '5b4cbab5-a79f-4645-9024-09059893c057', title: 'Batch processing scope', fingerprint: 'a'.repeat(64), model: 'Codex CLI', assisted: false, revision: 1, createdAt: '2026-12-06T09:00:00Z', completedAt: null, receipt: null, sourcePreview: { root, fingerprint: 'a'.repeat(64), files: ['Batch.cs'], sourceText: source }, questions: ['Why is a scope created for each batch?', 'When is the worker disposed?', 'What happens when processing is cancelled?', 'What changes if the worker becomes a singleton?'].map((prompt, i) => ({ id: String(i + 1), conceptId: 'topic', prompt, codeReference: '+    await using var scope = services.CreateAsyncScope();', answer: '', score: null, rubric: null, feedback: null })) } }
-async function fixture(page: Page, options: { partialError?: string; reviewGate?: Promise<void>; conflict?: boolean; failGrade?: boolean; initial?: boolean; work?: boolean; failSecondPreview?: boolean; modelEnabled?: boolean; signedIn?: boolean; legacyRemotes?: boolean; review?: boolean; staleGeneration?: boolean; failKnowledge?: boolean; findings?: boolean; questionCount?: number; followup?: boolean; queued?: boolean; context?: boolean } = {}) {
+async function fixture(page: Page, options: { noTargets?: boolean; failOnce?: boolean; partialError?: string; reviewGate?: Promise<void>; conflict?: boolean; failGrade?: boolean; initial?: boolean; work?: boolean; failSecondPreview?: boolean; modelEnabled?: boolean; signedIn?: boolean; legacyRemotes?: boolean; review?: boolean; staleGeneration?: boolean; failKnowledge?: boolean; findings?: boolean; questionCount?: number; followup?: boolean; queued?: boolean; context?: boolean } = {}) {
   let current = quiz(), generated = !!options.initial, previews = 0
   if (options.questionCount) current.questions = current.questions.slice(0, options.questionCount)
   const recipient = { repository: { organizationId: 'company', projectId: 'project', projectName: 'Orders team', repositoryId: 'repository', name: 'Orders', remote: 'https://gitlab.com/company/orders.git' }, model: { endpoint: 'https://model.example/v1/chat/completions', model: 'Company model', recipientRevision: 1, enabled: true }, rulesRevision: 3, matchedRemotes: ['upstream'] }
-  if (options.work) current = { ...current, work: recipient, sourcePreview: { ...current.sourcePreview!, workTargets: [recipient], workRemotes: options.legacyRemotes ? undefined : [{ name: 'origin', identities: ['gitlab.com/fork/orders'], hasUnsupportedAddress: false }, { name: 'upstream', identities: ['gitlab.com/company/orders'], hasUnsupportedAddress: false }] } }
+  if (options.work) current = { ...current, work: recipient, sourcePreview: { ...current.sourcePreview!, workTargets: options.noTargets ? [] : [recipient], workRemotes: options.legacyRemotes ? undefined : [{ name: 'origin', identities: ['gitlab.com/fork/orders'], hasUnsupportedAddress: false }, { name: 'upstream', identities: ['gitlab.com/company/orders'], hasUnsupportedAddress: false }] } }
   if (options.review) current.sourcePreview = { ...current.sourcePreview!, complete: false, payloadDigest: 'safe-digest',
     review: { stageRevision: 'stage-one', selectedFiles: null, approvedOccurrences: [] },
     sourceText: source + '\n+token=***\n+token=***',
@@ -37,6 +37,7 @@ async function fixture(page: Page, options: { partialError?: string; reviewGate?
         if (body.method === 'hotfix.get') value = hotfix
         if (body.method === 'quiz.list') value = generated ? [current] : []
         if (body.method === 'quiz.get') value = current
+        if (body.method === 'context.issues') value = options.context && !body.params.mine ? [{iid:4,title:'Watchlist task',locator:contextSource.url,instanceId:contextSource.reference.instanceId}] : []
         if (body.method === 'context.saved') value = []
         if (body.method === 'context.providers') value = options.context ? [{ provider: 'gitlab', instanceId: contextSource.reference.instanceId, instance: 'https://gitlab.company.test/gitlab', kinds: ['issue', 'discussion', 'wiki', 'document'] }] : []
         if (body.method === 'report.get') value = reports
@@ -76,6 +77,10 @@ async function fixture(page: Page, options: { partialError?: string; reviewGate?
             await options.reviewGate
           }
           reviewRun = { ...reviewRun!, state: 'Completed', stage: 'Done', progress: 100, completedAt: new Date().toISOString(), revision: reviewRun!.revision + 1, findings: options.findings ? [{ id: 'f1', path: 'Batch.cs', sourceLine: 7, severity: 'Low', kind: 'Clarity', confidence: 'Medium', message: 'Clarify the worker name', reason: 'The local name is ambiguous.', suggestedAction: 'Keep the project convention or clarify the name.', limitations: [], patch: { title: 'Minor naming edits', edits: [{ path: 'Batch.cs', sourceLine: 7, before: 'worker', after: 'batchWorker' }, { path: 'Helpers.cs', sourceLine: 12, before: 'worker', after: 'batchWorker' }] } }] : [], resolutions: [], limitations: options.review ? ['logo.png:binary'] : [] }; result = reviewRun
+        }
+        if (body.method === 'review.run' && options.failOnce) {
+          options.failOnce = false
+          reviewRun = {...reviewRun!, state:'Failed', stage:'Analyze', progress:25, completedAt:null, error:'work_model_connection_refused', findings:[]}; result=reviewRun
         }
         if (body.method === 'review.run' && options.partialError) {
           reviewRun = { ...reviewRun!, state: 'Partial', stage: 'Context', progress: 50, error: options.partialError, completedAt: null }
@@ -193,7 +198,10 @@ for (const locale of ['en', 'ru'] as const) for (const width of [1440, 320]) {
     await page.screenshot({ path: `test-results/work-preview-${locale}-${width}.png`, fullPage: true, animations: 'disabled' })
     const progress = page.getByRole("progressbar", { name: locale === "en" ? /Review stages/ : /\u042d\u0442\u0430\u043f\u044b/ })
     await page.getByRole('button', { name: locale === 'ru' ? 'Выполнить код-ревью' : 'Run code review', exact: true }).click()
-    await expect(progress).toHaveAttribute("value", "25")
+    await expect(page.getByRole("dialog")).toBeVisible()
+      await expect(progress).toBeVisible()
+      expect(await page.getByRole("dialog").evaluate(d => d.matches(":modal") && d.getBoundingClientRect().height >= innerHeight-1 && d.getBoundingClientRect().width >= innerWidth-1)).toBe(true)
+      await expect(progress).not.toHaveAttribute("value", /.+/)
     finishReview()
     await expect(progress).toHaveAttribute("value", "100")
     await page.getByRole('button', { name: locale === 'ru' ? 'Начать опрос' : 'Start questionnaire', exact: true }).click()
@@ -484,8 +492,9 @@ for (const locale of ['en', 'ru'] as const) for (const width of [1440, 320]) {
     const label = (en: string) => locale === 'ru' ? ruMessages[en] : en
     await page.getByRole('button', { name: label('Preview staged code'), exact: true }).click()
     await page.getByLabel(label('Project and repository')).selectOption('project:repository')
-    await page.getByLabel(label('Source URL')).fill('https://gitlab.company.test/gitlab/company/orders/-/issues/1')
-    await page.getByRole('button', { name: label('Load source'), exact: true }).click()
+    await page.getByRole('button',{name:label('Show all open issues')}).click()
+    await page.getByRole('button',{name:'#4 Watchlist task'}).click()
+    await expect(page.getByRole('button',{name:label('Approve selected context')})).toBeDisabled()
     await page.locator('.external-context-source summary').click()
     await expect(page.getByLabel(label('Source text'))).toHaveValue('Use a new scope for every batch.\nPreserve cancellation and authorization.')
     await page.getByLabel(label('Include source')).check()
@@ -506,6 +515,7 @@ for (const locale of ['en', 'ru'] as const) for (const width of [1440, 320]) {
     const label = (en: string) => locale === 'ru' ? ruMessages[en] : en
     await page.getByRole('button', { name: label('Preview staged code'), exact: true }).click()
     await page.getByLabel(label('Project and repository')).selectOption('project:repository')
+    await page.getByText(label('Use a GitLab URL instead'),{exact:true}).click()
     await page.getByLabel(label('Source URL')).fill('https://gitlab.company.test/gitlab/company/orders/-/issues/1')
     await page.getByRole('button', { name: label('Load source'), exact: true }).click()
     await page.locator('.external-context-source summary').click(); await page.getByLabel(label('Include source')).check()
@@ -539,3 +549,73 @@ for (const locale of ['en', 'ru'] as const) {
     await expect(page.getByText('work_model_outcome_unknown_explicit_retry_required')).toHaveCount(0)
   })
 }
+
+test('graphite workflow jumps only to available sections and survives narrow screens', async ({page},info)=>{
+  await fixture(page,{work:true})
+  const nav=page.getByRole('navigation',{name:'Review workflow'})
+  const source=nav.getByRole('button',{name:'Staged changes'})
+  await expect(source).toHaveAttribute('aria-current','step')
+  await expect(nav.getByRole('button',{name:'Technical review'})).toBeDisabled()
+  await source.press('Enter')
+  await expect(page.locator('#agent-source')).toBeFocused()
+  await page.getByRole('button',{name:'Preview staged code',exact:true}).click()
+  await page.getByLabel('Project and repository').selectOption('project:repository')
+  await nav.getByRole('button',{name:'Task context (optional)'}).press('Enter')
+  await expect(page.locator('#agent-context')).toBeFocused()
+  await expect(page.locator('.brand-symbol')).toHaveCSS('mask-image',/sensei-icon\.svg/)
+  for(const width of [1440,320]){
+    await page.setViewportSize({width,height:width===320?800:900})
+    for(const theme of ['light','dark']){
+      if(await page.locator('html').getAttribute('data-theme')!==theme) await page.getByRole('button',{name:'Appearance',exact:true}).click()
+      await expect(page.locator('html')).toHaveAttribute('data-theme',theme)
+      await page.evaluate(()=>window.scrollTo(0,0))
+      const ratios=await page.evaluate(()=>{
+        function lum(color:string){const c=(color.match(/[\d.]+/g)??[]).slice(0,3).map(x=>{const n=Number(x)/255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+        const button=document.querySelector('.stage-rail [aria-current=step]')!
+        return [button,...document.querySelectorAll('.header-controls button:enabled svg')].map(el=>{
+          const fg=lum(getComputedStyle(el).color),bg=lum(getComputedStyle(el.closest('button')!).backgroundColor)
+          return (Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)
+        })
+      })
+      expect(ratios).toHaveLength(3); expect(ratios[0]).toBeGreaterThanOrEqual(4.5)
+      for(const icon of ratios.slice(1)) expect(icon).toBeGreaterThanOrEqual(3)
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+      console.log('Computed contrast',width,theme,ratios.map(r=>r.toFixed(2)))
+      await page.screenshot({path:info.outputPath('agent-'+width+'-'+theme+'.png')})
+    }
+  }
+})
+
+for(const locale of ['en','ru'] as const) test('no GitLab target gives verification steps '+locale,async({page})=>{
+  await page.addInitScript(l=>localStorage.setItem('sensei-agent:locale',l),locale)
+  await fixture(page,{work:true,noTargets:true})
+  const local=(k:string)=>locale==='ru'?ruMessages[k]:k
+  await page.getByRole('button',{name:local('Preview staged code'),exact:true}).click()
+  await expect(page.locator('#generation-block-reason')).toContainText(locale==='en'?'Work → Integrations → GitLab':'Работа → Интеграции → GitLab')
+  await expect(page.getByRole('button',{name:local('Run code review'),exact:true})).toBeDisabled()
+})
+
+test('refused model never opens a questionnaire and retries the same review', async ({page})=>{
+  await page.addInitScript(()=>{localStorage.setItem('sensei-agent:mode','Work');localStorage.setItem('sensei-agent:locale','en')})
+  await fixture(page,{work:true,failOnce:true})
+  await page.getByRole('button',{name:'Preview staged code',exact:true}).click()
+  await page.getByLabel('Project and repository').selectOption('project:repository')
+  await page.getByRole('button',{name:'Run code review',exact:true}).click()
+  await expect(page.getByRole('alert').filter({hasText:'No review was completed'})).toBeVisible()
+  await expect(page.getByRole('button',{name:'Start questionnaire'})).toHaveCount(0)
+  await page.getByRole('button',{name:'Retry review'}).click()
+  await expect(page.getByRole('button',{name:'Start questionnaire'})).toBeVisible()
+})
+
+for (const locale of ['en','ru']) test('keyboard and touch contextual help '+locale,async({browser})=>{
+  const c=await browser.newContext({baseURL:process.env.SENSEI_PACKAGED_FIXTURE==='1'?'http://127.0.0.1:5197':'http://127.0.0.1:5188',viewport:{width:320,height:740},hasTouch:true})
+  try{const page=await c.newPage();await page.addInitScript(locale=>{localStorage.setItem('sensei-agent:mode','Personal');localStorage.setItem('sensei-agent:locale',locale)},locale)
+  await fixture(page)
+  await page.getByRole('button',{name:locale==='en'?'Settings':'Настройки',exact:true}).tap()
+  const b=page.getByRole('button',{name:locale==='en'?'About the local Codex connection':'Справка о подключении Codex'})
+  await expect(b).toHaveAttribute('aria-expanded','false');await b.tap();await expect(b).toHaveAttribute('aria-expanded','true')
+  const note=page.locator('[id="'+await b.getAttribute('aria-controls')+'"]');await expect(note).toBeVisible()
+  await b.focus();await page.keyboard.press('Escape');await expect(note).toBeHidden();await expect(b).toBeFocused()
+  await page.keyboard.press('Enter');await expect(note).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+  }finally{await c.close()}
+})

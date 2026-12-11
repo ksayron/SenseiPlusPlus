@@ -17,6 +17,7 @@ async function setup(page: Page, locale: 'en' | 'ru') {
     const request = route.request(); const path = new URL(request.url()).pathname.replace(/\/$/, '')
     requests.push(path)
     const account = { id: control.type === 'Work' ? 'work-owner' : 'personal-owner', displayName: control.type === 'Work' ? control.displayName : 'Personal developer', email: 'developer@example.test', uiLocale: locale, answerLanguage: 'en', timeZone: 'UTC', accountType: control.type, organizationId: control.type === 'Work' ? 'company-1' : null }
+    if (path === '/api/v1/auth/step-up') return route.fulfill({ json: { enabled: false, fresh: false } })
     if (path === '/api/v1/auth/me') return control.offline ? route.abort('internetdisconnected') : route.fulfill({ json: account })
     if (path === '/api/v1/interviews/access') return route.fulfill({ json: { canConduct: false } })
     if (path === '/api/v1/auth/csrf') return route.fulfill({ json: { token: 'csrf' } })
@@ -79,7 +80,7 @@ for (const locale of ['en', 'ru'] as const) {
     await page.goto('/')
     await expect(page).toHaveURL(/\/learn$/)
     await expect(page.getByRole('heading', { name: locale === 'ru' ? ru['Learning materials'] : 'Learning materials', exact: true })).toBeVisible()
-    for (const route of ['/practice', '/profile', '/interviews', '/learn/roadmaps/old', '/agent/authorize?request=old']) {
+    for (const route of ['/practice', '/interviews', '/learn/roadmaps/old', '/agent/authorize?request=old']) {
       await page.goto(route); await expect(page).toHaveURL(/\/learn$/)
     }
     await page.goto('/learn/materials/material-1')
@@ -99,9 +100,8 @@ for (const locale of ['en', 'ru'] as const) {
     await page.goto('/settings')
     await expect(page.getByRole('heading', { name: locale === 'ru' ? 'Рабочий аккаунт' : 'Work account', exact: true })).toBeVisible()
     await expect(page.locator('.offline-page')).toHaveCount(0)
-    await page.getByRole('textbox', { name: locale === 'ru' ? ru['Display name'] : 'Display name' }).fill('Updated work developer')
-    await page.getByRole('button', { name: locale === 'ru' ? 'Сохранить изменения' : 'Save changes', exact: true }).click()
-    await expect(page.getByRole('status')).toContainText(locale === 'ru' ? 'Настройки аккаунта сохранены.' : 'Account settings saved.')
+    await expect(page.getByRole('textbox', { name: locale === 'ru' ? ru['Display name'] : 'Display name' })).toHaveCount(0)
+    await expect(page.locator('a[href="/profile"]').last()).toBeVisible()
     await page.screenshot({ path: testInfo.outputPath(`work-settings-${locale}.png`), fullPage: true })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     expect(fixture.requests).not.toContain('/api/v1/profile')
@@ -148,3 +148,63 @@ test('switching to work preserves personal pending records and cannot unlock the
   fixture.control.offline = false; fixture.control.type = 'Personal'; await page.goto('/learn')
   await expect(page.locator('.main-nav a[href="/practice"]')).toHaveCount(1); expect(await pending()).toBe('Private draft')
 })
+
+for (const locale of ['en', 'ru'] as const) {
+  test('Personal invitation inbox entry and retry in ' + locale, async ({ page }) => {
+    const label = (key: string) => locale === 'ru' ? ru[key] ?? key : key
+    const f = await setup(page, locale); f.control.type = 'Personal'
+    let finish!: () => void
+    const gate = new Promise<void>(resolve => { finish = resolve })
+    let mode = 'fail'
+    await page.route('**/api/v1/auth/company/invitations', async route => {
+      await gate
+      return mode === 'fail' ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: mode === 'populated' ? [{ id: 'inv-1', company: 'Smart Labs', state: 'Pending', localActivationUrl: '/company/activate/inv-1' }] : [] })
+    })
+    await page.goto('/')
+    await page.locator('.account-menu-trigger').click()
+    const link = page.locator('.account-menu-popup').getByRole('link', { name: label('Company invitations') })
+    await expect(link.locator('svg.lucide-mail')).toHaveCount(1)
+    await link.click()
+    await expect(page).toHaveURL(/\/company\/invitations$/)
+    await expect(page.locator('.app-shell')).toBeVisible()
+    await expect(page.getByRole('heading', { name: label('Company invitations'), level: 1 })).toBeVisible()
+    await expect(page.getByText(label('Loading company invitations:'), { exact: true })).toBeVisible()
+    finish()
+    await expect(page.getByRole('alert').filter({ hasText: label('Could not load company invitations.') })).toBeVisible()
+    mode = 'empty'
+    await page.getByRole('button', { name: label('Try again'), exact: true }).click()
+    await expect(page.getByText(label('No pending invitations.'), { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: label('Verify company email') })).toBeVisible()
+    mode = 'populated'; await page.reload()
+    await expect(page.getByRole('heading', { name: 'Smart Labs' })).toBeVisible()
+    await expect(page.getByRole('link', { name: label('Open local activation link') })).toHaveAttribute('href', '/company/activate/inv-1')
+    await page.getByRole('link', { name: label('Back to Home') }).click()
+    await expect(page).toHaveURL(/\/$/)
+    expect(f.errors).toEqual([])
+  })
+}
+
+for (const manager of [true, false]) {
+  test('Work invitation inbox is hidden for ' + (manager ? 'manager' : 'employee'), async ({ page }) => {
+    const f = await setup(page, 'en')
+    await page.route('**/api/v1/organizations/current', route => route.fulfill({ json: { id: 'company-1', name: 'Smart Labs', isManager: manager } }))
+    await page.route('**/api/v1/organizations/company-1/invitations', route => route.fulfill({ json: [{ id: 'i1', displayName: 'Incoming teammate', email: 'teammate@example.test', state: 'Pending' }] }))
+    await page.goto('/company/invitations')
+    await expect(page).toHaveURL(/\/work$/)
+    await expect(page.getByRole('heading', { name: 'Smart Labs' })).toBeVisible()
+    await expect(page.locator('a[href="/company/invitations"]')).toHaveCount(0)
+    await page.locator('.account-menu-trigger').click()
+    await expect(page.locator('.account-menu-popup')).toBeVisible()
+    await expect(page.locator('a[href="/company/invitations"]')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    const people = page.getByRole('link', { name: 'People', exact: true })
+    if (manager) {
+      await people.click()
+      await expect(page.getByText('Incoming teammate', { exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Reissue activation link' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Add employee' })).toBeVisible()
+    } else await expect(people).toHaveCount(0)
+    expect(f.requests).not.toContain('/api/v1/auth/company/invitations')
+    expect(f.errors).toEqual([])
+  })
+}

@@ -76,7 +76,7 @@ export function WorkKnowledgePanel({ concepts }: { concepts: { id: string; name:
     {state.error ? <><p role="alert">{t('Could not load Work-derived knowledge.')}</p><Button variant="secondary" onClick={state.reload}>{t('Try again')}</Button></> : !state.data ? <p role="status">{t('Loading Work-derived knowledge…')}</p> : <>
       {!state.data.values.length && <p>{t('No Work-derived estimates saved.')}</p>}
       <ul className="knowledge-result-list">{state.data.values.map(x => <li key={x.conceptId}><div className="knowledge-result-heading">{x.reportId ? <a href={`#private-report-${x.reportId}`}>{x.name}</a> : <span>{x.name}</span>}<strong className="knowledge-values">{x.observed && x.value === null ? t('Observed in Work; not assessed') : percent(x.value)}</strong></div></li>)}</ul>
-      {suggestions.length > 0 && <div><h3>{t('Practice from Work results')}</h3><ul>{suggestions.map(x => <li key={x.conceptId}><Link to={`/practice/session-setup?conceptId=${x.conceptId}`}>{x.name}</Link></li>)}</ul><p>{t('Suggested from the lowest available Work-derived estimates. Practice results stay separate.')}</p></div>}
+      {suggestions.length > 0 && <div><h3>{t('Practice from Work results')}</h3><ul>{suggestions.map(x => <li key={x.conceptId}><Link to={`/practice/session-setup?conceptId=${x.conceptId}`}>{x.name}</Link></li>)}</ul></div>}
       <h3>{t('Private knowledge reports')}</h3><p>{t('Reports already received here can be confirmed after Work access ends.')}</p>
       {!state.data.reports.length && <p>{t('No private knowledge reports received.')}</p>}
       {state.data.reports.map(row => <article className="knowledge-report" id={`private-report-${row.id}`} key={row.id}>

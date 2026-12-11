@@ -248,7 +248,7 @@ public sealed class CodeReviewService(FileAgentStore store, SubmissionService su
             var unknown = ex is WorkModelException { Code: "work_model_outcome_unknown_explicit_retry_required" };
             var cancelled = ct.IsCancellationRequested && (ex is OperationCanceledException || unknown);
             Save(Next(run) with { State = cancelled ? "Cancelled" : "Failed",
-                Error = unknown ? "work_model_outcome_unknown_explicit_retry_required" : cancelled ? "cancelled" : ex is AgentException { Code: "review_not_grounded_in_stage" or "invalid_review_response" or "stage_changed_preview_again" or "review_context_excluded" } known ? known.Code : "review_not_completed" }, run.Revision);
+                Error = unknown ? "work_model_outcome_unknown_explicit_retry_required" : cancelled ? "cancelled" : ex is WorkModelException { Code: "work_model_empty_output" or "work_model_invalid_output" or "work_model_output_incomplete" or "work_model_response_timeout" or "work_model_connection_refused" or "work_model_key_rejected_contact_manager" or "work_model_connection_disabled_or_key_unavailable" } model ? model.Code : ex is JsonException or InvalidOperationException or KeyNotFoundException ? "invalid_review_response" : ex is AgentException { Code: "review_not_grounded_in_stage" or "invalid_review_response" or "stage_changed_preview_again" or "review_context_excluded" or "review_model_refused" } known ? known.Code : "review_not_completed" }, run.Revision);
             throw;
         }
     }

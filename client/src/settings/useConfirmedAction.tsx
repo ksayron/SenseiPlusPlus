@@ -4,7 +4,7 @@ import type { AuthenticationMethods } from '../auth/external'
 import { ApiError, getOwnerId, request } from '../api'
 import { t } from '../i18n'
 
-export function useConfirmedAction() {
+export function useConfirmedAction(onMutationError?: (message:string)=>void) {
   const [busy, setBusy] = useState(false), [error, setError] = useState('')
   const [methods, setMethods] = useState<AuthenticationMethods | null>(null)
   const pending = useRef<{ owner: string; perform: () => Promise<void> } | null>(null)
@@ -13,7 +13,7 @@ export function useConfirmedAction() {
     try { await action(); pending.current = null; setMethods(null) }
     catch (e) {
       const code = e instanceof ApiError ? e.code : '', translated = code ? t(code) : ''
-      setError(translated && translated !== code ? translated : t('Could not save this change. Reload and try again.'))
+      const detail=translated && translated !== code ? translated : t('Could not save this change. Reload and try again.');setError(detail);onMutationError?.(detail)
     }
     finally { setBusy(false) }
   }

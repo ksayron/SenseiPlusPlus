@@ -1,3 +1,4 @@
+import { ContextHelp } from '../components/ContextHelp'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { request } from '../api'
@@ -50,7 +51,7 @@ export function ConceptPage() {
   return <article className="concept-page">
     <nav className="reading-breadcrumbs" aria-label={t('Concept navigation')}><Link to="/profile">{t('Profile')}</Link><span>{t('Concepts')}</span></nav>
     <header><h1>{conceptName(info)}</h1>{conceptDescription(info) && <p>{conceptDescription(info)}</p>}</header>
-    <section className="concept-estimate" aria-label={t('Concept knowledge')}><div className="concept-channel-values"><span>{t('Practice')} <strong>{estimate(concept.practiceEstimate ?? concept.estimate)}</strong></span><span>{t('Work experience')} <strong>{estimate(concept.experienceEstimate ?? null)}</strong></span></div><div><p>{t('Practice uses new exercise cases. Work experience uses checks of real project code. Reading does not change either estimate.')}</p><span>{t('Practice groups: {count}', { count: number(concept.learningFamilies) })} · {t('Code checks: {count}', { count: number(concept.codeChecks) })}</span></div></section>
+    <section className="concept-estimate" aria-label={t('Concept knowledge')}><div className="concept-channel-values"><span>{t('Practice')} <strong>{estimate(concept.practiceEstimate ?? concept.estimate)}</strong></span><span>{t('Work experience')} <strong>{estimate(concept.experienceEstimate ?? null)}</strong></span></div><div><ContextHelp subject={t('Concept knowledge')}>{t('Practice uses new exercise cases. Work experience uses checks of real project code. Reading does not change either estimate.')}</ContextHelp><span>{t('Practice groups: {count}', { count: number(concept.learningFamilies) })} · {t('Code checks: {count}', { count: number(concept.codeChecks) })}</span></div></section>
     <section aria-labelledby="concept-materials-title"><h2 id="concept-materials-title">{t('Materials for this concept')}</h2>
       {languages.length > 1 && <label className="reading-language">{t('Content language')}<select value={selected} onChange={event => setLanguage(event.target.value)}>{languages.map(value => <option key={value} value={value}>{t(value === 'ru' ? 'Russian' : value === 'en' ? 'English' : value)}</option>)}</select></label>}
       {materials.length ? <MaterialCards materials={materials.filter(material => material.locale === selected)} /> : <p>{t('No published materials are linked to this concept yet.')}</p>}

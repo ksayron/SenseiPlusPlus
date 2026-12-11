@@ -126,10 +126,24 @@ public static class ExternalContextEndpoints
     {
         var g = app.MapGroup("/api/v1/agent/work/organizations/{company:guid}/projects/{project:guid}/repositories/{repository:guid}/context")
             .RequireAuthorization(AgentOAuth.WorkModelPolicy).WithMetadata(new AgentBearerEndpoint(), new WorkAccountEndpoint()).WithTags("External context");
+        g.MapGet("/issues", async (Guid company, Guid project, Guid repository, bool mine, int page, HttpContext c, IOrganizationService org, Sensei.Host.GitLab.GitLabService gitlab, CancellationToken ct) =>
+        {
+            c.Response.Headers.CacheControl = "no-store";
+            var owner = c.OwnerId();
+            var repo = await org.Repository(owner, company, project, repository, ct);
+            var rows = await gitlab.IssueChoices(owner, company, repository, repo.Remote, mine, page, ct);
+            await org.Repository(owner, company, project, repository, ct);
+            return Results.Ok(rows);
+        }).WithName("ListSelectedRepositoryIssues");
         g.MapGet("/providers", async (Guid company, Guid project, Guid repository, HttpContext c, ExternalContextService s, CancellationToken ct) =>
         { c.Response.Headers.CacheControl = "no-store"; return Results.Ok(await s.Providers(c.OwnerId(), company, project, repository, ct)); }).WithName("ListExternalContextProviders");
         g.MapPost("/resolve/{provider}", async (Guid company, Guid project, Guid repository, string provider, ExternalContextResolve input, HttpContext c, ExternalContextService s, CancellationToken ct) =>
-        { c.Response.Headers.CacheControl = "no-store"; return Results.Ok(await s.Resolve(c.OwnerId(), company, project, repository, provider, input, ct)); }).WithName("ResolveExternalContext");
+        {
+            c.Response.Headers.CacheControl = "no-store";
+            try { return Results.Ok(await s.Resolve(c.OwnerId(), company, project, repository, provider, input, ct)); }
+            catch (ArgumentException e) when (e.Message is "invalid_external_context_url" or "unsupported_external_context_url" or "external_context_instance_mismatch" or "invalid_external_resource")
+            { throw new ApiContractException("external_context_invalid_locator", 409, "Unsupported source URL", "Use a supported URL from the selected GitLab instance."); }
+        }).WithName("ResolveExternalContext");
         g.MapPost("/capture", async (Guid company, Guid project, Guid repository, ExternalContextCapture input, HttpContext c, ExternalContextService s, CancellationToken ct) =>
         { c.Response.Headers.CacheControl = "no-store"; return Results.Ok(await s.Capture(c.OwnerId(), company, project, repository, input, ct)); }).WithName("CaptureExternalContext");
         g.MapPost("/check", async (Guid company, Guid project, Guid repository, ExternalContextSnapshot input, HttpContext c, ExternalContextService s, CancellationToken ct) =>

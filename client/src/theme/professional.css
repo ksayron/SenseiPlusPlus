@@ -1,0 +1,42 @@
+/* Production web identity. Shared across account types and unauthenticated routes. */
+:root, :root.dark {
+  --font-ui: "Segoe UI", system-ui, sans-serif; --font-sans: var(--font-ui);
+  --radius-control: 5px; --radius-panel: 8px; --radius: 6px;
+  --link-color: var(--primary); --sky-line: var(--border); --primary-edge: var(--primary);
+  --violet-surface: var(--muted); --violet-ink: var(--muted-foreground);
+  --orange-surface: var(--muted); --orange-ink: var(--muted-foreground);
+}
+body {font-family:var(--font-ui);line-height:1.5}
+::selection {color:var(--foreground);background:var(--accent)}
+h1,h2,h3{letter-spacing:-.02em;font-weight:650;text-wrap:balance}
+a {text-underline-offset:.17em}
+body :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--ring);outline-offset:3px}
+.brand .brand-mark,.shell-v2 .brand .brand-mark,:root.dark .shell-v2 .brand .brand-mark{position:relative;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;flex:none;padding:0 6px 0 0;border:0;border-radius:5px;background:var(--foreground);color:var(--background);font-weight:700;font-size:16px;box-shadow:none}
+.brand .brand-mark span,.shell-v2 .brand .brand-mark span{position:absolute;right:2px;top:6px;color:inherit;font-size:8px}
+.brand .brand-name,.brand .brand-name span,.shell-v2 .brand .brand-name span{color:var(--foreground)}
+.app-shell.shell-v2{--shell-nav:var(--sidebar);--shell-selected:var(--accent)}
+.shell-v2 .nav-item svg {color:inherit;stroke-width:1.75}
+.v2-work .v2-avatar-tile,.v2-work .v2-avatar-tile[class*=tile-],.avatar,.shell-v2 .topbar .avatar{background:var(--muted);color:var(--foreground);border:1px solid var(--border)}
+[data-slot=button],.primary-button,.ink-button{box-shadow:none;letter-spacing:normal;text-transform:none}
+[data-slot=button]:not(:disabled):active{transform:none}
+:not(pre)>code{overflow-wrap:anywhere}
+@media(max-width:600px){.auth-header{flex-wrap:wrap}.auth-shell{padding:1rem}.auth-layout>*{min-width:0}}
+/* Account controls stay legible without giving navigation/status decorative weight. */
+.account-menu-popup{padding:5px;border-width:1px;font-size:.875rem;font-weight:500}
+.account-menu-trigger,.account-menu-row{font-weight:550}
+.account-menu-item,.account-menu-row{min-height:40px;padding:7px 10px}
+.account-menu-avatar,.profile-portrait{color:var(--muted-foreground);background:var(--muted);border:1px solid var(--border)}
+.profile-identity{background:var(--card);border:1px solid var(--border);padding:1.15rem}
+.profile-stack{border-width:1px;color:var(--muted-foreground)}
+.profile-activity{border-width:1px}.profile-activity dt svg{color:var(--muted-foreground)}
+.settings-accessibility{margin-top:1.75rem;padding-top:1.5rem;border-width:1px}
+@media(max-width:600px){.account-menu-item,.account-menu-row{min-height:44px}}
+/* Unlayered button resets must not override the foreground paired with primary. */
+button[data-variant="default"],[data-slot="button"][data-variant="default"]{background-color:var(--primary);color:var(--primary-foreground)}
+button[data-variant="default"]:hover:not(:disabled),[data-slot="button"][data-variant="default"]:hover:not(:disabled){background-color:var(--primary-hover);color:var(--primary-foreground)}
+/* The same silhouette as the favicon, painted with the active interface ink. */
+.brand .brand-mark,.shell-v2 .brand .brand-mark,:root.dark .shell-v2 .brand .brand-mark{
+  background:var(--foreground);border-radius:0;padding:0;
+  -webkit-mask:url('/sensei-icon.svg') center/contain no-repeat;
+  mask:url('/sensei-icon.svg') center/contain no-repeat;
+}

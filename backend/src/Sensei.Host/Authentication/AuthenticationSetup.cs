@@ -30,6 +30,7 @@ public static class AuthenticationSetup
             throw new InvalidOperationException("The test owner header is only allowed in the Testing environment.");
 
         services.AddHttpContextAccessor();
+        services.AddScoped<WorkAuthenticator>();
         services.AddScoped<StaffAccess>();
         services.AddScoped<IAuthorizationHandler, StaffAuthorizationHandler>();
         services.AddScoped<ICurrentOwner, HttpCurrentOwner>();
@@ -61,7 +62,10 @@ public static class AuthenticationSetup
             o.SlidingExpiration = false;
             o.Events.OnValidatePrincipal = SecurityStampValidator.ValidatePrincipalAsync;
             o.Events.OnRedirectToLogin = c => HttpContract.Problem(c.HttpContext, "authentication_required", 401, "Sign in required").ExecuteAsync(c.HttpContext);
-            o.Events.OnRedirectToAccessDenied = c => HttpContract.Problem(c.HttpContext, "access_denied", 403, "Access denied").ExecuteAsync(c.HttpContext);
+            o.Events.OnRedirectToAccessDenied = c =>
+                (c.HttpContext.Items.ContainsKey(WorkAuthenticator.RequiredKey)
+                    ? HttpContract.Problem(c.HttpContext, "work_step_up_required", 403, "Verify with your authenticator or a recovery code.")
+                    : HttpContract.Problem(c.HttpContext, "access_denied", 403, "Access denied")).ExecuteAsync(c.HttpContext);
         });
         auth.AddCookie(IdentityConstants.ExternalScheme, o =>
         {
@@ -79,8 +83,9 @@ public static class AuthenticationSetup
             o.ValidationInterval = TimeSpan.Zero;
             o.OnRefreshingPrincipal = context =>
             {
-                var time = context.CurrentPrincipal?.FindFirst(AuthTimeClaim);
-                if (time is not null && context.NewPrincipal?.Identity is ClaimsIdentity identity) identity.AddClaim(time);
+                if (context.CurrentPrincipal is { } prior && context.NewPrincipal?.Identity is ClaimsIdentity identity)
+                    foreach (var claim in prior.Claims.Where(x => x.Type is AuthTimeClaim or WorkAuthenticator.Session or WorkAuthenticator.Factor or WorkAuthenticator.Verified))
+                        identity.AddClaim(claim);
                 return Task.CompletedTask;
             };
         });
@@ -88,9 +93,13 @@ public static class AuthenticationSetup
         {
             o.AddPolicy(StaffPolicies.Content, p => p.RequireAuthenticatedUser().AddRequirements(new StaffRequirement(StaffRole.Editor)));
             o.AddPolicy(StaffPolicies.Administration, p => p.RequireAuthenticatedUser().AddRequirements(new StaffRequirement(StaffRole.Admin)));
-            o.AddPolicy(RecentPolicy, p => p.RequireAuthenticatedUser().RequireAssertion(c =>
-                long.TryParse(c.User.FindFirstValue(AuthTimeClaim), NumberStyles.Integer, CultureInfo.InvariantCulture, out var time) &&
-                DateTimeOffset.UtcNow.ToUnixTimeSeconds() - time is >= 0 and <= 300));
+            o.AddPolicy(RecentPolicy, p => p.RequireAuthenticatedUser().RequireAssertion(async c =>
+                c.Resource is HttpContext http && await WorkAuthenticator.Authorize(http, requireWhenUnenrolled: true)));
+            o.AddPolicy("WorkFactorWhenEnrolled", p => p.RequireAuthenticatedUser().RequireAssertion(async c =>
+            {
+                if (c.Resource is not HttpContext http) return false;
+                return await WorkAuthenticator.Authorize(http, requireWhenUnenrolled: false);
+            }));
         });
         services.AddAntiforgery(o =>
         {
@@ -109,6 +118,9 @@ public static class AuthenticationSetup
                     PermitLimit = env.IsEnvironment("Testing") ? 2000 : env.IsDevelopment() ? 200 : 20,
                     Window = TimeSpan.FromMinutes(1), QueueLimit = 0
                 }));
+            o.AddPolicy("WorkFactorProof", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? context.Connection.RemoteIpAddress?.ToString() ?? "local", _ => new FixedWindowRateLimiterOptions
+                { PermitLimit = 8, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
             o.AddPolicy("WorkModels", context => RateLimitPartition.GetFixedWindowLimiter(
                 context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? context.Connection.RemoteIpAddress?.ToString() ?? "local", _ => new FixedWindowRateLimiterOptions
                 { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));

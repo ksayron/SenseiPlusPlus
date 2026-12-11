@@ -26,6 +26,12 @@ public sealed class ExternalContextAgent(FileAgentStore store, SubmissionService
             throw new AgentException("original_work_account_sign_in_required");
         return c;
     }
+    public async Task<GitLabIssueChoice[]> Issues(WorkQuizBinding binding, bool mine, int page, CancellationToken ct)
+    {
+        if (page is < 1 or > 1000) throw new AgentException("invalid_issue_page");
+        var result = await transport.IssueChoices(await Connection(binding, ct), binding.Repository.ProjectId, binding.Repository.RepositoryId, mine, page, ct);
+        await Connection(binding, ct); return result;
+    }
     public async Task<ExternalContextProvider[]> Providers(WorkQuizBinding binding, CancellationToken ct)
     {
         var result = await transport.ContextProviders(await Connection(binding, ct), binding.Repository.ProjectId, binding.Repository.RepositoryId, ct);

@@ -1,0 +1,39 @@
+.work-profile { display: grid; gap: 16px; max-width: 940px; min-width: 0; }
+.work-profile-nav { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--border); }
+.work-profile-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 13px; border-bottom: 2px solid transparent; color: var(--muted-foreground); text-decoration: none; font-weight: 750; }
+.work-profile-nav a:hover { background: var(--muted); }
+.work-profile-nav a[aria-current="page"] { color: var(--link-color); border-bottom-color: currentColor; }
+.work-profile-card { display: grid; gap: 12px; padding: clamp(13px, 2.1vw, 22px); border: 1px solid var(--border); border-radius: 12px; background: var(--card); min-width: 0; }
+.work-profile-card > h2, .work-profile-card h3, .work-profile-card p { margin: 0; }
+.work-profile-card > h2 { font-size: 1.13rem; }
+.work-profile-card h3 { font-size: 1rem; }
+.work-profile-display { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.work-profile-display-name { flex: 1; display: grid; min-width: min(140px, 100%); }
+.work-profile-display-name span, .work-profile-metadata dt, .work-profile-gitlab li span, .work-profile-reports li span, .work-profile-reports time { color: var(--muted-foreground); font-size: .875rem; }
+.work-profile-avatar { display: grid; flex: 0 0 46px; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--accent); color: var(--link-color); overflow: hidden; }
+.work-profile-avatar .profile-avatar-image { width: 100%; height: 100%; object-fit: contain; }
+.work-profile-display-name, .work-profile-metadata dd, .work-profile-gitlab li, .work-profile-reports li { overflow-wrap: anywhere; }
+.work-profile-metadata { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 11px 16px; margin: 0; }
+.work-profile-metadata dd { margin: 0; font-weight: 700; }
+.work-profile-gitlab { display: grid; gap: 7px; padding-block-start: 12px; border-top: 1px solid var(--border); }
+.work-profile-gitlab ul, .work-profile-reports { list-style: none; margin: 0; padding: 0; }
+.work-profile-gitlab li { display: flex; gap: 5px 12px; flex-wrap: wrap; }
+.work-profile-gitlab a { justify-self: start; }
+.work-profile-editor fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
+.work-profile-editor > fieldset { display: grid; gap: 12px; }
+.work-profile-editor input:not([type="radio"]) { width: min(100%, 26rem); }
+.work-profile-editor .work-profile-avatar-picker { display: flex; flex-wrap: wrap; gap: 7px; }
+.work-profile-avatar-picker > legend { padding: 0 0 5px; }
+.work-profile-avatar-picker label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; padding: 4px 7px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+.work-profile-avatar-picker label[data-selected="true"] { border-color: var(--link-color); background: var(--muted); }
+.work-profile-avatar-picker .work-profile-avatar { flex-basis: 28px; width: 28px; height: 28px; border-radius: 6px; }
+.work-profile-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.work-profile-card > button { justify-self: start; }
+.work-profile-reports li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, auto); gap: 5px 14px; padding: 10px 0; border-block-start: 1px solid var(--border); }
+.work-profile-reports li > div { display: grid; align-content: start; min-width: 0; }
+.work-profile-reports li > div:last-child { text-align: end; }
+@media (max-width: 460px) {
+  .work-profile-reports li { grid-template-columns: minmax(0, 1fr); }
+  .work-profile-reports li > div:last-child { text-align: start; }
+}
+

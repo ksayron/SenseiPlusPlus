@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { ContextHelp } from './ContextHelp'
+import { useEffect, useRef, useState } from 'react'
 import { ShieldCheck, RefreshCw } from 'lucide-react'
 import * as api from './api'
 import type { ReviewRun, Resolution, Quiz } from './api'
@@ -18,10 +19,19 @@ const recovery = new Map<string, keyof typeof en>([
   ['review_not_completed', 'The review stopped before completion. Check the saved review before deciding whether to retry.'],
   ['review_context_round_limit', 'The review reached the context request limit. Check which context is missing before retrying.'],
 ])
+recovery.set('work_model_response_timeout', 'The company model did not respond in time. No request was sent again. Retry explicitly when the model is available.')
+for (const code of ['work_model_invalid_output','work_model_empty_output','work_model_output_incomplete','invalid_review_response','review_model_refused','review_not_grounded_in_stage']) recovery.set(code, 'The model returned no usable review. Check the model connection and retry.')
+for (const code of ['work_model_connection_disabled_or_key_unavailable','work_model_key_rejected_contact_manager','work_model_connection_refused']) recovery.set(code, 'The company model is unavailable. Ask the company manager to check the model connection, then preview the code again.')
+export function ReviewWait({ stage, model, t }: { stage?: string | null; model?: string; t: T }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [elapsed, setElapsed] = useState(0)
+  useEffect(() => { const d = dialog.current; d?.showModal(); const start = Date.now(); const timer = setInterval(() => setElapsed(Math.floor((Date.now()-start)/1000)),1000); return () => {clearInterval(timer);d?.close()} }, [])
+  return <dialog ref={dialog} className="review-wait" aria-labelledby="review-wait-title" onCancel={e => e.preventDefault()}><div><h2 id="review-wait-title">{t('Review stages')}</h2><p role="status">{stage === 'Analyze' ? t('Waiting for the company model') : t(stages[stage ?? 'Validate'] ?? 'Analyze staged changes')}</p><progress aria-label={t('Review stages')} /><p>{model} · <span role="timer">{Math.floor(elapsed/60)}:{String(elapsed%60).padStart(2,'0')}</span></p><button onClick={() => void api.cancel().catch(() => {})}>{t('Cancel operation')}</button></div></dialog>
+}
 type Status = Pick<ReviewRun, 'id' | 'revision' | 'state' | 'stage' | 'progress'>
 const severities: Record<string, keyof typeof en> = { Info: 'Information', Low: 'Low severity', Medium: 'Medium severity', High: 'High severity' }
 const confidences: Record<string, keyof typeof en> = { Low: 'Low confidence', Medium: 'Medium confidence', High: 'High confidence' }
-export function CodeReviewPanel({ run, t, changed, questionnaire, activity, dirty, blocked, hasQuestionnaire }: { run: ReviewRun; t: T; changed: (r: ReviewRun) => void; questionnaire: (q: Quiz) => void; activity: (v: boolean) => void; dirty: (v: boolean) => void; blocked: boolean; hasQuestionnaire: boolean }) {
+export function CodeReviewPanel({ run, t, changed, questionnaire, activity, dirty, blocked, hasQuestionnaire, starting }: { run: ReviewRun; t: T; changed: (r: ReviewRun) => void; questionnaire: (q: Quiz) => void; activity: (v: boolean) => void; dirty: (v: boolean) => void; blocked: boolean; hasQuestionnaire: boolean; starting: boolean }) {
   const [resolutions, setResolutions] = useState<Resolution[]>(run.resolutions ?? [])
   const [busy, setBusy] = useState(false), [error, setError] = useState('')
   const [context, setContext] = useState<Record<string, string>>({})
@@ -73,15 +83,16 @@ export function CodeReviewPanel({ run, t, changed, questionnaire, activity, dirt
   }
   return <section className="technical-review" aria-labelledby="technical-review-heading">
     <div className="section-toolbar"><h2 id="technical-review-heading"><ShieldCheck size={21} />{t('Technical review')}</h2><span role="status">{t(states[status.state] ?? 'Review incomplete')}</span></div>
-    <div className="review-progress"><label htmlFor="technical-review-progress">{t('Review stages')} · {percent}%</label>{' '}
+     {(monitor || starting) && <ReviewWait stage={status.stage} model={run.binding.model.model} t={t} />}
+    {!monitor && !starting && status.state !== 'Failed' && <div className="review-progress"><label htmlFor="technical-review-progress">{t('Review stages')} · {percent}%</label>{' '}
       <progress id="technical-review-progress" max={100} value={percent} />{' '}
       {status.stage && stages[status.stage] && <span role="status">{t(stages[status.stage])}</span>}
-    </div>
+    </div>}
     <p className="work-context">{run.binding.repository.projectName} / {run.binding.repository.name} · {run.binding.model.model}</p>
     {run.binding.externalContext && <ExternalContextView snapshot={run.binding.externalContext} t={t} />}
     {error && error !== run.error && <p role="alert" className="error-banner">{t(recovery.get(error) ?? 'Could not complete the review action. Saved findings remain available. Reload or retry explicitly.')}</p>}
     {conflict && <button onClick={() => { if (confirm(t('Replace unsaved resolutions with the saved version?'))) { setResolutions(run.resolutions ?? []); setContext({}); setConflict(false); setError('') } }}>{t('Load saved resolutions')}</button>}
-    {run.error && <p role="status">{t(recovery.get(run.error) ?? 'The review stopped before completion. Check the saved review before deciding whether to retry.')}</p>}
+    {run.error && <p role="alert" className="error-banner">{t('No review was completed. Your selected repository and context are kept.')} {t(recovery.get(run.error) ?? 'The review stopped before completion. Check the saved review before deciding whether to retry.')}</p>}
     {busy && <p role="status">{t('Working…')}</p>}
     {!run.completedAt && <>
       {run.binding.rules.requests.filter(r => r.state === 'Pending').map(r => <section key={r.id} className="review-context-request">
@@ -89,7 +100,7 @@ export function CodeReviewPanel({ run, t, changed, questionnaire, activity, dirt
         <label htmlFor={'context-' + r.id}>{t('Provide permitted context')}</label><textarea id={'context-' + r.id} rows={5} maxLength={65536} value={context[r.id] ?? ''} disabled={busy || blocked || conflict} onChange={e => setContext({ ...context, [r.id]: e.target.value })} />
         <button disabled={busy || blocked || conflict || !context[r.id]?.trim()} onClick={() => void action('review.provide', { requestId: r.id, text: context[r.id] })}>{t('Save context locally')}</button>
       </section>)}
-      <div className="actions"><button className="primary" disabled={busy || blocked || conflict} onClick={() => void action('review.run')}><RefreshCw size={17} />{t('Run code review')}</button>
+      <div className="actions"><button className="primary" disabled={busy || blocked || conflict} onClick={() => void action('review.run')}><RefreshCw size={17} />{t(run.error ? 'Retry review' : 'Run code review')}</button>
         {run.binding.rules.requests.some(r => r.state === 'Pending') && <button disabled={busy || blocked || conflict} onClick={() => void action('review.run', { limited: true })}>{t('Continue with available context')}</button>}</div>
     </>}
     {(run.limitations?.length || run.binding.rules.limitations.length) ? <details open className="review-limits"><summary>{t('Review limitations')}</summary><ul>{[...new Set([...(run.limitations ?? []), ...run.binding.rules.limitations])].map(x => <li key={x}>{x}</li>)}</ul></details> : null}
@@ -103,7 +114,7 @@ export function CodeReviewPanel({ run, t, changed, questionnaire, activity, dirt
           <div className="finding-meta"><span>{t(severities[f.severity] ?? 'Information')}</span><span>{t(confidences[f.confidence] ?? 'Low confidence')}</span><code>{f.path} · {t('Preview line')} {f.sourceLine}</code></div>
           <h3>{f.message}</h3><p className="report-prose">{f.reason}</p><p className="report-prose">{f.suggestedAction}</p>
           {!!f.limitations.length && <ul>{f.limitations.map((x, i) => <li key={i}>{x}</li>)}</ul>}
-          {f.patch && <details><summary>{t('Optional patch suggestion')}: {f.patch.title}</summary><p>{t('Patch suggestions are optional and are not applied by the agent.')}</p>{f.patch.edits.map((e, i) => <div key={i}><code>{e.path}</code><pre className="review-patch"><code>{'- ' + e.before + '\n+ ' + e.after}</code></pre></div>)}</details>}
+          {f.patch && <details><summary>{t('Optional patch suggestion')}: {f.patch.title}</summary><ContextHelp label={t('About the patch suggestion')}>{t('Patch suggestions are optional and are not applied by the agent.')}</ContextHelp>{f.patch.edits.map((e, i) => <div key={i}><code>{e.path}</code><pre className="review-patch"><code>{'- ' + e.before + '\n+ ' + e.after}</code></pre></div>)}</details>}
           {run.completedAt && <fieldset disabled={busy || blocked || conflict || run.frozen} className="review-resolution"><label htmlFor={'resolution-' + f.id}>{t('Finding resolution')}</label><select id={'resolution-' + f.id} value={resolution?.state ?? ''} onChange={e => edit(f.id, e.target.value, resolution?.explanation ?? '')}>
             <option value="">{t('Not resolved')}</option><option value="Fixed">{t('Fixed')}</option><option value="Disputed">{t('Disputed')}</option><option value="Left">{t('Left unchanged')}</option></select>
             <label htmlFor={'explanation-' + f.id}>{t('Explanation')}</label><textarea id={'explanation-' + f.id} rows={3} maxLength={2000} required={resolution?.state === 'Disputed' || resolution?.state === 'Left'} value={resolution?.explanation ?? ''} onChange={e => edit(f.id, resolution?.state ?? '', e.target.value)} />

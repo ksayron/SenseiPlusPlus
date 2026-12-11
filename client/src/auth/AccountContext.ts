@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 
-import type { Account } from '@sensei/web-contracts'
-export type { Account } from '@sensei/web-contracts'
+import type { Account as SharedAccount } from '@sensei/web-contracts'
+export type Account = SharedAccount & { avatar?: 'robot' | 'mentor' }
 export const AccountContext = createContext<Account | null>(null)
 export function useAccount() {
   const value = useContext(AccountContext)

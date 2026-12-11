@@ -101,6 +101,62 @@ public sealed class OrganizationIntegrationTests(PostgreSqlFixture fixture)
         => await Success(await Change(actor, manager, c, project, $"/members/{employee.Id}", new { role }));
 
     [Fact]
+    public async Task Work_profile_is_owner_only_versioned_and_does_not_change_personal()
+    {
+        const string url = "/api/v1/work/me/profile";
+        await using var h = new Harness(fixture.ConnectionString);
+        var company = await h.Seed("Work profiles");
+        using var manager = await h.Login(company.People[0]);
+        using var employee = await h.Login(company.People[1]);
+        using var personal = h.Factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new("https://localhost"), AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Unauthorized, (await personal.GetAsync(url)).StatusCode);
+        await Csrf(personal);
+        await Success(await personal.PostAsJsonAsync("/api/v1/auth/register", new {
+            email = $"profile-personal-{Guid.NewGuid():N}@example.test", Password, displayName = "Personal Original"
+        }));
+        await Csrf(personal);
+        Assert.Equal(HttpStatusCode.Forbidden, (await personal.GetAsync(url)).StatusCode);
+
+        async Task<HttpResponseMessage> Save(HttpClient client, object body, string? tag = null)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Put, url) { Content = JsonContent.Create(body) };
+            if (tag is not null) request.Headers.TryAddWithoutValidation("If-Match", tag);
+            return await client.SendAsync(request);
+        }
+        using var initial = await employee.GetAsync(url);
+        await Success(initial);
+        var version = initial.Headers.ETag!.ToString();
+        Assert.Equal(JsonValueKind.Null, (await Json(initial)).GetProperty("avatar").ValueKind);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Save(personal, new { displayName = "Blocked", avatar = "mentor" }, version)).StatusCode);
+        Assert.Equal(HttpStatusCode.PreconditionRequired, (await Save(employee, new { displayName = "Employee Edited", avatar = "mentor" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Save(employee, new { displayName = "Employee Edited", avatar = "https://example.test/img" }, version)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Save(employee, new { displayName = "   ", avatar = "mentor" }, version)).StatusCode);
+
+        using var updated = await Save(employee, new {
+            displayName = " Employee Edited ", avatar = "mentor", ownerId = company.People[0].Id, organizationId = Guid.NewGuid()
+        }, version);
+        await Success(updated);
+        var profile = await Json(updated);
+        Assert.Equal("Employee Edited", profile.GetProperty("displayName").GetString());
+        Assert.Equal("mentor", profile.GetProperty("avatar").GetString());
+        Assert.Equal(HttpStatusCode.PreconditionFailed, (await Save(employee, new { displayName = "Stale", avatar = "robot" }, version)).StatusCode);
+        var employeeSession = await employee.GetFromJsonAsync<JsonElement>("/api/v1/auth/me");
+        Assert.Equal("Employee Edited", employeeSession.GetProperty("displayName").GetString());
+        Assert.Equal("mentor", employeeSession.GetProperty("avatar").GetString());
+        Assert.Equal(company.Id, employeeSession.GetProperty("organizationId").GetGuid());
+        var managerProfile = await manager.GetFromJsonAsync<JsonElement>(url);
+        Assert.Equal(company.People[0].DisplayName, managerProfile.GetProperty("displayName").GetString());
+        Assert.Equal(JsonValueKind.Null, managerProfile.GetProperty("avatar").ValueKind);
+        var personalSession = await personal.GetFromJsonAsync<JsonElement>("/api/v1/auth/me");
+        Assert.Equal("Personal Original", personalSession.GetProperty("displayName").GetString());
+        Assert.False(personalSession.TryGetProperty("avatar", out _));
+
+        using var cleared = await Save(employee, new { displayName = "Employee Edited", avatar = (string?)null }, updated.Headers.ETag!.ToString());
+        await Success(cleared);
+        Assert.Equal(JsonValueKind.Null, (await Json(cleared)).GetProperty("avatar").ValueKind);
+    }
+
+    [Fact]
     public async Task Project_review_rules_enforce_authority_preconditions_and_append_only_history()
     {
         await using var h = new Harness(fixture.ConnectionString);

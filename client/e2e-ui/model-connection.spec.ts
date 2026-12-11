@@ -18,6 +18,9 @@ async function setup(page: Page, locale: 'en' | 'ru', manager = true) {
     if (path === '/api/v1/auth/company/recovery') return route.fulfill({ json: { required: false } })
     if (path === '/api/v1/organizations/current') return route.fulfill({ json: { id: 'company', name: 'Example Engineering', isManager: manager } })
     if (path.endsWith('/knowledge-transfer-policy')) return route.fulfill({ json: { enabled: false, versionToken: 'version-1' } })
+    if (path.endsWith('/gitlab/instances') || path.endsWith('/gitlab/pending')) return route.fulfill({ json: [] })
+    if (path.endsWith('/gitlab/connection')) return route.fulfill({ json: { state: 'Disconnected', configured: false, username: '' } })
+    if (path.endsWith('/gitlab/configuration')) return route.fulfill({ json: { enabled: false, clientId: '', hasSecret: false, versionToken: 'gitlab-v1' } })
     if (path.endsWith('/model-connection')) {
       if (request.method() === 'GET') { control.reads++; return control.fail ? route.fulfill({ status: 503, json: { title: 'Unavailable' } }) : route.fulfill({ json: settings }) }
       if (control.conflict) return route.fulfill({ status: 412, json: { code: 'precondition_failed' } })
@@ -38,8 +41,8 @@ async function setup(page: Page, locale: 'en' | 'ru', manager = true) {
 for (const locale of ['en', 'ru'] as const) {
   test(`company manager configures and rotates a key without restoring it to the form (${locale})`, async ({ page }, testInfo) => {
     const { control, settings, errors, text } = await setup(page, locale)
-    await page.goto('/work')
-    await page.getByRole('button', { name: text('Model connection'), exact: true }).click()
+    await page.goto('/work?section=integrations&integration=gitlab')
+    await page.getByRole('link', { name: text('Model connection'), exact: true }).click()
     await expect(page.getByRole('heading', { name: text('Company model connection') })).toBeVisible()
     const key = page.getByLabel(text('Replacement API key'), { exact: true })
     await key.fill('fixture-secret-one')
@@ -62,7 +65,7 @@ for (const locale of ['en', 'ru'] as const) {
 
 test('manager recovers from load and stale-write errors without retaining the submitted key', async ({ page }) => {
   const { control, text } = await setup(page, 'en'); control.fail = true
-  await page.goto('/work'); await page.getByRole('button', { name: text('Model connection'), exact: true }).click()
+  await page.goto('/work?section=integrations&integration=gitlab'); await page.getByRole('link', { name: text('Model connection'), exact: true }).click()
   await expect(page.getByRole('alert')).toHaveText('Could not load the model connection.')
   control.fail = false; await page.getByRole('button', { name: 'Try again', exact: true }).click()
   control.conflict = true
@@ -76,7 +79,7 @@ test('manager recovers from load and stale-write errors without retaining the su
 
 test('project members have no company model settings control or metadata requests', async ({ page }) => {
   const { control } = await setup(page, 'en', false)
-  await page.goto('/work'); await expect(page.getByRole('heading', { name: 'Example Engineering' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Model connection', exact: true })).toHaveCount(0)
+  await page.goto('/work?section=integrations&integration=gitlab'); await expect(page.getByRole('heading', { name: 'Example Engineering' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Model connection', exact: true })).toHaveCount(0)
   expect(control.reads).toBe(0)
 })

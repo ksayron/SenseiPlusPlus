@@ -1,0 +1,13 @@
+.knowledge-changes, .knowledge-change-topics { list-style: none; padding: 0; margin: 0; }
+.knowledge-changes > li { padding: 18px 0; border-bottom: 1px solid var(--border); }
+.knowledge-changes > li:last-child { border-bottom: 0; }
+.knowledge-change-source { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; color: var(--muted-foreground); font-size: .75rem; }
+.knowledge-change-source > span { font-weight: 800; }
+.knowledge-change-title { display: inline-block; margin: 8px 0; font-size: .9375rem; font-weight: 800; overflow-wrap: anywhere; text-underline-offset: 4px; }
+.knowledge-change-topics > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 8px 0; font-size: .875rem; }
+.knowledge-change-topics a { overflow-wrap: anywhere; text-underline-offset: 4px; }
+.knowledge-change-topics strong { font-variant-numeric: tabular-nums; text-align: right; }
+.knowledge-change-topics small { grid-column: 1 / -1; color: var(--muted-foreground); }
+.practice-knowledge-changes { margin-block: 24px; }
+.practice-knowledge-changes h3 { margin-bottom: 8px; }
+@media (max-width: 480px) { .knowledge-change-topics > li { grid-template-columns: minmax(0, 1fr); } .knowledge-change-topics strong { text-align: left; } }

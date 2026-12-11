@@ -1,0 +1,16 @@
+.work-authenticator, .work-authenticator-form, .work-authenticator-codes { display: grid; gap: 10px; }
+.work-authenticator > h3, .work-authenticator p, .work-authenticator-codes h4 { margin: 0; }
+.work-authenticator-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.work-authenticator-status { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.work-authenticator-status[data-enabled=true] svg { color: var(--success-foreground); }
+.work-authenticator-form .field { max-width: 26rem; }
+.work-authenticator-form input, .work-authenticator-form select { min-width: 0; max-width: 100%; }
+.work-authenticator-form input[readonly] { font-family: var(--font-mono, monospace); }
+.work-authenticator-qr { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.work-authenticator-qr svg { display: block; box-sizing: content-box; width: min(190px, 100%); height: auto; border: 1px solid var(--border); }
+.work-authenticator-qr p { max-width: 25ch; }
+.work-authenticator-codes { padding: 12px; background: var(--muted); border: 1px solid var(--border); border-radius: 8px; }
+.work-authenticator-codes > button, .work-authenticator > button { justify-self: start; }
+.work-authenticator-codes ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.work-authenticator-codes code { user-select: all; overflow-wrap: anywhere; }
+

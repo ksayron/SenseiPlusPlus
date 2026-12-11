@@ -1,10 +1,10 @@
+import { Input } from '../components/ui/input'
 import { useEffect } from 'react'
 import { Bookmark, ArrowRight, Search, Folder } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getOwnerId } from '../api'
 import { t, useLocale, number } from '../i18n'
 import { Button } from '../components/ui/button'
-import { Mentor } from '../components/Mentor'
 import { useLoad } from './useLoad'
 import { catalogueTopics, catalogueMaterials } from './catalogue'
 import { conceptName, conceptDescription, conceptSearchText } from './readingLabels'
@@ -59,13 +59,15 @@ export function MaterialLibrary() {
   const tree = materialHierarchy(catalog.data ?? [], visible)
   const sections = tree.children(topicId).filter(topic => tree.forTopic(topic.concept.id, true).length)
   const articles = tree.forTopic(topicId, !!search.trim())
+  const hiddenByFilters=hierarchy.forTopic(topicId,true).length>0 && (!!search.trim() || status!=='all' || selectedLanguage!=='all')
+  const clearFilters=()=>{const next=new URLSearchParams(query);next.delete('search');next.delete('status');next.set('language','all');setQuery(next,{replace:true})}
   const failed = state.error || catalog.error
   const reload = () => { state.reload(); catalog.reload() }
   return <section className="material-library" aria-labelledby="material-library-title">
     {current && <LibraryBreadcrumbs path={tree.path(current.concept.id)} query={query} />}
     <header><h2 id="material-library-title">{current ? conceptName(current.concept) : t('Material library')}</h2>
       {current && conceptDescription(current.concept) && <p className="material-section-description">{conceptDescription(current.concept)}</p>}</header>
-    <div className="material-filters"><label><span><Search size={17} />{t('Search materials')}</span><input type="search" value={search} onChange={event => update('search', event.target.value)} /></label>
+    <div className="material-filters"><label><span><Search size={17} />{t('Search materials')}</span><Input type="search" value={search} onChange={event => update('search', event.target.value)} /></label>
       <label>{t('Content language')}<select value={selectedLanguage} onChange={event => update('language', event.target.value)}><option value="all">{t('All languages')}</option>{languages.map(language => <option key={language} value={language}>{t(language === 'ru' ? 'Russian' : language === 'en' ? 'English' : language)}</option>)}</select></label>
       <label>{t('Reading status')}<select value={status} onChange={event => update('status', event.target.value)}><option value="all">{t('All materials')}</option><option value="started">{t('Reading started')}</option><option value="read">{t('Marked as read')}</option><option value="saved">{t('Bookmarks')}</option></select></label></div>
     {failed ? <p role="alert">{t('Could not load materials.')} <Button variant="ghost" onClick={reload}>{t('Try again')}</Button></p>
@@ -85,7 +87,7 @@ export function MaterialLibrary() {
         {articles.length > 0 && <section className="material-section-articles" aria-labelledby="material-articles-title">
           <h3 id="material-articles-title">{t(search.trim() ? 'Search results' : 'Materials')}</h3><MaterialCards materials={articles} query={query} />
         </section>}
-        {!sections.length && !articles.length && <p>{t(state.data.length ? 'No materials match these filters.' : 'No published materials are available yet.')}</p>}
+        {(!sections.length || !!search.trim()) && !articles.length && <div><p>{t(state.data.length ? 'No materials match these filters.' : 'No published materials are available yet.')}</p>{hiddenByFilters && <Button variant="outline" onClick={clearFilters}>{t('Clear filters')}</Button>}</div>}
       </>}
   </section>
 }
@@ -95,7 +97,7 @@ export function ReadingHome() {
   const state = useMaterials()
   const { started, previous } = readingHomeSections(state.data ?? [], locale)
   return <div className="reading-home">
-    <section className="learning-hero"><Mentor className="learning-mentor" /><h2>{t('Learning materials')}</h2><Link className="primary-button" to="/learn/materials">{t('Open material library')}<ArrowRight size={18} /></Link></section>
+    <section className="professional-reading-header"><h2>{t('Learning materials')}</h2><Link className="primary-button" to="/learn/materials">{t('Open material library')}<ArrowRight size={18} /></Link></section>
     {state.error && <p role="alert">{t('Could not load recent materials.')} <Button variant="ghost" onClick={state.reload}>{t('Try again')}</Button></p>}
     {!state.data && !state.error && <p role="status">{t('Loading materials…')}</p>}
     {started.length > 0 && <section><h2>{t('Continue reading')}</h2><MaterialCards materials={started} /></section>}

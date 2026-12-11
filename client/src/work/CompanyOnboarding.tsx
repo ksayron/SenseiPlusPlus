@@ -78,12 +78,21 @@ export function CompanyInboxPage() {
   const account = useAccount(), state = useLoad(() => request<Invitation[]>('/api/v1/auth/company/invitations', undefined, true), account.id)
   const [delivery, setDelivery] = useState<Recovery>(), [error, setError] = useState(''), [busy, setBusy] = useState(false)
   async function verify() { setBusy(true); setError(''); try { setDelivery(await companySend('/api/v1/auth/company/email', {})) } catch (e) { setError((e as Error).message) } finally { setBusy(false) } }
-  return <CompanyFrame><h1>{t('Company invitations')}</h1><p>{account.email}</p><CompanyNotice error={state.error || error} />
-    {state.data?.length === 0 && <p>{t('No pending invitations.')}</p>}
+  const work = account.accountType === 'Work'
+  return <div className="work-page">
+    <section className="company-section" aria-labelledby="invitation-inbox-heading">
+      <h2 id="invitation-inbox-heading">{t('Invitation inbox')}</h2>
+      <p>{t('Company invitations for {email}', { email: account.email })}</p>
+      {state.error ? <><p role="alert">{t('Could not load company invitations.')}</p><Button variant="secondary" onClick={state.reload}>{t('Try again')}</Button></>
+        : !state.data ? <p role="status">{t('Loading company invitations:')}</p>
+        : state.data.length === 0 && <><p>{t('No pending invitations.')}</p><p>{t('If you expected an invitation, ask the sender to check the email address above.')}</p></>}
+      <CompanyNotice error={error} />
     {state.data?.map(i => <section className="company-section" key={i.id}><h2>{i.company}</h2><p>{t(i.state)}</p><Delivery value={i} />{!i.localActivationUrl && <p>{t('Open the invitation link delivered to your email.')}</p>}</section>)}
+      <Link to={work ? '/work' : '/'}>{t(work ? 'Back to Work' : 'Back to Home')}</Link>
+    </section>
     {account.accountType !== 'Work' && <CompanySection title="Company email verification"><p>{t('A verified email on an Admin-approved company domain joins that company automatically. Private history remains protected.')}</p><Button disabled={busy} onClick={() => void verify()}>{t('Verify company email')}</Button>{delivery && <Delivery value={delivery} />}</CompanySection>}
     <PrivateRecoveryPanel />
-  </CompanyFrame>
+  </div>
 }
 export function CompanyTokenPage({ recovery = false }: { recovery?: boolean }) {
   useLocale()

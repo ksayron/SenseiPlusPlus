@@ -51,6 +51,7 @@ internal sealed class UserAccountConfiguration : IEntityTypeConfiguration<UserAc
         {
             table.HasCheckConstraint("ck_users_id_not_empty", "id <> '00000000-0000-0000-0000-000000000000'::uuid");
             table.HasCheckConstraint("ck_users_version_positive", "version >= 1");
+            table.HasCheckConstraint("ck_users_work_avatar", "work_avatar IS NULL OR (account_type = 'Work' AND work_avatar IN ('robot', 'mentor'))");
             table.HasCheckConstraint("ck_users_account_company", "(account_type = 'Personal' AND organization_id IS NULL) OR (account_type = 'Work' AND organization_id IS NOT NULL)");
         });
         builder.HasKey(user => user.Id).HasName("pk_users");
@@ -61,6 +62,7 @@ internal sealed class UserAccountConfiguration : IEntityTypeConfiguration<UserAc
         builder.Property(user => user.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(user => user.Email).HasColumnName("email").HasMaxLength(320).IsRequired();
         builder.Property(user => user.DisplayName).HasColumnName("display_name").HasMaxLength(200).IsRequired();
+        builder.Property(user => user.WorkAvatar).HasColumnName("work_avatar").HasMaxLength(16);
         builder.Property(user => user.UiLocale).HasColumnName("ui_locale").HasMaxLength(32).IsRequired();
         builder.Property(user => user.AnswerLanguage).HasColumnName("answer_language").HasMaxLength(32).IsRequired();
         builder.Property(user => user.TimeZone).HasColumnName("time_zone").HasMaxLength(100).IsRequired();

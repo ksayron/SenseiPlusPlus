@@ -17,16 +17,17 @@ to its externally reachable origin. Production requires HTTPS. Register exactly
 `<origin>/api/v1/organizations/<company UUID>/gitlab/callback` in the GitLab app.
 The confidential authorization-code flow requests `read_api`, uses PKCE S256,
 one-time state, a browser correlation cookie, the original Work owner and security
-stamp, ten-minute expiry and the connection/configuration version. Start,
-configuration, manual review and disconnect require recent authentication and CSRF.
+stamp, ten-minute expiry and the connection/configuration version.
+Saving configuration requires an authenticated company manager; if the manager has enrolled an authenticator, a fresh factor check is required. Linking, manual review and disconnect still require recent
+authentication. All writes require CSRF protection.
 Callbacks cannot change the signed-in Sensei account or choose a different owner.
 
 `read_api` permits reading the employee's accessible GitLab API resources, beyond
-the registered repositories. Sensei uses it only for identity/email verification,
+the registered repositories. Sensei uses it for stable identity verification (without enumerating private email addresses),
 membership and code permission metadata. No repository source is fetched by this
 integration. It requests neither `api` write scope nor `read_repository` Git scope.
 
-The stable binding is `(organization, https://gitlab.com, provider user ID)` with
+The stable binding is `(organization, configured GitLab instance ID, provider user ID)` with
 one owner per provider identity in a company. A username or email change does not
 create a different identity. A connection retains its claimed provider ID after
 disconnect; assigning a different identity is not silently supported by reconnect.
@@ -36,24 +37,20 @@ Conflicting bindings are rejected, not merged or transferred.
 
 | Case | Result |
 | --- | --- |
-| Signed-in Work user's confirmed corporate email matches an own GitLab email with `confirmed_at`; no conflicting binding | Connected automatically. |
-| GitLab ownership proved, but verified matching email evidence absent | Pending manager review; no repository access. |
+| Signed-in Work owner completes the browser-bound OAuth flow; active GitLab user and immutable numeric ID verified, no conflicting binding | Connected. Username and matching email are not proof and are not required. |
+| Historical pending identity | No access and no automatic migration. Owner may explicitly reconnect the same GitLab ID. |
 | Manager explicitly approves a pending mapping with a reason and current version | Connected; actor, organization, stable identity and reason audited. |
-| Manager rejects a pending mapping | Credentials cleared; reconnect required. |
+| Manager explicitly rejected a historical pending mapping | Credentials cleared. An ordinary reconnect, disconnect or configuration edit does not lift that denial. |
 | Provider identity already belongs to another Work owner in this company | Reject; no account takeover. |
 | OAuth account is blocked/inactive, a callback is replayed, owner/stamp changes or evidence is malformed | Withhold access; replay/invalid callbacks cannot replace credentials. |
 
-Manual review approves an identity already proved by that employee's OAuth flow.
-It cannot assign an arbitrary GitLab ID, borrow another person's credential or
-bypass the external repository ACL. A manager may review their own proved mapping
-with a recorded reason, since the existing company model has one manager.
+The legacy manager review API exists only for historical pending rows; normal new connections have no approval queue. Linking never grants a repository role or repository permission. Conflicting IDs are rejected under a transaction lock and per-instance unique key.
 
 ## Effective repository access
 
-The existing Organizations service still requires an active Work account, the same
-company, direct Sensei project membership, an eligible non-Observer role and a
-repository assignment. Those local checks are not cached by this integration.
-Managers and project leads do not gain repository code access from their role alone.
+Work review/HOTFIX requires an active Work account in the company, a **Lead or Developer** role in the Sensei project, and a company-registered repository linked to that project. When the repository is already pinned to its immutable project ID on the selected, enabled GitLab instance, the employee's own verified GitLab access replaces a duplicate Sensei repository assignment. The manager's access or public visibility does not stand in for the employee's access. Manager-only and Observer roles are not contributors.
+
+A manually linked but **unpinned** repository is not automatically eligible, even with a familiar GitLab URL. Import/verify the provider pin first, or use the pre-existing assigned path and its required external check. Other provider paths retain their existing rules. Merely discovering a GitLab group, project or issue does not create a Sensei project role or change report recipients. Authors, leads and observers retain the original report visibility and redaction rules.
 
 The external adapter requires both:
 
@@ -72,15 +69,15 @@ are insufficient evidence.
 
 All routes below use `/api/v1/organizations/{company}/gitlab`, cookie
 authentication and the persisted Work/company boundary. Non-GET mutations require
-CSRF. `configuration`, `start`, manual review and disconnect require recent sign-in.
+CSRF. An enrolled manager must pass step-up for configuration changes; unenrolled managers do not acquire a new password prompt. Saving unchanged settings preserves existing authorizations. `start`, manual review and disconnect still require recent sign-in.
 
 | Route | Authority and result |
 | --- | --- |
 | GET/PUT `/configuration` | Company manager; reads secret-presence only, updates with strong `If-Match`. The initial virtual configuration has version 1. |
 | POST `/start` | Employee; returns the GitLab authorization redirect and sets the correlation cookie. |
-| GET `/callback` | Same Work owner and browser; consumes one-time state and returns to Settings with a fixed result code. |
+| GET `/callback` | Same Work owner and browser; consumes one-time state. The legacy Settings URL forwards Work users to Work → Integrations → GitLab with the same result code. |
 | GET/DELETE `/connection` | Employee's own connection status or immediate local disconnect with provider-revocation confirmation. |
-| POST `/sync` | Employee; force-checks their assigned non-Observer repositories and returns named permission decisions, timestamps and versions. |
+| POST `/sync` | Employee; force-checks currently eligible linked repositories (enabled GitLab pin or legacy assignment) for their own Lead/Developer projects and returns named permission decisions, timestamps and versions. |
 | GET `/pending` | Company manager; only this company's pending employee identity proofs. |
 | POST `/pending/{owner}` | Company manager; `approve`, required `reason` and observed `version`; no caller-supplied provider identity or tokens. |
 
@@ -94,6 +91,27 @@ a validated project path, never a fetched URL. The first successful project iden
 is pinned to the registered repository; a different project at the same path is
 denied. Namespace/path migration and re-registration are separate administrative
 work, not automatic identity replacement.
+
+## Manager repository import
+
+In Work → Integrations → GitLab, a company manager with a connected GitLab
+identity can choose **Import from GitLab** to preview active GitLab group
+repositories using the existing `read_api` authorization. The same page
+contains the connection, permission refresh, and manual repository registry.
+The preview groups the manager's GitLab project memberships by namespace; it
+excludes personal and archived projects, omits groups without matching repositories,
+and never fetches repository source.
+The manager maps selected repositories to existing Sensei projects and confirms
+the import. Nothing is imported merely by connecting an account.
+
+GET and POST `/repository-import` accept the configured instance ID. The server
+rechecks the selected provider project IDs and organization destinations when
+importing, registers and links them in one transaction, and pins each to the
+GitLab instance and numeric project ID. Repeating the same import reuses the
+same registrations and links. Ambiguous or changed identities fail without
+overwriting existing registrations. This does not import users, create
+assignments, or change any GitLab permissions. Each developer must still
+connect their own identity and pass the existing repository access check.
 
 ## Five-minute reuse and errors
 
@@ -112,8 +130,8 @@ extend a grant's deadline. Unknown results have no usable lifetime.
 | Local disconnect, company configuration change or Work restriction | Stop local access immediately. |
 
 A GitLab membership revocation can take up to five minutes to affect Sensei.
-Synchronization can force a check before expiry. It never lists or imports a user's
-unregistered repositories. A known failure from a forced check does not preserve an
+Synchronization can force a check before expiry. It checks only repositories linked to the employee’s eligible Sensei projects (provider-managed or explicitly assigned);
+manager repository discovery and import are a separate operation. A known failure from a forced check does not preserve an
 older grant. Decision, check/expiry timestamps, reason code and sync version are
 stored without source content or provider response bodies.
 
@@ -129,7 +147,7 @@ employee to GitLab's Authorized applications.
 
 ## Validation and live setup
 
-Automated provider fixtures must cover OAuth/identity conflicts, pending/manual
+Automated provider fixtures cover explicit OAuth without matching email, identity conflicts, legacy pending/rejected
 mapping, direct/inherited membership, public access, expiry/outage boundaries,
 revoked credentials, token rotation and company isolation. UI checks cover both
 languages, narrow/desktop layouts, connection errors and manager review.
@@ -217,11 +235,18 @@ the [coursework delivery checklist](../uni/coursework-delivery-checklist.md#defe
 Deferral does not establish a pass or complete the remaining acceptance scope;
 PR review/merge remains a separate decision.
 
+## Discovery in Work
+
+Work lists assigned Sensei projects separately from additional projects visible through the signed-in employee's GitLab identity. Opening a GitLab-only project shows authorized GitLab repository links, not team members, review rules or reports. These links do not assign a Sensei role, grant repository access, or change which reports the agent can submit or read.
+
+A manager can selectively import repositories, or explicitly map an entire GitLab group to a product in **Work → Integrations → GitLab**. Selective imports discover only already-linked repositories pinned to immutable GitLab project IDs. Whole-group mapping also covers future visible repositories in that exact namespace, pinned to the provider group ID, path and instance; it does not recursively opt in subgroups. Removing the group mapping does not remove individual repository links.
+
+The discovery endpoint rechecks the employee's own connected identity, active effective membership (including inherited membership) and code-download permission. A pending identity, unpinned legacy remote, similarly named project, or GitHub mirror does not confer GitLab discovery. Discovery examines at most four connected instances and thirty repositories per request; provider deadlines and these bounds may produce an incomplete list; refreshed results replace stale ones. Discovery cannot approve identities or grant access.
+
 ## Official API references
 
 - [Authorization code, PKCE, refresh rotation and revocation](https://docs.gitlab.com/api/oauth2/)
 - [Read API and OAuth scopes](https://docs.gitlab.com/integration/oauth_provider/)
-- [Own confirmed email addresses](https://docs.gitlab.com/api/user_email_addresses/)
 - [Effective project membership](https://docs.gitlab.com/api/project_members/)
 - [GraphQL token scopes](https://docs.gitlab.com/api/graphql/)
 - [Effective code-download capability](https://docs.gitlab.com/api/graphql/reference/objects/#projectpermissions)

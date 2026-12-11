@@ -28,8 +28,7 @@ public static class GitLabEndpoints
         {
             var version = await s.Configure(c.OwnerId(), company, input, HttpContract.RequireVersion(c.Request), ct, instance ?? Guid.Empty);
             return HttpContract.OkVersioned(c.Response, new { VersionToken = HttpContract.VersionToken(version) }, version);
-        })
-            .RequireAuthorization(AuthenticationSetup.RecentPolicy).WithName("ConfigureGitLab");
+        }).RequireAuthorization("WorkFactorWhenEnrolled").WithName("ConfigureGitLab");
         g.MapGet("/connection", async (Guid company, Guid? instance, HttpContext c, GitLabService s, CancellationToken ct) => Results.Ok(await s.Status(c.OwnerId(), company, ct, instance ?? Guid.Empty))).WithName("GetGitLabConnection").Produces<GitLabConnectionView>();
         g.MapPost("/start", async (Guid company, Guid? instance, HttpContext c, GitLabService s, CancellationToken ct) =>
         {
@@ -51,6 +50,19 @@ public static class GitLabEndpoints
             .RequireAuthorization(AuthenticationSetup.RecentPolicy).WithName("DisconnectGitLab");
         g.MapPost("/sync", async (Guid company, HttpContext c, GitLabService s, CancellationToken ct) => Results.Ok(await s.Synchronize(c.OwnerId(), company, ct)))
             .RequireRateLimiting("LocalAuthentication").WithName("SynchronizeGitLabPermissions").Produces<GitLabPermissionView[]>();
+        g.MapGet("/project-discovery", async (Guid company, HttpContext c, GitLabService s, CancellationToken ct) =>
+        {
+            c.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(await s.DiscoverProjects(c.OwnerId(), company, ct));
+        }).RequireRateLimiting("LocalAuthentication").WithName("DiscoverGitLabProjects").Produces<GitLabProjectDiscovery>();
+        g.MapGet("/repository-import", async (Guid company, Guid? instance, HttpContext c, GitLabService s, CancellationToken ct) =>
+        {
+            c.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(await s.DiscoverRepositories(c.OwnerId(), company, instance ?? Guid.Empty, ct));
+        }).RequireRateLimiting("LocalAuthentication").WithName("DiscoverGitLabRepositories").Produces<GitLabImportCatalog>();
+        g.MapPost("/repository-import", async (Guid company, Guid? instance, GitLabImportInput input, HttpContext c, GitLabService s, CancellationToken ct) =>
+            Results.Ok(await s.ImportRepositories(c.OwnerId(), company, instance ?? Guid.Empty, input, ct)))
+            .RequireRateLimiting("LocalAuthentication").WithName("ImportGitLabRepositories").Produces<GitLabImportResult>();
         g.MapGet("/pending", async (Guid company, Guid? instance, HttpContext c, GitLabService s, CancellationToken ct) => Results.Ok(await s.Pending(c.OwnerId(), company, ct, instance ?? Guid.Empty))).WithName("ListPendingGitLabMappings").Produces<GitLabPendingView[]>();
         g.MapPost("/pending/{owner:guid}", async (Guid company, Guid? instance, Guid owner, GitLabReviewInput input, HttpContext c, GitLabService s, CancellationToken ct) =>
         { await s.Review(c.OwnerId(), company, owner, input, ct, instance ?? Guid.Empty); return Results.NoContent(); }).RequireAuthorization(AuthenticationSetup.RecentPolicy).WithName("ReviewGitLabMapping");

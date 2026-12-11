@@ -56,6 +56,31 @@ public sealed class GitLabRepositoryIdentity
     public long ProviderProjectId { get; set; }
 }
 
+public sealed class GitLabGroupMapping
+{
+    public Guid OrganizationId { get; set; }
+    public Guid InstanceId { get; set; }
+    public long ProviderGroupId { get; set; }
+    public string GroupPath { get; set; } = "";
+    public string Origin { get; set; } = "";
+    public Guid ProjectId { get; set; }
+}
+
+internal sealed class GitLabGroupMappingConfiguration : IEntityTypeConfiguration<GitLabGroupMapping>
+{
+    public void Configure(EntityTypeBuilder<GitLabGroupMapping> b)
+    {
+        b.ToTable("gitlab_group_mappings", "organizations");
+        b.HasKey(x => new { x.OrganizationId, x.InstanceId, x.GroupPath });
+        b.HasIndex(x => new { x.OrganizationId, x.InstanceId, x.ProviderGroupId }).IsUnique();
+        b.Property(x => x.GroupPath).HasMaxLength(1024);
+        b.Property(x => x.Origin).HasMaxLength(256);
+        b.HasOne<GitLabConfiguration>().WithMany().HasForeignKey(x => new { x.OrganizationId, x.InstanceId }).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<ProductProject>().WithMany().HasForeignKey(x => new { x.OrganizationId, x.ProjectId })
+            .HasPrincipalKey(x => new { x.OrganizationId, x.Id }).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 public sealed class GitLabPermission
 {
     public Guid InstanceId { get; set; }

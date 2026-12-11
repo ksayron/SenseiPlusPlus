@@ -64,10 +64,15 @@ public sealed partial class GitLabService(SenseiDbContext db, TransactionRunner 
         if (!creating && row.Instance != origin) throw Error("instance_immutable", 400);
         if (instanceId == Guid.Empty && origin != GitLabApi.Origin) throw Error("default_instance_immutable", 400);
         if (await db.Set<GitLabConfiguration>().AnyAsync(x => x.OrganizationId == company && x.InstanceId != instanceId && x.Instance == origin, ct)) throw Error("instance_already_configured", 400);
+        var clientId = input.ClientId.Trim();
+        var replaceSecret = !string.IsNullOrWhiteSpace(input.ClientSecret);
+        if (!creating && row.Enabled == input.Enabled && row.ClientId == clientId && !replaceSecret)
+            return row.Version;
+
         row.Instance = origin;
-        if (!string.IsNullOrWhiteSpace(input.ClientSecret)) row.ProtectedSecret = Protector(company, Guid.Empty, "client", instanceId).Protect(input.ClientSecret);
-        if (input.Enabled && (string.IsNullOrWhiteSpace(input.ClientId) || row.ProtectedSecret.Length == 0 || Callback(company) is null)) throw Error("configuration_required", 400);
-        row.Enabled = input.Enabled; row.ClientId = input.ClientId.Trim(); row.Version++;
+        if (replaceSecret) row.ProtectedSecret = Protector(company, Guid.Empty, "client", instanceId).Protect(input.ClientSecret!);
+        if (input.Enabled && (clientId.Length == 0 || row.ProtectedSecret.Length == 0 || Callback(company) is null)) throw Error("configuration_required", 400);
+        row.Enabled = input.Enabled; row.ClientId = clientId; row.Version++;
         foreach (var connection in await db.Set<GitLabConnection>().Where(x => x.OrganizationId == company && x.InstanceId == instanceId).ToArrayAsync(ct))
             Disable(connection, "configuration_changed");
         await audit.Record("GitLabConfigurationChanged", "Organization", company, row.Instance, $"enabled={row.Enabled}; version={row.Version}", ct);
@@ -103,6 +108,7 @@ public sealed partial class GitLabService(SenseiDbContext db, TransactionRunner 
         var callback = Callback(company) ?? throw Error("configuration_required", 400);
         var login = await db.Set<LoginAccount>().AsNoTracking().SingleAsync(x => x.Id == owner, ct);
         var row = await db.Set<GitLabConnection>().SingleOrDefaultAsync(x => x.OrganizationId == company && x.InstanceId == instanceId && x.OwnerId == owner, ct);
+        if (row is not null && MappingRejected(row)) throw Error("mapping_rejected", 403);
         if (row is null) { row = new() { OrganizationId = company, InstanceId = instanceId, OwnerId = owner }; db.Add(row); }
         row.Instance = settings.Instance;
         row.Version++; // Invalidates older callbacks and grants before replacing credentials.
@@ -116,7 +122,7 @@ public sealed partial class GitLabService(SenseiDbContext db, TransactionRunner 
 
     public Task<string> Complete(Guid owner, Guid company, string state, string? binding, string? code, string? providerError, CancellationToken ct) => Run(company, async () =>
     {
-        var work = await Work(owner, company, ct);
+        await Work(owner, company, ct);
         if (state.Length != 43 || binding?.Length != 43) return "callback_invalid";
         var flow = await db.Set<GitLabFlow>().SingleOrDefaultAsync(x => x.Id == state && x.OrganizationId == company && x.OwnerId == owner, ct);
         if (flow is null || flow.ConsumedAt is not null || flow.ExpiresAt <= Now ||
@@ -135,18 +141,19 @@ public sealed partial class GitLabService(SenseiDbContext db, TransactionRunner 
             var tokens = await api.Token(settings.ClientId, Protector(company, Guid.Empty, "client", instanceId).Unprotect(settings.ProtectedSecret),
                 new() { ["grant_type"] = "authorization_code", ["code"] = code, ["redirect_uri"] = Callback(company)!, ["code_verifier"] = Protector(company, owner, "flow", instanceId).Unprotect(flow.ProtectedVerifier) }, ct);
             var identity = await api.Identity(tokens.AccessToken, ct);
-            if (!identity.Active) return "identity_inactive";
+            if (!identity.Active || identity.Id <= 0) return "identity_inactive";
+            if (MappingRejected(row)) return "mapping_rejected";
             if (row.ProviderUserId is { } previous && previous != identity.Id || await db.Set<GitLabConnection>().AnyAsync(x => x.OrganizationId == company && x.InstanceId == instanceId && x.ProviderUserId == identity.Id && x.OwnerId != owner, ct))
                 return "identity_conflict";
             row.ProviderUserId = identity.Id; row.Username = identity.Username;
-            row.CorporateEmailMatched = login.EmailConfirmed && identity.ConfirmedEmails.Any(x => string.Equals(x, work.Email, StringComparison.OrdinalIgnoreCase));
-            // Reauthorization cannot silently bypass a required identity review.
-            var approved = row.State == "Connected" || row.CorporateEmailMatched;
-            row.State = approved ? "Connected" : "PendingReview";
+            row.CorporateEmailMatched = false; // Legacy display metadata; new OAuth links do not read private addresses.
+            // This browser-bound OAuth exchange proves control of both accounts. A verified GitLab
+            // ID, not a mutable name or an email match, identifies this owner's provider account.
+            row.State = "Connected";
             row.ProtectedTokens = Protector(company, owner, "tokens", instanceId).Protect(JsonSerializer.Serialize(tokens));
             row.TokenExpiresAt = tokens.ExpiresAt; row.ConnectedAt = Now; row.LastError = ""; row.Version++;
             await audit.Record("GitLabAccountConnected", "Organization", company, row.Instance, $"owner={owner}; providerUser={identity.Id}; mapping={row.State}", ct);
-            return approved ? "connected" : "pending_review";
+            return "connected";
         }
         catch (Exception ex) when (RemoteFailure(ex, ct)) { row.LastError = FailureCode(ex); return row.LastError; }
     }, ct);
@@ -184,12 +191,17 @@ public sealed partial class GitLabService(SenseiDbContext db, TransactionRunner 
                 revoked = await api.Revoke(settings.ClientId, Protector(company, Guid.Empty, "client", instanceId).Unprotect(settings.ProtectedSecret), Tokens(row).AccessToken, ct);
         }
         catch (Exception ex) when (RemoteFailure(ex, ct)) { revoked = false; }
-        Disable(row, revoked ? "" : "revocation_unconfirmed"); row.State = "Disconnected";
+        Disable(row, revoked ? "" : "revocation_unconfirmed"); if (!MappingRejected(row)) row.State = "Disconnected";
         await audit.Record("GitLabAccountDisconnected", "Organization", company, row.Instance, $"owner={owner}; providerRevocationConfirmed={revoked}", ct);
         return revoked;
     }, ct);
+    private static bool MappingRejected(GitLabConnection row) => row.LastError == "mapping_rejected" || row.State == "Rejected";
     private void Disable(GitLabConnection row, string error)
-    { row.State = "ReconnectRequired"; row.ProtectedTokens = ""; row.TokenExpiresAt = null; row.LastError = error; row.Version++; }
+    {
+        var rejected = error == "mapping_rejected" || MappingRejected(row);
+        row.State = rejected ? "Rejected" : "ReconnectRequired"; row.ProtectedTokens = ""; row.TokenExpiresAt = null;
+        row.LastError = rejected ? "mapping_rejected" : error; row.Version++;
+    }
     private GitLabTokens Tokens(GitLabConnection row) => JsonSerializer.Deserialize<GitLabTokens>(Protector(row.OrganizationId, row.OwnerId, "tokens", row.InstanceId).Unprotect(row.ProtectedTokens))!;
     private static bool RemoteFailure(Exception ex, CancellationToken ct) => ex is GitLabRemoteException or HttpRequestException or JsonException or CryptographicException or KeyNotFoundException or InvalidOperationException or FormatException || ex is OperationCanceledException && !ct.IsCancellationRequested;
     private static string FailureCode(Exception ex) => ex is GitLabRemoteException remote ? remote.Code : "provider_unavailable";
@@ -199,6 +211,20 @@ public sealed partial class GitLabService(SenseiDbContext db, TransactionRunner 
         if (remote is null) return null;
         var candidates = configurations.Where(x => GitLabApi.RepositoryPath(remote, x.Instance) is not null).OrderByDescending(x => x.Instance.Length).ToArray();
         return remote.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? candidates.FirstOrDefault() : candidates.Length == 1 ? candidates[0] : null;
+    }
+
+    // Presence of an enabled configuration alone never creates a repository grant.
+    internal async Task<IReadOnlySet<Guid>> Managed(Guid company, IReadOnlyCollection<Guid> candidates, CancellationToken ct)
+    {
+        if (candidates.Count == 0) return new HashSet<Guid>();
+        var ids = candidates.ToArray();
+        var pins = await (from pin in db.Set<GitLabRepositoryIdentity>().AsNoTracking()
+            join r in db.Set<RegisteredRepository>().AsNoTracking() on pin.RepositoryId equals r.Id
+            where pin.OrganizationId == company && r.OrganizationId == company && ids.Contains(r.Id) && pin.ProviderProjectId > 0
+            select new { r.Id, r.Remote, pin.InstanceId }).ToArrayAsync(ct);
+        if (pins.Length == 0) return new HashSet<Guid>();
+        var settings = await db.Set<GitLabConfiguration>().AsNoTracking().Where(x => x.OrganizationId == company && x.Enabled).ToArrayAsync(ct);
+        return pins.Where(x => SelectConfiguration(settings, x.Remote)?.InstanceId == x.InstanceId).Select(x => x.Id).ToHashSet();
     }
 
     public Task<ExternalRepositoryDecision> Permission(Guid company, Guid owner, Guid repository, bool force, CancellationToken ct) => Run(company, async () =>
@@ -233,7 +259,7 @@ public sealed partial class GitLabService(SenseiDbContext db, TransactionRunner 
             }
             var capability = await api.Capability(tokens.AccessToken, path, connection.ProviderUserId.Value, ct);
             var identity = await db.Set<GitLabRepositoryIdentity>().SingleOrDefaultAsync(x => x.OrganizationId == company && x.RepositoryId == repository, ct);
-            var remoteMatches = capability.Member && capability.DownloadCode && capability.Active && await api.RemoteMatches(capability.ProjectId, registered.Remote, tokens.AccessToken, ct);
+            var remoteMatches = capability.Member && capability.DownloadCode && capability.Active && capability.UserId == connection.ProviderUserId && await api.RemoteMatches(capability.ProjectId, registered.Remote, tokens.AccessToken, ct);
             if (identity is null && remoteMatches) db.Add(new GitLabRepositoryIdentity { OrganizationId = company, RepositoryId = repository, InstanceId = settings.InstanceId, ProviderProjectId = capability.ProjectId });
             decision = remoteMatches && (identity is null || identity.InstanceId == settings.InstanceId && identity.ProviderProjectId == capability.ProjectId) && capability.Member && capability.DownloadCode && capability.Active && capability.UserId == connection.ProviderUserId
                 ? ExternalRepositoryDecision.Allowed : ExternalRepositoryDecision.Denied;
@@ -285,9 +311,13 @@ public sealed partial class GitLabService(SenseiDbContext db, TransactionRunner 
     public async Task<GitLabPermissionView[]> Synchronize(Guid owner, Guid company, CancellationToken ct)
     {
         await Work(owner, company, ct);
-        var ids = await (from assignment in db.Set<RepositoryAssignment>() join member in db.Set<ProjectMembership>() on
-                new { assignment.ProjectId, assignment.OwnerId } equals new { member.ProjectId, member.OwnerId }
-            where assignment.OrganizationId == company && assignment.OwnerId == owner && member.Role != ProjectRole.Observer select assignment.RepositoryId).Distinct().ToArrayAsync(ct);
+        var candidates = await (from link in db.Set<ProjectRepository>()
+            join member in db.Set<ProjectMembership>() on link.ProjectId equals member.ProjectId
+            where link.OrganizationId == company && member.OwnerId == owner && (member.Role == ProjectRole.Lead || member.Role == ProjectRole.Developer)
+            select new { link.RepositoryId, Assigned = db.Set<RepositoryAssignment>().Any(a => a.OrganizationId == company &&
+                a.ProjectId == link.ProjectId && a.RepositoryId == link.RepositoryId && a.OwnerId == owner) }).ToArrayAsync(ct);
+        var managed = await Managed(company, candidates.Select(x => x.RepositoryId).Distinct().ToArray(), ct);
+        var ids = candidates.Where(x => x.Assigned || managed.Contains(x.RepositoryId)).Select(x => x.RepositoryId).Distinct().ToArray();
         foreach (var id in ids) await Permission(company, owner, id, true, ct);
         return await (from permission in db.Set<GitLabPermission>().AsNoTracking() join repository in db.Set<RegisteredRepository>() on permission.RepositoryId equals repository.Id
             where permission.OrganizationId == company && permission.OwnerId == owner && ids.Contains(permission.RepositoryId)
@@ -299,6 +329,11 @@ public sealed partial class GitLabService(SenseiDbContext db, TransactionRunner 
 // by a subsequent denied project assignment. Never resolves another employee's token.
 public sealed class GitLabRepositoryPermissions(IServiceScopeFactory scopes) : IExternalRepositoryPermissions
 {
+    public async Task<IReadOnlySet<Guid>> ManagedAsync(Guid organization, IReadOnlyCollection<Guid> candidates, CancellationToken ct)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<GitLabService>().Managed(organization, candidates, ct);
+    }
     public async Task<ExternalRepositoryPermission> InspectAsync(Guid organization, Guid owner, Guid repository, CancellationToken ct)
     {
         await using var scope = scopes.CreateAsyncScope();

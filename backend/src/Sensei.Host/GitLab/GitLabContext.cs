@@ -17,6 +17,40 @@ public sealed partial class GitLabService
         return (await db.Set<GitLabConfiguration>().AsNoTracking().Where(x => x.OrganizationId == company && (!enabledOnly || x.Enabled)).OrderBy(x => x.Instance).ToArrayAsync(ct))
             .Select(x => new ExternalContextProvider("gitlab", x.InstanceId, x.Instance, GitLabContextProvider.Kinds)).ToArray();
     }
+    public async Task<GitLabIssueChoice[]> IssueChoices(Guid owner, Guid company, Guid repository, string remote, bool mine, int page, CancellationToken ct)
+    {
+        if (page is < 1 or > 1000) throw new ArgumentException("invalid_issue_page");
+        var pins = await db.Set<GitLabRepositoryIdentity>().AsNoTracking().Where(p => p.OrganizationId == company && p.RepositoryId == repository).Take(2).ToArrayAsync(ct);
+        if (pins.Length != 1) return [];
+        var pin = pins[0];
+        try
+        {
+            return await WithToken(owner, company, pin.InstanceId, async (client, token) =>
+            {
+                var path = GitLabApi.RepositoryPath(remote, client.Instance);
+                if (path is null) return Array.Empty<GitLabIssueChoice>();
+                var prefix = "/api/v4/projects/" + pin.ProviderProjectId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                using var project = await client.Get(prefix, token, ct);
+                var metadata = project.RootElement;
+                if (metadata.GetProperty("id").GetInt64() != pin.ProviderProjectId || !string.Equals(metadata.GetProperty("path_with_namespace").GetString(), path, StringComparison.Ordinal))
+                    return Array.Empty<GitLabIssueChoice>();
+                var scope = mine ? "assigned_to_me" : "all";
+                using var issues = await client.Get($"{prefix}/issues?state=opened&scope={scope}&order_by=updated_at&sort=desc&per_page=25&page={page}", token, ct);
+                return issues.RootElement.EnumerateArray().Take(25).Where(i => i.GetProperty("project_id").GetInt64() == pin.ProviderProjectId &&
+                    i.GetProperty("iid").GetInt64() > 0 && i.GetProperty("state").GetString()=="opened").Select(i =>
+                {
+                    var iid = i.GetProperty("iid").GetInt64();
+                    var title = i.GetProperty("title").GetString() ?? "";
+                    return new GitLabIssueChoice(iid, title[..Math.Min(title.Length, 400)], client.Instance + "/" + path + "/-/issues/" + iid, pin.InstanceId);
+                }).ToArray();
+            }, ct);
+        }
+        catch (GitLabRemoteException e)
+        {
+            var code = e.Code == "permission_denied" ? "denied" : e.Code is "connection_required" or "reconnect_required" or "configuration_required" ? "connectionrequired" : "unavailable";
+            throw new Sensei.BuildingBlocks.Api.ApiContractException("external_context_" + code, 409, "Issue list unavailable", code);
+        }
+    }
     internal async Task<T> WithToken<T>(Guid owner, Guid company, Guid instance, Func<GitLabApi, string, Task<T>> action, CancellationToken ct)
     {
         // Commit rotated tokens before a later resource denial or caller transaction can roll them back.
@@ -136,7 +170,7 @@ public sealed class GitLabContextProvider(IServiceScopeFactory scopes, TimeProvi
             var project = Uri.UnescapeDataString(relative[..marker]);
             var tail = relative[(marker + 3)..]; var slash = tail.IndexOf('/');
             if (slash < 1) throw new ArgumentException("invalid_external_context_url");
-            var kind = tail[..slash] switch { "issues" => "issue", "merge_requests" => "merge_request", "wikis" => "wiki", "blob" => "document", _ => throw new ArgumentException("unsupported_external_context_url") };
+            var kind = tail[..slash] switch { "issues" or "work_items" => "issue", "merge_requests" => "merge_request", "wikis" => "wiki", "blob" => "document", _ => throw new ArgumentException("unsupported_external_context_url") };
             var id = Uri.UnescapeDataString(tail[(slash + 1)..]);
             using var metadata = await api.Get("/api/v4/projects/" + Escape(project), token, ct);
             var container = metadata.RootElement.GetProperty("id").GetInt64().ToString(System.Globalization.CultureInfo.InvariantCulture);

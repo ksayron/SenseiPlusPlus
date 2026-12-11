@@ -48,24 +48,24 @@ public sealed partial class WorkReportIntegrationTests(PostgreSqlFixture fixture
         }
     }
     private const string Password = "Report-Test-Password1!";
-    private static WorkReportSubmission Payload(Guid company, Guid project, Guid repository)
+    internal static WorkReportSubmission Payload(Guid company, Guid project, Guid repository)
     {
         var id = Guid.NewGuid();
         return new(id, 1, company, project, repository, id, 4, new string('a', 64), new("Message retries", "Added duplicate detection and recovery for message processing."),
             "fixture-model", true, false, DateTimeOffset.UtcNow,
             [new("q1", [Guid.NewGuid()], "How is duplicate processing prevented?", "Store a stable operation identity before applying the change.", .5, "The identity is correct; explain atomicity too.", "Identify the atomicity boundary.")]);
     }
-    private static async Task<HttpClient> Login(Factory f, UserAccount user)
+    private static async Task<HttpClient> Login(SenseiWebApplicationFactory f, UserAccount user, string password=Password)
     {
         var client = f.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new("https://localhost"), AllowAutoRedirect = false });
         var csrf = await client.GetFromJsonAsync<JsonElement>("/api/v1/auth/csrf");
         client.DefaultRequestHeaders.Add("X-CSRF-Token", csrf.GetProperty("token").GetString());
-        var response = await client.PostAsJsonAsync("/api/v1/auth/login", new { user.Email, Password });
+        var response = await client.PostAsJsonAsync("/api/v1/auth/login", new { user.Email, password });
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync()); return client;
     }
-    private static async Task<HttpClient> Agent(Factory factory, UserAccount account, bool reports)
+    internal static async Task<HttpClient> Agent(SenseiWebApplicationFactory factory, UserAccount account, bool reports, string password=Password)
     {
-        using var browser = await Login(factory, account);
+        using var browser = await Login(factory, account,password);
         var csrf = await browser.GetFromJsonAsync<JsonElement>("/api/v1/auth/csrf");
         browser.DefaultRequestHeaders.Remove("X-CSRF-Token"); browser.DefaultRequestHeaders.Add("X-CSRF-Token", csrf.GetProperty("token").GetString());
         var verifier = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));

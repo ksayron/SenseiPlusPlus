@@ -1,0 +1,11 @@
+.language-picker { display: inline-flex; align-items: center; gap: .375rem; color: var(--foreground); flex-shrink: 0; }
+.language-picker select { font: inherit; font-size: .875rem; color: inherit; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-control); min-height: 2.75rem; padding: .375rem .5rem; max-width: 100%; cursor: pointer; }
+.language-picker select:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.page-language { display: flex; justify-content: flex-end; margin-bottom: 1rem; }
+.auth-header { flex-wrap: wrap; }
+.auth-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+html[lang="ru"] { --font-ui: 'Segoe UI', sans-serif; --font-sans: 'Segoe UI', sans-serif; }
+html[lang="ru"] button { white-space: normal; height: auto; min-height: var(--control-height); }
+html[lang="ru"] .topbar-actions { flex-wrap: wrap; }
+html[lang="ru"] .rd-topbar { flex-wrap: wrap; gap: 1rem; }
+.panel-header > div > span { flex-shrink: 0; white-space: nowrap; }

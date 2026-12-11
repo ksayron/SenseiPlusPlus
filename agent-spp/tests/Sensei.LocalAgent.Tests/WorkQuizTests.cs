@@ -239,6 +239,25 @@ public sealed partial class WorkQuizTests
         await Assert.ThrowsAsync<AgentException>(() => reviews.RequireReady(run.Id, default));
         Assert.Null(h.Network.SentWork);
     }
+    [Theory]
+    [InlineData("work_model_connection_refused")]
+    [InlineData("work_model_response_timeout")]
+    [InlineData("work_model_invalid_output")]
+    [InlineData("work_model_empty_output")]
+    public async Task No_usable_model_reply_fails_closed_and_preserves_original_binding(string code)
+    {
+        using var h = new Harness();
+        var preview = await h.Service.Preview(h.Fixture.RepositoryRoot, default);
+        var reviews = new CodeReviewService(h.Fixture.Store, h.Session, h.Service);
+        var original = await reviews.Start(preview.Root, preview.Fingerprint, new(h.Network.Project, h.Network.Repository, 1), preview.Review, default);
+        h.Network.ReviewResult = _ => throw new WorkModelException(code);
+        await Assert.ThrowsAsync<WorkModelException>(() => reviews.Run(original.Id, original.Revision, false, default));
+        var failed = reviews.Get(original.Id);
+        Assert.Equal("Failed", failed.State); Assert.Equal(code, failed.Error); Assert.Null(failed.CompletedAt); Assert.Null(failed.QuizId);
+        Assert.Equal(original.Source.Fingerprint, failed.Source.Fingerprint); Assert.Equal(original.Binding.Repository, failed.Binding.Repository);
+        await Assert.ThrowsAsync<AgentException>(() => reviews.RequireReady(failed.Id, default));
+        Assert.Equal(1, h.Network.Calls); Assert.Null(h.Network.SentWork);
+    }
     [Fact]
     public async Task Invalid_review_is_saved_as_incomplete_and_changed_stage_cannot_continue()
     {

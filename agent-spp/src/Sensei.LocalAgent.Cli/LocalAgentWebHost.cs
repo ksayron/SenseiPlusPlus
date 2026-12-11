@@ -99,7 +99,7 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
         {
             var request = await JsonSerializer.DeserializeAsync<Query>(context.Request.Body, Wire, context.RequestAborted) ?? throw new AgentException("invalid_request");
             var readMethod = request.Method.StartsWith("work.", StringComparison.Ordinal) ? request.Method[5..] : request.Method;
-            if (readMethod is not ("context.saved" or "context.providers" or "context.check" or "review.list" or "review.progress" or "review.get" or "hotfix.list" or "hotfix.get" or "report.get" or "state" or "quiz.settings" or "quiz.preview" or "quiz.inspect" or "quiz.list" or "quiz.get")) throw new AgentException("invalid_request");
+            if (readMethod is not ("context.issues" or "context.saved" or "context.providers" or "context.check" or "review.list" or "review.progress" or "review.get" or "hotfix.list" or "hotfix.get" or "report.get" or "state" or "quiz.settings" or "quiz.preview" or "quiz.inspect" or "quiz.list" or "quiz.get")) throw new AgentException("invalid_request");
             await context.Response.WriteAsJsonAsync(await dispatcher.Dispatch(request.Method, request.Params, context.RequestAborted), Wire);
         });
         app.MapPost("/api/v1/operations", async (HttpContext context) =>

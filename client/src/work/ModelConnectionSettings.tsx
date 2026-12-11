@@ -1,3 +1,5 @@
+import { Badge } from '../components/ui/badge'
+import { TaskDialog, feedback, enRu, feedbackError } from './ConsoleFeedbackV2'
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiError, request } from '../api'
 import { useLoad } from '../learning/useLoad'
@@ -26,7 +28,7 @@ export function ModelConnectionSettings({ company }: { company: string }) {
   const base = `/api/v1/organizations/${company}/model-connection`
   const state = useLoad(() => request<Configuration>(base, undefined, true), base)
   const secret = useRef<HTMLInputElement>(null)
-  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [open, setOpen] = useState(false)
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -35,15 +37,19 @@ export function ModelConnectionSettings({ company }: { company: string }) {
     const key = secret.current?.value || null
     // Do not retain the key in React state or leave it in the DOM after submission.
     if (secret.current) secret.current.value = ''
-    setBusy(true); setError(''); setNotice('')
+    setBusy(true); setError('')
     try {
       await companySend<Configuration>(base, { endpoint: fields.get('endpoint'), model: fields.get('model'), enabled: fields.has('enabled'), apiKey: key }, state.data.versionToken, 'PUT')
-      state.reload(); setNotice('Company model connection saved.')
-    } catch (e) { setError(failure(e)) } finally { setBusy(false) }
+      state.reload(); setOpen(false); feedback(t('Company model connection saved.'))
+    } catch (e) { const detail=failure(e); setError(detail); feedbackError(t(detail)) } finally { setBusy(false) }
   }
 
   return <CompanySection title="Company model connection">
     {state.error ? <><p role="alert">{t('Could not load the model connection.')}</p><Button onClick={state.reload}>{t('Try again')}</Button></> : !state.data ? <p role="status">{t('Loading model connection…')}</p> : <>
+      <div className="v2-org-state"><Badge variant="outline">{state.data.enabled?enRu('Enabled','Включено'):enRu('Disabled','Выключено')}</Badge><strong>{state.data.model||enRu('No model configured','Модель не настроена')}</strong></div>
+      <p className="v2-org-url">{state.data.endpoint}</p><Button variant="outline" onClick={()=>{setError('');setOpen(true)}}>{enRu('Configure model','Настроить модель')}</Button>
+      {state.data.hasKey&&!state.data.keyAvailable&&<p role="alert">{t('The stored API key cannot be decrypted. Replace it or contact the installation administrator.')}</p>}
+      <TaskDialog open={open} onOpenChange={o=>{if(!busy)setOpen(o)}} title={t('Company model connection')}>
       <p>{t('All company projects use this endpoint and model. Model requests are sent directly from the employee’s device.')}</p>
       <form className="company-form model-connection-form" key={state.data.versionToken} onSubmit={e => void save(e)}>
         <fieldset disabled={busy}>
@@ -60,8 +66,8 @@ export function ModelConnectionSettings({ company }: { company: string }) {
         </fieldset>
       </form>
       <p>{t('Reloading settings discards unsaved connection changes.')}</p>
-      <Button variant="secondary" disabled={busy} onClick={() => { if (secret.current) secret.current.value = ''; setError(''); setNotice(''); state.reload() }}>{t('Reload settings')}</Button>
+      <Button variant="secondary" disabled={busy} onClick={() => { if (secret.current) secret.current.value = ''; setError(''); state.reload() }}>{t('Reload settings')}</Button>
+      <CompanyNotice error={error}/></TaskDialog>
     </>}
-    <CompanyNotice error={error} status={notice} />
   </CompanySection>
 }

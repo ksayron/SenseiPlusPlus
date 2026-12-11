@@ -20,6 +20,15 @@ for (const locale of ['en', 'ru'] as const) {
       if (path.endsWith('/projects')) return route.fulfill({ json: { items: [project()], nextCursor: null } })
       if (path.endsWith('/projects/project-1')) return route.fulfill({ json: project() })
       if (path.endsWith('/projects/project-1/members')) return route.fulfill({ json: { items: [{ id: 'kaban', displayName: 'Kaban Kabanich', role: 'Developer' }, { id: 'observer', displayName: 'Observer account', role: 'Observer' }], nextCursor: null } })
+      const accessed = repos.find(repo => path.endsWith('/repositories/' + repo.id + '/access'))
+      if (accessed) {
+        const permission = { decision: verified ? 'Allowed' : 'Denied', source: 'GitLab.com', reason: verified ? '' : 'permission_denied',
+          expiresAt: new Date(Date.now() + 60_000).toISOString(), checkedAt: new Date().toISOString() }
+        return route.fulfill({ json: { items: [
+          { id: 'kaban', displayName: 'Kaban Kabanich', role: 'Developer', active: true, assigned: granted.has(accessed.id), effectiveAccess: verified && granted.has(accessed.id), permission },
+          { id: 'observer', displayName: 'Observer account', role: 'Observer', active: true, assigned: false, effectiveAccess: false, permission },
+        ], nextCursor: null } })
+      }
       if (path.endsWith('/repository-links')) return route.fulfill({ json: { items: repos, nextCursor: null } })
       const access = path.match(/\/repositories\/(backend|web|infra)\/access$/)
       if (access && req.method() === 'GET') {
@@ -45,7 +54,8 @@ for (const locale of ['en', 'ru'] as const) {
       return route.fulfill({ json: { items: [], nextCursor: null } })
     })
     await page.goto('/work')
-    await page.getByRole('button', { name: 'Burmalda', exact: true }).click()
+    await page.getByRole('link', { name: 'Burmalda', exact: true }).click()
+    await page.getByRole('link', { name: text('Repositories'), exact: true }).click()
     await expect(page.getByText(text('No repositories are available to this account.'), { exact: true })).toBeVisible()
     const panel = page.getByRole('region', { name: text('Repository access'), exact: true })
     const developer = panel.getByRole('row').filter({ has: page.getByRole('rowheader', { name: /Kaban Kabanich/ }) })

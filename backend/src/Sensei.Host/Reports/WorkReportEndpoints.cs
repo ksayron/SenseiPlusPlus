@@ -167,6 +167,90 @@ public sealed class WorkReportService(SenseiDbContext db, TransactionRunner tx, 
         }
         return new { items, page.NextCursor };
     }, ct);
+    public sealed record MyReportItem(Guid Id, string Title, string Mode, DateTimeOffset SubmittedAt, string ProjectName, string RepositoryName);
+
+    public async Task<PageEnvelope<MyReportItem>> Mine(Guid actor, int? limit, string? cursor, CancellationToken stopped)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stopped);
+        deadline.CancelAfter(TimeSpan.FromSeconds(12));
+        var ct = deadline.Token;
+        try { return await MineWithinDeadline(actor, limit, cursor, ct); }
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested && !stopped.IsCancellationRequested)
+        {
+            throw MineUnavailable();
+        }
+    }
+
+    private static ApiContractException MineUnavailable() => new("my_reports_check_unavailable", 503,
+        "Report access could not be checked", "Try again to check report access.");
+
+    private async Task<PageEnvelope<MyReportItem>> MineWithinDeadline(Guid actor, int? limit, string? cursor, CancellationToken ct)
+    {
+        var company = (await organizations.Current(actor, ct)).Id;
+        return await tx.RunAsync(async () =>
+        {
+            await tx.LockAsync($"organization:{company}", ct);
+            if ((await organizations.Current(actor, ct)).Id != company) throw new ResourceNotFoundException();
+            var size = HttpContract.PageLimit(limit);
+            var endpoint = $"work-my-reports:{company}:{actor}";
+            var projects = (await organizations.Projects(actor, company, ct))
+                .Where(x => x.Role is ProjectRole.Lead or ProjectRole.Developer).ToDictionary(x => x.Id);
+            var projectIds = projects.Keys.ToArray();
+            // Scope before paging; the owner filter applies equally to managers and leads.
+            var query = db.Set<WorkReport>().AsNoTracking().Where(row => row.OrganizationId == company &&
+                row.AuthorId == actor && projectIds.Contains(row.ProjectId) &&
+                (db.Set<RepositoryAssignment>().Any(grant => grant.OrganizationId == company && grant.ProjectId == row.ProjectId &&
+                    grant.RepositoryId == row.RepositoryId && grant.OwnerId == actor) ||
+                 db.Set<Sensei.Host.GitLab.GitLabRepositoryIdentity>().Any(pin => pin.OrganizationId == company && pin.RepositoryId == row.RepositoryId)) &&
+                db.Set<ProjectRepository>().Any(link => link.OrganizationId == company && link.ProjectId == row.ProjectId &&
+                    link.RepositoryId == row.RepositoryId));
+            var repositoryLists = new Dictionary<Guid, Dictionary<Guid, RepositoryView>>();
+            async Task<MyReportItem?> ProjectRow(WorkReport row)
+            {
+                if (!repositoryLists.TryGetValue(row.ProjectId, out var repositories))
+                {
+                    repositories = (await organizations.Repositories(actor, company, row.ProjectId, ct)).ToDictionary(x => x.Id);
+                    repositoryLists.Add(row.ProjectId, repositories);
+                }
+                if (!repositories.TryGetValue(row.RepositoryId, out var repository) || repository.PermissionExpiresAt is not { } expires || expires <= clock.GetUtcNow())
+                    return null;
+                if (await ContextAccess(actor, row, ct) != "Allowed" || expires <= clock.GetUtcNow())
+                    return null;
+                return new(row.Id, row.Title, row.Mode, row.SubmittedAt, projects[row.ProjectId].Name, repository.Name);
+            }
+            DateTimeOffset? before = null;
+            Guid afterId = default;
+            if (cursor is not null)
+            {
+                var anchor = HttpContract.PageAnchor(cursor, endpoint);
+                var row = await query.SingleOrDefaultAsync(x => x.Id == anchor.Id, ct);
+                if (row is null || row.SubmittedAt.ToString("O") != anchor.SortValue || await ProjectRow(row) is null)
+                    throw HttpContract.InvalidCursor();
+                (before, afterId) = (row.SubmittedAt, row.Id);
+            }
+
+            var items = new List<MyReportItem>();
+            // A hidden row can never be encoded as a cursor or consume one of the public page slots.
+            const int batchSize = 32;
+            var scanned = 0;
+            while (items.Count <= size)
+            {
+                var pageQuery = before is { } stamp
+                    ? query.Where(r => r.SubmittedAt < stamp || (r.SubmittedAt == stamp && r.Id.CompareTo(afterId) > 0))
+                    : query;
+                var rows = await pageQuery.OrderByDescending(x => x.SubmittedAt).ThenBy(x => x.Id).Take(batchSize).ToArrayAsync(ct);
+                foreach (var row in rows)
+                {
+                    if (++scanned > 256) throw MineUnavailable();
+                    if (await ProjectRow(row) is { } item) items.Add(item);
+                    if (items.Count > size) break;
+                }
+                if (rows.Length < batchSize || items.Count > size) break;
+                (before, afterId) = (rows[^1].SubmittedAt, rows[^1].Id);
+            }
+            return HttpContract.Page(items, size, null, endpoint, x => x.SubmittedAt.ToString("O"), x => x.Id);
+        }, ct);
+    }
     public Task<object> Detail(Guid actor, Guid company, Guid project, Guid id, CancellationToken ct) => tx.RunAsync<object>(async () =>
     {
         await tx.LockAsync($"organization:{company}", ct);
@@ -237,6 +321,12 @@ public static class WorkReportEndpoints
             return Results.Ok(await service.Submit(c.OwnerId(), input, ct, confirmedAt));
         })
             .RequireAuthorization(AgentOAuth.WorkReportPolicy).WithMetadata(new AgentBearerEndpoint(), new WorkAccountEndpoint()).WithName("SubmitWorkReport");
+        app.MapGet("/api/v1/work/me/reports", async (int? limit, string? cursor, HttpContext c, WorkReportService service, CancellationToken ct) =>
+        {
+            c.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(await service.Mine(c.OwnerId(), limit, cursor, ct));
+        }).RequireAuthorization().WithMetadata(new WorkAccountEndpoint()).WithName("ListMyWorkReports")
+            .Produces<PageEnvelope<WorkReportService.MyReportItem>>();
         var group = app.MapGroup("/api/v1/organizations/{company:guid}/projects/{project:guid}/reports")
             .RequireAuthorization().WithMetadata(new WorkAccountEndpoint());
         group.MapGet("", async (Guid company, Guid project, int? limit, string? cursor, HttpContext c, WorkReportService service, CancellationToken ct) =>

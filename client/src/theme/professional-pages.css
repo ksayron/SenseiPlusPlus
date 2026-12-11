@@ -1,0 +1,39 @@
+.professional-dashboard { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+.professional-focus, .professional-tools, .professional-reading-header {
+  min-width: 0; padding: clamp(.8rem, 2vw, 1.25rem); border: 1px solid var(--border);
+  border-radius: .65rem; background: var(--card);
+}
+.professional-focus h2, .professional-tools h2, .professional-reading-header h2 { margin: 0 0 .5rem; font-size: 1.2rem; }
+.professional-focus p { max-width: 65ch; }
+.professional-focus button { margin-block-start: .65rem; }
+.professional-metrics { display: flex; flex-wrap: wrap; gap: .65rem 1.5rem; padding: .2rem .25rem; }
+.professional-metric { display: flex; align-items: center; gap: .45rem; font-variant-numeric: tabular-nums; }
+.professional-metric span { display: flex; color: var(--muted-foreground); }
+.professional-metric p { margin: 0; color: var(--muted-foreground); }
+.professional-tools ul { list-style: none; margin: 0; padding: 0; }
+.professional-tools li { border-block-end: 1px solid var(--border); }
+.professional-tools li a {
+  display: grid; grid-template-columns: 1.125rem minmax(0, 1fr) 1rem;
+  align-items: center; gap: .65rem; padding: .65rem .35rem; min-height: 2.75rem; color: inherit; text-decoration: none;
+}
+.professional-tools li a:hover { background: var(--muted); }
+.professional-tools li p { color: var(--muted-foreground); margin: .15rem 0 0; }
+.professional-library-link { display: inline-flex; gap: .4rem; align-items: center; margin-top: .75rem; }
+.professional-dashboard .profile-panel { grid-column: 1; }
+.professional-auth.auth-layout { gap: clamp(1.5rem, 4vw, 3rem); }
+.professional-auth .auth-intro { padding: 0; background: transparent; }
+.professional-auth .auth-intro h1 { font-size: clamp(1.75rem, 4vw, 2.65rem); margin-block-start: 0; }
+.professional-reading-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .6rem 1rem; margin-block-end: 1.2rem;
+}
+.professional-reading-header h2 { margin: 0; }
+.professional-reading-header .primary-button { max-width: 100%; }
+/* Catalog entries read as a directory, not as collectible cards. */
+.learning .material-section-card{min-height:72px;gap:12px;padding:12px 14px;border-width:1px;border-radius:var(--radius-panel)}
+.material-section-card>svg{color:var(--muted-foreground)}
+.material-section-card h4{font-weight:650}
+.material-sections>ul{gap:8px}
+.learning .learning-panel{padding:clamp(.9rem,2vw,1.35rem)}
+.learning-nav,.learning-actions,.learning-tabs{gap:.5rem;margin-block:.85rem}
+.learning-nav{padding-bottom:.65rem}

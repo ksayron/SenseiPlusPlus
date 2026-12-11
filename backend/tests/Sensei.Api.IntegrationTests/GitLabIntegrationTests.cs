@@ -2,6 +2,9 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Globalization;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
@@ -14,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sensei.BuildingBlocks.Persistence;
 using Sensei.Host.Administration;
+using Sensei.Host.Authentication;
 using Sensei.Host.GitLab;
 using Sensei.Modules.Identity.Domain;
 using Sensei.Modules.Identity.Infrastructure;
@@ -23,7 +27,7 @@ using Sensei.Modules.Organizations.Domain;
 namespace Sensei.Api.IntegrationTests;
 
 [Collection(PostgreSqlCollection.Name)]
-public sealed class GitLabIntegrationTests(PostgreSqlFixture fixture)
+public sealed partial class GitLabIntegrationTests(PostgreSqlFixture fixture)
 {
     private sealed class Clock : TimeProvider
     {
@@ -36,7 +40,13 @@ public sealed class GitLabIntegrationTests(PostgreSqlFixture fixture)
         public long NextUser = 101;
         public bool Member = true, Download = true, Active = true, Outage, RevokeFails, BadRefresh, Malformed;
         public long ProjectId = 4321;
+        public bool IncludeSibling;
         public int GraphCalls, RefreshCalls, TokenCalls;
+        private static object Repo(long id, string name, string group, string path, string kind = "group") => new
+        {
+            id, name, path_with_namespace = group + "/" + path, http_url_to_repo = "https://gitlab.com/" + group + "/" + path + ".git",
+            @namespace = new { id = group switch { "gavriki" => 20L, "stocklab_dev" => 21L, "smartlabs-group4" => 22L, _ => 23L }, kind, full_path = group }
+        };
         private static HttpResponseMessage Json(object value, HttpStatusCode status = HttpStatusCode.OK) => new(status) { Content = JsonContent.Create(value) };
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct)
         {
@@ -60,6 +70,16 @@ public sealed class GitLabIntegrationTests(PostgreSqlFixture fixture)
             var user = long.Parse(r.Headers.Authorization!.Parameter!.Split('-')[1]);
             if (path == "/api/v4/user") return Json(new { id = user, username = $"employee{user}", state = Active ? "active" : "blocked", locked = !Active });
             if (path == "/api/v4/user/emails") return Json(new[] { new { email = Emails.GetValueOrDefault(user, "other@example.test"), confirmed_at = "2026-12-01T00:00:00Z" } });
+            if (path == "/api/v4/projects")
+            {
+                Assert.Equal("true", QueryHelpers.ParseQuery(r.RequestUri.Query)["membership"].ToString());
+                Assert.Equal("false", QueryHelpers.ParseQuery(r.RequestUri.Query)["archived"].ToString());
+                var repos = new List<object> { Repo(4321, "Existing", "gavriki", "sensei-integration-demo"),
+                    Repo(51, "Server", "stocklab_dev", "server"), Repo(52, "Bot", "smartlabs-group4", "bot"),
+                    Repo(53, "Personal", "employee", "private", "user") };
+                if (IncludeSibling) repos.Add(Repo(54, "Unmapped sibling", "gavriki", "not-linked"));
+                return Json(repos);
+            }
             if (path == "/api/graphql")
             {
                 Interlocked.Increment(ref GraphCalls);
@@ -76,6 +96,8 @@ public sealed class GitLabIntegrationTests(PostgreSqlFixture fixture)
     }
     private sealed class Factory(string connection, Clock clock, Provider remote) : SenseiWebApplicationFactory(connection, false)
     {
+        public bool AgeLoginConfirmation { get; set; }
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);
@@ -84,6 +106,21 @@ public sealed class GitLabIntegrationTests(PostgreSqlFixture fixture)
             {
                 s.RemoveAll<TimeProvider>(); s.AddSingleton<TimeProvider>(clock);
                 s.AddHttpClient<GitLabApi>().ConfigurePrimaryHttpMessageHandler(() => remote);
+                s.PostConfigure<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme, options =>
+                {
+                    var onSigningIn = options.Events.OnSigningIn;
+                    options.Events.OnSigningIn = async context =>
+                    {
+                        await onSigningIn(context);
+                        if (AgeLoginConfirmation && context.Principal?.Identity is ClaimsIdentity identity &&
+                            identity.FindFirst(AuthenticationSetup.AuthTimeClaim) is { } confirmation)
+                        {
+                            identity.RemoveClaim(confirmation);
+                            var stale = DateTimeOffset.UtcNow.AddMinutes(-10).ToUnixTimeSeconds();
+                            identity.AddClaim(new Claim(AuthenticationSetup.AuthTimeClaim, stale.ToString(CultureInfo.InvariantCulture)));
+                        }
+                    };
+                });
             });
         }
     }
@@ -152,6 +189,133 @@ public sealed class GitLabIntegrationTests(PostgreSqlFixture fixture)
     private static async Task Good(HttpResponseMessage r) => Assert.True(r.IsSuccessStatusCode, $"{r.StatusCode}: {await r.Content.ReadAsStringAsync()}");
 
     [Fact]
+    public async Task Manager_can_preview_and_import_selected_group_repositories_without_granting_access()
+    {
+        await using var h = new Harness(fixture.ConnectionString); await h.Seed();
+        using var manager = await h.Login(0);
+        using var employee = await h.Login(1);
+        await h.Configure(manager);
+        var url = h.Base + "/repository-import";
+        Assert.Equal(HttpStatusCode.Conflict, (await manager.GetAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await employee.GetAsync(url)).StatusCode);
+        Assert.Contains("connected", await h.Connect(manager, 0));
+
+        var stock = ProductProject.Create(h.Company, "StockLab", "", h.Clock.Now);
+        var saved = ProductProject.Create(h.Company, "Smart Saved", "", h.Clock.Now);
+        var foreign = Organization.Create("Another company", h.Clock.Now);
+        var foreignProject = ProductProject.Create(foreign.Id, "Unrelated", "", h.Clock.Now);
+        await using (var scope = h.Factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+            db.AddRange(stock, saved, foreign, foreignProject);
+            await db.SaveChangesAsync();
+        }
+        var preview = await manager.GetFromJsonAsync<GitLabImportCatalog>(url);
+        Assert.False(preview!.Truncated);
+        Assert.Equal(new long[] { 4321, 52, 51 }, preview.Repositories.Select(x => x.Id));
+        Assert.Single(await h.Rows<RegisteredRepository>(), x => x.OrganizationId == h.Company);
+
+        var invalid = new GitLabImportInput([new(51, stock.Id), new(999, saved.Id)]);
+        Assert.Equal(HttpStatusCode.Conflict, (await manager.PostAsJsonAsync(url, invalid)).StatusCode);
+        var foreignSelection = new GitLabImportInput([new(51, stock.Id), new(52, foreignProject.Id)]);
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.PostAsJsonAsync(url, foreignSelection)).StatusCode);
+        Assert.DoesNotContain(await h.Rows<ProjectRepository>(), x => x.OrganizationId == h.Company);
+
+        var selection = new GitLabImportInput([new(51, stock.Id), new(52, saved.Id), new(4321, stock.Id)]);
+        Assert.Equal(HttpStatusCode.Forbidden, (await employee.PostAsJsonAsync(url, selection)).StatusCode);
+        using var first = await manager.PostAsJsonAsync(url, selection); await Good(first);
+        Assert.Equal(new GitLabImportResult(2, 3), await first.Content.ReadFromJsonAsync<GitLabImportResult>());
+        using var retry = await manager.PostAsJsonAsync(url, selection); await Good(retry);
+        Assert.Equal(new GitLabImportResult(0, 0), await retry.Content.ReadFromJsonAsync<GitLabImportResult>());
+        Assert.Equal(3, (await h.Rows<ProjectRepository>()).Count(x => x.OrganizationId == h.Company));
+        Assert.Equal(3, (await h.Rows<GitLabRepositoryIdentity>()).Count(x => x.OrganizationId == h.Company));
+        Assert.DoesNotContain(await h.Rows<RepositoryAssignment>(), x => x.OrganizationId == h.Company);
+        Assert.Equal(0, h.Remote.GraphCalls);
+    }
+
+
+    [Fact]
+    public async Task Actor_discovery_uses_own_effective_membership_and_does_not_grant_a_Sensei_project_role()
+    {
+        await using var h = new Harness(fixture.ConnectionString); await h.Seed();
+        using var manager = await h.Login(0);
+        using var employee = await h.Login(1);
+        using var other = await h.Login(2);
+        await h.Configure(manager);
+        Assert.Contains("connected", await h.Connect(manager, 0));
+        Assert.Contains("connected", await h.Connect(employee, 1, 102));
+
+        var project = ProductProject.Create(h.Company, "Mapped project", "Private project summary", h.Clock.Now);
+        await using (var scope = h.Factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+            db.Add(project);
+            await db.SaveChangesAsync();
+        }
+        using var imported = await manager.PostAsJsonAsync(h.Base + "/repository-import", new GitLabImportInput(GroupMappings: [new("gavriki", project.Id)]));
+        await Good(imported);
+
+        var url = h.Base + "/project-discovery";
+        var disconnected = await other.GetFromJsonAsync<GitLabProjectDiscovery>(url);
+        Assert.False(disconnected!.Connected);
+        Assert.Empty(disconnected.Projects);
+
+        using var found = await employee.GetAsync(url);
+        await Good(found);
+        Assert.True(found.Headers.CacheControl!.NoStore);
+        var payload = await found.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Private project summary", payload);
+        var result = await found.Content.ReadFromJsonAsync<GitLabProjectDiscovery>();
+        Assert.True(result!.Connected);
+        Assert.False(result.Incomplete);
+        var visible = Assert.Single(result.Projects);
+        Assert.Equal(project.Id, visible.Id);
+        Assert.Equal("Mapped project", visible.Name);
+        Assert.Equal(4321, Assert.Single(visible.Repositories).Id);
+        var projectUrl = $"/api/v1/organizations/{h.Company}/projects/{project.Id}";
+        Assert.Contains((await employee.GetAsync(projectUrl)).StatusCode, new[] { HttpStatusCode.NotFound, HttpStatusCode.Forbidden });
+
+        h.Remote.Member = false;
+        Assert.Empty((await employee.GetFromJsonAsync<GitLabProjectDiscovery>(url))!.Projects);
+        h.Remote.Member = true; h.Remote.Download = false;
+        Assert.Empty((await employee.GetFromJsonAsync<GitLabProjectDiscovery>(url))!.Projects);
+        h.Remote.Download = true; h.Remote.ProjectId++;
+        Assert.Empty((await employee.GetFromJsonAsync<GitLabProjectDiscovery>(url))!.Projects);
+        Assert.DoesNotContain(await h.Rows<RepositoryAssignment>(), x => x.OrganizationId == h.Company);
+    }
+
+    [Fact]
+    public async Task Actor_discovery_includes_pinned_links_but_not_unpinned_or_github_repositories()
+    {
+        await using var h = new Harness(fixture.ConnectionString); await h.Seed();
+        using var manager = await h.Login(0);
+        using var employee = await h.Login(1);
+        await h.Configure(manager);
+        Assert.Contains("connected", await h.Connect(manager, 0));
+        Assert.Contains("connected", await h.Connect(employee, 1, 102));
+        h.Remote.IncludeSibling = true;
+        var project = ProductProject.Create(h.Company, "Pinned project", "", h.Clock.Now);
+        await using (var scope = h.Factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+            var github = RegisteredRepository.Register(h.Company, "GitHub mirror", "https://github.com/example/mirror.git", h.Clock.Now);
+            var unpinned = RegisteredRepository.Register(h.Company, "Unpinned", "https://gitlab.com/gavriki/not-linked.git", h.Clock.Now);
+            db.AddRange(project, github, unpinned);
+            await db.SaveChangesAsync();
+            db.AddRange(ProjectRepository.Link(h.Company, project.Id, github.Id), ProjectRepository.Link(h.Company, project.Id, unpinned.Id));
+            await db.SaveChangesAsync();
+        }
+        using var import = await manager.PostAsJsonAsync(h.Base + "/repository-import", new GitLabImportInput([new(4321, project.Id)]));
+        await Good(import);
+        Assert.DoesNotContain(await h.Rows<GitLabGroupMapping>(), x => x.OrganizationId == h.Company);
+        var found = await employee.GetFromJsonAsync<GitLabProjectDiscovery>(h.Base + "/project-discovery");
+        var discovered = Assert.Single(found!.Projects);
+        Assert.Equal(project.Id, discovered.Id);
+        Assert.Equal(4321, Assert.Single(discovered.Repositories).Id);
+        Assert.Equal(1, h.Remote.GraphCalls);
+    }
+
+    [Fact]
     public async Task OAuth_is_owner_bound_single_use_and_does_not_transfer_a_conflicting_identity()
     {
         await using var h = new Harness(fixture.ConnectionString); await h.Seed();
@@ -169,18 +333,43 @@ public sealed class GitLabIntegrationTests(PostgreSqlFixture fixture)
         Assert.DoesNotContain("fixture-secret", await (await manager.GetAsync(h.Base + "/configuration")).Content.ReadAsStringAsync());
     }
     [Fact]
-    public async Task Unmatched_email_requires_audited_manager_review_and_cannot_grant_acl()
+    public async Task Explicit_oauth_without_matching_email_links_self_but_never_grants_repository_access()
     {
         await using var h = new Harness(fixture.ConnectionString); await h.Seed();
         using var manager = await h.Login(0); using var employee = await h.Login(1); await h.Configure(manager);
-        Assert.Contains("pending_review", await h.Connect(employee, 1, match: false)); Assert.Equal(ExternalRepositoryDecision.Unknown, await h.Permission());
-        var pending = await manager.GetFromJsonAsync<JsonElement[]>(h.Base + "/pending"); var row = Assert.Single(pending!);
-        var review = new { approve = true, reason = "Checked OAuth owner with employee", version = row.GetProperty("version").GetInt32() };
-        Assert.Equal(HttpStatusCode.Forbidden, (await employee.PostAsJsonAsync(h.Base + $"/pending/{h.Users[1].Id}", review)).StatusCode);
-        await Good(await manager.PostAsJsonAsync(h.Base + $"/pending/{h.Users[1].Id}", review));
-        h.Remote.Member = false; Assert.Equal(ExternalRepositoryDecision.Denied, await h.Permission());
-        Assert.Contains(await h.Rows<AdminAuditEntry>(), x => x.Action == "GitLabMappingApproved" && x.ActorId == h.Users[0].Id && x.Details.Contains("Checked OAuth owner"));
-        Assert.Equal(HttpStatusCode.PreconditionFailed, (await manager.PostAsJsonAsync(h.Base + $"/pending/{h.Users[1].Id}", review)).StatusCode);
+        Assert.Contains("connected", await h.Connect(employee, 1, match: false));
+        var connected = Assert.Single(await h.Rows<GitLabConnection>(), x => x.OwnerId == h.Users[1].Id);
+        Assert.False(connected.CorporateEmailMatched);
+        Assert.Equal(101L, connected.ProviderUserId);
+        Assert.Empty((await manager.GetFromJsonAsync<JsonElement[]>(h.Base + "/pending"))!);
+        h.Remote.Member = false;
+        Assert.Equal(ExternalRepositoryDecision.Denied, await h.Permission());
+        Assert.Contains(await h.Rows<AdminAuditEntry>(), x => x.Action == "GitLabAccountConnected" && x.ActorId == h.Users[1].Id);
+    }
+
+    [Fact]
+    public async Task Legacy_pending_is_not_upgraded_on_read_and_rejection_survives_reconnect_and_disconnect()
+    {
+        await using var h = new Harness(fixture.ConnectionString); await h.Seed();
+        using var manager = await h.Login(0); using var employee = await h.Login(1); await h.Configure(manager);
+        Assert.Contains("connected", await h.Connect(employee, 1, match: false));
+        async Task LegacyPending()
+        {
+            await using var scope = h.Factory.Services.CreateAsyncScope(); var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+            await db.Set<GitLabConnection>().Where(x => x.OwnerId == h.Users[1].Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.State, "PendingReview").SetProperty(x => x.Version, x => x.Version + 1));
+        }
+        await LegacyPending();
+        Assert.Equal(ExternalRepositoryDecision.Unknown, await h.Permission());
+        Assert.Contains("connected", await h.Connect(employee, 1, match: false)); // fresh proof, same immutable provider ID.
+        await LegacyPending();
+        var row = Assert.Single((await manager.GetFromJsonAsync<JsonElement[]>(h.Base + "/pending"))!);
+        await Good(await manager.PostAsJsonAsync(h.Base + $"/pending/{h.Users[1].Id}", new
+        { approve=false, reason="historical explicit rejection", version=row.GetProperty("version").GetInt32() }));
+        Assert.Equal(HttpStatusCode.Forbidden, (await employee.PostAsync(h.Base + "/start", null)).StatusCode);
+        await Good(await employee.DeleteAsync(h.Base + "/connection"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await employee.PostAsync(h.Base + "/start", null)).StatusCode);
+        Assert.Equal(ExternalRepositoryDecision.Unknown, await h.Permission());
     }
     [Fact]
     public async Task Five_minute_grants_survive_brief_outages_but_never_extend_and_public_read_needs_membership()
@@ -195,6 +384,38 @@ public sealed class GitLabIntegrationTests(PostgreSqlFixture fixture)
         h.Remote.Download = false; Assert.Equal(ExternalRepositoryDecision.Denied, await h.Permission(true)); Assert.Equal(ExternalRepositoryDecision.Denied, await h.Permission());
         h.Remote.Download = true; h.Remote.Malformed = true; Assert.Equal(ExternalRepositoryDecision.Unknown, await h.Permission(true));
     }
+    [Fact]
+    public async Task Signed_in_manager_can_save_gitlab_settings_without_fresh_confirmation()
+    {
+        await using var h = new Harness(fixture.ConnectionString); await h.Seed();
+        using var employee = await h.Login(1);
+        h.Factory.AgeLoginConfirmation = true;
+        using var manager = await h.Login(0);
+        Assert.Equal(HttpStatusCode.Forbidden, (await manager.GetAsync("/api/v1/auth/reauthentication")).StatusCode);
+
+        await h.Configure(manager);
+        await h.Connect(employee, 1);
+        var settings = await manager.GetFromJsonAsync<JsonElement>(h.Base + "/configuration");
+        var version = settings.GetProperty("versionToken").GetString();
+        HttpRequestMessage Unchanged()
+        {
+            var request = new HttpRequestMessage(HttpMethod.Put, h.Base + "/configuration")
+            { Content = JsonContent.Create(new { enabled = true, clientId = " fixture-client ", clientSecret = (string?)null }) };
+            request.Headers.IfMatch.Add(new EntityTagHeaderValue('"' + version + '"'));
+            return request;
+        }
+        using var forbidden = Unchanged();
+        Assert.Equal(HttpStatusCode.Forbidden, (await employee.SendAsync(forbidden)).StatusCode);
+        using var unchanged = Unchanged();
+        var saved = await manager.SendAsync(unchanged); await Good(saved);
+        Assert.Equal(version, (await saved.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("versionToken").GetString());
+        Assert.Equal(ExternalRepositoryDecision.Allowed, await h.Permission());
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await manager.PostAsJsonAsync(h.Base + "/start", new { })).StatusCode);
+        await h.Configure(manager);
+        Assert.Equal(ExternalRepositoryDecision.Unknown, await h.Permission());
+    }
+
     [Fact]
     public async Task Roster_verification_rejects_expired_disconnected_and_changed_configuration_without_provider_calls()
     {

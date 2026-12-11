@@ -8,16 +8,19 @@ public sealed record ProjectView(Guid Id, string Name, string Summary, ProjectRo
 public sealed record EmployeeView(Guid Id, string DisplayName, string Email);
 public sealed record MembershipView(Guid Id, string DisplayName, ProjectRole Role);
 public sealed record RepositoryView(Guid Id, string Name, string Remote, int Version, DateTimeOffset? PermissionExpiresAt = null);
-public sealed record RepositoryLinkView(Guid Id, string Name);
+public sealed record RepositoryLinkView(Guid Id, string Name, bool ProviderManaged = false);
 public sealed record ReviewRulesView(ProjectReviewRules Rules, int Version);
 
 public enum ExternalRepositoryDecision { Unknown, Denied, Allowed }
 public sealed record ExternalRepositoryPermission(ExternalRepositoryDecision Decision, string Source, string Reason,
     DateTimeOffset? CheckedAt = null, DateTimeOffset? ExpiresAt = null);
 public sealed record RepositoryAccessView(Guid Id, string DisplayName, ProjectRole Role, bool Active, bool Assigned,
-    ExternalRepositoryPermission Permission, bool EffectiveAccess);
+    ExternalRepositoryPermission Permission, bool EffectiveAccess, bool ProviderManaged = false);
 public interface IExternalRepositoryPermissions
 {
+    // Only an existing provider pin on an enabled instance can replace a manual repository assignment.
+    Task<IReadOnlySet<Guid>> ManagedAsync(Guid organization, IReadOnlyCollection<Guid> candidates, CancellationToken ct) =>
+        Task.FromResult<IReadOnlySet<Guid>>(new HashSet<Guid>());
     Task<ExternalRepositoryDecision> ReadAsync(Guid organization, Guid owner, Guid repository, CancellationToken ct);
     // Inspect current verification without initiating provider calls for other employees.
     Task<ExternalRepositoryPermission> InspectAsync(Guid organization, Guid owner, Guid repository, CancellationToken ct);

@@ -56,6 +56,7 @@ public sealed class WorkModelTransport(HttpMessageHandler? handler = null)
     public Task<WorkQuizContext> QuizContext(Connection c, Guid project, Guid repository, CancellationToken ct) => Backend<WorkQuizContext>(c, Path(c, project, repository) + "/quiz-context", null, ct);
     public Task<WorkModelCredential> Issue(Connection c, Guid project, Guid repository, WorkModelRequest request, CancellationToken ct) => Backend<WorkModelCredential>(c, Path(c, project, repository) + "/model-credential", request, ct);
 
+    public Task<GitLabIssueChoice[]> IssueChoices(Connection c, Guid project, Guid repository, bool mine, int page, CancellationToken ct) => Backend<GitLabIssueChoice[]>(c, Path(c, project, repository) + $"/context/issues?mine={(mine ? "true" : "false")}&page={page}", null, ct);
     public Task<ExternalContextProvider[]> ContextProviders(Connection c, Guid project, Guid repository, CancellationToken ct) => Backend<ExternalContextProvider[]>(c, Path(c, project, repository) + "/context/providers", null, ct);
     public Task<ExternalContextSource[]> ResolveContext(Connection c, Guid project, Guid repository, string provider, ExternalContextResolve input, CancellationToken ct) => Backend<ExternalContextSource[]>(c, Path(c, project, repository) + "/context/resolve/" + Uri.EscapeDataString(provider), input, ct);
     public Task<ExternalContextSnapshot> CaptureContext(Connection c, Guid project, Guid repository, ExternalContextCapture input, CancellationToken ct) => Backend<ExternalContextSnapshot>(c, Path(c, project, repository) + "/context/capture", input, ct);
@@ -63,7 +64,7 @@ public sealed class WorkModelTransport(HttpMessageHandler? handler = null)
 
     public async Task<string> Complete(WorkModelCredential credential, string instruction, string text, CancellationToken ct, int maxTokens = 256, bool externalContext = false)
     {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct); deadline.CancelAfter(TimeSpan.FromSeconds(120)); ct = deadline.Token;
+        var callerToken = ct; using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct); deadline.CancelAfter(TimeSpan.FromSeconds(120)); ct = deadline.Token;
         if (!Uri.TryCreate(credential.Endpoint, UriKind.Absolute, out var uri) || uri.Scheme != "https" || uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0)
             throw new WorkModelException("work_model_invalid_destination");
         if (credential.DispatchBefore <= DateTimeOffset.UtcNow || string.IsNullOrEmpty(credential.ApiKey)) throw new WorkModelException("work_model_credential_expired_reauthorize");
@@ -100,6 +101,10 @@ public sealed class WorkModelTransport(HttpMessageHandler? handler = null)
         }
         catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException)
         { throw new WorkModelException("work_model_invalid_output"); }
+        catch (OperationCanceledException) when (!callerToken.IsCancellationRequested)
+        { throw new WorkModelException("work_model_response_timeout", unknown: true); }
+        catch (HttpRequestException ex) when (ex.GetBaseException() is System.Net.Sockets.SocketException { SocketErrorCode: System.Net.Sockets.SocketError.ConnectionRefused })
+        { throw new WorkModelException("work_model_connection_refused"); }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
         { throw new WorkModelException("work_model_outcome_unknown_explicit_retry_required", unknown: true); }
     }
