@@ -11,7 +11,10 @@ export async function run() {
   const root = process.env.SENSEI_TEST_REPOSITORY!;
   const passed: string[] = [];
   try {
-    await app.refresh(); assert.deepEqual(app.state.workspaceRoots, [root]);
+    await app.refresh();
+    // The runner may pass an 8.3 alias while the adapter returns the long repository path.
+    const actualRoots = await Promise.all(app.state.workspaceRoots.map(p => fs.realpath(p)));
+    assert.deepEqual(actualRoots, [await fs.realpath(root)]);
     assert.equal(app.state.profile.signedIn, false);
     passed.push('Installed code-understanding adapter activates in the isolated local workspace');
     if (!process.env.SENSEI_TEST_RELOAD) {

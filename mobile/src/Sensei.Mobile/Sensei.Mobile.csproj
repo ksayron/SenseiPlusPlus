@@ -17,6 +17,7 @@
     <MauiSplashScreen Include="Resources/Splash/splash.svg" Color="#253b59" BaseSize="128,128" />
     <MauiImage Include="Resources/Images/*" /><MauiFont Include="Resources/Fonts/*" />
     <MauiAsset Include="Resources/Raw/**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
     <PackageReference Include="OpenIddict.Client.SystemIntegration" Version="7.7.1" />

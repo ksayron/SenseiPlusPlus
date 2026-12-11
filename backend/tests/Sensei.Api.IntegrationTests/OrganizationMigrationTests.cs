@@ -54,7 +54,8 @@ public sealed class OrganizationMigrationTests(PostgreSqlFixture fixture)
         db.ChangeTracker.Clear();
         await migrator.MigrateAsync("20261205164035_CompanyModelConnection");
         db.ChangeTracker.Clear();
-        var account = await db.Set<UserAccount>().SingleAsync(x => x.Id == owner);
+        var account = await db.Set<UserAccount>().Where(x => x.Id == owner)
+            .Select(x => new { x.AccountType, x.OrganizationId, x.Version, x.DisplayName, x.Email }).SingleAsync();
         Assert.Equal(AccountType.Personal, account.AccountType);
         Assert.Null(account.OrganizationId);
         Assert.Equal(3, account.Version);

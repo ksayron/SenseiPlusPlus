@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="../Sensei.LocalAgent.Core/Sensei.LocalAgent.Core.csproj" />
     <ProjectReference Include="../../../shared/Sensei.Client.Contracts/Sensei.Client.Contracts.csproj" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="OpenIddict.Client.SystemIntegration" />
     <PackageReference Include="OpenIddict.Client.SystemNetHttp" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />

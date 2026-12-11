@@ -101,7 +101,10 @@ for (const locale of ['en', 'ru'] as const) for (const role of ['Lead', 'Observe
     } else await expect(report.getByText(tr(locale, 'Submission attributes'), { exact: true })).toHaveCount(0)
     if (mode === 'HOTFIX') {
       await page.getByRole('button', { name: 'Message retries', exact: true }).click()
-      await expect(page.getByText(tr(locale, 'HOTFIX / unchecked'), { exact: true })).toBeVisible()
+      const card = page.getByRole('listitem').filter({has:page.getByRole('button',{name:'Message retries',exact:true})})
+      await expect(card.getByRole('button')).toHaveAttribute('aria-expanded','false')
+      await expect(report).toHaveCount(0)
+      await expect(card.getByText(tr(locale, 'HOTFIX / unchecked'), { exact: true })).toBeVisible()
       await page.getByRole('button', { name: 'Message retries', exact: true }).click()
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

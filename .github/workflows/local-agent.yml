@@ -2,7 +2,7 @@ name: Local evidence agent
 
 on:
   push:
-    branches: [main]
+    branches: [main, ci/sensei-green]
   pull_request:
     branches: [main]
 

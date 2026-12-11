@@ -20,7 +20,19 @@ export function SettingsPage({appearance,onToggleAppearance}:{appearance:Appeara
   const isWork = useAccount().accountType === 'Work'
   const accessibility = useRef<HTMLElement>(null)
   useEffect(() => {
-    if (hash === '#accessability') accessibility.current?.scrollIntoView()
+    const section = accessibility.current
+    if (hash !== '#accessability' || !section) return
+    const target = section.querySelector('h2') ?? section
+    const align = () => target.scrollIntoView({block:'center',behavior:'instant'})
+    // Connections and account panels above this deep link load asynchronously.
+    // Follow their initial layout changes, but never fight intentional navigation.
+    const observer = new ResizeObserver(align)
+    for (let sibling=section.previousElementSibling; sibling; sibling=sibling.previousElementSibling) observer.observe(sibling)
+    const frame=requestAnimationFrame(align)
+    const events=['pointerdown','keydown','wheel','touchstart'] as const
+    const stop=()=>{observer.disconnect();cancelAnimationFrame(frame);for(const e of events)window.removeEventListener(e,stop,true)}
+    for(const e of events)window.addEventListener(e,stop,{capture:true,passive:true})
+    return stop
   }, [hash])
   if(isWork)return <WorkSettingsHub general={general}/>
   return <div className="settings-page">{general}<h2>{enRu('Account','Учётная запись')}</h2>

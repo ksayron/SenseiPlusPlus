@@ -125,6 +125,9 @@ public sealed partial class AccountLinkIntegrationTests
                 Assert.Equal(WorkKnowledgeContract.Digest(report), row.Digest);
                 var refused = await Assert.ThrowsAsync<PostgresException>(() => db.GetService<IMigrator>().MigrateAsync("20261207155911_RetainedWorkReportReviews"));
                 Assert.Contains("downgrade_would_erase_portable_preparation_or_confirmation", refused.MessageText);
+                // Each completed Down migration commits independently. Restore later schema
+                // additions before exercising current API handlers against this disposable database.
+                await db.Database.MigrateAsync();
             }
             await Ok(await h.PersonalClient.DeleteAsync($"/api/v1/work-knowledge/authorizations/{auth.Authorization}"));
             await Ok(await Confirm(h, report, await Pending(h, report.Id))); Assert.Equal(.6, await h.Value());

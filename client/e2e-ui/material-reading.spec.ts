@@ -208,6 +208,7 @@ for (const locale of ['en', 'ru']) test(`material library preserves language and
   await navigation().getByRole('link', { name: 'C#', exact: true }).click()
   await page.getByRole('searchbox', { name: searchName }).fill(locale === 'ru' ? 'циклы' : 'loops')
   await expect(page.locator('.material-card')).toHaveCount(1)
+  await expect(page).toHaveURL(url => url.searchParams.get('topic') === 'csharp' && url.searchParams.get('language') === 'all' && url.searchParams.get('search') === (locale === 'ru' ? 'циклы' : 'loops'))
   await expect(page.locator('.material-card')).toContainText('Another explanation')
   await expect(page.locator('.material-section-card')).toHaveCount(0)
   await page.getByRole('searchbox', { name: searchName }).fill('')

@@ -8,7 +8,7 @@ export async function selectInterfaceLanguage(page: Page, language: 'ru' | 'en')
   }
   const trigger = page.locator('.account-menu-trigger')
   if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click()
-  await page.getByRole('button', { name: language.toUpperCase(), exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: language.toUpperCase(), exact: true }).click()
   await page.keyboard.press('Escape')
 }
 

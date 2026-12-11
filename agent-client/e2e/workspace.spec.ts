@@ -200,7 +200,16 @@ for (const locale of ['en', 'ru'] as const) for (const width of [1440, 320]) {
     await page.getByRole('button', { name: locale === 'ru' ? 'Выполнить код-ревью' : 'Run code review', exact: true }).click()
     await expect(page.getByRole("dialog")).toBeVisible()
       await expect(progress).toBeVisible()
-      expect(await page.getByRole("dialog").evaluate(d => d.matches(":modal") && d.getBoundingClientRect().height >= innerHeight-1 && d.getBoundingClientRect().width >= innerWidth-1)).toBe(true)
+    // A native scrollbar belongs to the browser, not to the page. Check every
+    // edge of the layout viewport and hit-test its four corners in the top layer.
+    await expect.poll(() => page.getByRole('dialog').evaluate(dialog => {
+      const { clientWidth: w, clientHeight: h } = document.documentElement
+      const r = dialog.getBoundingClientRect()
+      const gaps = { left: r.left, top: r.top, right: w - r.right, bottom: h - r.bottom }
+      const corners = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]]
+      const uncovered = corners.filter(([x, y]) => !dialog.contains(document.elementFromPoint(x, y)))
+      return { modal: dialog.matches(':modal'), gaps: Object.entries(gaps).filter(([, gap]) => gap > 0.5), uncovered }
+    })).toEqual({ modal: true, gaps: [], uncovered: [] })
       await expect(progress).not.toHaveAttribute("value", /.+/)
     finishReview()
     await expect(progress).toHaveAttribute("value", "100")
