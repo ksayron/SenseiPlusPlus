@@ -398,7 +398,22 @@ public sealed partial class WorkQuizTests
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             while (true)
             {
-                var job = await client.GetFromJsonAsync<JsonElement>("/api/v1/operations/" + id, deadline.Token);
+                using var response = await client.GetAsync("/api/v1/operations/" + id, deadline.Token);
+                if (!response.IsSuccessStatusCode)
+                {
+                    var code = response.StatusCode == HttpStatusCode.BadRequest
+                        ? (await response.Content.ReadFromJsonAsync<JsonElement>(deadline.Token)).GetProperty("error").GetString()
+                        : null;
+                    // Polling reads the current account under the same state lock as the running review.
+                    // Retry only a busy read, never the operation or an authorization failure.
+                    if (code == "state_busy")
+                    {
+                        await Task.Delay(100, deadline.Token);
+                        continue;
+                    }
+                    Assert.Fail($"Polling {method} returned HTTP {(int)response.StatusCode}; error: {code ?? "none"}");
+                }
+                var job = await response.Content.ReadFromJsonAsync<JsonElement>(deadline.Token);
                 if (job.GetProperty("state").GetString() != "running") return job;
                 await Task.Delay(50, deadline.Token);
             }
