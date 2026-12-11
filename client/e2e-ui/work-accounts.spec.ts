@@ -89,9 +89,11 @@ for (const locale of ['en', 'ru'] as const) {
     await expect(page.getByRole('button', { name: locale === 'ru' ? ru['Remove bookmark'] : 'Remove bookmark', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('.material-concepts a')).toHaveCount(0)
     await page.goto('/work')
-    await expect(page.getByRole('heading', { name: 'Example Engineering Company' })).toBeVisible()
-    await expect(page.locator('.work-project-list li')).toHaveCount(3)
-    await expect(page.locator('.work-project-role')).toHaveText(locale === 'ru' ? ['Лид проекта', 'Разработчик', 'Наблюдатель'] : ['Project lead', 'Developer', 'Observer'])
+    await expect(page.locator('.v2-location').getByRole('link', { name: 'Example Engineering Company' })).toBeVisible()
+    await expect(page.locator('.v2-project-rows > li')).toHaveCount(3)
+    for (const [project, role] of [['Purchasing platform',locale === 'ru' ? 'Лид проекта':'Project lead'],['Developer tools',locale === 'ru' ? 'Разработчик':'Developer'],['Shared services',locale === 'ru' ? 'Наблюдатель':'Observer']]) {
+      await expect(page.locator('.v2-project-rows > li').filter({has: page.getByRole('link',{name:project,exact:true})}).locator('.v2-role-badges')).toHaveText(role)
+    }
     await expect(page.locator('.main-nav a[href="/practice"], .main-nav a[href="/interviews"], .main-nav a[href="/profile"]')).toHaveCount(0)
     await page.screenshot({ path: testInfo.outputPath(`work-${locale}.png`), fullPage: true })
     await toggleNightAppearance(page)
@@ -134,7 +136,7 @@ test('switching to work preserves personal pending records and cannot unlock the
     })
   })
   fixture.control.type = 'Work'; await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-  await page.goto('/work'); await expect(page.locator('.work-project-list li')).toHaveCount(3)
+  await page.goto('/work'); await expect(page.locator('.v2-project-rows > li')).toHaveCount(3)
   expect(await page.evaluate(() => localStorage.getItem('sensei-offline-owner'))).toBeNull()
   const pending = () => page.evaluate(async () => new Promise<string>((resolve, reject) => {
     const request = indexedDB.open('sensei-offline', 2)
@@ -176,7 +178,7 @@ for (const locale of ['en', 'ru'] as const) {
     await expect(page.getByText(label('No pending invitations.'), { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: label('Verify company email') })).toBeVisible()
     mode = 'populated'; await page.reload()
-    await expect(page.getByRole('heading', { name: 'Smart Labs' })).toBeVisible()
+    await expect(page.locator('.v2-location').getByRole('link', { name: 'Smart Labs' })).toBeVisible()
     await expect(page.getByRole('link', { name: label('Open local activation link') })).toHaveAttribute('href', '/company/activate/inv-1')
     await page.getByRole('link', { name: label('Back to Home') }).click()
     await expect(page).toHaveURL(/\/$/)
@@ -188,10 +190,11 @@ for (const manager of [true, false]) {
   test('Work invitation inbox is hidden for ' + (manager ? 'manager' : 'employee'), async ({ page }) => {
     const f = await setup(page, 'en')
     await page.route('**/api/v1/organizations/current', route => route.fulfill({ json: { id: 'company-1', name: 'Smart Labs', isManager: manager } }))
+    await page.route('**/api/v1/organizations/company-1/employees?*', route => route.fulfill({json:{items:[],nextCursor:null}}))
     await page.route('**/api/v1/organizations/company-1/invitations', route => route.fulfill({ json: [{ id: 'i1', displayName: 'Incoming teammate', email: 'teammate@example.test', state: 'Pending' }] }))
     await page.goto('/company/invitations')
     await expect(page).toHaveURL(/\/work$/)
-    await expect(page.getByRole('heading', { name: 'Smart Labs' })).toBeVisible()
+    await expect(page.locator('.v2-location').getByRole('link', { name: 'Smart Labs' })).toBeVisible()
     await expect(page.locator('a[href="/company/invitations"]')).toHaveCount(0)
     await page.locator('.account-menu-trigger').click()
     await expect(page.locator('.account-menu-popup')).toBeVisible()
@@ -200,6 +203,7 @@ for (const manager of [true, false]) {
     const people = page.getByRole('link', { name: 'People', exact: true })
     if (manager) {
       await people.click()
+      await page.getByRole('tab',{name:/Invitations/}).click()
       await expect(page.getByText('Incoming teammate', { exact: true })).toBeVisible()
       await expect(page.getByRole('button', { name: 'Reissue activation link' })).toBeVisible()
       await expect(page.getByRole('button', { name: 'Add employee' })).toBeVisible()

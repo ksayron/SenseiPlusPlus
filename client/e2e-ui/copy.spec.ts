@@ -37,7 +37,7 @@ test('revised copy preserves navigation, preferences and source content in both 
   await expect(page.getByText(concept.description, { exact: true })).toBeVisible()
   await expect(page.getByText('Немного практики. Больше понимания.', { exact: true })).toHaveCount(0)
   await page.screenshot({ path: info.outputPath('home-ru.png'), fullPage: true })
-  await page.getByRole('button', { name: 'Проверить понимание кода', exact: true }).click()
+  await page.getByRole('link', { name: 'Проверить понимание кода', exact: true }).click()
   await expect(page).toHaveURL(/\/practice\/code-checks$/)
   await page.goto('/profile')
   await page.getByRole('button', { name: 'Редактировать профиль', exact: true }).click()
