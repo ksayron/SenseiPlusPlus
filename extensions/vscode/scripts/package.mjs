@@ -16,13 +16,13 @@ if (!npmCli) throw new Error('Run packaging through npm run package');
 run(process.execPath, [npmCli, 'ci', '--ignore-scripts', '--no-audit'], path.join(root, 'agent-client'));
 run(process.execPath, [npmCli, 'run', 'build'], path.join(root, 'agent-client'));
 // Explicit output; no trimming: preserve OpenIddict reflection/integration behavior.
-run('dotnet', ['publish', 'agent-spp/src/Sensei.LocalAgent.Cli', '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true', '-p:RuntimeFrameworkVersion=10.0.12', '-p:PublishTrimmed=false', '-p:NuGetLockFilePath=packages.win-x64.lock.json', '-p:RestoreLockedMode=true', '-o', path.join(extension, 'agent')]);
+run('dotnet', ['publish', 'agent-spp/src/Sensei.LocalAgent.Cli', '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true', '-p:RuntimeFrameworkVersion=10.0.16', '-p:PublishTrimmed=false', '-p:NuGetLockFilePath=packages.win-x64.lock.json', '-p:RestoreLockedMode=true', '-o', path.join(extension, 'agent')]);
 if (!existsSync(path.join(extension, 'agent', 'sensei-agent.exe'))) throw new Error('Published agent is missing');
 writeFileSync(path.join(extension, 'agent', 'SENSEI-NOTICE.txt'), 'The agent includes .NET runtime components and NuGet libraries. Third-party notices and dependency identities are included in this directory.\n');
 const packages = process.env.NUGET_PACKAGES ?? path.join(os.homedir(), '.nuget', 'packages');
 const dependencies = JSON.parse(readFileSync(path.join(extension, 'agent', 'sensei-agent.deps.json'), 'utf8')).libraries;
 const components = Object.entries(dependencies).filter(([, value]) => value.type === 'package').map(([name]) => name);
-components.push('Microsoft.NETCore.App.Runtime.win-x64/10.0.12', 'Microsoft.AspNetCore.App.Runtime.win-x64/10.0.12');
+components.push('Microsoft.NETCore.App.Runtime.win-x64/10.0.16', 'Microsoft.AspNetCore.App.Runtime.win-x64/10.0.16');
 for (const component of components) {
   const [name, version] = component.split('/');
   const source = path.join(packages, name.toLowerCase(), version.toLowerCase());
