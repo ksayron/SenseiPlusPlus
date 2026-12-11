@@ -129,10 +129,19 @@ test('Team draft survives refreshing an unchanged project', async ({ page }) => 
 })
 
 test('verification expiry stops showing available access', async ({ page }) => {
-  const fixture = await setup(page); fixture.control.linked = true; fixture.control.expiry = new Date(Date.now() + 2500).toISOString()
+  // Advance the browser clock only after the verified grant is actually displayed.
+  // The API fixture still returns its original grant, so the UI must enforce expiry.
+  const now = Date.now() + 60_000
+  await page.clock.install({time: new Date(now - 1000)})
+  await page.clock.pauseAt(new Date(now))
+  const fixture = await setup(page); fixture.control.linked = true
+  fixture.control.expiry = new Date(now + 10_000).toISOString()
   await fixture.open(); const table = page.getByRole('table')
   await expect(table.getByText('Available', { exact: true })).toBeVisible()
-  await expect(table.getByText('Available', { exact: true })).toHaveCount(0, { timeout: 8000 })
+  const remote = page.getByText('https://gitlab.com/example/platform.git', {exact:true})
+  await expect(remote).toBeVisible()
+  await page.clock.runFor(10_001)
+  await expect(table.getByText('Available', { exact: true })).toHaveCount(0)
   await expect(page.getByText('https://gitlab.com/example/platform.git', { exact: true })).toHaveCount(0)
   await expect(table.getByText('GitLab check expired.', { exact: true })).toHaveCount(2)
 })
