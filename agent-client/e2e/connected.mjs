@@ -34,9 +34,9 @@ try {
     await page.getByRole('button', { name: 'Prepare reports', exact: true }).click();
     await page.getByRole('button', { name: 'Preview Personal report', exact: true }).click();
     await page.getByRole('button', { name: 'Confirm Personal saving', exact: true }).click();
-    await expect(page.locator('.result-state').getByText('Synced', { exact: true })).toBeVisible();
+    await expect(page.locator('.result-state')).toHaveText('Synced');
     await page.reload();
-    await expect(page.locator('.result-state').getByText('Synced', { exact: true })).toBeVisible();
+    await expect(page.locator('.result-state')).toHaveText('Synced');
     await expect(page.locator('.cm-content')).toContainText('local-preview-only-marker');
   }
   expect(errors).toEqual([]);
