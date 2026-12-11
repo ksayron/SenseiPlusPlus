@@ -7,10 +7,11 @@ test('resumes a retired palette using the component gallery', async ({ page }) =
   await page.evaluate(() => localStorage.setItem('sensei-ui-demo:color-theme:v1', 'dusk'))
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'coastal-night')
-  await expect(page.getByRole('button', { name: 'Choose color theme. Current: Sky Night' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Choose color theme. Current: Graphite Dark' })).toBeVisible()
   await page.evaluate(() => localStorage.setItem('sensei-ui-demo:color-theme:v1', 'botanical'))
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'coastal')
+  await expect(page.getByRole('button', { name: 'Choose color theme. Current: Graphite Light' })).toBeVisible()
 })
 
 test('previews each palette, resumes the chosen theme', async ({ page }, testInfo) => {
