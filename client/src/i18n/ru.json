@@ -1,4 +1,9 @@
 {
+  "Loading projects:": "Загрузка проектов:",
+  "Loading:": "Загрузка:",
+  "Loading GitLab connection:": "Загрузка подключения к GitLab:",
+  "Overview": "Обзор",
+  "Loading account settings:": "Загрузка настроек аккаунта:",
   "Organization navigation": "Навигация организации",
   "Project navigation": "Навигация проекта",
   "Integration navigation": "Навигация по интеграциям",
