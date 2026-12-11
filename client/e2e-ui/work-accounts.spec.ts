@@ -178,7 +178,7 @@ for (const locale of ['en', 'ru'] as const) {
     await expect(page.getByText(label('No pending invitations.'), { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: label('Verify company email') })).toBeVisible()
     mode = 'populated'; await page.reload()
-    await expect(page.locator('.v2-location').getByRole('link', { name: 'Smart Labs' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Smart Labs' })).toBeVisible()
     await expect(page.getByRole('link', { name: label('Open local activation link') })).toHaveAttribute('href', '/company/activate/inv-1')
     await page.getByRole('link', { name: label('Back to Home') }).click()
     await expect(page).toHaveURL(/\/$/)
@@ -203,6 +203,8 @@ for (const manager of [true, false]) {
     const people = page.getByRole('link', { name: 'People', exact: true })
     if (manager) {
       await people.click()
+      await page.getByRole('link',{name:'Manage people'}).click()
+      await expect(page).toHaveURL(/settings\?section=people/)
       await page.getByRole('tab',{name:/Invitations/}).click()
       await expect(page.getByText('Incoming teammate', { exact: true })).toBeVisible()
       await expect(page.getByRole('button', { name: 'Reissue activation link' })).toBeVisible()
