@@ -52,7 +52,7 @@ test('completion refreshes antiforgery and updates another tab to the current ac
   await page.goto('/learn')
   const other = await context.newPage()
   await other.goto('/learn')
-  await expect(other.getByLabel('Signed in as Initial tab account')).toHaveAttribute('title', initialEmail)
+  await expect(other.getByRole('button', { name: 'Account menu for Initial tab account', exact: true })).toHaveAttribute('title', initialEmail)
   await other.evaluate(() => {
     const channel = new BroadcastChannel('sensei-account')
     channel.onmessage = () => document.documentElement.dataset.accountNotified = 'true'
@@ -62,9 +62,9 @@ test('completion refreshes antiforgery and updates another tab to the current ac
   const renewedCsrf = page.waitForResponse(response => response.url().endsWith('/api/v1/auth/csrf') && response.status() === 200)
   await page.goto('/auth/result?returnPath=%2Flearn')
   expect((await renewedCsrf).status()).toBe(200)
-  await expect(page.getByLabel('Signed in as Returned tab account')).toHaveAttribute('title', email)
+  await expect(page.getByRole('button', { name: 'Account menu for Returned tab account', exact: true })).toHaveAttribute('title', email)
   await expect(other.locator('html')).toHaveAttribute('data-account-notified', 'true')
-  await expect(other.getByLabel('Signed in as Returned tab account')).toHaveAttribute('title', email)
+  await expect(other.getByRole('button', { name: 'Account menu for Returned tab account', exact: true })).toHaveAttribute('title', email)
 })
 
 test('connections expose profiles and provider confirmation for a passwordless account', async ({ page }, info) => {
