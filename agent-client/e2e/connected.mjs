@@ -14,6 +14,9 @@ try {
     await expect(page.getByRole('status').filter({ hasText: 'Saved locally' })).toBeVisible();
   } else {
     await page.getByRole('button', { name: /Checked arithmetic/ }).click();
+    // Resuming selects the first unanswered question. Check the saved first answer explicitly.
+    await page.getByRole('button', { name: 'Choose a question 2', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Choose a question 1', exact: true }).click();
     await expect(page.getByLabel('Your answer', { exact: true })).toHaveValue('A checked context throws on overflow; it does not wrap.');
     await expect(page.locator('.cm-content')).toContainText('local-preview-only-marker');
     await expect(page.locator('.cm-content')).not.toContainText('Changed');
