@@ -58,7 +58,20 @@ test('completion refreshes antiforgery and updates another tab to the current ac
     channel.onmessage = () => document.documentElement.dataset.accountNotified = 'true'
   })
   // Simulate the shared session cookie set by a successful middleware completion.
-  const email = await register('Returned tab account')
+  // Use a same-origin browser response for the callback cookie. The Node request
+  // fixture can race the active tabs' Set-Cookie responses and leave the old owner.
+  await Promise.all([page.waitForLoadState('networkidle'), other.waitForLoadState('networkidle')])
+  const email = `external-tab-${crypto.randomUUID()}@example.test`
+  const session = await page.evaluate(async email => {
+    const csrf = await (await fetch('/api/v1/auth/csrf')).json()
+    const response = await fetch('/api/v1/auth/register', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf.token },
+      body: JSON.stringify({ email, password: 'Browser-Test-Password1!', displayName: 'Returned tab account' }),
+    })
+    const current = await (await fetch('/api/v1/auth/me')).json()
+    return { status: response.status, email: current.email }
+  }, email)
+  expect(session).toEqual({ status: 201, email })
   const renewedCsrf = page.waitForResponse(response => response.url().endsWith('/api/v1/auth/csrf') && response.status() === 200)
   await page.goto('/auth/result?returnPath=%2Flearn')
   expect((await renewedCsrf).status()).toBe(200)
