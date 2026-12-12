@@ -1,5 +1,5 @@
 import { LoadingState, Spinner } from '../components/ui/loading'
-import { RefreshCw, ListChecks, FileText, ArrowUpRight, ShieldAlert, Zap, ChevronDown, ChevronUp } from 'lucide-react'
+import { RefreshCw, ListChecks, FileText, ShieldAlert, Zap, ChevronRight } from 'lucide-react'
 import './project-v2.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -7,33 +7,36 @@ import { ApiError, getOwnerId, request } from '../api'
 import { useLoad } from '../learning/useLoad'
 import type { ReactNode } from 'react'
 import type { PageEnvelope } from '../types'
-import { date, number, t, useLocale } from '../i18n'
+import { t, useLocale } from '../i18n'
 import { Button } from '../components/ui/button'
-import { Card, CardHeader, CardContent, CardFooter } from '../components/ui/card'
+import { Card, CardHeader, CardContent } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { useLiveProject } from './useLiveProject'
 
-type Summary = { id: string; title: string; summary: string; mode?: string; contextAccess?: string }
-type Detail = Summary & { contextWarningAccepted?: boolean; externalContext?: { approvedAt: string; sources: { url: string; title: string; author: string; revision: string; fetchedAt: string; text: string; limitations: string[] }[] } | null; organizationId?: string; projectId?: string; repositoryId?: string; checkRevision?: number; fingerprint?: string; authorName?: string; authorActive?: boolean; submittedAt?: string; completedAt?: string | null; sendingConfirmedAt?: string | null; detailsExpireAt?: string; detailsExpired?: boolean; model?: string; assisted?: boolean; answerAware?: boolean; review?: { revision?: number; rulesRevision?: number; limitations: string[]; findings: { id: string; path: string; sourceLine: number; severity: string; confidence: string; message: string; reason: string; suggestedAction: string; resolution: string; explanation: string; limitations: string[] }[] } | null; questions?: { id: string; prompt: string; answer: string; score: number | null; feedback: string; criterion: string }[] | null }
+import { ReportReader, type Summary, type Detail, type ReadingState } from './ReportReader'
+import './report-reader.css'
+
+
 
 const accessDenied = (error: unknown) => error instanceof ApiError && [401, 403, 404, 409].includes(error.status)
 
 function ReviewCard({row, href, selected=false, toggle}: {row:Summary; href?:string; selected?:boolean; toggle?:()=>void}) {
-  const restricted=!!row.contextAccess, hotfix=row.mode==='HOTFIX'
-  const title=restricted?t('GitLab context unavailable'):row.title
-  const Icon=restricted?ShieldAlert:hotfix?Zap:FileText
+  const restricted = !!row.contextAccess, hotfix = row.mode === 'HOTFIX'
+  const title = restricted ? t('GitLab context unavailable') : row.title
+  const Icon = restricted ? ShieldAlert : hotfix ? Zap : FileText
+  const label = <><Icon aria-hidden="true" size={17}/><span>{title}</span><ChevronRight aria-hidden="true" size={16}/></>
   return <Card className="review-tile" data-selected={selected}>
-    <CardHeader className="review-tile-head"><Icon aria-hidden="true" size={20}/><Badge variant={hotfix?'secondary':'outline'}>{hotfix?t('HOTFIX / unchecked'):t('Project report')}</Badge></CardHeader>
-    <CardContent className="review-tile-body"><h3>{title}</h3>
-      {!selected && !restricted && row.summary && <p>{row.summary}</p>}
-    </CardContent>
-    <CardFooter className="review-tile-foot">{href
-      ? <Link className="review-tile-open" aria-label={title} to={href}>{t('Open report')} <ArrowUpRight size={15} aria-hidden="true"/></Link>
-      : <Button variant="outline" size="sm" aria-label={title} aria-expanded={selected} aria-controls={selected?'project-v2-report-detail':undefined} onClick={toggle}>{t(selected?'Close details':'Open report')}{selected?<ChevronUp size={15}/>:<ChevronDown size={15}/>}</Button>}
-    </CardFooter>
+    <CardHeader>
+      {href ? <Link className="review-tile-open" to={href}>{label}</Link> :
+        <button type="button" className="review-tile-open" aria-expanded={selected}
+          aria-controls={selected ? 'project-v2-report-detail' : undefined} onClick={toggle}>{label}</button>}
+    </CardHeader>
+    {!restricted && row.summary && <CardContent><p>{row.summary}</p></CardContent>}
+    {hotfix && !restricted && <Badge variant="outline">{t('HOTFIX / unchecked')}</Badge>}
   </Card>
 }
-function ReportList({ root, selected, select, children, depth }: { depth:{current:number}; root: string; selected: string; select: (id: string) => void; children: (selectedInList: boolean) => ReactNode }) {
+
+function ReportList({ root, selected, select, children, depth }: { depth:{current:number}; root: string; selected: string; select: (id: string) => void; children: ReactNode }) {
   const page = (cursor?: string, signal?: AbortSignal) => request<PageEnvelope<Summary>>(
     `/api/v1/${root}?limit=25${cursor ? '&cursor=' + encodeURIComponent(cursor) : ''}`, { signal }, true)
   // Restore depth, never old authorized rows or old cursors. Follow the fresh server chain.
@@ -83,7 +86,7 @@ function ReportList({ root, selected, select, children, depth }: { depth:{curren
     {error === 'retry' && <p role="alert">{t('Could not load more reports. Try again.')}</p>}
     {cursor && error !== 'reload' && <Button variant="ghost" disabled={loading} aria-busy={loading} onClick={more}>{loading && <Spinner data-icon="inline-start" />}{t('Load more reports')}</Button>}
     </div>
-    {selected && <div id="project-v2-report-detail" className="project-v2-review-current">{children(rows.some(row => row.id === selected))}</div>}
+    {selected && <div id="project-v2-report-detail" className="project-v2-review-current">{children}</div>}
   </div>
 }
 
@@ -114,14 +117,11 @@ export function WorkReports({ company, project }: { company: string; project: st
     setSearch(next)
   }
   const depth=useRef(1)
-  const [disclosures,setDisclosures]=useState<{key:string; values:Record<string,boolean>}>({key:'',values:{}})
-  const disclosureKey=JSON.stringify([getOwnerId(),root,selected])
-  function disclosure(id:string,defaultOpen=false){
-    const open=disclosures.key===disclosureKey ? (disclosures.values[id]??defaultOpen) : defaultOpen
-    return {open,onToggle:(event:React.ToggleEvent<HTMLDetailsElement>)=>{
-      const value=event.currentTarget.open
-      if(value!==open)setDisclosures(prior=>({key:disclosureKey,values:{...(prior.key===disclosureKey?prior.values:{}),[id]:value}}))
-    }}
+  const [reader, setReader] = useState<{key:string; view:ReadingState}>({key:'',view:{}})
+  const readerKey = JSON.stringify([getOwnerId(),root,selected])
+  const view = reader.key === readerKey ? reader.view : {}
+  function change(next:ReadingState) {
+    setReader(previous => ({key:readerKey,view:{...(previous.key===readerKey ? previous.view : {}),...next}}))
   }
   const [revision, setRevision] = useState(0)
   const reload = useCallback(() => setRevision(value => value + 1), [])
@@ -144,39 +144,10 @@ export function WorkReports({ company, project }: { company: string; project: st
     <header className="project-v2-toolbar spp-enter"><h2 id="project-v2-reports-title">{t('Check reports')}</h2>
       <Button variant="ghost" onClick={()=>{depth.current=1;reload()}}><RefreshCw size={16} aria-hidden="true" />{t('Refresh reports')}</Button>
     </header>
-    <ReportList depth={depth} key={JSON.stringify([getOwnerId(), root, revision])} root={root} selected={selected} select={setSelected}>{selectedInList => selected && (detail.error ? <p role="alert">{t('This report is unavailable. Refresh reports to check access.')}</p> : !report ? <LoadingState label={t('Loading reports…')} layout="detail" /> : <article className="report-detail" aria-label={report.contextAccess ? t('GitLab context unavailable') : report.title}>
-      {report.contextAccess && <p role="status">{t(report.contextAccess === 'Unavailable' ? 'Could not verify GitLab source access. Try refreshing reports again.' : 'This report uses restricted GitLab context. Connect GitLab and check source access, then refresh reports.')}</p>}
-      {!selectedInList && <h3>{report.title}</h3>}<p className="report-prose">{report.summary}</p>
-      {report.mode === 'HOTFIX' && <p><strong>{t('HOTFIX / unchecked')}</strong> · {t('Code review and questionnaire were bypassed for this HOTFIX.')}</p>}
-      {report.submittedAt && <>
-        <p>{report.authorName}{report.authorActive === false && <> · {t('Former Work account')}</>}</p>
-        <dl className="report-metadata"><dt>{t('Developer-reported completion')}</dt><dd>{report.completedAt ? date(report.completedAt) : t('Not recorded')}</dd><dt>{t('Developer-reported sending confirmation')}</dt><dd>{report.sendingConfirmedAt ? date(report.sendingConfirmedAt) : t('Not recorded')}</dd><dt>{t('Received by server')}</dt><dd>{date(report.submittedAt)}</dd></dl>{report.mode === 'Reviewed' && <p>{t('Code review and completed questionnaire')}</p>}
-        {report.fingerprint && <details {...disclosure('attributes')}><summary>{t('Submission attributes')}</summary><dl className="report-metadata">
-          <dt>{t('Company ID')}</dt><dd>{report.organizationId}</dd><dt>{t('Project ID')}</dt><dd>{report.projectId}</dd><dt>{t('Repository ID')}</dt><dd>{report.repositoryId}</dd>
-          <dt>{t('Check revision')}</dt><dd>{report.checkRevision}</dd><dt>{t('Staged fingerprint')}</dt><dd><code>{report.fingerprint}</code></dd>
-          {report.review && <><dt>{t('Review revision')}</dt><dd>{report.review.revision}</dd><dt>{t('Project rules revision')}</dt><dd>{report.review.rulesRevision}</dd></>}
-        </dl></details>}
-        {report.mode !== 'HOTFIX' && <><p>{t('AI assessment reported by the agent. Limited to the questions in this check.')} {report.model}</p>
-        <p>{t(report.assisted ? 'Assistance used' : 'No assistance reported')}{report.answerAware && <> · {t('Answer previously reviewed')}</>}</p></>}
-        {report.externalContext && <section className="report-context"><h4>{t('Approved task context')}</h4><p>{t('The report preserves the approved source text. GitLab may now contain a newer version.')}</p>
-          {report.contextWarningAccepted && <p>{t('Sending was confirmed for this historical snapshot.')}</p>}
-          {report.externalContext.sources.map((source, i) => <details key={source.url} {...disclosure('source:'+i)}><summary>{source.title}</summary><a href={source.url} target="_blank" rel="noreferrer">{t('Open source in GitLab')}</a><p>{source.author || t('Author unavailable')} · {t('Source version')}: {source.revision}</p><p>{t('Fetched at')}: {date(source.fetchedAt)}</p><pre className="report-context-text">{source.text}</pre>{!!source.limitations.length && <p>{t('Source coverage is limited. Only selected text is included.')}</p>}</details>)}
-        </section>}
-        {report.review && <section><h4>{t('Unresolved review findings')}</h4><p>{t('Review reported by the agent. Findings are model suggestions.')}</p>
-            {!report.review.findings.length && <p>{t('No unresolved findings were submitted.')}</p>}
-            {!!report.review.limitations.length && <details {...disclosure('limitations',true)}><summary>{t('Review limitations')}</summary><ul>{report.review.limitations.map((x, i) => <li key={i}>{x}</li>)}</ul></details>}
-            {report.review.findings.map(f => <details className="report-question" key={f.id} {...disclosure('finding:'+f.id)}><summary><strong>{f.message}</strong> · {t(f.severity === 'High' ? 'High severity' : f.severity === 'Medium' ? 'Medium severity' : f.severity === 'Low' ? 'Low severity' : 'Information')} · {t(f.confidence === 'High' ? 'High confidence' : f.confidence === 'Medium' ? 'Medium confidence' : 'Low confidence')} · {t(f.resolution === 'Disputed' ? 'Disputed' : 'Left unchanged')}</summary><code>{f.path} · {t('Preview line')} {f.sourceLine}</code><p className="report-prose">{f.reason}</p><h5>{t('Suggested action')}</h5><p className="report-prose">{f.suggestedAction}</p>{!!f.limitations.length && <ul>{f.limitations.map((x, i) => <li key={i}>{x}</li>)}</ul>}<strong>{t(f.resolution === 'Disputed' ? 'Disputed' : 'Left unchanged')}</strong><h5>{t('Developer explanation')}</h5><p className="report-prose">{f.explanation}</p></details>)}
-        </section>}
-        {report.mode !== 'HOTFIX' && (report.detailsExpired ? <p>{t(report.mode === 'Reviewed' ? 'The report details have expired. The summary remains available.' : 'The retention period for questions and answers has ended. The summary remains available.')}</p> : <>
-          {report.detailsExpireAt && <p>{t('Questions and answers available until {time}', { time: date(report.detailsExpireAt) })}</p>}
-          {report.questions?.map(q => <details className="report-question" key={q.id} {...disclosure('question:'+q.id)}>
-            <summary><strong>{q.prompt}</strong> · <span>{q.score === null ? t('Unassessed') : number(q.score, { style: 'percent', maximumFractionDigits: 0 })}</span></summary>
-            <h5>{t('Final answer')}</h5><p className="report-prose">{q.answer}</p>
-            <h5>{t('AI feedback')}</h5><p className="report-prose">{q.feedback}</p>
-            <details {...disclosure('criterion:'+q.id)}><summary>{t('Assessment criterion')}</summary><p className="report-prose">{q.criterion}</p></details>
-          </details>)}
-        </>)}
-      </>}
-    </article>)}</ReportList>
+    <ReportList depth={depth} key={JSON.stringify([getOwnerId(), root, revision])} root={root} selected={selected} select={setSelected}>
+      {selected && (detail.error ? <p role="alert">{t('This report is unavailable. Refresh reports to check access.')}</p>
+        : !report ? <LoadingState label={t('Loading reports:')} layout="detail" />
+        : <ReportReader report={report} view={view} change={change}/>)}
+    </ReportList>
   </section>
 }

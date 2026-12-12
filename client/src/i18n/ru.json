@@ -1,4 +1,11 @@
 {
+  "Context approved": "Контекст подтверждён",
+  "Details": "Сведения",
+  "Findings": "Замечания",
+  "No questions were submitted.": "В отчёте нет вопросов.",
+  "Questions": "Вопросы",
+  "Report sections": "Разделы отчёта",
+  "Submission timeline": "Отправка отчёта",
   "Show options for {label}": "Показать варианты: {label}",
   "No matching employees": "Сотрудники не найдены",
   "Remove assignment for {name} in {repository}?": "Удалить назначение сотрудника {name} в репозитории {repository}?",

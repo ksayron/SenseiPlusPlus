@@ -1,4 +1,11 @@
 {
+  "Context approved": "Context approved",
+  "Details": "Details",
+  "Findings": "Findings",
+  "No questions were submitted.": "No questions were submitted.",
+  "Questions": "Questions",
+  "Report sections": "Report sections",
+  "Submission timeline": "Submission timeline",
   "Show options for {label}": "Show options for {label}",
   "No matching employees": "No matching employees",
   "Remove assignment for {name} in {repository}?": "Remove assignment for {name} in {repository}?",

@@ -96,7 +96,8 @@ for (const locale of ['en', 'ru'] as const) for (const role of ['Lead', 'Observe
       await expect(report).not.toContainText(tr(locale, 'Former Work account'))
     }
     if (role === 'Lead') {
-      await report.getByText(tr(locale, 'Submission attributes'), { exact: true }).click()
+      if (mode !== 'HOTFIX') await report.getByRole('tab',{name:tr(locale, 'Details')}).click()
+      await expect(report.getByText(tr(locale,'Submission attributes'),{exact:true})).toBeVisible()
       await expect(report).toContainText('a'.repeat(64))
     } else await expect(report.getByText(tr(locale, 'Submission attributes'), { exact: true })).toHaveCount(0)
     if (mode === 'HOTFIX') {
@@ -113,11 +114,13 @@ for (const locale of ['en', 'ru'] as const) for (const role of ['Lead', 'Observe
       f.state.expired = true
       await page.getByRole('button', { name: tr(locale, 'Refresh reports'), exact: true }).click()
       if (mode === 'Reviewed') {
+        await expect(report).toContainText(tr(locale,'Review revision'))
+        await report.getByRole('tab',{name:tr(locale,'Findings')}).click()
         await expect(report).toContainText('The project convention is intentional.')
         await expect(report).toContainText('No tests were executed')
+        await report.getByRole('tab',{name:tr(locale,'Questions')}).click()
         await expect(report).toContainText(tr(locale, 'The report details have expired. The summary remains available.'))
         await expect(report).toContainText(tr(locale, 'Former Work account'))
-        await expect(report).toContainText(tr(locale, 'Review revision'))
         await expect(report).not.toContainText('Record a stable operation identity.')
         await expect(report).not.toContainText('Explain atomicity as well.')
         await expect(report).not.toContainText('Identify the atomicity boundary.')
@@ -134,6 +137,7 @@ for (const locale of ['en', 'ru'] as const) test(`GitLab report snapshot and acc
   const f = await setup(page, locale, 'Lead', 'Reviewed', true)
   await page.goto('/work?project=project&report=report')
   const report = page.getByRole('article', { name: 'Message retries' })
+  await report.getByRole('tab',{name:tr(locale,'Details')}).click()
   await report.getByText('Message processing requirements', { exact: true }).click()
   await expect(report).toContainText('Return the original result for a repeated message.')
   await expect(report).toContainText('requirement-version-one')
@@ -234,17 +238,77 @@ test('background refresh restores page depth and disclosures without retaining r
  await page.getByRole('button',{name:'Load more reports'}).click()
  await page.getByRole('button',{name:'Message retries'}).click()
  const article=page.getByRole('article',{name:'Message retries'})
- const question=article.locator('details.report-question').filter({hasText:'How are duplicate messages detected?'})
- await question.locator(':scope > summary').click()
- await expect(question).toHaveAttribute('open','')
+ await article.getByRole('tab',{name:/Questions/}).click()
+ const question=article.locator('[data-slot=accordion-item]').filter({hasText:'How are duplicate messages detected?'})
+ const trigger=question.getByRole('button')
+ await trigger.click()
+ await expect(trigger).toHaveAttribute('aria-expanded','false')
+ await trigger.click()
+ await expect(trigger).toHaveAttribute('aria-expanded','true')
  const before=generation;await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
  await expect.poll(()=>generation).toBeGreaterThan(before)
  await expect(page.getByRole('button',{name:'Message retries'})).toBeVisible()
- await expect(question).toHaveAttribute('open','');await expect(question.getByText('Final answer')).toBeVisible()
+ await expect(trigger).toHaveAttribute('aria-expanded','true');await expect(question.getByText('Final answer')).toBeVisible()
  f.state.expired=true;await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
  await expect(article.getByText(tr('en','The report details have expired. The summary remains available.'))).toBeVisible()
  await expect(question).toHaveCount(0)
  revoked=true;await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
  await expect(page.getByRole('alert').filter({hasText:'Could not load check reports'})).toBeVisible()
  await expect(article).toHaveCount(0);await expect(page.getByRole('button',{name:'Message retries'})).toHaveCount(0)
+})
+
+test('StockLab report reading, disclosure, keyboard and long text', async ({ page }, info) => {
+  const { errors } = await setup(page, 'en', 'Lead', 'Reviewed')
+  const watch = { id:'watch', title:'Keep watchlist additions idempotent', summary:'Two requests to follow the same company should leave one watchlist entry, even when the requests overlap. The review distinguishes a duplicate from an unrelated database failure.' }
+  const orders = { id:'orders', title:'Keep a draft order after an ambiguous submission', summary:'An order can reach the trading service even if the client never receives a receipt. Preserve the draft until the outcome is known.' }
+  const rows = [orders, watch]
+  const report = { ...watch, mode:'Reviewed', authorName:'laoban', authorActive:true, submittedAt:'2026-12-11T14:36:00Z', completedAt:'2026-12-11T14:30:00Z', sendingConfirmedAt:'2026-12-11T14:35:00Z', detailsExpireAt:'2027-01-11T14:36:00Z', fingerprint:'b'.repeat(64), organizationId:'company', projectId:'project', repositoryId:'stocklab', checkRevision:1, model:'Qwen · demo fixture', assisted:false, review:{revision:1,rulesRevision:3, limitations:['Synthetic Smart Labs review. No live model or database contention test was run.'], findings:[{
+    id:'f', path:'src/StockLab/Watchlists/WatchlistService.cs', sourceLine:84, severity:'Low', confidence:'High', resolution:'LeftUnchanged',
+    message:'Sequential retries do not cover overlapping inserts.',
+    reason:'Both requests can read an empty watchlist before either insert commits. The sequential test never reaches that branch.',
+    suggestedAction:'Start two inserts in separate database sessions. Verify that both calls return the same entry and only one row remains.',
+    explanation:'The unique index already prevents duplicate rows. The parallel test will be added to the database suite.', limitations:[]
+  }]}, questions:[
+    {id:'q1',prompt:'An add succeeded but its response was lost. What should the retry change?',answer:'Nothing. Return the existing entry for the same account and company.',score:1,feedback:'The retry preserves the original entry without creating a second one.',criterion:'Repeat the request without creating another row.'},
+    {id:'q2',prompt:'How would you show the duplicate-handling path works under contention?',answer:'Send the same request twice.',score:.5,feedback:'Use separate database sessions and overlap the writes.',criterion:'Exercise two concurrent requests.'}
+  ]}
+  await page.route('**/api/v1/organizations/current', r => r.fulfill({json:{id:'company', name:'Smart Labs',isManager:false}}))
+  await page.route('**/organizations/company/projects*', r => r.fulfill({json:{items:[{id:'project',name:'StockLab',role:'Lead'}],nextCursor:null}}))
+  await page.route('**/projects/project/reports?*', r => r.fulfill({json:{items:rows,nextCursor:null}}))
+  await page.route('**/projects/project/reports/watch', r => r.fulfill({json:report}))
+  await page.goto('/work?project=project&section=reviews&report=watch')
+  const article=page.getByRole('article',{name:watch.title})
+  await expect(article).toContainText(watch.summary)
+  await page.evaluate(()=>document.fonts.ready)
+  const capture = (name:string) => page.screenshot({path:info.outputPath(name+'.png'),animations:'disabled',fullPage:true})
+  await expect(article.getByRole('heading',{name:watch.title})).toBeVisible()
+  const findings=article.getByRole('tab',{name:/Findings/})
+  const questions=article.getByRole('tab',{name:/Questions/})
+  await expect(findings).toHaveAttribute('aria-selected','true')
+  await expect(article.getByText(report.review.findings[0].suggestedAction)).toBeVisible()
+  await page.mouse.click(8,900)
+  await capture('StockLab-findings')
+  await findings.focus()
+  await findings.press('ArrowRight')
+  await expect(questions).toBeFocused()
+  await questions.press('Enter')
+  await expect(article.getByText(report.questions[0].answer)).toBeVisible()
+  await article.getByRole('button',{name:/How would you/}).press('Enter')
+  await expect(article.getByText(report.questions[1].feedback)).toBeVisible()
+  await page.mouse.click(8,900)
+  await capture('StockLab-questions')
+  await toggleNightAppearance(page)
+  await capture('StockLab-light')
+  await article.getByRole('tab',{name:'Details'}).click()
+  await expect(article.getByText(report.fingerprint)).toBeVisible()
+  await page.setViewportSize({width:1024,height:800})
+  report.review.findings[0].path = 'LongDirectory'.repeat(30) + '/Repository.cs'
+  report.questions[0].prompt = 'Identifier'.repeat(40)
+  await page.reload()
+  await expect(article.getByText(report.review.findings[0].path)).toBeVisible()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+  await questions.click()
+  await expect(article.getByText(report.questions[0].prompt)).toBeVisible()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+  expect(errors).toEqual([])
 })
