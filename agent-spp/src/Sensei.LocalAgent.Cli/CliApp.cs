@@ -25,9 +25,10 @@ public sealed class CliApp(SubmissionService synchronization, TextWriter output)
                                       Offline rule snapshot demo; no model call or code sending
         review-rules-demo-provide --pass ID --request ID --file UTF8_TEXT_FILE
         ui [--repository PATH] [--port PORT] [--no-browser]
-                                      Open the Windows React quiz client in a browser
+                                      Open the local React quiz client in a browser
         bridge                        Versioned JSON-lines IDE adapter over stdio
-        Global: --state-dir DIR (outside repositories; Windows DPAPI protected)
+        linux-init                    Initialize private Linux x64 storage once before first use
+        Global: --state-dir DIR (outside repositories; Windows DPAPI or Linux AES-GCM)
         Code checks inspect staged changes only after explicit preview and confirmation.
         """;
     public async Task<int> Run(string[] args, CancellationToken ct)

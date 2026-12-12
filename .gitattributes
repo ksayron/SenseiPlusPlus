@@ -1,0 +1,3 @@
+scripts/Build-LinuxAgent.sh text eol=lf
+scripts/Test-LinuxAgent.sh text eol=lf
+scripts/sensei-agent text eol=lf

@@ -15,9 +15,9 @@ if (args.Length == 0 || args.Contains("--help") || args[0] == "help")
     Console.WriteLine(CliApp.Help);
     return 0;
 }
-if (!OperatingSystem.IsWindows())
+if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux())
 {
-    Console.Error.WriteLine("windows_storage_required");
+    Console.Error.WriteLine("unsupported_storage_platform");
     return 2;
 }
 using var cancel = new CancellationTokenSource();
@@ -25,7 +25,9 @@ Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); };
 try
 {
     var actual = args.ToList();
-    var stateRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sensei++", "LocalAgent");
+    var stateRoot = OperatingSystem.IsLinux()
+        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share", "sensei-agent")
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sensei++", "LocalAgent");
     var index = actual.IndexOf("--state-dir");
     if (index >= 0)
     {
@@ -33,7 +35,7 @@ try
         stateRoot = Path.GetFullPath(actual[index + 1]);
         actual.RemoveRange(index, 2);
     }
-    // Custom storage is still DPAPI-protected and must not be inside a Git repository.
+    // Protected state must never be inside a Git repository.
     var ancestor = new DirectoryInfo(stateRoot);
     while (ancestor is not null)
     {
@@ -41,7 +43,15 @@ try
             throw new AgentException("state_directory_inside_repository");
         ancestor = ancestor.Parent;
     }
-    var store = new FileAgentStore(stateRoot, new WindowsContentProtector());
+    var initialize = actual is ["linux-init"];
+    using var linux = OperatingSystem.IsLinux() ? LinuxContentProtector.Open(stateRoot, initialize) : null;
+    if (initialize)
+    {
+        if (linux is null) throw new AgentException("linux_required");
+        Console.WriteLine("Linux local storage initialized.");
+        return 0;
+    }
+    var store = new FileAgentStore(stateRoot, linux is null ? new WindowsContentProtector() : linux);
     var submissions = new SubmissionService( new SyncStore(store, stateRoot), new AgentConnection());
     var workSession = new SubmissionService(new SyncStore(store, stateRoot, work: true), new AgentConnection(work: true));
     if (actual.FirstOrDefault() is "work-auth" or "work-model")

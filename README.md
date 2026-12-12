@@ -32,7 +32,7 @@ Sensei++ provides technical materials, practical exercises, code-understanding c
 
 The [native Android client](mobile/README.md) adds browser sign-in, topic reading, practice sessions, and account-scoped device recovery. Build/install with `./scripts/Build-Mobile.ps1`; use `./scripts/Start-MobileLocal.ps1` for the local emulator profile.
 
-This workspace contains the architecture proposal, modular .NET backend, React web client, and a separate Windows local agent.
+This workspace contains the architecture proposal, modular .NET backend, React web client, and a separate local agent for Windows and Linux x64.
 
 Start with the [design package](docs/README.md). The supplied [product brief](docs/inputs/product-brief.md) and [architecture direction](docs/inputs/architecture-direction.md) are preserved unchanged.
 
@@ -48,7 +48,7 @@ The [original learning specification](docs/inputs/learning-system-specification.
 The optional [free-only AI gateway](docs/17-free-only-ai-gateway.md) has offline adapters and pilot tooling. AI configuration and live provider review are deferred; core learning does not call it.
 The [durable assessment pipeline](docs/19-durable-attempt-assessments.md) supports a separate optional request after saving an attempt, with PostgreSQL recovery and attributed exploratory feedback. The shipped route policy remains unavailable while provider activation is deferred.
 
-The [local agent](agent-spp/README.md) and [Windows VS Code extension](extensions/vscode/README.md) provide staged-code understanding checks, protected local answers and explicit synchronization of completed results.
+The [local agent](agent-spp/README.md) (including the [Linux x64 test package](agent-spp/Linux.md)) and [Windows VS Code extension](extensions/vscode/README.md) provide staged-code understanding checks, protected local answers and explicit synchronization of completed results.
 
 The [`backend`](backend/README.md) contains the modular-monolith host and domain-aware module CRUDs. The [`client`](client/README.md) is a responsive React + TypeScript workbench for learning, practice, interviews and concept knowledge.
 

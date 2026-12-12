@@ -2,6 +2,8 @@
 
 [Repository matching (#59)](../docs/b2b/repository-matching.md) covers Work remote diagnostics, explicit project/repository selection and source/access boundaries.
 
+For **Linux x64**, see the [interactive Linux package and storage guide](Linux.md). Build from the root with `bash scripts/Build-LinuxAgent.sh`.
+
 The [local React client](../docs/47-local-agent-react-client.md) is the Windows browser UI over this same agent. Build it with `./scripts/Build-AgentClient.ps1`, then run `.local/agent-ui/win-x64/sensei-agent.exe ui --repository PATH`. The terminal hosts the app until Ctrl+C; saved quizzes use the existing DPAPI store.
 
 
@@ -17,7 +19,7 @@ It saves protected snapshots and context requests without calling a model or
 sending code. Exported configuration is not authenticated Work authorization;
 full Work review remains a separate integration.
 
-Windows CLI for staged-code understanding checks, protected local answers and manual result synchronization. This is a separate solution from the backend; collection works with the backend stopped.
+Windows and Linux x64 CLI for staged-code understanding checks, protected local answers and manual result synchronization. This is a separate solution from the backend; collection works with the backend stopped.
 
 Open `AgentSpp.sln` in your IDE. From the repository root:
 
@@ -38,7 +40,7 @@ dotnet run --project agent-spp/src/Sensei.LocalAgent.Cli -c Release --no-build -
 
 The dependency-free transport contracts live in `../shared/Sensei.Client.Contracts` and are shared with the backend. The agent does not reference backend projects, database libraries or AI components. Backend synchronization and native end-to-end tests live in `../backend/tests/Sensei.Api.IntegrationTests`.
 
-The pinned SDK is in `global.json`; package versions and build policy are owned by this solution. Git must be on PATH. Production CLI storage requires Windows. No repositories are registered automatically, and watching never submits contributions.
+The pinned SDK is in `global.json`; package versions and build policy are owned by this solution. Git must be on PATH. Windows uses DPAPI; Linux testing requires explicit private storage initialization. No repositories are registered automatically, and watching never submits contributions.
 
 See [the code-understanding demo](../docs/33-code-understanding-demo.md) for authentication, review and synchronization.
 
