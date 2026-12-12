@@ -3,7 +3,7 @@ using Sensei.Modules.Organizations.Domain;
 
 namespace Sensei.Host.GitLab;
 
-public sealed record GitLabDiscoveredRepository(long Id, string Name, string Path, string Remote);
+public sealed record GitLabDiscoveredRepository(long Id, string Name, string Path, string Remote, Guid InstanceId);
 public sealed record GitLabDiscoveredProject(Guid Id, string Name, GitLabDiscoveredRepository[] Repositories);
 public sealed record GitLabProjectDiscovery(GitLabDiscoveredProject[] Projects, bool Incomplete, bool Connected);
 
@@ -80,7 +80,7 @@ public sealed partial class GitLabService
                             var grant = await provider.Capability(token, repository.Path, connected.UserId, deadline.Token);
                             if (!grant.Active || !grant.Member || !grant.DownloadCode || grant.UserId != connected.UserId ||
                                 grant.ProjectId != repository.Id) continue;
-                            var discovered = new GitLabDiscoveredRepository(repository.Id, repository.Name, repository.Path, repository.Remote);
+                            var discovered = new GitLabDiscoveredRepository(repository.Id, repository.Name, repository.Path, repository.Remote, connected.InstanceId);
                             var pinnedProjects = matchingPins.Select(p => p.ProjectId);
                             var projectIds = mapping is null ? pinnedProjects : pinnedProjects.Append(mapping.ProjectId);
                             foreach (var projectId in projectIds.Distinct())

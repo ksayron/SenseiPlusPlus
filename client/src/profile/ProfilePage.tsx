@@ -1,11 +1,12 @@
+import { LoadingState } from '../components/ui/loading'
 import { ContextHelp } from '../components/ContextHelp'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, BookOpen, CheckCheck, RefreshCw, Pencil } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { request } from '../api'
+import { SectionBoundary } from '../SectionBoundary'
 import { Button } from '../components/ui/button'
 import { date, number, t, useLocale } from '../i18n'
-import { useLoad } from '../learning/useLoad'
+import type { ShellResource } from '../useShellResource'
 import { KnowledgeChangeList, type KnowledgeActivity } from '../learning/KnowledgeChanges'
 import { ProfileAvatar } from './ProfileAvatar'
 import { ProfileEditor } from './ProfileEditor'
@@ -26,9 +27,8 @@ export type DeveloperProfile = {
   recentChanges: KnowledgeActivity[]
   updatedAt: string
 }
-export function ProfilePage() {
+export function ProfilePage({ state }: { state: ShellResource<DeveloperProfile> }) {
   useLocale()
-  const state = useLoad(() => request<DeveloperProfile>('/api/v1/profile', undefined, true), 'developer-profile')
   const [editing, setEditing] = useState(false)
   const editButton = useRef<HTMLButtonElement>(null)
   const reload = state.reload
@@ -38,11 +38,11 @@ export function ProfilePage() {
     const timer = window.setInterval(refresh, 15000)
     return () => { window.removeEventListener('focus', refresh); window.clearInterval(timer) }
     // Reload increments the resource revision without clearing the previous snapshot.
-  }, [editing])
+  }, [editing, reload])
   const data = state.data
   if (!data) return <section className="profile-feedback" aria-live="polite">
-    {state.error ? <><h2>{t('Could not load your profile')}</h2><p role="alert">{t(state.error)}</p><Button onClick={state.reload}>{t('Try again')}</Button></>
-      : <p role="status">{t('Loading your knowledge profile…')}</p>}
+    {state.error ? <><h2 role="alert">{t('Could not load your profile')}</h2><Button onClick={state.reload}>{t('Try again')}</Button></>
+      : <LoadingState label={t('Loading your knowledge profile…')} layout="detail" />}
   </section>
   return <div className="developer-profile">
     <section className="profile-identity" aria-label={t('Your developer profile')}>
@@ -51,7 +51,7 @@ export function ProfilePage() {
       <Button ref={editButton} variant="secondary" aria-expanded={editing} onClick={() => { setEditing(true) }}><Pencil size={16} />{t('Edit profile')}</Button>
       <div className="profile-stack"><strong>{t('Technology stack')}</strong><span>{data.focus.stack || t('No technologies detected in work evidence yet.')}</span></div>
     </section>
-    {editing && <ProfileEditor profile={data} onCancel={() => { setEditing(false); editButton.current?.focus() }} onSaved={() => { setEditing(false); state.reload(); editButton.current?.focus() }} />}
+    {editing && <ProfileEditor profile={data} onCancel={() => { setEditing(false); editButton.current?.focus() }} onSaved={() => { setEditing(false); editButton.current?.focus() }} />}
     <section className="profile-work-stack" aria-labelledby="work-stack-title">
       <div className="context-help-heading"><h2 id="work-stack-title">{t('Technologies from work evidence')}</h2><ContextHelp subject={t('Technologies from work evidence')}>{t('Detected from code snippets in active synced checks. This list describes technology use, not proficiency.')}</ContextHelp></div>
       
@@ -67,7 +67,7 @@ export function ProfilePage() {
     <div className="profile-layout">
       <section className="profile-knowledge" aria-labelledby="profile-knowledge-title">
         <header><h2 id="profile-knowledge-title">{t('Practice estimates')}</h2></header>
-        <ConceptKnowledgeList concepts={data.topics} />
+        <SectionBoundary resetKey={data.updatedAt}><ConceptKnowledgeList concepts={data.topics} /></SectionBoundary>
       </section>
       <aside className="profile-aside">
         <section className="profile-recent" aria-labelledby="profile-recent-title"><header><h2 id="profile-recent-title">{t('Recent knowledge changes')}</h2><Link to="/practice/code-checks">{t('All checks')}<ArrowRight size={15} /></Link></header>
@@ -75,7 +75,7 @@ export function ProfilePage() {
         </section>
       </aside>
     </div>
-    <WorkKnowledgePanel concepts={data.topics} />
+    <SectionBoundary resetKey={data.updatedAt}><WorkKnowledgePanel concepts={data.topics} /></SectionBoundary>
     <Button className="profile-refresh" variant="ghost" onClick={state.reload}><RefreshCw size={16} />{t('Refresh profile')}</Button>
     <p className="profile-updated">{t('Server snapshot · {time}', { time: date(data.updatedAt, { hour: '2-digit', minute: '2-digit' }) })}</p>
   </div>

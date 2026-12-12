@@ -174,7 +174,7 @@ h1, h2, h3 { color: var(--foreground); font-weight: 600; }
 .toast svg { flex-shrink: 0; }
 .spin { animation: spin .8s linear infinite; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-.reveal { animation: reveal 200ms ease both; }
+.reveal { animation: reveal var(--motion-surface) ease both; }
 @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 [data-slot=button] { min-height: var(--control-height); white-space: normal; }
@@ -249,3 +249,38 @@ h1, h2, h3 { color: var(--foreground); font-weight: 600; }
 .concept-picker { min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-control); }
 .concept-picker legend { padding: 0 8px; font-weight: 600; }
 .field-hint { color: var(--muted-foreground); font-size: .75rem; margin: 0 0 12px; }
+
+/* Base UI portals live beside #root. Keep the existing open/closed lifecycle:
+   replace shadcn's zoom (not a second animation), leave positioning and focus alone. */
+#root:has(.shell-v2[data-work-overlays]) ~ [data-base-ui-portal] {
+  & :is([data-slot=dialog-content], [data-slot=alert-dialog-content], .account-menu-popup, .context-help-popup) {
+    transition: none;
+    transform-origin: var(--transform-origin, center);
+    &[data-open] { animation: work-surface-in var(--motion-detail) ease-out; }
+    &[data-closed] { animation: work-surface-out var(--motion-exit) ease-in; pointer-events: none; }
+  }
+  & :is([data-slot=dialog-overlay], [data-slot=alert-dialog-overlay]) {
+    transition: none;
+    &[data-open] { animation: work-veil-in var(--motion-detail) ease-out; }
+    &[data-closed] { animation: work-veil-out var(--motion-exit) ease-in; pointer-events: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & :is([data-slot=dialog-content], [data-slot=alert-dialog-content], [data-slot=dialog-overlay],
+      [data-slot=alert-dialog-overlay], [data-slot=combobox-content], [data-slot=select-content], .account-menu-popup, .context-help-popup) {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+@keyframes work-surface-in { from { opacity: 0; transform: translateY(3px) scale(.99); } }
+@keyframes work-surface-out { to { opacity: 0; transform: translateY(1px) scale(.995); } }
+@keyframes work-veil-in { from { opacity: 0; } }
+@keyframes work-veil-out { to { opacity: 0; } }
+
+
+/* Major destinations only. Work and Learn own their ready-state transitions. */
+@media (prefers-reduced-motion: no-preference) {
+  .shell-v2 .content-frame[data-view]:not([data-view="work"], [data-view="learn"]) {
+    animation: spp-content-in var(--motion-surface) ease-out;
+  }
+}

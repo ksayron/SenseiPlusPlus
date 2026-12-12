@@ -89,6 +89,26 @@ public sealed partial class GitLabIntegrationTests(PostgreSqlFixture fixture)
                 return Json(new { data = new { currentUser = new { id = $"gid://gitlab/User/{user}", active = Active }, project = new { id = $"gid://gitlab/Project/{ProjectId}", userPermissions = new { downloadCode = Download } } } });
             }
             if (path == $"/api/v4/projects/{ProjectId}") return Json(new { http_url_to_repo = "https://gitlab.com/gavriki/sensei-integration-demo.git", ssh_url_to_repo = "git@gitlab.com:gavriki/sensei-integration-demo.git" });
+            if (path == $"/api/v4/projects/{ProjectId}/issues")
+            {
+                Assert.Equal(HttpMethod.Get, r.Method);
+                var query = QueryHelpers.ParseQuery(r.RequestUri.Query);
+                Assert.Equal("opened", query["state"].ToString());
+                Assert.Equal("25", query["per_page"].ToString());
+                var mine = query["scope"].ToString() == "assigned_to_me";
+                Assert.True(mine || query["scope"].ToString() == "all");
+                if (query["page"].ToString() != "1") return Json(Array.Empty<object>());
+                var rows = new List<object>
+                {
+                    new { project_id = ProjectId, iid = 4, title = "Watchlist", state = "opened", updated_at = "2026-12-11T20:30:00Z",
+                        assignees = new[] { new { username = $"employee{user}", email = "not-in-projection@example.test" } },
+                        web_url = "https://wrong-host.invalid/", description = "Private description" },
+                    new { project_id = ProjectId + 1, iid = 4, title = "Wrong project", state = "opened" },
+                    new { project_id = ProjectId, iid = 7, title = "Closed issue", state = "closed" }
+                };
+                if (!mine) rows.Add(new { project_id = ProjectId, iid = 8, title = "Unassigned issue", state = "opened" });
+                return Json(rows);
+            }
             Assert.Equal($"/api/v4/projects/{ProjectId}/members/all/{user}", path);
             // The effective-membership endpoint is used for both direct and inherited/group access.
             return Member ? Json(new { id = user, state = "active", expires_at = (string?)null }) : Json(new { message = "404" }, HttpStatusCode.NotFound);

@@ -77,22 +77,41 @@ export function ExternalContextPicker({ root, target, approved, onChange, activi
   return <div id="agent-context" tabIndex={-1} className="external-context">
     <h3>{t('Task context (optional)')}</h3>
     {approved ? <>
-      <p role="status">{t('Approved snapshot')} · {approved.sources.length} · {new Date(approved.approvedAt).toLocaleString()}</p>
+      <p role="status" className="context-approved">{t('Approved snapshot')} · {approved.sources.length} · {new Date(approved.approvedAt).toLocaleString()}</p>
       <ul>{approved.sources.map(source => <li key={key(source)}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a></li>)}</ul>
       <p>{t('Selected task context is sent with the staged code to the company model. The final Work report retains the approved snapshot.')}</p>
-      <button disabled={busy} onClick={() => onChange(null)}>{t('Clear task context')}</button>
+      <div className="context-actions"><button disabled={busy} onClick={() => onChange(null)}>{t('Clear task context')}</button></div>
     </> : <>
       <p>{t('Select source text before sending it to the company model. GitLab task status is unchanged.')}</p>
-      {!!saved.length && <div><label>{t('Saved task snapshots')}<select value={savedId} disabled={busy} onChange={e => setSavedId(e.target.value)}><option value="">{t('Select a saved snapshot')}</option>{saved.map(x => <option key={x.id} value={x.id}>{x.titles[0]} · {new Date(x.approvedAt).toLocaleString()}</option>)}</select></label><button disabled={busy || !savedId} onClick={() => void reuse()}>{t('Reuse this snapshot')}</button></div>}
+      {!!saved.length && <div className="saved-context"><label>{t('Saved task snapshots')}<select value={savedId} disabled={busy} onChange={e => setSavedId(e.target.value)}><option value="">{t('Select a saved snapshot')}</option>{saved.map(x => <option key={x.id} value={x.id}>{x.titles[0]} · {new Date(x.approvedAt).toLocaleString()}</option>)}</select></label><button disabled={busy || !savedId} onClick={() => void reuse()}>{t('Reuse this snapshot')}</button></div>}
       {error && <p role="alert">{t(error as keyof typeof en)}</p>}
       {loading ? <p role="status">{t('Loading task context…')}</p> : !providers ? <button disabled={busy} onClick={() => { setError(''); setLoading(true); setReload(x => x + 1) }}>{t('Reload GitLab instances')}</button> : !providers.length ? <p>{t('No GitLab instances configured. Open company GitLab settings to add one.')}</p> : <>
-        <section aria-label={t('Open repository issues')}><h4>{t('Open repository issues')}</h4>
-          <label>{t('Show issues')}<select value={mine?'mine':'all'} disabled={busy} onChange={e=>{setPage(1);setMine(e.target.value==='mine')}}><option value="mine">{t('Assigned to me')}</option><option value="all">{t('All open issues')}</option></select></label>
-          {issueError ? <p role="alert">{t(issueError as keyof typeof en)} <button disabled={busy} onClick={()=>setIssueRetry(x=>x+1)}>{t('Retry issue list')}</button></p> : issues === null ? <p role="status">{t('Loading issues…')}</p> : issues.length ? <ul>{issues.map(i=><li key={i.iid}><button disabled={busy} onClick={()=>void load(i)}>#{i.iid} {i.title}</button></li>)}</ul> : <p>{t(mine ? 'No open issues assigned to you in this repository.' : 'No more open issues in this repository.')} {mine && <button disabled={busy} onClick={()=>{setPage(1);setMine(false)}}>{t('Show all open issues')}</button>}</p>}
-          {page>1 && <button disabled={busy} onClick={()=>setPage(p=>p-1)}>{t('Previous issue page')}</button>}
-          {issues?.length===25 && page<1000 && <button disabled={busy} onClick={()=>setPage(p=>p+1)}>{t('Next issue page')}</button>}
+        <section className="issue-picker" aria-label={t('Open repository issues')}>
+          <div className="issue-header">
+            <h4>{t('Open repository issues')}</h4>
+            <label>{t('Show issues')}
+              <select value={mine ? 'mine' : 'all'} disabled={busy} onChange={e => { setPage(1); setMine(e.target.value === 'mine') }}>
+                <option value="mine">{t('Assigned to me')}</option>
+                <option value="all">{t('All open issues')}</option>
+              </select>
+            </label>
+          </div>
+          {issueError ? <>
+            <p role="alert">{t(issueError as keyof typeof en)}</p>
+            <div className="context-actions"><button disabled={busy} onClick={() => setIssueRetry(x => x + 1)}>{t('Retry issue list')}</button></div>
+          </> : issues === null ? <p role="status">{t('Loading issues…')}</p> : issues.length ?
+            <ul className="issue-list">{issues.map(i => <li key={i.iid}>
+              <button disabled={busy} onClick={() => void load(i)}><span>#{i.iid}</span> <span>{i.title}</span></button>
+            </li>)}</ul> : <>
+              <p>{t(mine ? 'No open issues assigned to you in this repository.' : 'No more open issues in this repository.')}</p>
+              {mine && <div className="context-actions"><button disabled={busy} onClick={() => { setPage(1); setMine(false) }}>{t('Show all open issues')}</button></div>}
+            </>}
+          {(page > 1 || (issues?.length === 25 && page < 1000)) && <div className="context-actions">
+            {page > 1 && <button disabled={busy} onClick={() => setPage(p => p - 1)}>{t('Previous issue page')}</button>}
+            {issues?.length === 25 && page < 1000 && <button disabled={busy} onClick={() => setPage(p => p + 1)}>{t('Next issue page')}</button>}
+          </div>}
         </section>
-        <details><summary>{t('Use a GitLab URL instead')}</summary>
+        <details className="context-url"><summary>{t('Use a GitLab URL instead')}</summary>
         <label>{t('GitLab server')}<select value={instance} disabled={busy} onChange={e => setInstance(e.target.value)}>{providers.map(p => <option key={p.instanceId} value={p.instanceId}>{p.instance}</option>)}</select></label>
         <form onSubmit={e => { e.preventDefault(); void load() }}><label>{t('Source URL')}<input type="url" required value={locator} maxLength={2000} disabled={busy} onChange={e => setLocator(e.target.value)} /></label><button type="submit" disabled={busy || !instance || !locator.trim()}>{t('Load source')}</button></form></details>
         {busy && <p role="status">{t('Loading task context…')}</p>}
@@ -105,15 +124,19 @@ export function ExternalContextPicker({ root, target, approved, onChange, activi
             <p>{source.author || t('Author unavailable')} · {t('Source version')}: {source.revision}</p>
             {!!source.limitations.length && <p>{t('Source coverage is limited. Only selected text is included.')}</p>}
             <textarea aria-label={t('Source text')} readOnly value={source.text} rows={8} onSelect={e => { const el = e.currentTarget; setHighlight(previous => ({ ...previous, [id]: { start: el.selectionStart, length: el.selectionEnd - el.selectionStart } })) }} />
-            <button disabled={busy || !highlight[id]?.length} onClick={() => { setSelected(previous => ({ ...previous, [id]: highlight[id] })); onChange(null) }}>{t('Use highlighted excerpt')}</button>
-            {range && <p>{t('Selected characters')}: {range.length} / {source.text.length}</p>}
+            <div className="context-actions">
+              <button disabled={busy || !highlight[id]?.length} onClick={() => { setSelected(previous => ({ ...previous, [id]: highlight[id] })); onChange(null) }}>{t('Use highlighted excerpt')}</button>
+              {range && <span role="status">{t('Selected characters')}: {range.length} / {source.text.length}</span>}
+            </div>
           </details> })}
           {selectionTooLarge && <p role="alert">{t('Select at most 20 sources and 120,000 characters. Use shorter excerpts to reduce the selection.')}</p>}
-          <button disabled={busy || selectionTooLarge || !Object.keys(selected).length} onClick={() => void approve()}>{t('Approve selected context')}</button>
+          <div className="context-actions approval-actions">
+            <button className="primary" disabled={busy || selectionTooLarge || !Object.keys(selected).length} onClick={() => void approve()}>{t('Approve selected context')}</button>
+          </div>
         </>}
       </>}
     </>}
-    {!approved && <p>{t('Without task context, the review cannot assess requirements that were not provided.')}</p>}
+    {!approved && <p className="context-scope">{t('Without task context, the review cannot assess requirements that were not provided.')}</p>}
   </div>
 }
 

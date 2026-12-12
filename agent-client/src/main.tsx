@@ -1,4 +1,5 @@
 import { ContextHelp } from './ContextHelp'
+import { useConfirmation } from './useConfirmation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ChevronRight, FileCode2, FolderGit2, History, LogIn, LogOut, Moon, Play, RefreshCw, Save, Settings2, ShieldCheck, Sun, X } from 'lucide-react'
@@ -16,7 +17,8 @@ import { ExternalContextPicker } from './ExternalContextPicker'
 import type { ExternalContextSnapshot } from './api'
 import { ReviewFiles } from './ReviewFiles'
 import { ReportPanel } from './ReportPanel'
-import { CodeReviewPanel, ReviewWait } from './CodeReviewPanel'
+import { CodeReviewPanel } from './CodeReviewPanel'
+import { ReviewWait } from './ReviewTrace'
 import { HotfixPanel } from './HotfixPanel'
 import type { ReviewRun, HotfixDraft } from './api'
 
@@ -25,8 +27,9 @@ export default function App() {
   const [locale, setLocale] = useState<'en' | 'ru'>(() => localStorage.getItem('sensei-agent:locale') === 'ru' || !localStorage.getItem('sensei-agent:locale') && navigator.language.startsWith('ru') ? 'ru' : 'en')
   const [dark, setDark] = useState(() => localStorage.getItem('sensei-agent:dark') === 'true')
   const t = useCallback((key: Message) => locale === 'ru' ? ru[key] : en[key], [locale])
-  const [mode, setMode] = useState<'Personal' | 'Work'>(() => (new URLSearchParams(location.search).get('account') ?? localStorage.getItem('sensei-agent:mode')) === 'Personal' ? 'Personal' : 'Work')
+  const [mode, setMode] = useState<'Personal' | 'Work'>(() => (api.pendingMode() ?? new URLSearchParams(location.search).get('account') ?? localStorage.getItem('sensei-agent:mode')) === 'Personal' ? 'Personal' : 'Work')
   const qualify = useCallback((method: string) => mode === 'Work' ? 'work.' + method : method, [mode])
+  const [reviewStartedAt, setReviewStartedAt] = useState<number>()
   const [reviewRun, setReviewRun] = useState<ReviewRun | null>(null), [reviewRuns, setReviewRuns] = useState<ReviewRun[]>([])
   const [hotfix, setHotfix] = useState<HotfixDraft | null>(null), [hotfixes, setHotfixes] = useState<HotfixDraft[]>([])
   const reviewRef = useRef<ReviewRun | null>(null); reviewRef.current = reviewRun
@@ -54,6 +57,9 @@ export default function App() {
   const markHotfixDirty = useCallback((v: boolean) => { hotfixDirty.current = v }, [])
   const unsavedAuxiliary = () => reportDirty.current || reviewDirty.current || hotfixDirty.current
   const markReportDirty = useCallback((value: boolean) => { reportDirty.current = value }, [])
+  const scope = JSON.stringify([mode, root, profile.signedIn, profile.issuer, profile.ownerId, profile.organizationId,
+    session?.id, session?.revision, reviewRun?.id, reviewRun?.revision, hotfix?.id, hotfix?.revision, activeContext?.id])
+  const { ask, dialog } = useConfirmation(t, mode, profile, scope)
   const generationBlock: Message | null = busy ? 'Wait for the current operation to finish.'
     : preview && !preview.sourceText.trim() ? 'No permitted content. Adjust the file selection or stage supported source files.'
     : !profile.signedIn ? mode === 'Work' ? 'Sign in to review code.' : 'Sign in to generate questions.'
@@ -101,6 +107,31 @@ export default function App() {
     const code = e instanceof api.AgentError ? e.code : 'request_failed'
     if (mounted.current) { setError(code); if (code === 'code_check_revision_changed') setConflict(true); if (['stage_changed_preview_again', 'preview_exception_changed', 'invalid_preview_selection'].includes(code)) { setPreview(null); setTarget(null) } }
   }, [])
+  const [reportRecovery, setReportRecovery] = useState('')
+  const restoreOperation = useCallback(async (id: string) => {
+    const op = await api.resume(id)
+    if (op.method.startsWith('work.') !== (mode === 'Work')) throw new api.AgentError('code_check_account_mismatch')
+    const result = op.result as Quiz | null
+    if (Array.isArray(result?.questions)) {
+      const previous = saved.current
+      if (result.completedAt && previous?.id === result.id && result.questions.some(q => q.answer !== draft.current[q.id])) {
+        setConflict(true); setError('code_check_revision_changed')
+      } else {
+        apply(result, !!result.completedAt || previous?.id !== result.id || previous.questions.length !== result.questions.length)
+      }
+    } else if (op.method === qualify('review.start')) {
+      const run = op.result as ReviewRun
+      setReviewRun(run); setPreview(null); setTarget(null)
+      sessionStorage.setItem('sensei-agent:review', run.id)
+    } else if (op.method.startsWith('work.hotfix.') && op.method !== 'work.hotfix.preview') {
+      const next = op.result as HotfixDraft
+      setHotfix(next); setPreview(null); setTarget(null)
+      sessionStorage.setItem('sensei-agent:hotfix', next.id)
+    } else if (op.method.startsWith(qualify('report.')) && saved.current) {
+      setReportRecovery(id)
+      apply(await api.query<Quiz>(qualify('quiz.get'), { id: saved.current.id }), false)
+    }
+  }, [apply, mode, qualify])
   const initialize = useCallback(async () => {
     setBusy('connect'); setError('')
     try {
@@ -111,8 +142,8 @@ export default function App() {
       setProfile((mode === 'Work' ? connection.state.workProfile : connection.state.profile) ?? { signedIn: false })
       const pending = api.pendingOperation()
       if (pending) {
-        try { const result = await api.resume<Quiz | null>(pending); if (result?.questions) apply(result, true) }
-        catch (e) { failure(e); api.forgetOperation() }
+        try { await restoreOperation(pending) }
+        catch (e) { failure(e) }
       }
       const list = await refresh()
       const selected = new URLSearchParams(location.search).get('session') ?? sessionStorage.getItem('sensei-agent:selected:' + mode)
@@ -125,7 +156,7 @@ export default function App() {
       setReady(true)
     } catch (e) { failure(e) }
     finally { setBusy('') }
-  }, [apply, failure, refresh, mode, qualify])
+  }, [apply, failure, refresh, mode, qualify, restoreOperation])
   useEffect(() => { void initialize() }, [initialize])
 
   useEffect(() => {
@@ -148,86 +179,152 @@ export default function App() {
   }, [apply, qualify])
   useEffect(() => {
     if (!dirty || conflict || busy) return
-    const timeout = setTimeout(() => { queue.current = queue.current.then(save).catch(failure) }, 650)
+    const timeout = setTimeout(() => {
+      queue.current = queue.current.then(() => api.pendingOperation() ? undefined : save()).catch(failure)
+    }, 650)
     return () => clearTimeout(timeout)
   }, [answers, assisted, dirty, conflict, busy, save, failure])
-  async function flush() { await queue.current; if (conflict) throw new api.AgentError('code_check_revision_changed'); await save() }
-  async function perform(method: string, params: object = {}) {
+  async function flush() { await queue.current; if (api.pendingOperation()) throw new api.AgentError('operation_unresolved'); if (conflict) throw new api.AgentError('code_check_revision_changed'); await save() }
+  function discard(title: string, proceed: (ensureCurrent: () => void) => Promise<void>) {
     if (busy) return
-    if (unsavedAuxiliary() && ['quiz.preview', 'quiz.reassess', 'auth.logout'].includes(method) && !confirm(t('Discard unsaved report or review changes?'))) return
+    if (!unsavedAuxiliary()) return proceed(() => {})
+    ask({ title, action: 'Discard changes', description: 'Unsaved changes to this review or report will be lost.', proceed })
+  }
+  function perform(method: string, params: object = {}) {
+    if (busy) return
+    if (method === 'quiz.preview' || method === 'quiz.reassess' || method === 'auth.logout') {
+      const title = t(method === 'auth.logout' ? 'Sign out' : method === 'quiz.reassess' ? 'Reassess saved answers' : 'Preview staged code')
+      return discard(title, ensure => execute(method, params, ensure))
+    }
+    return execute(method, params)
+  }
+  async function execute(method: string, params: object, ensureCurrent?: () => void) {
+    if (method === 'review.start') setReviewStartedAt(Date.now())
     setBusy(method); setError(''); setNotice('')
-    let startedReview: string | null = null
+    let startedReview: ReviewRun | null = null
     try {
       await flush()
+      ensureCurrent?.()
       if (method === 'review.start') {
-        const run = await api.run<ReviewRun>('work.review.start', params); startedReview = run.id
+        const run = await api.run<ReviewRun>('work.review.start', params); startedReview = run
         setReviewRun(run); setHotfix(null); setPreview(null); setTarget(null); sessionStorage.setItem('sensei-agent:review', run.id); sessionStorage.removeItem('sensei-agent:hotfix')
         setReviewRun(await api.run<ReviewRun>('work.review.run', { id: run.id, revision: run.revision }))
+        startedReview = null
       } else if (method === 'hotfix.start') {
         const next = await api.run<HotfixDraft>('work.hotfix.start', params)
         setHotfix(next); setReviewRun(null); setPreview(null); setTarget(null); sessionStorage.setItem('sensei-agent:hotfix', next.id); sessionStorage.removeItem('sensei-agent:review')
-      } else if (method === 'quiz.preview') { setPreview(null); setTarget(null); const next = await api.query<Preview>(qualify(method), params); setPreview(next); setReviewRun(null); setHotfix(null); sessionStorage.removeItem('sensei-agent:review'); sessionStorage.removeItem('sensei-agent:hotfix'); if (params && 'review' in params && target) setTarget(next.workTargets?.find(x => x.repository.projectId === target.repository.projectId && x.repository.repositoryId === target.repository.repositoryId && x.model.recipientRevision === target.model.recipientRevision) ?? null); apply(null, true) }
-      else if (method !== 'save') {
+      } else if (method === 'quiz.preview') {
+        // A failed refresh must invalidate the previous recipient, not discard a report draft.
+        setPreview(null); setTarget(null)
+        const next = await api.query<Preview>(qualify(method), params)
+        ensureCurrent?.()
+        setPreview(next); setReviewRun(null); setHotfix(null)
+        sessionStorage.removeItem('sensei-agent:review'); sessionStorage.removeItem('sensei-agent:hotfix')
+        if ('review' in params && target) setTarget(next.workTargets?.find(x => x.repository.projectId === target.repository.projectId && x.repository.repositoryId === target.repository.repositoryId && x.model.recipientRevision === target.model.recipientRevision) ?? null)
+        apply(null, true)
+      } else if (method !== 'save') {
         const result = await api.run<Quiz>(qualify(method), params)
         if (result?.questions) { apply(result, true); setPreview(null); setTarget(null) }
         if (method === 'quiz.test') setNotice('Model connection succeeded.')
         if (method === 'auth.logout') { apply(null, true); setPreview(null); setReviewRun(null); setHotfix(null); sessionStorage.removeItem('sensei-agent:review'); sessionStorage.removeItem('sensei-agent:hotfix') }
       }
       await refresh()
-    } catch (e) { failure(e); if (startedReview) { try { setReviewRun(await api.query<ReviewRun>('work.review.get', { id: startedReview })) } catch { /* Saved review can be opened from history. */ } } }
-    finally { setBusy('') }
+    } catch (e) {
+      if (startedReview) {
+        try {
+          const saved = await api.query<ReviewRun>('work.review.get', { id: startedReview.id })
+          if (saved?.id === startedReview.id && saved.revision >= startedReview.revision) {
+            setReviewRun(saved)
+            if (api.hasReviewFailure(startedReview, saved, e)) return
+          }
+        } catch { /* Keep the original operation error if recovery is unavailable. */ }
+      }
+      failure(e)
+    } finally { setBusy('') }
   }
-  async function changeMode(next: 'Personal' | 'Work') {
-    if (unsavedAuxiliary() && !confirm(t('Discard unsaved report or review changes?'))) return
-    try { await flush(); apply(null, true); setPreview(null); setTarget(null); setError(''); setReviewRun(null); setHotfix(null); setMode(next); localStorage.setItem('sensei-agent:mode', next) }
-    catch (e) { failure(e) }
+  function changeMode(next: 'Personal' | 'Work') {
+    return discard(t(next === 'Work' ? 'Work account' : 'Personal account'), async ensure => {
+      try {
+        await flush()
+        ensure()
+        apply(null, true); setPreview(null); setTarget(null); setError(''); setReviewRun(null); setHotfix(null)
+        setMode(next); localStorage.setItem('sensei-agent:mode', next)
+      } catch (e) { failure(e) }
+    })
   }
-  async function select(item: Quiz | null) {
-    if (unsavedAuxiliary() && !confirm(t('Discard unsaved report or review changes?'))) return
-    setBusy('open'); setError('')
-    try { await flush(); apply(item ? await api.query<Quiz>(qualify('quiz.get'), { id: item.id }) : null, true); setPreview(null); setReviewRun(null); setHotfix(null); sessionStorage.removeItem('sensei-agent:review'); sessionStorage.removeItem('sensei-agent:hotfix') }
-    catch (e) { failure(e) }
-    finally { setBusy('') }
+  function select(item: Quiz | null) {
+    return discard(item?.title ?? t('New check'), async ensure => {
+      setBusy('open'); setError('')
+      try {
+        await flush()
+        const next = item ? await api.query<Quiz>(qualify('quiz.get'), { id: item.id }) : null
+        if (item && (!next || next.id !== item.id || next.revision < item.revision)) throw new api.AgentError('confirmation_changed')
+        ensure()
+        apply(next, true); setPreview(null); setReviewRun(null); setHotfix(null)
+        sessionStorage.removeItem('sensei-agent:review'); sessionStorage.removeItem('sensei-agent:hotfix')
+      } catch (e) { failure(e) } finally { setBusy('') }
+    })
   }
-  async function openReview(id: string, kind: 'review' | 'hotfix') {
-    if (unsavedAuxiliary() && !confirm(t('Discard unsaved report or review changes?'))) return
-    setBusy('open'); setError('')
-    try {
-      await flush(); apply(null, true); setPreview(null); setReviewRun(null); setHotfix(null)
-      sessionStorage.removeItem('sensei-agent:review'); sessionStorage.removeItem('sensei-agent:hotfix')
-      if (kind === 'review') setReviewRun(await api.query<ReviewRun>('work.review.get', { id }))
-      else setHotfix(await api.query<HotfixDraft>('work.hotfix.get', { id }))
-      sessionStorage.setItem('sensei-agent:' + kind, id)
-    } catch (e) { failure(e) } finally { setBusy('') }
+  function openReview(item: ReviewRun | HotfixDraft, kind: 'review' | 'hotfix') {
+    const subject = kind === 'review' ? t('Technical review') : t('HOTFIX / unchecked')
+    return discard(item.binding ? subject + ' · ' + item.binding.repository.name : subject, async ensure => {
+      setBusy('open'); setError('')
+      try {
+        await flush()
+        // Do not dispose the active editor until the target has actually loaded.
+        const next = await api.query<ReviewRun | HotfixDraft>('work.' + kind + '.get', { id: item.id })
+        if (!next || next.id !== item.id || next.revision < item.revision) throw new api.AgentError('confirmation_changed')
+        ensure()
+        apply(null, true); setPreview(null)
+        setReviewRun(kind === 'review' ? next as ReviewRun : null)
+        setHotfix(kind === 'hotfix' ? next as HotfixDraft : null)
+        sessionStorage.removeItem('sensei-agent:' + (kind === 'review' ? 'hotfix' : 'review'))
+        sessionStorage.setItem('sensei-agent:' + kind, item.id)
+      } catch (e) { failure(e) } finally { setBusy('') }
+    })
   }
   function edit(id: string, text: string) { draft.current = { ...draft.current, [id]: text }; setAnswers(draft.current); setNotice('') }
   async function recover() {
     setBusy('recover'); setError('')
     try {
       const pending = api.pendingOperation()
-      if (pending) {
-        const result = await api.resume<Quiz | null>(pending)
-        if (result?.questions) {
-          if (result.completedAt && saved.current?.id === result.id && result.questions.some(q => q.answer !== draft.current[q.id])) {
-            setConflict(true); setError('code_check_revision_changed')
-          } else apply(result, !!result.completedAt || !saved.current || saved.current.id !== result.id || saved.current.questions.length !== result.questions.length)
-        }
-      }
+      if (pending) await restoreOperation(pending)
       await refresh()
       const id = reviewRef.current?.id
       if (id) setReviewRun(await api.query<ReviewRun>('work.review.get', { id }))
     } catch (e) { failure(e) }
     finally { setBusy('') }
   }
+  function acknowledgeMissing(id: string) {
+    ask({
+      title: t('Stop checking the result?'), action: 'Stop checking', forgetReceipt: id,
+      description: 'This does not cancel the action. It may have completed. Check saved results before repeating it.',
+      proceed: () => {
+        api.forgetOperation(id)
+        if (dirtyRef.current) { setConflict(true); setError('operation_unknown') }
+        else setError('')
+      },
+    })
+  }
   async function copyAnswers() {
     try { await navigator.clipboard.writeText(session?.questions.map(q => q.prompt + '\n\n' + (draft.current[q.id] ?? '')).join('\n\n---\n\n') ?? ''); setNotice('Answers copied.') }
     catch { setError('request_failed') }
   }
-  async function loadSaved() {
-    if (!session || !window.confirm(t('Replace the text in this window with saved answers? Copy any unsaved text first.'))) return
-    try { apply(await api.query<Quiz>(qualify('quiz.get'), { id: session.id }), true); setError('') } catch (e) { failure(e) }
+  function loadSaved() {
+    if (!session) return
+    ask({
+      title: t('Load saved answers'), subject: session.title, action: 'Replace answers',
+      description: 'Replace the text in this window with saved answers? Copy any unsaved text first.',
+      proceed: async ensure => {
+        const next = await api.query<Quiz>(qualify('quiz.get'), { id: session.id })
+        ensure()
+        if (!next || next.id !== session.id || next.revision < session.revision) throw new api.AgentError('confirmation_changed')
+        apply(next, true); setError('')
+      },
+    })
   }
   const messages: Record<string, Message> = {
+    confirmation_changed: 'The account or check changed. Close this dialog and review the current selection.',
     work_sign_in_required: 'Sign in with a Work account.',
     work_repository_remote_unavailable: 'Local remotes could not be read. Preview the code again.',
     work_repository_remote_limit: 'This repository has more than 128 remotes. Repository matching is unavailable.',
@@ -253,11 +350,18 @@ export default function App() {
     answer_every_question_first: 'Answer every question before requesting feedback.', codex_cli_not_found: 'Codex CLI was not found. Install it and sign in, then try again.',
     cancelled: 'The action was cancelled. Saved answers remain available.', operation_in_progress: 'Another action is running. Wait for it or cancel it.',
     operation_unknown: 'The operation is no longer available. Inspect saved checks before starting it again.',
-    operation_unresolved: 'Another action is running. Wait for it or cancel it.',
+    operation_expired: 'The saved action result expired. Check the session history before repeating the action.',
+    operation_unresolved: 'The action may have completed. Check its status before continuing.',
+    operation_wait_timeout: 'The action is taking longer than expected. Check its status without sending it again.',
+    operation_history_full: 'This agent session is full. Check saved results and restart the local agent.',
     codex_cli_failed: 'The model request did not complete. Saved answers remain available; retry explicitly.', codex_invalid_response: 'The model request did not complete. Saved answers remain available; retry explicitly.',
   }
-  const errorView = error && <div className="error-banner" role="alert"><p>{t(messages[error] ?? 'The action failed. Saved answers remain available. Reconnect or retry the action.')}</p><code>{error}</code><div className="actions">
-    {conflict ? <><button onClick={() => void copyAnswers()}>{t('Copy answers')}</button><button onClick={() => void loadSaved()}>{t('Load saved answers')}</button></> : <button disabled={!!busy} onClick={() => void (ready ? recover() : initialize())}>{t(ready ? 'Recover operation' : 'Reconnect')}</button>}
+  const pending = !busy && !saving && api.pendingOperation()
+  const missing = pending && (error === 'operation_unknown' || error === 'operation_expired')
+  const shownError = pending && !missing && !['launch_required', 'operation_wait_timeout', 'code_check_account_mismatch'].includes(error) ? 'operation_unresolved' : error
+  const errorView = shownError && <div className="error-banner" role="alert"><p>{t(messages[shownError] ?? 'The action failed. Saved answers remain available. Reconnect or retry the action.')}</p><code>{error || shownError}</code><div className="actions">
+    {conflict ? <><button onClick={() => void copyAnswers()}>{t('Copy answers')}</button><button onClick={() => void loadSaved()}>{t('Load saved answers')}</button></> : <button disabled={!!busy} onClick={() => void (ready ? recover() : initialize())}>{t(pending ? 'Check previous action' : ready ? 'Recover operation' : 'Reconnect')}</button>}
+    {missing && ready && <button onClick={() => acknowledgeMissing(pending)}>{t('Stop checking')}</button>}
   </div></div>
   const question = session?.questions[active]
   const source = session?.sourcePreview ?? preview
@@ -277,7 +381,7 @@ export default function App() {
   ]
   const activeStep = hotfix || session?.completedAt ? 'agent-report' : session ? 'agent-quiz' : reviewRun || busy === 'review.start' ? 'agent-review' : 'agent-source'
   function jump(id: string) { const section = document.getElementById(id); if(section){section.focus({ preventScroll:true });section.scrollIntoView({block:'start'})} }
-  return <div className="agent-app">{busy === 'review.start' && !reviewRun && <ReviewWait t={t} />}
+  return <div className="agent-app">{dialog}{busy === 'review.start' && !reviewRun && <ReviewWait startedAt={reviewStartedAt} t={t} />}
     <button className="skip-agent" onClick={() => jump(ready ? 'agent-workspace' : 'agent-startup')}>{t('Skip to workspace')}</button><header className="app-header"><a className="brand" href="#" onClick={e => { e.preventDefault(); if (!busy) void select(null) }} aria-label="Sensei++"><span className="brand-symbol" aria-hidden="true" /><strong>Sensei<span>++</span></strong></a><span className="header-product">{t('Local agent')}</span><div className="header-controls">
       <label className="sr-only" htmlFor="account-type">{t('Account type')}</label><select id="account-type" value={mode} disabled={!!busy || conflict || !!api.pendingOperation()} onChange={e => void changeMode(e.target.value as 'Personal' | 'Work')}><option value="Work">{t('Work account')}</option><option value="Personal">{t('Personal account')}</option></select>
       <label className="sr-only" htmlFor="locale">{t('Language')}</label><select id="locale" value={locale} onChange={e => setLocale(e.target.value as 'en' | 'ru')}><option value="en">EN</option><option value="ru">RU</option></select>
@@ -292,7 +396,7 @@ export default function App() {
       </section>}
       <div className="app-body"><aside className="history-panel" aria-label={t('Session history')}><div className="history-heading"><History size={18} /><h2>{t('Session history')}</h2></div><button className="new-check" disabled={!!busy || conflict} onClick={() => void select(null)}><FileCode2 size={18} />{t('New check')}</button>
         {!sessions.length && (mode !== 'Work' || !reviewRuns.length && !hotfixes.length) && <p className="empty-history">{t('No saved checks.')}</p>}
-        <nav>{mode === 'Work' && <>{reviewRuns.map(r => <button key={r.id} className={`session-item ${reviewRun?.id === r.id ? 'selected' : ''}`} disabled={!!busy} onClick={() => void openReview(r.id, 'review')}><strong>{t('Technical review')}</strong><span>{r.binding.repository.name} · {new Date(r.createdAt).toLocaleDateString(locale)}</span></button>)}{hotfixes.map(d => <button key={d.id} className={`session-item ${hotfix?.id === d.id ? 'selected' : ''}`} disabled={!!busy} onClick={() => void openReview(d.id, 'hotfix')}><strong>{t('HOTFIX / unchecked')}</strong><span>{d.presentation.title || new Date(d.createdAt).toLocaleDateString(locale)}</span></button>)}</>}{sessions.map(item => <button key={item.id} className={`session-item ${session?.id === item.id ? 'selected' : ''}`} aria-current={session?.id === item.id ? 'page' : undefined} disabled={!!busy || conflict} onClick={() => void select(item)}><strong>{item.title}</strong><span>{new Date(item.createdAt).toLocaleDateString(locale === 'ru' ? 'ru-RU' : 'en-US')} · {t(item.receipt ? 'Synced' : item.completedAt ? mode === 'Work' ? 'Saved locally' : 'Not synced' : 'In progress')}</span></button>)}</nav>
+        <nav>{mode === 'Work' && <>{reviewRuns.map(r => <button key={r.id} className={`session-item ${reviewRun?.id === r.id ? 'selected' : ''}`} disabled={!!busy} onClick={() => void openReview(r, 'review')}><strong>{t('Technical review')}</strong><span>{r.binding.repository.name} · {new Date(r.createdAt).toLocaleDateString(locale)}</span></button>)}{hotfixes.map(d => <button key={d.id} className={`session-item ${hotfix?.id === d.id ? 'selected' : ''}`} disabled={!!busy} onClick={() => void openReview(d, 'hotfix')}><strong>{t('HOTFIX / unchecked')}</strong><span>{d.presentation.title || new Date(d.createdAt).toLocaleDateString(locale)}</span></button>)}</>}{sessions.map(item => <button key={item.id} className={`session-item ${session?.id === item.id ? 'selected' : ''}`} aria-current={session?.id === item.id ? 'page' : undefined} disabled={!!busy || conflict} onClick={() => void select(item)}><strong>{item.title}</strong><span>{new Date(item.createdAt).toLocaleDateString(locale === 'ru' ? 'ru-RU' : 'en-US')} · {t(item.receipt ? 'Synced' : item.completedAt ? mode === 'Work' ? 'Saved locally' : 'Not synced' : 'In progress')}</span></button>)}</nav>
         <div className="storage-note"><ShieldCheck size={19} /><p>{t('Saved answers are protected on this Windows device.')}</p></div>
       </aside><main id="agent-workspace" tabIndex={-1} className="workspace-main"><div className="page-heading"><h1>{session?.title ?? t('Code checks')}</h1>{session && <SaveIndicator icon={<Save size={16} />} text={t(stateText)} />}</div>
         <nav className="stage-rail" aria-label={t('Review workflow')}><ol>{steps.map((step,index)=><li key={step.target}><button type="button" aria-current={activeStep === step.target ? 'step' : undefined} disabled={!step.available} onClick={()=>jump(step.target)}><span className="stage-number" aria-hidden="true">{index+1}</span>{t(step.label)}</button></li>)}</ol></nav>
@@ -300,7 +404,7 @@ export default function App() {
         {busy && <div className="busy-banner" role="status"><span>{t(busyLabel)}</span>{(api.pendingOperation() || ['quiz.generate', 'quiz.grade', 'quiz.reassess', 'quiz.sync', 'quiz.test', 'auth.login'].includes(busy)) && <button onClick={() => void api.cancel().catch(failure)}><X size={16} />{t('Cancel operation')}</button>}</div>}
         {!session && !preview && !reviewRun && !hotfix && <section className="new-session" id="agent-source" tabIndex={-1}><div className="source-emblem"><FileCode2 size={40} /></div><h2>{t('Staged changes')}</h2><button className="primary" disabled={!!busy || mode === 'Work' && !profile.signedIn} onClick={() => void perform('quiz.preview', { root })}><Play size={18} />{t('Preview staged code')}</button>{!profile.signedIn && <button onClick={() => setSettings(true)}><LogIn size={18} />{t('Sign in')}</button>}</section>}
         {preview && !session && <section className="stage-panel" id="agent-source" tabIndex={-1}><div className="section-toolbar"><h2>{t('Source preview')}</h2><span>{t('Files')}: {preview.files.length}</span></div><ReviewFiles preview={preview} t={t} busy={!!busy} qualify={qualify} failure={failure} change={review => void perform('quiz.preview', { root, review })} />{!preview.entries && <ul className="file-list">{preview.files.map(file => <li key={file}><FileCode2 size={15} /><code>{file}</code></li>)}</ul>}<CodeEditor value={preview.sourceText} onChange={() => {}} disabled label={t('Source preview')} /><div className="processing-note"><h3>{t('Source processing')}</h3>{mode === 'Work' ? <>{preview.workRemotes && <><h3>{t('Local remotes')}</h3><ul className="remote-list">{preview.workRemotes?.map(remote => <li key={remote.name}><strong>{remote.name}</strong><span>{remote.identities.join(', ')}</span>{remote.hasUnsupportedAddress && <span>{t('Unsupported remote address')}</span>}{!preview.workTargets?.some(x => x.matchedRemotes?.includes(remote.name)) && <span>{t('No authorized match')}</span>}</li>)}</ul>{!preview.workRemotes?.length && <p>{t('No local remotes configured.')}</p>}</>}<label htmlFor="work-repository">{t('Project and repository')}</label><select id="work-repository" value={target ? target.repository.projectId + ':' + target.repository.repositoryId : ''} disabled={!!busy} onChange={e => setTarget(preview.workTargets?.find(x => x.repository.projectId + ':' + x.repository.repositoryId === e.target.value) ?? null)}><option value="">{t('Select a repository')}</option>{preview.workTargets?.map(x => <option key={x.repository.projectId + ':' + x.repository.repositoryId} value={x.repository.projectId + ':' + x.repository.repositoryId}>{x.repository.projectName} / {x.repository.name}{x.matchedRemotes?.length ? ' — ' + x.matchedRemotes.join(', ') : ''}</option>)}</select>{target && <ExternalContextPicker key={contextKey} root={root} target={target} approved={activeContext} onChange={snapshot => setSelectedContext({ key: contextKey, snapshot })} activity={value => setBusy(value ? 'context' : '')} t={t} />}{target && <dl className="recipient-details"><dt>{t('Model')}</dt><dd>{target.model.model}</dd><dt>{t('Recipient')}</dt><dd>{target.model.endpoint}</dd><dt>{t('Rules revision')}</dt><dd>{target.rulesRevision}</dd></dl>}<p>{t('Code and answers are sent directly from this device to the selected company model. Provider credentials stay in the agent.')}</p></> : <p>{t('The preview is sent through Codex CLI to the configured model when questions are generated.')}</p>}<p>{t('The full source preview stays in protected local history.')}</p></div>{generationBlock && <p id="generation-block-reason" className="generation-block" role="status">{t(generationBlock)}</p>}<div className="actions"><button className="primary" disabled={generationBlock !== null} aria-describedby={generationBlock ? 'generation-block-reason' : undefined} onClick={() => void perform(mode === 'Work' ? 'review.start' : 'quiz.generate', { root, contextId: mode === 'Work' ? activeContext?.id : undefined, fingerprint: preview.fingerprint, review: preview.review, ...(target && mode === 'Work' ? { selection: { projectId: target.repository.projectId, repositoryId: target.repository.repositoryId, recipientRevision: target.model.recipientRevision } } : {}) })}>{t(mode === 'Work' ? 'Run code review' : 'Generate questions')}<ChevronRight size={18} /></button>{mode === 'Work' && <button disabled={!!busy || !profile.signedIn || !target} onClick={() => void perform('hotfix.start', { root, contextId: activeContext?.id, fingerprint: preview.fingerprint, review: preview.review, selection: target && { projectId: target.repository.projectId, repositoryId: target.repository.repositoryId, recipientRevision: target.model.recipientRevision } })}>{t('Prepare unchecked HOTFIX')}</button>}{!profile.signedIn && <button onClick={() => setSettings(true)}>{t('Sign in')}</button>}<button disabled={!!busy} onClick={() => void perform('quiz.preview', { root })}><RefreshCw size={16} />{t('Preview staged code')}</button></div></section>}
-        {reviewRun && mode === 'Work' && <><div id="agent-review" tabIndex={-1}><CodeReviewPanel key={reviewRun.id} run={reviewRun} t={t} changed={setReviewRun} questionnaire={next => { apply(next, true); setPreview(null); void refresh() }} activity={value => setBusy(value ? 'review' : '')} dirty={markReviewDirty} blocked={!!busy && busy !== 'review'} starting={busy === 'review.start'} hasQuestionnaire={!!session} /></div>{!session && <details className="source-details"><summary>{t('Original source preview')}</summary><ReviewFiles preview={reviewRun.source} t={t} /><CodeEditor value={reviewRun.source.sourceText} onChange={() => {}} disabled label={t('Original source preview')} /></details>}</>}
+        {reviewRun && mode === 'Work' && <><div id="agent-review" tabIndex={-1}><CodeReviewPanel ask={ask} key={reviewRun.id} run={reviewRun} t={t} changed={setReviewRun} questionnaire={next => { apply(next, true); setPreview(null); void refresh() }} activity={value => setBusy(value ? 'review' : '')} dirty={markReviewDirty} blocked={!!busy && busy !== 'review'} starting={busy === 'review.start' ? reviewStartedAt : undefined} hasQuestionnaire={!!session} /></div>{!session && <details className="source-details"><summary>{t('Original source preview')}</summary><ReviewFiles preview={reviewRun.source} t={t} /><CodeEditor value={reviewRun.source.sourceText} onChange={() => {}} disabled label={t('Original source preview')} /></details>}</>}
         {hotfix && mode === 'Work' && <div id="agent-report" tabIndex={-1}><HotfixPanel key={hotfix.id} draft={hotfix} profile={profile} t={t} changed={setHotfix} activity={value => setBusy(value ? 'hotfix' : '')} dirty={markHotfixDirty} /></div>}
         {session && question && <>
           {session.work && <p className="work-context">{session.work.repository.projectName} / {session.work.repository.name} · {session.work.model.model} · {session.work.model.endpoint}</p>}
@@ -311,7 +415,7 @@ export default function App() {
             {question.feedback && <FeedbackPanel><div className="section-toolbar"><h3>{t('AI feedback')}</h3><strong>{question.score === null ? t('Unassessed') : `${Math.round(question.score * 100)}%`}</strong></div><p className="feedback-text">{question.feedback}</p>{question.rubric && <details><summary>{t('Expected reasoning')}</summary><p className="feedback-text">{question.rubric}</p></details>}</FeedbackPanel>}
           </QuizWorkspace>
           {!session.completedAt ? <footer className="quiz-footer"><label className="check-label"><input type="checkbox" checked={assisted} disabled={!!busy} onChange={e => { assistance.current = e.target.checked; setAssisted(e.target.checked) }} />{t('I used hints or AI when answering')}</label><p>{t('Answer grading also uses the configured model.')}</p><div className="actions"><button disabled={!!busy || conflict || !dirty || saving} onClick={() => void perform('save')}><Save size={17} />{t('Save answers')}</button><button className="primary" disabled={!!busy || conflict || session.questions.some(q => !answers[q.id]?.trim())} onClick={() => void perform('quiz.grade', { id: session.id })}>{t('Get AI feedback')}<ChevronRight size={18} /></button></div></footer> : <footer className="quiz-footer"><div className="result-state"><ShieldCheck size={18} />{t(mode === 'Work' ? 'Saved locally' : session.receipt ? 'Synced' : 'Not synced')}</div>{mode === 'Work' && <p>{t('The questionnaire is complete. Review the final report before sending it to the project lead.')}</p>}{mode === 'Personal' && !session.receipt && <p>{t('Sync sends questions, answers, linked code lines and results to the signed-in Sensei++ server.')} <strong>{profile.issuer}</strong></p>}<div className="actions">{resultUrl && <a className="button-link" href={resultUrl} target="_blank" rel="noreferrer">{t('Open result on Sensei++')}</a>}<button disabled={!!busy} onClick={() => void perform('quiz.reassess', { id: session.id })}><RefreshCw size={17} />{t('Reassess saved answers')}</button></div></footer>}
-          {session.completedAt && <div id="agent-report" tabIndex={-1}><ReportPanel key={session.id} session={session} profile={profile} qualify={qualify} t={t} dirty={markReportDirty} activity={value => setBusy(value ? 'report' : '')} changed={async () => { await refresh(); apply(await api.query<Quiz>(qualify('quiz.get'), { id: session.id }), false) }} /></div>}
+          {session.completedAt && <div id="agent-report" tabIndex={-1}><ReportPanel key={session.id} recovery={reportRecovery} session={session} profile={profile} qualify={qualify} t={t} dirty={markReportDirty} activity={value => setBusy(value ? 'report' : '')} changed={async () => { await refresh(); apply(await api.query<Quiz>(qualify('quiz.get'), { id: session.id }), false) }} /></div>}
         </>}
       </main></div>
     </>}

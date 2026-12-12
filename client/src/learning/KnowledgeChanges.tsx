@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/ui/loading'
 import { Link } from 'react-router-dom'
 import { request } from '../api'
 import { Button } from '../components/ui/button'
@@ -31,7 +32,7 @@ export function PracticeKnowledgeChanges({ attemptId, sessionId }: { attemptId?:
   return <section className="practice-knowledge-changes" aria-label={t('Knowledge changes from this practice')}>
     <h3>{t('Knowledge changes from this practice')}</h3>
     {state.error ? <p role="alert">{t('Could not load knowledge changes.')} <Button variant="ghost" onClick={state.reload}>{t('Try again')}</Button></p>
-      : !state.data ? <p role="status">{t('Loading knowledge changes…')}</p>
+      : !state.data ? <LoadingState label={t('Loading knowledge changes…')} />
       : state.data.length ? <KnowledgeChangeList activities={state.data} />
       : <p>{t('No recorded knowledge changes for this practice.')}</p>}
   </section>

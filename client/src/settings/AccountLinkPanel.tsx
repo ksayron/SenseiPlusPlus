@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/ui/loading'
 import { useConfirmedAction } from './useConfirmedAction'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAccount } from '../auth/AccountContext'
@@ -47,7 +48,7 @@ export function AccountLinkPanel() {
   const link = state.data
   return <section className="account-link-panel" aria-labelledby="account-link-title">
     <h2 id="account-link-title">{t('Personal and Work account link')}</h2>
-    {state.error ? <><p role="alert">{t('Could not load the account link.')}</p><Button variant="secondary" onClick={state.reload}>{t('Try again')}</Button></> : !link ? <p role="status">{t('Loading account link…')}</p> : link.id ? <>
+    {state.error ? <><p role="alert">{t('Could not load the account link.')}</p><Button variant="secondary" onClick={state.reload}>{t('Try again')}</Button></> : !link ? <LoadingState label={t('Loading account link…')} layout="form" /> : link.id ? <>
       <p><strong>{link.peerName}</strong> · {link.peerEmail}</p>
       <p>{t('Linking keeps account logins and data separate. Each Personal save requires confirmation.')}</p>
       {removing ? <div className="link-confirmation"><h3>{t('Unlink accounts?')}</h3><p>{t('Saved Personal records remain. New transfers stop and review access is revoked.')}</p><div className="link-actions">

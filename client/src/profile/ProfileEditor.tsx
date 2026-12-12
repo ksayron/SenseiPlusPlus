@@ -1,3 +1,4 @@
+import { Spinner } from '../components/ui/loading'
 import { feedback } from '../work/ConsoleFeedbackV2'
 import { useState } from 'react'
 import { request } from '../api'
@@ -33,11 +34,11 @@ export function ProfileEditor({ profile, onSaved, onCancel }: { profile: Develop
         <ProfileAvatar avatar={option} /><span>{t(option === 'robot' ? 'Robot' : 'Mentor')}</span>
       </label>)}</div>
       <label className="profile-name-field">{t('Display name')}<input autoFocus required maxLength={200} value={name} onChange={event => setName(event.target.value)} /></label>
-      <SpecializationSelect value={specialization} options={options} onChange={setSpecialization} />
+      <SpecializationSelect disabled={saving} value={specialization} options={options} onChange={setSpecialization} />
       {!validSpecialization && <p>{t('Choose a specialization from the list to replace the previous text value.')}</p>}
     </fieldset>
     {error && <p role="alert">{t(error)}</p>}
-    <div className="profile-editor-actions"><Button type="submit" disabled={saving || !name.trim() || !validSpecialization}>{t(saving ? 'Saving…' : 'Save profile')}</Button>
+    <div className="profile-editor-actions"><Button type="submit" aria-busy={saving} disabled={saving || !name.trim() || !validSpecialization}>{saving && <Spinner data-icon="inline-start" />}{t('Save profile')}</Button>
       <Button type="button" variant="secondary" disabled={saving} onClick={onCancel}>{t('Cancel')}</Button></div>
   </form>
 }

@@ -13,8 +13,8 @@ a.account-menu-item { color: inherit; text-decoration: none; }
 .account-menu-row > span:not([data-slot]) { flex: 1; }
 .account-menu-theme .account-menu-switch { width: 44px; height: 26px; border: 2px solid var(--muted-foreground); background: var(--muted); }
 .account-menu-theme .account-menu-switch[data-checked] { border-color: var(--link-color); background: var(--link-color); }
-.account-menu-switch [data-slot=switch-thumb] { width: 18px; height: 18px; background: var(--muted-foreground); translate: none; transform: translateX(2px); }
-.account-menu-switch[data-checked] [data-slot=switch-thumb] { background: var(--background); transform: translateX(20px); }
+.account-menu-switch [data-slot=switch-thumb] { width: 18px; height: 18px; background: var(--muted-foreground); translate: 2px; }
+.account-menu-switch[data-checked] [data-slot=switch-thumb] { background: var(--background); translate: 20px; }
 .account-menu-languages { display: flex; flex-shrink: 0; gap: 2px; }
 .account-menu-languages button { display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 2px solid transparent; border-radius: 10px; padding: 4px 6px; background: transparent; color: var(--muted-foreground); font: inherit; }
 .account-menu-languages button:hover { background: var(--muted); }

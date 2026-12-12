@@ -5,5 +5,5 @@ $arguments = @('run', '--project', (Join-Path $interviewRoot 'backend/tools/Sens
 if ($Full) { $arguments += '--full' }
 if ($WavDirectory) { $arguments += @('--wav-directory', [IO.Path]::GetFullPath($WavDirectory)) }
 Push-Location $interviewRoot
-try { & dotnet @arguments; if ($LASTEXITCODE -ne 0) { throw 'One or more component probes failed. Inspect .local/interviews/probe.json and runtime health.' } }
+try { & "$PSScriptRoot/Invoke-Dev.ps1" { & dotnet @arguments }; if ($LASTEXITCODE -ne 0) { throw 'One or more component probes failed. Inspect .local/interviews/probe.json and runtime health.' } }
 finally { Pop-Location }

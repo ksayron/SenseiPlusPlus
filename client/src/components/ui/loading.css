@@ -1,0 +1,80 @@
+.spp-skeleton {
+  display: block;
+  border-radius: var(--radius, 8px);
+  background: var(--muted, var(--border));
+}
+.spp-spinner {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  animation: spp-loader-spin 800ms linear infinite;
+}
+@keyframes spp-loader-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spp-spinner { animation: none; } }
+.spp-pending { display: inline-flex; align-items: center; color: var(--muted-foreground); }
+.spp-loading { position: relative; width: 100%; min-width: 0; }
+.spp-loading-shapes { display: grid; gap: .65rem; }
+.spp-loading-group {
+  display: grid;
+  gap: .55rem;
+  padding: .9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 8px);
+  min-width: 0;
+}
+.spp-loading-title { width: 42%; height: .92rem; }
+.spp-loading-line { width: 72%; height: .64rem; }
+.spp-loading-line-short { width: 55%; }
+.spp-loading-block { height: clamp(5rem, 20vh, 12rem); }
+.spp-loading[data-layout="cards"] .spp-loading-shapes {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.spp-loading[data-layout="cards"] .spp-loading-group { min-height: 7rem; }
+.spp-loading[data-layout="detail"] .spp-loading-group { gap: .75rem; }
+.spp-loading[data-layout="detail"] .spp-loading-title { height: 1.3rem; }
+.spp-loading[data-layout="form"] .spp-loading-group { border: 0; padding: 0; }
+.spp-loading[data-layout="form"] .spp-loading-shapes { gap: 1rem; }
+.spp-loading[data-layout="form"] .spp-loading-line { width: 100%; height: 2.3rem; }
+.spp-loading[data-layout="editor"] .spp-loading-group {
+  align-content: start;
+  min-height: 13rem;
+  padding-block: 1.1rem;
+}
+.spp-loading[data-layout="editor"] .spp-loading-title { width: 27%; }
+.spp-loading-marker {
+  display: grid;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  background: var(--card, var(--background));
+  pointer-events: none;
+}
+.spp-loading-marker .spp-spinner { width: 1.1rem; height: 1.1rem; }
+.spp-metric-skeleton { width: 2.3rem; height: 1.4rem; margin-block: .2rem; }
+
+.spp-access-skeleton { width: 3.5rem; height: .75rem; }
+.interview-processing .spp-spinner { display: inline-block; margin-inline-end: .5rem; vertical-align: -.15rem; }
+
+/* One pass, with no delay or retained layer. Never hide the real controls.
+   A nested loader inherits its panel's entrance instead of fading twice. */
+@media (prefers-reduced-motion: no-preference) {
+  .spp-loading-shapes:not(:is([data-slot="tabs-content"], [data-slot="dialog-content"], .spp-quiet) *) {
+    animation: spp-placeholder-in var(--motion-detail) ease-out;
+  }
+  .spp-enter,
+  .spp-tab-panel[data-activation-direction]:not([data-activation-direction="none"], [hidden], [inert], [data-ending-style]) {
+    animation: spp-content-in var(--motion-surface) ease-out;
+  }
+}
+@keyframes spp-placeholder-in { from { opacity: .28; } }
+@keyframes spp-content-in { from { opacity: .20; } }
+
+/* Base UI keeps the departing tab mounted for one frame. Don't stack panels. */
+.spp-tab-panel[data-ending-style][inert] { display: none; }

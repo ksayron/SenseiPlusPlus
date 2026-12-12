@@ -55,6 +55,12 @@ public static class GitLabEndpoints
             c.Response.Headers.CacheControl = "no-store";
             return Results.Ok(await s.DiscoverProjects(c.OwnerId(), company, ct));
         }).RequireRateLimiting("LocalAuthentication").WithName("DiscoverGitLabProjects").Produces<GitLabProjectDiscovery>();
+        g.MapGet("/projects/{project:guid}/issues", async (Guid company, Guid project, Guid instance, long repository, bool mine, int page,
+            HttpContext c, GitLabService s, CancellationToken ct) =>
+        {
+            c.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(await s.WorkIssues(c.OwnerId(), company, project, instance, repository, mine, page, ct));
+        }).RequireRateLimiting("LocalAuthentication").WithName("ListGitLabWorkIssues").Produces<GitLabWorkIssue[]>();
         g.MapGet("/repository-import", async (Guid company, Guid? instance, HttpContext c, GitLabService s, CancellationToken ct) =>
         {
             c.Response.Headers.CacheControl = "no-store";

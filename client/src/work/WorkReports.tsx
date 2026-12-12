@@ -1,3 +1,4 @@
+import { LoadingState, Spinner } from '../components/ui/loading'
 import { RefreshCw, ListChecks, FileText, ArrowUpRight, ShieldAlert, Zap, ChevronDown, ChevronUp } from 'lucide-react'
 import './project-v2.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -71,7 +72,7 @@ function ReportList({ root, selected, select, children, depth }: { depth:{curren
   }
   const denied = first.data === null || error === 'denied'
   if (first.error || denied) return <><p role="alert">{t('Could not load check reports. Refresh and try again.')}</p></>
-  if (!first.data) return <p role="status">{t('Loading reports:')}</p>
+  if (!first.data) return <LoadingState label={t('Loading reports:')} layout="cards" />
   const rows = [...first.data.items, ...(extra?.items ?? [])]
   return <div className={'project-v2-review-layout' + (selected ? ' project-v2-review-layout--selected' : '')}>
     <div className="project-v2-review-index">
@@ -80,7 +81,7 @@ function ReportList({ root, selected, select, children, depth }: { depth:{curren
     </ul>}
     {error === 'reload' && <p role="alert">{t('Refresh reports to continue loading the list.')}</p>}
     {error === 'retry' && <p role="alert">{t('Could not load more reports. Try again.')}</p>}
-    {cursor && error !== 'reload' && <Button variant="ghost" disabled={loading} onClick={more}>{t('Load more reports')}</Button>}
+    {cursor && error !== 'reload' && <Button variant="ghost" disabled={loading} aria-busy={loading} onClick={more}>{loading && <Spinner data-icon="inline-start" />}{t('Load more reports')}</Button>}
     </div>
     {selected && <div id="project-v2-report-detail" className="project-v2-review-current">{children(rows.some(row => row.id === selected))}</div>}
   </div>
@@ -93,7 +94,7 @@ export function RecentWorkReports({ company, project, toReport }: { company: str
   const recent = useLiveProject(load, JSON.stringify([getOwnerId(), path]))
   return <section className="project-v2-recent" aria-label={t('Recent reviews')}>
     <h3 className="project-v2-subheading"><ListChecks size={18} aria-hidden="true" />{t('Recent reviews')}</h3>
-    {recent.checking ? <p role="status">{t('Loading reports:')}</p> : recent.error ? <p>{t('Could not load check reports. Refresh and try again.')}</p>
+    {recent.checking ? <LoadingState className={recent.data ? 'spp-quiet' : undefined} label={t('Loading reports:')} layout="cards" /> : recent.error ? <p>{t('Could not load check reports. Refresh and try again.')}</p>
       : !recent.data?.items?.length ? <p>{t('No check reports in this project.')}</p>
         : <ul className="review-tile-grid">{recent.data.items.slice(0, 3).map(row => <li key={row.id}><ReviewCard row={row} href={toReport(row.id)}/></li>)}</ul>}
   </section>
@@ -139,11 +140,11 @@ export function WorkReports({ company, project }: { company: string; project: st
     const timer = setTimeout(reload, remaining + 10)
     return () => clearTimeout(timer)
   }, [report, reload])
-  return <section className="project-v2-reports" aria-labelledby="project-v2-reports-title">
-    <header className="project-v2-toolbar"><h2 id="project-v2-reports-title">{t('Check reports')}</h2>
+  return <section className={revision ? "project-v2-reports spp-quiet" : "project-v2-reports"} aria-labelledby="project-v2-reports-title">
+    <header className="project-v2-toolbar spp-enter"><h2 id="project-v2-reports-title">{t('Check reports')}</h2>
       <Button variant="ghost" onClick={()=>{depth.current=1;reload()}}><RefreshCw size={16} aria-hidden="true" />{t('Refresh reports')}</Button>
     </header>
-    <ReportList depth={depth} key={JSON.stringify([getOwnerId(), root, revision])} root={root} selected={selected} select={setSelected}>{selectedInList => selected && (detail.error ? <p role="alert">{t('This report is unavailable. Refresh reports to check access.')}</p> : !report ? <p role="status">{t('Loading reports…')}</p> : <article className="report-detail" aria-label={report.contextAccess ? t('GitLab context unavailable') : report.title}>
+    <ReportList depth={depth} key={JSON.stringify([getOwnerId(), root, revision])} root={root} selected={selected} select={setSelected}>{selectedInList => selected && (detail.error ? <p role="alert">{t('This report is unavailable. Refresh reports to check access.')}</p> : !report ? <LoadingState label={t('Loading reports…')} layout="detail" /> : <article className="report-detail" aria-label={report.contextAccess ? t('GitLab context unavailable') : report.title}>
       {report.contextAccess && <p role="status">{t(report.contextAccess === 'Unavailable' ? 'Could not verify GitLab source access. Try refreshing reports again.' : 'This report uses restricted GitLab context. Connect GitLab and check source access, then refresh reports.')}</p>}
       {!selectedInList && <h3>{report.title}</h3>}<p className="report-prose">{report.summary}</p>
       {report.mode === 'HOTFIX' && <p><strong>{t('HOTFIX / unchecked')}</strong> · {t('Code review and questionnaire were bypassed for this HOTFIX.')}</p>}

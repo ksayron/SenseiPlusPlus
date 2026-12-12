@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Security.Cryptography;
@@ -26,7 +25,13 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
     private readonly WebApplication app;
     private readonly AgentOperations operations;
     private readonly Func<bool, string> currentAccount;
-    private readonly ConcurrentDictionary<Guid, Operation> jobs = new();
+    // Per launch, retain full results only for recent completions. Never evict an ID and
+    // treat a retry as a new mutation. All admission and retirement share the jobs lock.
+    private const int RecentResults = 16, MaxRunning = 32, MaxReceipts = 65_536;
+    private readonly Dictionary<Guid, Operation> jobs = new();
+    private readonly Dictionary<Guid, Receipt> receipts = new();
+    private readonly Queue<Guid> completed = new();
+    private int receiptLimit = MaxReceipts;
     private readonly CancellationTokenSource lifetime = new();
     private Task? deliveryPump;
     private readonly SemaphoreSlim mutations = new(1);
@@ -45,8 +50,10 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
     { this.app = app; this.operations = operations; RepositoryRoot = root; this.currentAccount = currentAccount; }
 
     public static async Task<LocalAgentWebHost> Start(FileAgentStore store, SubmissionService submissions,
-        string repository, string assets, int port = 0, CodeQuizService? quizService = null, CancellationToken ct = default, SubmissionService? workSubmissions = null, CodeQuizService? workQuizService = null)
+        string repository, string assets, int port = 0, CodeQuizService? quizService = null, CancellationToken ct = default, SubmissionService? workSubmissions = null, CodeQuizService? workQuizService = null, int operationLimit = MaxReceipts)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(operationLimit, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(operationLimit, MaxReceipts);
         if (port is < 0 or > 65535) throw new AgentException("invalid_ui_port");
         var root = await new GitContext().ResolveRoot(repository, ct);
         assets = Path.GetFullPath(assets);
@@ -57,7 +64,7 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
         builder.Logging.ClearProviders(); // No source, launch secret, answers or tokens in HTTP logs.
         builder.WebHost.ConfigureKestrel(k => { k.Listen(IPAddress.Loopback, port); k.Limits.MaxRequestBodySize = IdeBridge.MaxRequestChars; });
         var app = builder.Build();
-        var host = new LocalAgentWebHost(app, dispatcher, root, (isWork) => { var profile = (isWork ? workSubmissions : submissions)?.Profile(); return profile is null ? "" : profile.Issuer + ":" + profile.OwnerId; });
+        var host = new LocalAgentWebHost(app, dispatcher, root, (isWork) => { var profile = (isWork ? workSubmissions : submissions)?.Profile(); return profile is null ? "" : profile.Issuer + ":" + profile.OwnerId; }) { receiptLimit = operationLimit };
         app.Use(async (context, next) =>
         {
             var expected = new Uri(host.Address.Length == 0 ? "http://127.0.0.1" : host.Address).Authority;
@@ -107,26 +114,10 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
             var request = await JsonSerializer.DeserializeAsync<OperationRequest>(context.Request.Body, Wire, context.RequestAborted) ?? throw new AgentException("invalid_request");
             if (request.Id == Guid.Empty || !Methods.Contains(request.Method.StartsWith("work.", StringComparison.Ordinal) ? request.Method[5..] : request.Method) || request.Params.ValueKind != JsonValueKind.Object) throw new AgentException("invalid_request");
             var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(request.Method + request.Params.GetRawText())));
-            if (host.jobs.TryGetValue(request.Id, out var existing))
-            {
-                if (!host.CanRead(existing)) { context.Response.StatusCode = 403; return; }
-                if (existing.Digest != digest) { context.Response.StatusCode = 409; return; }
-                await context.Response.WriteAsJsonAsync(existing.View(), Wire); return;
-            }
-            // Bound retained results. Never evict operation IDs and silently execute them again.
-            if (host.jobs.Count >= 512) { context.Response.StatusCode = 429; return; }
-            var job = new Operation(request.Id, request.Method, digest, request.Params.Clone(), host.currentAccount(request.Method.StartsWith("work.", StringComparison.Ordinal)), host.lifetime.Token);
-            if (!host.jobs.TryAdd(job.Id, job)) { context.Response.StatusCode = 409; job.Cancel.Dispose(); return; }
-            job.Task = host.Execute(job);
-            context.Response.StatusCode = 202;
-            await context.Response.WriteAsJsonAsync(job.View(), Wire);
+            return host.Accept(request, digest);
         });
-        app.MapGet("/api/v1/operations/{id:guid}", (Guid id) => host.jobs.TryGetValue(id, out var job) ? host.CanRead(job) ? Results.Json(job.View(), Wire) : Results.StatusCode(403) : Results.NotFound());
-        app.MapPost("/api/v1/operations/{id:guid}/cancel", (Guid id) =>
-        {
-            if (!host.jobs.TryGetValue(id, out var job)) return Results.NotFound();
-            job.Cancel.Cancel(); return Results.Json(new { cancelled = true }, Wire);
-        });
+        app.MapGet("/api/v1/operations/{id:guid}", (Guid id) => host.Inspect(id));
+        app.MapPost("/api/v1/operations/{id:guid}/cancel", (Guid id) => host.Inspect(id, cancel: true));
         app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(assets) });
         app.MapGet("/", () => Results.File(Path.Combine(assets, "index.html"), "text/html"));
         await app.StartAsync(ct);
@@ -149,20 +140,54 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
     }
 
-    private async Task Execute(Operation job)
+    private IResult Accept(OperationRequest request, string digest)
+    {
+        Operation job;
+        lock (jobs)
+        {
+            if (receipts.ContainsKey(request.Id)) return Inspect(request.Id, digest);
+            if (receipts.Count >= receiptLimit)
+                return Results.Json(new { error = "operation_history_full" }, Wire, statusCode: 429);
+            if (jobs.Count - completed.Count >= MaxRunning)
+                return Results.Json(new { error = "operation_in_progress" }, Wire, statusCode: 429);
+            var receipt = new Receipt(request.Method, digest, AccountKey(request.Method));
+            receipts.Add(request.Id, receipt);
+            job = new Operation(request.Id, receipt, lifetime.Token);
+            jobs.Add(request.Id, job);
+        }
+        job.Task = Execute(job, request.Params);
+        return Results.Json(job.View(), Wire, statusCode: 202);
+    }
+
+    private IResult Inspect(Guid id, string? digest = null, bool cancel = false)
+    {
+        lock (jobs)
+        {
+            if (!receipts.TryGetValue(id, out var receipt)) return Results.NotFound();
+            if (!CanRead(receipt)) return Results.StatusCode(403);
+            if (digest is not null && receipt.Digest != digest) return Results.Conflict();
+            if (!jobs.TryGetValue(id, out var job))
+                return Results.Json(new { error = "operation_expired" }, Wire, statusCode: 410);
+            if (!cancel) return Results.Json(job.View(), Wire);
+            job.Cancel.Cancel();
+            return Results.Json(new { cancelled = true }, Wire);
+        }
+    }
+
+    private async Task Execute(Operation job, JsonElement parameters)
     {
         var method = job.Method.StartsWith("work.", StringComparison.Ordinal) ? job.Method[5..] : job.Method;
         var mutates = method is not ("context.saved" or "context.providers" or "context.check" or "review.list" or "review.progress" or "review.get" or "hotfix.list" or "hotfix.get" or "report.get" or "state" or "quiz.settings" or "quiz.preview" or "quiz.inspect" or "quiz.list" or "quiz.get" or "concepts");
         var held = false;
         try
         {
-            if (!CanRead(job)) throw new AgentException("code_check_account_mismatch");
+            if (!CanRead(job.Receipt)) throw new AgentException("code_check_account_mismatch");
             if (mutates)
             {
                 held = await mutations.WaitAsync(0, job.Cancel.Token);
                 if (!held) throw new AgentException("operation_in_progress");
             }
-            var result = await operations.Dispatch(job.Method, job.Parameters, job.Cancel.Token);
+            var result = await operations.Dispatch(job.Method, parameters, job.Cancel.Token);
             job.Complete(JsonSerializer.SerializeToElement(result, Wire), null);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
@@ -173,7 +198,16 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
                 OpenIddict.Abstractions.OpenIddictExceptions.ProtocolException => "sign_in_required",
                 JsonException or ArgumentException or InvalidOperationException => "invalid_request", _ => "agent_operation_failed" });
         }
-        finally { if (held) mutations.Release(); }
+        finally
+        {
+            if (held) mutations.Release();
+            lock (jobs)
+            {
+                completed.Enqueue(job.Id);
+                if (completed.Count > RecentResults && jobs.Remove(completed.Dequeue(), out var expired))
+                    expired.Cancel.Dispose();
+            }
+        }
     }
 
     public static async Task RunCommand(string[] args, FileAgentStore store, SubmissionService submissions, CancellationToken ct, SubmissionService? workSubmissions = null)
@@ -213,25 +247,28 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
     {
         await lifetime.CancelAsync();
         if (deliveryPump is not null) await deliveryPump;
-        await Task.WhenAll(jobs.Values.Select(j => j.Task ?? Task.CompletedTask));
-        await app.StopAsync(); await app.DisposeAsync();
+        await app.StopAsync();
+        Task[] pending;
+        lock (jobs) pending = jobs.Values.Select(j => j.Task ?? Task.CompletedTask).ToArray();
+        await Task.WhenAll(pending);
+        await app.DisposeAsync();
         foreach (var job in jobs.Values) job.Cancel.Dispose();
         mutations.Dispose(); lifetime.Dispose();
     }
     private static string Token() => Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
-    private bool CanRead(Operation job) => job.Method is "auth.login" or "auth.logout" or "work.auth.login" or "work.auth.logout" || job.Account == currentAccount(job.Method.StartsWith("work.", StringComparison.Ordinal));
+    private string AccountKey(string method) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(currentAccount(method.StartsWith("work.", StringComparison.Ordinal)))));
+    private bool CanRead(Receipt receipt) => receipt.Method is "auth.login" or "auth.logout" or "work.auth.login" or "work.auth.logout" || receipt.Account == AccountKey(receipt.Method);
     private static bool Equal(string a, string b) => a.Length == b.Length && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(a), Encoding.UTF8.GetBytes(b));
     private static JsonElement Empty() => JsonSerializer.SerializeToElement(new { });
     private sealed record Bootstrap(string Code);
     private sealed record Query(string Method, JsonElement Params);
     private sealed record OperationRequest(Guid Id, string Method, JsonElement Params);
-    private sealed class Operation(Guid id, string method, string digest, JsonElement parameters, string account, CancellationToken lifetime)
+    private sealed record Receipt(string Method, string Digest, string Account);
+    private sealed class Operation(Guid id, Receipt receipt, CancellationToken lifetime)
     {
         public Guid Id { get; } = id;
-        public string Method { get; } = method;
-        public string Digest { get; } = digest;
-        public string Account { get; } = account;
-        public JsonElement Parameters { get; } = parameters;
+        public Receipt Receipt { get; } = receipt;
+        public string Method => Receipt.Method;
         public CancellationTokenSource Cancel { get; } = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         public Task? Task;
         private readonly object gate = new();

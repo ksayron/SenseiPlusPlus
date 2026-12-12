@@ -5,7 +5,7 @@ namespace Sensei.Modules.Learning.Application;
 
 public sealed record ReadingState(DateTimeOffset? LastOpenedAt, bool IsRead, bool IsBookmarked, int BlockIndex, int Version);
 public sealed record MaterialConceptInfo(Guid Id, string Key, string Name, string Description);
-public sealed record ReadingCard(Guid Id, string Title, string Summary, string Locale, MaterialConceptInfo[] Concepts, ReadingState Reading, string TranslationGroup, Guid MaterialId);
+public sealed record ReadingCard(Guid Id, string Title, string Summary, string Locale, MaterialConceptInfo[] Concepts, ReadingState Reading, string TranslationGroup, Guid MaterialId, int BlockCount);
 public sealed record ReadingDetail(ReadingCard Material, ContentBlock[] Blocks);
 public sealed record ReadingChange(string Action, int Version, bool? Value = null, int? BlockIndex = null);
 
@@ -21,13 +21,12 @@ public sealed partial class LearningRuntime
         return catalogue.Cards(states, concept);
     }
 
-    private static ReadingCard Card(MaterialLocalization material, Concept[] concepts, MaterialConcept[] links, MaterialReading? state, LearningPackVersion? pack)
+    private static ReadingCard Card(MaterialLocalization material, Concept[] concepts, MaterialConcept[] links, MaterialReading? state, LearningPackVersion? pack, ContentBlock[] blocks)
     {
-        var blocks = ContentJson.Read<ContentBlock[]>(material.BlocksJson);
         var ids = links.Where(x => x.MaterialId == material.MaterialId).Select(x => x.ConceptId).Append(material.ConceptId).ToHashSet();
         var related = concepts.Where(x => ids.Contains(x.Id)).Select(x => new MaterialConceptInfo(x.Id, x.Key, x.Name, x.Description)).ToArray();
         return new(material.Id, blocks.FirstOrDefault(x => x.Kind == "heading")?.Text ?? related.FirstOrDefault()?.Name ?? "Material",
-            blocks.FirstOrDefault(x => x.Kind == "paragraph")?.Text ?? "", material.Locale, related, ReadingSnapshot(state), ReadingMaterialIdentity.For(material, pack), material.MaterialId);
+            blocks.FirstOrDefault(x => x.Kind == "paragraph")?.Text ?? "", material.Locale, related, ReadingSnapshot(state), ReadingMaterialIdentity.For(material, pack), material.MaterialId, blocks.Length);
     }
 
     public async Task<ReadingDetail> ReadingMaterial(Guid owner, Guid id, CancellationToken ct)
@@ -40,7 +39,7 @@ public sealed partial class LearningRuntime
         var blocks = ContentJson.Read<ContentBlock[]>(material.BlocksJson);
         ContentValidation.Blocks(blocks);
         var pack = material.PackVersionId is { } packId ? await Required<LearningPackVersion>(x => x.Id == packId, ct) : null;
-        return new(Card(material, concepts, links, state, pack), blocks);
+        return new(Card(material, concepts, links, state, pack, blocks), blocks);
     }
 
     public Task<ReadingState> ChangeReading(Guid owner, Guid id, ReadingChange change, CancellationToken ct) => tx.RunAsync(async () =>

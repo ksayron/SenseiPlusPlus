@@ -1,3 +1,4 @@
+import { toggleNightAppearance } from './helpers/account-menu'
 import { expect, test } from '@playwright/test'
 
 test.beforeEach(async ({ page }) => {
@@ -25,13 +26,13 @@ test('profile menu uses the app font in both languages and themes and persists c
   await expect(trigger).toContainText('Анна Смирнова')
   await expect(page.locator('.topbar-actions').getByRole('link')).toHaveCount(0)
   await trigger.click()
-  for (const night of [false, true]) {
-    if (night) await page.getByRole('switch').click()
+  for (const night of [true, false]) {
+    if (!night) await page.getByRole('switch').click()
     for (const locale of ['en', 'ru'] as const) {
       await page.getByRole('button', { name: locale.toUpperCase(), exact: true }).click()
       const popup = page.getByRole('dialog', { name: locale === 'ru' ? 'Меню аккаунта' : 'Account menu', exact: true })
       await expect(popup).toBeVisible()
-      await expect(page.getByRole('switch', { name: locale === 'ru' ? 'Ночная тема' : 'Night appearance' })).toHaveAttribute('aria-checked', String(night))
+      await expect(page.getByRole('switch', { name: locale === 'ru' ? 'Тёмная тема' : 'Dark theme' })).toHaveAttribute('aria-checked', String(night))
       const track = await page.getByRole('switch').boundingBox()
       const thumb = await page.locator('.account-menu-switch [data-slot=switch-thumb]').boundingBox()
       expect(thumb!.x).toBeGreaterThanOrEqual(track!.x)
@@ -51,9 +52,9 @@ test('profile menu uses the app font in both languages and themes and persists c
   }
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru')
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'coastal-night')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'coastal')
   await page.locator('.account-menu-trigger').click()
-  await expect(page.getByRole('switch', { name: 'Ночная тема' })).toBeChecked()
+  await expect(page.getByRole('switch', { name: 'Тёмная тема' })).not.toBeChecked()
   expect(errors).toEqual([])
 })
 
@@ -64,9 +65,10 @@ test('keyboard, outside press and repeated trigger close the menu and restore fo
   await page.keyboard.press('Enter')
   await expect(page.getByRole('link', { name: 'Profile', exact: true }).last()).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('switch', { name: 'Night appearance' })).toBeFocused()
-  await page.keyboard.press('Space')
+  await expect(page.getByRole('switch', { name: 'Dark theme' })).toBeFocused()
   await expect(page.getByRole('switch')).toBeChecked()
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('switch')).not.toBeChecked()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(trigger).toBeFocused()
@@ -144,4 +146,27 @@ test('enlarged text fits the narrow menu', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'RU', exact: true }).click()
   await expect(page.getByRole('dialog').getByRole('link', { name: 'Настройки', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('the first paint, Settings and account menu agree on the saved theme', async ({ page }) => {
+  await page.route('**/*', route => route.request().resourceType() === 'script' ? route.abort() : route.fallback())
+  await page.goto('/settings')
+  await expect(page.locator('#root')).toBeEmpty()
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(22, 24, 28)')
+  await page.unroute('**/*')
+  await page.reload()
+  const toggle = page.locator('.settings-general').getByRole('switch', { name: 'Dark theme' })
+  await expect(toggle).toBeChecked()
+  await toggle.click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'coastal')
+  await page.route('**/*', route => route.request().resourceType() === 'script' ? route.abort() : route.fallback())
+  await page.reload()
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(249, 250, 251)')
+  await page.unroute('**/*')
+  await page.reload()
+  await expect(toggle).not.toBeChecked()
+  await toggleNightAppearance(page)
+  await expect(toggle).toBeChecked()
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'coastal-night')
 })

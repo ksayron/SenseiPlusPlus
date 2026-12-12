@@ -6,7 +6,7 @@ const ruMessages: Record<string, string> = JSON.parse(readFileSync(new URL('../s
 const root = 'D:\\Projects\\Orders'
 const source = 'diff --git a/Batch.cs b/Batch.cs\n--- a/Batch.cs\n+++ b/Batch.cs\n@@ -1,3 +1,7 @@\n+public async Task ProcessBatch(CancellationToken token)\n+{\n+    await using var scope = services.CreateAsyncScope();\n+    var worker = scope.ServiceProvider.GetRequiredService<BatchWorker>();\n+    await worker.Run(token);\n+}'
 function quiz(): Quiz { return { id: '5b4cbab5-a79f-4645-9024-09059893c057', title: 'Batch processing scope', fingerprint: 'a'.repeat(64), model: 'Codex CLI', assisted: false, revision: 1, createdAt: '2026-12-06T09:00:00Z', completedAt: null, receipt: null, sourcePreview: { root, fingerprint: 'a'.repeat(64), files: ['Batch.cs'], sourceText: source }, questions: ['Why is a scope created for each batch?', 'When is the worker disposed?', 'What happens when processing is cancelled?', 'What changes if the worker becomes a singleton?'].map((prompt, i) => ({ id: String(i + 1), conceptId: 'topic', prompt, codeReference: '+    await using var scope = services.CreateAsyncScope();', answer: '', score: null, rubric: null, feedback: null })) } }
-async function fixture(page: Page, options: { noTargets?: boolean; failOnce?: boolean; partialError?: string; reviewGate?: Promise<void>; conflict?: boolean; failGrade?: boolean; initial?: boolean; work?: boolean; failSecondPreview?: boolean; modelEnabled?: boolean; signedIn?: boolean; legacyRemotes?: boolean; review?: boolean; staleGeneration?: boolean; failKnowledge?: boolean; findings?: boolean; questionCount?: number; followup?: boolean; queued?: boolean; context?: boolean } = {}) {
+async function fixture(page: Page, options: { lostReply?: { method: string; ids: string[] }; noTargets?: boolean; failOnce?: boolean; failureCode?: string; partialError?: string; reviewGate?: Promise<void>; conflict?: boolean; failGrade?: boolean; initial?: boolean; work?: boolean; failSecondPreview?: boolean; modelEnabled?: boolean; signedIn?: boolean; legacyRemotes?: boolean; review?: boolean; staleGeneration?: boolean; failKnowledge?: boolean; findings?: boolean; questionCount?: number; followup?: boolean; queued?: boolean; context?: boolean } = {}) {
   let current = quiz(), generated = !!options.initial, previews = 0
   if (options.questionCount) current.questions = current.questions.slice(0, options.questionCount)
   const recipient = { repository: { organizationId: 'company', projectId: 'project', projectName: 'Orders team', repositoryId: 'repository', name: 'Orders', remote: 'https://gitlab.com/company/orders.git' }, model: { endpoint: 'https://model.example/v1/chat/completions', model: 'Company model', recipientRevision: 1, enabled: true }, rulesRevision: 3, matchedRemotes: ['upstream'] }
@@ -33,7 +33,11 @@ async function fixture(page: Page, options: { noTargets?: boolean; failOnce?: bo
         if (body.method === 'state') value = { workSupported: !!options.work, workProfile: { signedIn: options.signedIn ?? true, displayName: 'Work Alex', issuer: 'http://127.0.0.1:5062/' }, profile: { signedIn: options.signedIn ?? true, displayName: 'Alex', issuer: 'http://127.0.0.1:5062/' } }
         if (body.method === 'review.list') value = reviewRun ? [reviewRun] : []
         if (body.method === 'hotfix.list') value = hotfix ? [hotfix] : []
-        if (body.method === 'review.progress' || body.method === 'review.get') value = reviewRun
+        if (body.method === 'review.get') value = reviewRun
+        if (body.method === 'review.progress' && reviewRun) {
+          const { id, revision, state, stage, progress } = reviewRun
+          value = { id, revision, state, stage, progress }
+        }
         if (body.method === 'hotfix.get') value = hotfix
         if (body.method === 'quiz.list') value = generated ? [current] : []
         if (body.method === 'quiz.get') value = current
@@ -76,11 +80,13 @@ async function fixture(page: Page, options: { noTargets?: boolean; failOnce?: bo
             reviewRun = { ...reviewRun!, state: 'Reviewing', stage: 'Analyze', progress: 25, revision: reviewRun!.revision + 1 }
             await options.reviewGate
           }
-          reviewRun = { ...reviewRun!, state: 'Completed', stage: 'Done', progress: 100, completedAt: new Date().toISOString(), revision: reviewRun!.revision + 1, findings: options.findings ? [{ id: 'f1', path: 'Batch.cs', sourceLine: 7, severity: 'Low', kind: 'Clarity', confidence: 'Medium', message: 'Clarify the worker name', reason: 'The local name is ambiguous.', suggestedAction: 'Keep the project convention or clarify the name.', limitations: [], patch: { title: 'Minor naming edits', edits: [{ path: 'Batch.cs', sourceLine: 7, before: 'worker', after: 'batchWorker' }, { path: 'Helpers.cs', sourceLine: 12, before: 'worker', after: 'batchWorker' }] } }] : [], resolutions: [], limitations: options.review ? ['logo.png:binary'] : [] }; result = reviewRun
+          reviewRun = { ...reviewRun!, state: 'Completed', stage: 'Done', error: null, progress: 100, completedAt: new Date().toISOString(), revision: reviewRun!.revision + 1, findings: options.findings ? [{ id: 'f1', path: 'Batch.cs', sourceLine: 7, severity: 'Low', kind: 'Clarity', confidence: 'Medium', message: 'Clarify the worker name', reason: 'The local name is ambiguous.', suggestedAction: 'Keep the project convention or clarify the name.', limitations: [], patch: { title: 'Minor naming edits', edits: [{ path: 'Batch.cs', sourceLine: 7, before: 'worker', after: 'batchWorker' }, { path: 'Helpers.cs', sourceLine: 12, before: 'worker', after: 'batchWorker' }] } }] : [], resolutions: [], limitations: options.review ? ['logo.png:binary'] : [] }; result = reviewRun
         }
         if (body.method === 'review.run' && options.failOnce) {
           options.failOnce = false
-          reviewRun = {...reviewRun!, state:'Failed', stage:'Analyze', progress:25, completedAt:null, error:'work_model_connection_refused', findings:[]}; result=reviewRun
+          reviewRun = {...reviewRun!, state:'Failed', stage:'Analyze', progress:25, completedAt:null, error: options.failureCode ?? 'work_model_connection_refused', findings:null}
+          error = options.failureCode === 'work_model_invalid_output' ? 'agent_operation_failed' : reviewRun.error
+          result = null
         }
         if (body.method === 'review.run' && options.partialError) {
           reviewRun = { ...reviewRun!, state: 'Partial', stage: 'Context', progress: 50, error: options.partialError, completedAt: null }
@@ -120,6 +126,11 @@ async function fixture(page: Page, options: { noTargets?: boolean; failOnce?: bo
         if (body.method === 'report.knowledge.connect' && options.failKnowledge) error = 'work_knowledge_authorization_unavailable'
         value = { id: body.id, method: body.method, state: error ? 'failed' : 'completed', result: result ?? current, error }
         operations.set(body.id, value)
+        if (options.lostReply && body.method === options.lostReply.method) {
+          options.lostReply.ids.push(body.id)
+          await route.abort()
+          return
+        }
       } else value = operations.get(path.split('/').at(-1)!)
     }
     await route.fulfill({ json: value })
@@ -127,6 +138,61 @@ async function fixture(page: Page, options: { noTargets?: boolean; failOnce?: bo
   await page.goto('/#launch=fixture')
   await expect(page.getByText(root, { exact: true })).toBeVisible()
   expect(page.url()).not.toContain('launch=')
+}
+
+for (const locale of ['en', 'ru']) for (const theme of ['light', 'dark']) {
+  test('header fits ' + locale + ' ' + theme, async ({ page }, info) => {
+    await page.addInitScript(({ locale, theme }) => {
+      localStorage.setItem('sensei-agent:locale', locale)
+      localStorage.setItem('sensei-agent:dark', String(theme === 'dark'))
+    }, { locale, theme })
+    await fixture(page, { work: true })
+    const header = page.getByRole('banner')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    for (const width of [1440, 640, 551, 390, 320]) {
+      await page.setViewportSize({ width, height: 760 })
+      await header.screenshot({ path: info.outputPath(width + '.png') })
+      const controls = await header.locator('select, button').evaluateAll(elements => elements.map(element => {
+        const box = element.getBoundingClientRect()
+        const style = getComputedStyle(element)
+        let fits = true
+        if (element instanceof HTMLSelectElement) {
+          const probe = element.cloneNode(true) as HTMLSelectElement
+          probe.style.cssText = 'position:absolute;visibility:hidden;width:max-content;max-width:none;min-width:0'
+          // Native selects may compute line-height as "normal"; measure a real text line.
+          const label = document.createElement('span')
+          label.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap'
+          label.style.font = style.font
+          label.style.lineHeight = style.lineHeight
+          label.textContent = element.selectedOptions[0].text
+          element.after(probe, label)
+          fits = element.clientWidth >= probe.clientWidth &&
+            element.clientHeight - parseFloat(style.paddingBlockStart) - parseFloat(style.paddingBlockEnd) >= label.offsetHeight
+          probe.remove()
+          label.remove()
+        }
+        return { fits, left: box.left, right: box.right, top: box.top, height: box.height, width: box.width }
+      }))
+      expect(controls).toHaveLength(4)
+      for (const [i, control] of controls.entries()) {
+        expect.soft(control.fits, width + ': select ' + i).toBe(true)
+        expect.soft(Math.min(control.width, control.height)).toBeGreaterThanOrEqual(width <= 640 ? 44 : 36)
+        expect.soft(control.top).toBe(controls[0].top)
+        expect.soft(control.left).toBeGreaterThanOrEqual(i ? controls[i - 1].right + 5 : 0)
+        expect.soft(control.right).toBeLessThanOrEqual(width)
+      }
+    }
+    const account = header.locator('#account-type')
+    await account.focus()
+    await page.keyboard.press('Tab')
+    await expect(header.locator('#locale')).toBeFocused()
+    await header.locator('#locale').selectOption(locale === 'en' ? 'ru' : 'en')
+    await expect(page.locator('html')).toHaveAttribute('lang', locale === 'en' ? 'ru' : 'en')
+    await header.getByRole('button').first().click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme === 'light' ? 'dark' : 'light')
+    await header.getByRole('button').last().click()
+    await expect(header.getByRole('button').last()).toHaveAttribute('aria-expanded', 'true')
+  })
 }
 
 test('complete staged quiz, save answers across navigation, grade and explicitly sync', async ({ page }) => {
@@ -151,6 +217,113 @@ test('complete staged quiz, save answers across navigation, grade and explicitly
   await expect(page.getByText('Synced', { exact: true })).toBeVisible()
 })
 
+for (const locale of ['en', 'ru'] as const) {
+  test(`lost report response survives offline resume without re-posting in ${locale}`, async ({ page }, testInfo) => {
+    const label = (key: string) => locale === 'ru' ? ruMessages[key] : key
+    const click = (key: string) => page.getByRole('button', { name: label(key), exact: true }).click()
+    const lostReply = { method: 'report.send', ids: [] as string[] }
+    await page.setViewportSize({ width: locale === 'ru' ? 320 : 1440, height: 900 })
+    await page.addInitScript(value => localStorage.setItem('sensei-agent:locale', value), locale)
+    await fixture(page, { initial: true, questionCount: 1, lostReply })
+    await page.getByRole('button', { name: /Batch processing scope/ }).click()
+    await page.getByLabel(label('Your answer'), { exact: true }).fill('Keep the saved batch answer.')
+    await click('Get AI feedback')
+    await click('Prepare reports')
+    await click('Preview Personal report')
+    let offline = true
+    await page.route('**/api/v1/operations/**', route => offline && lostReply.ids.length ? route.abort() : route.fallback())
+    await click('Confirm Personal saving')
+    const check = page.getByRole('button', { name: label('Check previous action'), exact: true })
+    await expect(check).toBeVisible()
+    const pending = () => page.evaluate(() => sessionStorage.getItem('sensei-agent:operation'))
+    expect(lostReply.ids).toHaveLength(1)
+    expect(await pending()).toBe(lostReply.ids[0])
+    await page.route('**/api/v1/session', route => route.abort(), { times: 1 })
+    await page.reload()
+    await expect(page.locator('#agent-startup [role=alert]')).toContainText('host_unavailable')
+    expect(await pending()).toBe(lostReply.ids[0])
+    await click('Check previous action')
+    await expect(page.getByText(root, { exact: true })).toBeVisible()
+    await expect(check).toBeVisible()
+    expect(await pending()).toBe(lostReply.ids[0])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: testInfo.outputPath('pending.png'), animations: 'disabled' })
+    offline = false
+    await click('Check previous action')
+    // The result link may already be rendered from saved history while GET is in flight.
+    await expect(page.locator('#account-type')).toBeEnabled()
+    await expect(check).toHaveCount(0)
+    await expect(page.getByRole('link', { name: label('Open result on Sensei++') })).toHaveAttribute('href', /\/learn\/code-checks\//)
+    await expect(page.getByLabel(label('Your answer'), { exact: true })).toContainText('Keep the saved batch answer.')
+    expect(await pending()).toBeNull()
+    expect(lostReply.ids).toHaveLength(1)
+  })
+}
+
+test('unknown operation does not issue a second mutation even when an answer changes', async ({ page }) => {
+  const lostReply = { method: 'quiz.answers', ids: [] as string[] }
+  await fixture(page, { initial: true, lostReply })
+  await page.getByRole('button', { name: /Batch processing scope/ }).click()
+  await page.route('**/api/v1/operations/**', route => route.fulfill({ status: 404 }), { times: 1 })
+  const answer = page.getByLabel('Your answer', { exact: true })
+  await answer.fill('First saved text')
+  await expect(page.getByRole('alert')).toContainText('operation_unknown')
+  await answer.fill('A newer draft')
+  await page.getByRole('button', { name: 'Save answers', exact: true }).click()
+  expect(lostReply.ids).toHaveLength(1)
+  await expect(answer).toHaveValue('A newer draft')
+  expect(await page.evaluate(() => sessionStorage.getItem('sensei-agent:operation'))).toBe(lostReply.ids[0])
+  await page.getByRole('button', { name: 'Check previous action' }).click()
+  await expect(answer).toHaveValue('A newer draft')
+  await expect(page.getByRole('status').filter({ hasText: 'Saved locally' })).toBeVisible()
+  expect(lostReply.ids).toHaveLength(2)
+  expect(lostReply.ids[0]).not.toBe(lostReply.ids[1])
+})
+
+test('expired autosave requires acknowledgement and protects subsequent typing', async ({ page }) => {
+  const lostReply = { method: 'quiz.answers', ids: [] as string[] }
+  await fixture(page, { initial: true, lostReply })
+  await page.getByRole('button', { name: /Batch processing scope/ }).click()
+  await page.route('**/api/v1/operations/**', route => route.fulfill({ status: 410, json: { error: 'operation_expired' } }))
+  const answer = page.getByLabel('Your answer', { exact: true })
+  await answer.fill('Initial draft')
+  const stop = page.getByRole('button', { name: 'Stop checking' })
+  await expect(stop).toBeVisible()
+  await answer.fill('Keep this newer draft')
+  const cancellations: string[] = []
+  page.on('request', request => { if (request.url().endsWith('/cancel')) cancellations.push(request.url()) })
+  await stop.click()
+  const dialog = page.getByRole('alertdialog')
+  await expect(dialog).toContainText('does not cancel the action')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  expect(await page.evaluate(() => sessionStorage.getItem('sensei-agent:operation'))).toBe(lostReply.ids[0])
+  await stop.click()
+  await dialog.getByRole('button', { name: 'Stop checking' }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(cancellations).toEqual([])
+  await expect(page.getByRole('button', { name: 'Copy answers' })).toBeVisible()
+  await expect(answer).toHaveValue('Keep this newer draft')
+  expect(lostReply.ids).toHaveLength(1)
+  await expect(page.getByRole('button', { name: 'Save answers' })).toBeDisabled()
+})
+
+test('status polling stops at its deadline without resending, then recovers the same save', async ({ page }) => {
+  const lostReply = { method: 'quiz.answers', ids: [] as string[] }
+  await fixture(page, { initial: true, lostReply })
+  await page.getByRole('button', { name: /Batch processing scope/ }).click()
+  await page.route('**/api/v1/operations/**', async route => {
+    await page.evaluate(() => { const now = Date.now(); Date.now = () => now + 200_000 })
+    await route.fulfill({ json: { method: 'quiz.answers', id: lostReply.ids[0], state: 'running', result: null, error: null } })
+  }, { times: 1 })
+  const answer = page.getByLabel('Your answer', { exact: true })
+  await answer.fill('A draft that reached the agent')
+  await expect(page.getByRole('alert')).toContainText('operation_wait_timeout')
+  await page.getByRole('button', { name: 'Check previous action' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Saved locally' })).toBeVisible()
+  await expect(answer).toHaveValue('A draft that reached the agent')
+  expect(lostReply.ids).toHaveLength(1)
+})
+
 test('stale saves preserve the typed answer and require explicit recovery', async ({ page }) => {
   await fixture(page, { conflict: true, initial: true })
   await page.getByRole('button', { name: /Batch processing scope/ }).click()
@@ -159,6 +332,28 @@ test('stale saves preserve the typed answer and require explicit recovery', asyn
   await expect(page.getByLabel('Your answer', { exact: true })).toHaveValue('Keep this unsaved explanation.')
   await expect(page.getByRole('button', { name: 'Copy answers', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Get AI feedback', exact: true })).toBeDisabled()
+  const answer = page.getByLabel('Your answer', { exact: true })
+  const load = page.getByRole('button', { name: 'Load saved answers' })
+  const dialog = page.getByRole('alertdialog')
+  await load.click()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(answer).toHaveValue('Keep this unsaved explanation.')
+  let reads = 0
+  await page.route('**/api/v1/query', route => {
+    if (route.request().postDataJSON().method !== 'quiz.get') return route.fallback()
+    reads++
+    return reads === 1 ? route.fulfill({ json: { ...quiz(), id: 'other' } }) : route.fallback()
+  })
+  await load.click()
+  await dialog.getByRole('button', { name: 'Replace answers' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('account or check changed')
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(answer).toHaveValue('Keep this unsaved explanation.')
+  await load.click()
+  await dialog.getByRole('button', { name: 'Replace answers' }).click()
+  await expect(answer).toHaveValue('')
+  await expect(dialog).toHaveCount(0)
+  expect(reads).toBe(2)
 })
 
 for (const locale of ['en', 'ru'] as const) for (const width of [1440, 320]) {
@@ -210,9 +405,23 @@ for (const locale of ['en', 'ru'] as const) for (const width of [1440, 320]) {
       const uncovered = corners.filter(([x, y]) => !dialog.contains(document.elementFromPoint(x, y)))
       return { modal: dialog.matches(':modal'), gaps: Object.entries(gaps).filter(([, gap]) => gap > 0.5), uncovered }
     })).toEqual({ modal: true, gaps: [], uncovered: [] })
-      await expect(progress).not.toHaveAttribute("value", /.+/)
+    await expect(progress).not.toHaveAttribute("value", /.+/)
+    const trace = page.getByRole('dialog').locator('.review-trace')
+    await expect(trace.locator('[data-step=Analyze]')).toContainText(locale === 'ru' ? ruMessages['Waiting for the company model'] : 'Waiting for the company model')
+    await expect(trace.locator('[data-step=Analyze] small')).toHaveText(locale === 'ru' ? 'Выполняется' : 'Running')
+    await expect(trace.locator('[data-step=Validate]')).toHaveAttribute('data-status', 'done')
+    await expect(trace.locator('[data-step=task]')).toHaveAttribute('data-status', 'skipped')
+    await expect(trace.locator('[data-step=Context]')).toHaveCount(0)
+    await expect(trace.locator('[data-step=Verify]')).toHaveAttribute('data-status', 'pending')
+    await expect(page.getByRole('timer')).not.toHaveText('0:00')
+    await expect(page.getByRole('dialog')).not.toContainText('%')
+    expect(await trace.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await page.screenshot({ path: `test-results/review-wait-${locale}-${width}.png`, animations: 'disabled' })
     finishReview()
-    await expect(progress).toHaveAttribute("value", "100")
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.locator('.trace-history summary').click()
+    await expect(page.locator('[data-step=Done]')).toHaveAttribute('data-status', 'done')
+    await expect(page.locator('[data-step=Verify]')).toHaveAttribute('data-status', 'done')
     await page.getByRole('button', { name: locale === 'ru' ? 'Начать опрос' : 'Start questionnaire', exact: true }).click()
     for (let i = 1; i <= 4; i++) {
       await page.getByRole('button', { name: (locale === 'ru' ? 'Выбрать вопрос ' : 'Choose a question ') + i, exact: true }).click()
@@ -380,8 +589,13 @@ test('report draft editing invalidates the preview and saved summaries survive r
   await page.getByRole('button', { name: 'Preview Personal report', exact: true }).click()
   await page.getByLabel('Technical bullet', { exact: true }).fill('Added a per-operation scope with asynchronous disposal.')
   await expect(page.getByRole('button', { name: 'Confirm Personal saving', exact: true })).toHaveCount(0)
-  page.once('dialog', dialog => dialog.dismiss())
-  await page.getByRole('button', { name: 'New check', exact: true }).click()
+  const fresh = page.getByRole('button', { name: 'New check', exact: true })
+  await fresh.click()
+  const dialog = page.getByRole('alertdialog', { name: 'New check' })
+  await expect(dialog.getByRole('button', {name:'Cancel'})).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(fresh).toBeFocused()
   await expect(page.getByLabel('Technical bullet', { exact: true })).toHaveValue('Added a per-operation scope with asynchronous disposal.')
   await page.getByRole('button', { name: 'Save report drafts', exact: true }).click()
   await expect(page.getByText('Report drafts saved on this device.', { exact: true })).toBeVisible()
@@ -514,6 +728,7 @@ for (const locale of ['en', 'ru'] as const) for (const width of [1440, 320]) {
     await expect(page.getByRole('link', { name: 'Order batch requirements' })).toBeVisible()
     await page.getByRole('button', { name: label('Run code review'), exact: true }).click()
     await expect(page.getByRole('button', { name: label('Start questionnaire'), exact: true })).toBeVisible()
+    await expect(page.locator('[data-step=task]')).toHaveAttribute('data-status', 'done')
   })
 }
 
@@ -552,7 +767,9 @@ for (const locale of ['en', 'ru'] as const) {
     await expect(warning).toBeVisible()
     await page.reload()
     await expect(warning).toBeVisible()
-    await expect(page.getByRole('progressbar')).toHaveAttribute('value', '50')
+    await expect(page.locator('[data-step=Context]')).toHaveAttribute('data-status', 'unknown')
+    await expect(page.locator('[data-step=Verify]')).toHaveAttribute('data-status', 'stopped')
+    await expect(page.getByRole('progressbar')).toHaveCount(0)
     await expect(page.getByText('Clarify the worker name', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: ru ? 'Начать опрос' : 'Start questionnaire', exact: true })).toHaveCount(0)
     await expect(page.getByText('work_model_outcome_unknown_explicit_retry_required')).toHaveCount(0)
@@ -604,27 +821,125 @@ for(const locale of ['en','ru'] as const) test('no GitLab target gives verificat
   await expect(page.getByRole('button',{name:local('Run code review'),exact:true})).toBeDisabled()
 })
 
-test('refused model never opens a questionnaire and retries the same review', async ({page})=>{
+for (const failureCode of ['work_model_connection_refused', 'work_model_invalid_output']) test('refused model or invalid output never opens a questionnaire and retries the same review: ' + failureCode, async ({page})=>{
+  const requests: string[] = []
+  page.on('request', req => {
+    if (req.url().endsWith('/operations') && req.postDataJSON()?.method === 'work.review.run') requests.push(req.postDataJSON().params.id)
+  })
   await page.addInitScript(()=>{localStorage.setItem('sensei-agent:mode','Work');localStorage.setItem('sensei-agent:locale','en')})
-  await fixture(page,{work:true,failOnce:true})
+  await fixture(page,{work:true,failOnce:true,failureCode})
   await page.getByRole('button',{name:'Preview staged code',exact:true}).click()
   await page.getByLabel('Project and repository').selectOption('project:repository')
   await page.getByRole('button',{name:'Run code review',exact:true}).click()
   await expect(page.getByRole('alert').filter({hasText:'No review was completed'})).toBeVisible()
   await expect(page.getByRole('button',{name:'Start questionnaire'})).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(1)
+  await expect(page.locator('[data-step=Analyze]')).toHaveAttribute('data-status', 'error')
+  await expect(page.locator('[data-step=Done]')).toHaveAttribute('data-status', 'stopped')
+  await expect(page.getByRole('button',{name:'Prepare reports'})).toHaveCount(0)
+  await page.locator('.technical-review').screenshot({path: 'test-results/review-failure-' + failureCode + '.png'})
+  expect(requests).toEqual(['review-fixture'])
   await page.getByRole('button',{name:'Retry review'}).click()
   await expect(page.getByRole('button',{name:'Start questionnaire'})).toBeVisible()
+  expect(requests).toEqual(['review-fixture', 'review-fixture'])
+  await expect(page.locator('[data-step=Done]')).toHaveAttribute('data-status', 'done')
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
-for (const locale of ['en','ru']) test('keyboard and touch contextual help '+locale,async({browser})=>{
-  const c=await browser.newContext({baseURL:process.env.SENSEI_PACKAGED_FIXTURE==='1'?'http://127.0.0.1:5197':'http://127.0.0.1:5188',viewport:{width:320,height:740},hasTouch:true})
+for (const locale of ['en','ru']) test('keyboard and touch contextual help '+locale,async({browser,baseURL},info)=>{
+  const c=await browser.newContext({baseURL,viewport:{width:320,height:740},hasTouch:true})
   try{const page=await c.newPage();await page.addInitScript(locale=>{localStorage.setItem('sensei-agent:mode','Personal');localStorage.setItem('sensei-agent:locale',locale)},locale)
   await fixture(page)
   await page.getByRole('button',{name:locale==='en'?'Settings':'Настройки',exact:true}).tap()
   const b=page.getByRole('button',{name:locale==='en'?'About the local Codex connection':'Справка о подключении Codex'})
   await expect(b).toHaveAttribute('aria-expanded','false');await b.tap();await expect(b).toHaveAttribute('aria-expanded','true')
   const note=page.locator('[id="'+await b.getAttribute('aria-controls')+'"]');await expect(note).toBeVisible()
-  await b.focus();await page.keyboard.press('Escape');await expect(note).toBeHidden();await expect(b).toBeFocused()
+  const box = await note.boundingBox()
+  expect(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= 320 && box.y + box.height <= 740).toBe(true)
+  await page.screenshot({ path: info.outputPath('help.png') })
+  await page.keyboard.press('Escape');await expect(note).toBeHidden();await expect(b).toBeFocused()
   await page.keyboard.press('Enter');await expect(note).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+  await page.locator('.brand').tap()
+  await expect(note).not.toBeVisible()
   }finally{await c.close()}
+})
+
+for (const locale of ['en', 'ru']) test('scoped discard guards drafts and owner ' + locale, async ({ page }, info) => {
+  const text = (key: string) => locale === 'ru' ? ruMessages[key] : key
+  const click = (key: string) => page.getByRole('button', { name: text(key), exact: true }).click()
+  await page.addInitScript(language => localStorage.setItem('sensei-agent:locale', language), locale)
+  await page.setViewportSize({ width: locale === 'ru' ? 320 : 1440, height: 760 })
+  await fixture(page, { work: true })
+  await click('Preview staged code')
+  await page.locator('#work-repository').selectOption('project:repository')
+  await click('Prepare unchecked HOTFIX')
+  const title = page.locator('#hotfix-title')
+  await title.fill('Keep the local HOTFIX')
+  const modal = page.getByRole('alertdialog')
+  const cancel = modal.getByRole('button', { name: text('Cancel') })
+  const discard = modal.getByRole('button', { name: text('Discard changes') })
+  const account = page.locator('#account-type')
+  await account.selectOption('Personal')
+  await expect(cancel).toBeFocused()
+  await page.screenshot({ path: info.outputPath('discard.png') })
+  expect(await modal.evaluate(e => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().left > 0)).toBe(true)
+  await cancel.click()
+  await expect(account).toHaveValue('Work')
+  await expect(title).toHaveValue('Keep the local HOTFIX')
+  expect(await page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })))).toBe(true)
+  await click('New check')
+  await page.route('**/api/v1/query', route => route.fulfill({ json: {
+    workProfile: { signedIn: true, ownerId: 'another-owner', issuer: 'http://127.0.0.1:5062/' },
+  } }), { times: 1 })
+  await discard.click()
+  await expect(modal.getByRole('alert')).toBeVisible()
+  await modal.getByRole('button', { name: text('Close') }).click()
+  await expect(title).toHaveValue('Keep the local HOTFIX')
+  const history = page.locator('nav .session-item').first()
+  await history.click()
+  await page.route('**/api/v1/query', route => route.request().postDataJSON().method === 'work.hotfix.get'
+    ? route.abort() : route.fallback())
+  await discard.click()
+  await expect(modal).toHaveCount(0)
+  await expect(title).toHaveValue('Keep the local HOTFIX')
+  await click('Settings')
+  let calls = 0
+  let release!: () => void
+  const gate = new Promise<void>(done => { release = done })
+  await page.route('**/api/v1/operations', async route => {
+    if (route.request().postDataJSON().method === 'work.auth.logout') { calls++; await gate }
+    await route.fallback()
+  })
+  await click('Sign out')
+  await discard.click()
+  await expect(discard).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(modal).toBeVisible()
+  await expect.poll(() => calls).toBe(1)
+  release()
+  await expect(modal).toHaveCount(0)
+  await expect(title).toHaveCount(0)
+  expect(calls).toBe(1)
+})
+
+test('resolution conflict restores only the matching saved review', async ({ page }) => {
+  await fixture(page, { work: true, findings: true })
+  const click = (key: string) => page.getByRole('button', { name: key, exact: true }).click()
+  await click('Preview staged code')
+  await page.locator('#work-repository').selectOption('project:repository')
+  await click('Run code review')
+  const choice = page.getByLabel('Finding resolution', { exact: true })
+  await choice.selectOption('Left')
+  const explanation = page.getByLabel('Explanation', { exact: true })
+  await explanation.fill('Retain my explanation')
+  await page.route('**/api/v1/operations', route => route.fulfill({ status: 400, json: { error: 'review_revision_changed' } }), { times: 1 })
+  await click('Save finding resolutions')
+  await click('Load saved resolutions')
+  await page.keyboard.press('Escape')
+  await expect(explanation).toHaveValue('Retain my explanation')
+  await click('Load saved resolutions')
+  await click('Replace resolutions')
+  await expect(explanation).toHaveValue('')
+  await expect(choice).toBeEnabled()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
 })

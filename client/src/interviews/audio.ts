@@ -16,49 +16,118 @@ export function pcmWave(samples: Float32Array, sampleRate: number): Blob {
   return new Blob([bytes], { type: 'audio/wav' })
 }
 
+export const maxTurnSeconds = 15
+
+/** A single in-memory turn, even if noise never reaches the speech threshold. */
+export class TurnBuffer {
+  private readonly rate: number
+  private readonly samples: Float32Array
+  private length = 0
+  private voiced = 0
+  private silence = 0
+
+  constructor(sampleRate: number) {
+    this.rate = sampleRate
+    this.samples = new Float32Array(sampleRate * maxTurnSeconds)
+  }
+
+  get seconds() { return Math.floor(this.length / this.rate) }
+
+  append(chunk: Float32Array, handsFree: boolean) {
+    const part = chunk.subarray(0, this.samples.length - this.length)
+    this.samples.set(part, this.length)
+    this.length += part.length
+    let energy = 0
+    for (const sample of part) energy += sample * sample
+    if (energy > 0.012 ** 2 * part.length) {
+      this.voiced += part.length
+      this.silence = 0
+    } else this.silence += part.length
+    return this.length >= this.samples.length ||
+      (handsFree && this.voiced >= this.rate / 5 && this.silence >= this.rate * .8)
+  }
+
+  wave() {
+    return this.voiced >= this.rate / 5 ? pcmWave(this.samples.subarray(0, this.length), this.rate) : null
+  }
+}
+
+interface Capture {
+  deviceId: string
+  handsFree: boolean
+  onTurn: (wav: Blob | null, paused: boolean) => void
+  onSeconds: (seconds: number) => void
+  onError: () => void
+}
+
 export class InterviewMicrophone {
   private stream: MediaStream | null = null
   private context: AudioContext | null = null
   private node: AudioWorkletNode | null = null
-  private chunks: Float32Array[] = []
-  private length = 0
-  private voiced = 0
-  private silence = 0
-  private active = false
+  private buffer: TurnBuffer | null = null
+  private timer?: number
   private generation = 0
-  async start(onChunk: (wav: Blob) => void, onError: (error: Error) => void, deviceId?: string) {
-    this.stop(); const generation = ++this.generation
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone capture requires localhost or a secure connection.')
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) } })
-    if (generation !== this.generation) { stream.getTracks().forEach(t => t.stop()); return }
-    this.stream = stream; this.context = new AudioContext(); this.active = true
+
+  async start({ onTurn, onSeconds, onError, deviceId, handsFree }: Capture) {
+    this.stop()
+    const generation = this.generation
+    const active = () => generation === this.generation
+    const fail = () => {
+      if (!active()) return
+      this.stop()
+      onError()
+    }
     try {
-      await this.context.audioWorklet.addModule('/interview-recorder.js'); await this.context.resume()
-      if (generation !== this.generation || !this.context) return
-      this.node = new AudioWorkletNode(this.context, 'sensei-interview-recorder')
-      this.node.port.onmessage = (event: MessageEvent<Float32Array>) => {
-        if (!this.active || !this.context) return
-        const chunk = event.data; let energy = 0
-        for (const sample of chunk) energy += sample * sample
-        const speech = Math.sqrt(energy / chunk.length) > 0.012
-        if (speech) { this.voiced += chunk.length; this.silence = 0 } else this.silence += chunk.length
-        // Keep a small lead-in, then stop each segment at silence or 15 seconds.
-        this.chunks.push(chunk); this.length += chunk.length
-        if (!this.voiced && this.length > this.context.sampleRate / 3) { const old = this.chunks.shift(); this.length -= old?.length ?? 0 }
-        if (this.voiced > this.context.sampleRate / 5 && (this.silence > this.context.sampleRate * 0.8 || this.length > this.context.sampleRate * 15)) {
-          const samples = new Float32Array(this.length); let offset = 0
-          for (const part of this.chunks) { samples.set(part, offset); offset += part.length }
-          this.chunks = []; this.length = 0; this.voiced = 0; this.silence = 0
-          try { onChunk(pcmWave(samples, this.context.sampleRate)) } catch (e) { onError(e instanceof Error ? e : new Error('Audio processing failed.')) }
-        }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) } })
+      if (!active()) { stream.getTracks().forEach(t => t.stop()); return false }
+      this.stream = stream
+      const track = stream.getAudioTracks()[0]
+      if (!track || track.readyState === 'ended') { fail(); return false }
+      track.onended = fail
+      const context = new AudioContext()
+      this.context = context
+      await context.audioWorklet.addModule('/interview-recorder.js')
+      if (!active()) return false
+      await context.resume()
+      if (!active()) return false
+      const node = new AudioWorkletNode(context, 'sensei-interview-recorder')
+      this.node = node
+      const buffer = new TurnBuffer(context.sampleRate)
+      this.buffer = buffer
+      node.onprocessorerror = fail
+      node.port.onmessage = (event: MessageEvent<Float32Array>) => {
+        if (!active()) return
+        const before = buffer.seconds
+        if (buffer.append(event.data, handsFree)) onTurn(this.finish(), handsFree && buffer.seconds < maxTurnSeconds)
+        else if (before !== buffer.seconds) onSeconds(buffer.seconds)
       }
-      this.context.createMediaStreamSource(stream).connect(this.node); this.node.connect(this.context.destination)
-      stream.getAudioTracks().forEach(track => { track.onended = () => { if (this.active) { this.stop(); onError(new Error('Microphone disconnected. Reconnect it and start listening again.')) } } })
-    } catch (error) { this.stop(); throw error }
+      context.createMediaStreamSource(stream).connect(node)
+      node.connect(context.destination)
+      // A suspended context can stop dispatching audio frames while the mic remains open.
+      this.timer = window.setTimeout(() => { if (active()) onTurn(this.finish(), false) }, maxTurnSeconds * 1000)
+      return true
+    } catch { fail(); return false }
   }
+
+  finish() {
+    const buffer = this.buffer
+    this.stop()
+    return buffer?.wave() ?? null
+  }
+
   stop() {
-    ++this.generation; this.active = false; this.node?.disconnect(); this.node = null
-    this.stream?.getTracks().forEach(t => t.stop()); this.stream = null
-    void this.context?.close(); this.context = null; this.chunks = []; this.length = 0; this.voiced = 0; this.silence = 0
+    ++this.generation
+    window.clearTimeout(this.timer)
+    if (this.node) {
+      this.node.port.onmessage = null
+      this.node.onprocessorerror = null
+      this.node.disconnect()
+      this.node = null
+    }
+    this.stream?.getTracks().forEach(t => { t.onended = null; t.stop() })
+    this.stream = null
+    void this.context?.close().catch(() => {})
+    this.context = null
+    this.buffer = null
   }
 }

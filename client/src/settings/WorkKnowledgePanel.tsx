@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/ui/loading'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAccount } from '../auth/AccountContext'
@@ -27,7 +28,7 @@ export function KnowledgeAuthorizationPanel() {
   const [notice, setNotice] = useState('')
   return <section className="work-knowledge-panel" aria-labelledby="knowledge-access-title">
     <h2 id="knowledge-access-title">{t('Review agent access')}</h2>
-    {id && (consent.error ? <><p role="alert">{t('This review authorization is unavailable. Start a new request from the agent.')}</p><Button variant="secondary" onClick={consent.reload}>{t('Try again')}</Button></> : !consent.data ? <p role="status">{t('Loading review authorization…')}</p> : <div className="link-request">
+    {id && (consent.error ? <><p role="alert">{t('This review authorization is unavailable. Start a new request from the agent.')}</p><Button variant="secondary" onClick={consent.reload}>{t('Try again')}</Button></> : !consent.data ? <LoadingState label={t('Loading review authorization…')} layout="form" /> : <div className="link-request">
       <h3>{t('Authorize current concept values')}</h3><p>{t('Signed in as {email}', { email: account.email })}</p>
       <p>{t('The review agent requests current Work-derived values for these concepts only. Personal history, Practice estimates, answers, and interviews are excluded.')}</p>
       <ul>{consent.data.concepts.map(x => <li key={x.id}>{x.name}</li>)}</ul>
@@ -73,7 +74,7 @@ export function WorkKnowledgePanel({ concepts }: { concepts: { id: string; name:
     <h2 id="work-knowledge-title">{t('Work-derived estimates')}</h2>
     <p>{t('Reported by the review agent and saved with confirmation. These values are separate from Practice estimates and are not shown in the lead report.')}</p>
     <Button variant="ghost" onClick={state.reload}>{t('Refresh Work results')}</Button>
-    {state.error ? <><p role="alert">{t('Could not load Work-derived knowledge.')}</p><Button variant="secondary" onClick={state.reload}>{t('Try again')}</Button></> : !state.data ? <p role="status">{t('Loading Work-derived knowledge…')}</p> : <>
+    {state.error ? <><p role="alert">{t('Could not load Work-derived knowledge.')}</p><Button variant="secondary" onClick={state.reload}>{t('Try again')}</Button></> : !state.data ? <LoadingState label={t('Loading Work-derived knowledge…')} layout="form" /> : <>
       {!state.data.values.length && <p>{t('No Work-derived estimates saved.')}</p>}
       <ul className="knowledge-result-list">{state.data.values.map(x => <li key={x.conceptId}><div className="knowledge-result-heading">{x.reportId ? <a href={`#private-report-${x.reportId}`}>{x.name}</a> : <span>{x.name}</span>}<strong className="knowledge-values">{x.observed && x.value === null ? t('Observed in Work; not assessed') : percent(x.value)}</strong></div></li>)}</ul>
       {suggestions.length > 0 && <div><h3>{t('Practice from Work results')}</h3><ul>{suggestions.map(x => <li key={x.conceptId}><Link to={`/practice/session-setup?conceptId=${x.conceptId}`}>{x.name}</Link></li>)}</ul></div>}

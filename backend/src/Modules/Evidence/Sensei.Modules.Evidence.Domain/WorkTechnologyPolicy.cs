@@ -27,10 +27,15 @@ public static class WorkTechnologyPolicy
         ("Rust", @"\.rs\b|\bfn\s+\w+\s*\([^)]*\)\s*(?:->|\{)")
     ];
 
+    // The rule set exceeds the shared regex cache. Reuse only these fixed, time-limited patterns.
+    private static readonly (string Name, Regex Expression)[] Matchers = Rules
+        .Select(rule => (rule.Name, new Regex(rule.Pattern, RegexOptions.Multiline | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1))))
+        .ToArray();
+
     public static string[] Detect(IEnumerable<string> codeReferences)
     {
         var code = string.Join("\n", codeReferences);
-        return Rules.Where(rule => Regex.IsMatch(code, rule.Pattern, RegexOptions.Multiline | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)))
+        return Matchers.Where(rule => rule.Expression.IsMatch(code))
             .Select(rule => rule.Name).ToArray();
     }
 }

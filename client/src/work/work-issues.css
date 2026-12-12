@@ -1,0 +1,77 @@
+.work-issues h2 { margin: 0; padding: 1rem 1rem 0; font-size: 1rem; overflow-wrap: anywhere; }
+.work-issue-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 14rem) auto;
+  align-items: end;
+  gap: .75rem;
+  padding: .85rem 1rem 1rem;
+  border-bottom: 1px solid var(--wk-line);
+  background: var(--wk-soft);
+}
+.work-issue-toolbar:first-child { border-start-start-radius: inherit; border-start-end-radius: inherit; }
+.work-issue-filter { display: grid; min-width: 0; gap: .35rem; }
+.work-issue-filter > span { font-size: .78rem; font-weight: 600; color: var(--wk-dim); }
+.work-issue-filter [data-slot=select-trigger], .work-issue-toolbar > button { width: 100%; min-width: 0; min-height: 40px; background: var(--wk-paper); }
+.work-issue-filter [data-slot=select-value] { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.work-issues > p { margin: .7rem 1rem; font-size: .85rem; }
+.work-issue-list { list-style: none; margin: 0; padding: 0; }
+.work-issue-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7rem, 20%) auto;
+  align-items: center;
+  gap: .85rem 1rem;
+  padding: 1rem;
+}
+.work-issue-list > li:has(.work-issue-toggle) { grid-template-columns: minmax(0, 1fr) minmax(7rem, 18%) auto auto; }
+.work-issue-list > li + li, .work-issues footer { border-top: 1px solid var(--wk-line); }
+.work-issue-list .v2-row-title { display: block; width: fit-content; min-height: auto; }
+.work-issue-list .v2-row-title > span { color: var(--wk-accent); }
+.work-issue-list .v2-row-title svg { display: inline; margin-inline-start: .25rem; vertical-align: -.1rem; }
+.work-issue-people, .work-issue-list time { color: var(--wk-dim); font-size: .79rem; overflow-wrap: anywhere; }
+.work-issue-list time { display: block; margin-top: .38rem; }
+.work-issue-people { display: flex; gap: .4rem; align-items: center; }
+.work-issue-people svg, .work-issue-reviews svg, .work-issue-notice svg { flex: none; }
+.work-issues footer, .work-issue-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+.work-issues footer { justify-content: center; padding: .85rem; font-size: .8rem; }
+.work-issue-list .work-issue-toggle { height: auto; min-height: 34px; gap: .5rem; white-space: normal; }
+.work-issue-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+.work-issue-reviews {
+  grid-column: 1 / -1;
+  border: 1px solid var(--wk-line);
+  background: var(--wk-soft);
+  border-radius: .5rem;
+  padding-inline: .85rem;
+  font-size: .84rem;
+  overflow-wrap: anywhere;
+}
+.work-issue-reviews ul { padding: 0; margin: 0; list-style: none; }
+.work-issue-reviews li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem; padding-block: .68rem; }
+.work-issue-reviews li + li { border-top: 1px solid var(--wk-line); }
+.work-issue-reviews a { display: flex; align-items: center; gap: .5rem; font-weight: 550; }
+.work-issue-reviews a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.work-issue-reviews p { margin: .85rem 0; }
+.work-issues a:focus-visible { outline: 2px solid var(--wk-accent); outline-offset: 3px; border-radius: 2px; }
+.v2-empty.work-issue-notice { gap: 1rem; padding: 1.25rem; }
+.work-issue-notice p { display: flex; align-items: center; gap: .6rem; font-weight: 600; }
+.work-issue-notice button { height: auto; min-height: 36px; white-space: normal; }
+@media (max-width: 940px) {
+  .work-issue-list > li, .work-issue-list > li:has(.work-issue-toggle) { grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; }
+  .work-issue-list > li > div:first-child, .work-issue-list .work-issue-toggle { grid-column: 1 / -1; }
+}
+@media (max-width: 680px) {
+  .work-issue-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; padding: .75rem; }
+  .work-issue-filter:first-child { grid-column: 1 / -1; }
+  .work-issue-filter [data-slot=select-trigger] { height: auto; }
+  .work-issue-filter [data-slot=select-value] { white-space: normal; overflow-wrap: anywhere; }
+  .work-issue-filter:nth-child(2) { grid-row: 2 / 4; grid-column: 1; grid-template-rows: subgrid; }
+  .work-issue-toolbar > button { grid-row: 3; grid-column: 2; height: auto; align-self: stretch; }
+  .work-issues [data-slot=button], .work-issues [data-slot=select-trigger], .work-issue-notice button { min-height: 44px; }
+  .work-issue-list > li { padding: .95rem .75rem; }
+  .work-issue-list .work-issue-toggle { justify-content: space-between; text-align: start; }
+  .work-issue-reviews { padding-inline: .7rem; }
+  .work-issue-reviews li { align-items: start; flex-direction: column; }
+  .work-issue-reviews a { align-items: start; }
+  .work-issue-reviews a svg { margin-top: .15rem; }
+  .work-issue-reviews [data-slot=badge] { margin-inline-start: 1.45rem; }
+  .work-issues footer { gap: .45rem; padding-inline: .4rem; }
+}

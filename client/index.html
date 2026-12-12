@@ -6,7 +6,20 @@
     <link rel="apple-touch-icon" href="/sensei-icon-192.png" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#202124" />
+    <meta name="theme-color" content="#1c1f23" />
+    <script>
+      // Paint the shell before the app bundle loads. Match theme/appearance.ts.
+      (() => {
+        let light = false
+        try { light = localStorage.getItem('sensei:appearance:v1') === 'coastal' } catch {}
+        const root = document.documentElement
+        root.classList.toggle('dark', !light)
+        root.style.colorScheme = light ? 'light' : 'dark'
+        root.style.setProperty('--background', light ? '#f9fafb' : '#16181c')
+        if (light) document.querySelector('meta[name="theme-color"]').content = '#f3f4f6'
+      })()
+    </script>
+    <style>html { background: var(--background, #16181c); }</style>
     <meta name="description" content="Sensei++: engineering reviews and learning materials." />
     <title>Sensei++</title>
   </head>

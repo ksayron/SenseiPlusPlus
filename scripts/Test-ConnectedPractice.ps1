@@ -26,10 +26,10 @@ if (Test-Path (Join-Path $senseiPinnedNode 'node.exe')) { $env:PATH = $senseiPin
 Push-Location $senseiRoot
 try {
     # The API fixture creates/migrates this separate DB and installs the three scenario concepts.
-    & dotnet test backend/tests/Sensei.Api.IntegrationTests --no-restore --filter FullyQualifiedName~PracticeScenarioIntegrationTests -v:quiet -m:1 -nr:false
+    & "$PSScriptRoot/Invoke-Dev.ps1" { & dotnet test backend/tests/Sensei.Api.IntegrationTests --no-restore --filter FullyQualifiedName~PracticeScenarioIntegrationTests -v:quiet -m:1 -nr:false }
     if ($LASTEXITCODE -ne 0) { throw 'Practice API prerequisites failed.' }
     Set-Location (Join-Path $senseiRoot 'client')
-    & npx playwright test --config playwright.practice.config.ts
+    & "$PSScriptRoot/Invoke-Dev.ps1" { & npx playwright test --config playwright.practice.config.ts }
     if ($LASTEXITCODE -ne 0) { throw 'Connected practice acceptance failed.' }
 }
 finally { Pop-Location }

@@ -1,29 +1,48 @@
+import { LoadingState } from '../components/ui/loading'
 import { useAccount } from '../auth/AccountContext'
 import { useEffect, useRef, useState } from 'react'
-import { Bookmark, Check, MapPin } from 'lucide-react'
+import { Bookmark, Check, MapPin, ExternalLink } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ApiError, getOwnerId, request } from '../api'
 import { t, useLocale } from '../i18n'
 import { Button } from '../components/ui/button'
+import { readingPercent } from './readingCourses'
+import { CourseFooter, ReaderLanguage, ReaderOutline, sourceHandoff, useReaderNavigation } from './ReaderNavigation'
+import './reader.css'
 import { MaterialBlocks } from './Content'
 import { MaterialBreadcrumbs } from './MaterialNavigation'
-import { MaterialMiniLessonLink, MaterialMiniLessons, miniLessonsAnchor } from './MaterialMiniLessons'
+import { exerciseAnchor, exerciseTitle, LessonExercises } from './LessonExercises'
+import { exercisesFor } from './lessonSets'
+import { practiceForConcept, scenarioHref } from './practiceBridge'
 import { useLoad } from './useLoad'
 import { read, send } from './api'
 import { conceptName } from './readingLabels'
 import { readingStatus, type ReadingChange, type ReadingDetail, type ReadingState } from './materials'
 
+// Imported manuals encode callouts as separate paragraphs. Style the pair
+// without folding, translating or renumbering the original blocks.
+function calloutLabel({ blocks }: ReadingDetail, index: number) {
+  const block = blocks[index]
+  if (block.kind !== 'paragraph' || blocks[index + 1]?.kind !== 'paragraph') return
+  switch (block.text.trim()) {
+    case 'Warning': case 'Caution': case 'Important': case 'Внимание': case 'Важно': return 'warning'
+    case 'Note': case 'Tip': case 'Примечание.': case 'Примечание': case 'Совет': case 'Подсказка': return 'note'
+  }
+}
+
 export function MaterialPage() {
   useLocale()
   const { id } = useParams()
   const state = useLoad(() => read<ReadingDetail>(`learning/reading-materials/${id}`), id!)
-  if (!state.data) return <section>{state.error ? <><h2>{t('Could not load this material')}</h2><p role="alert">{t(state.error)}</p><Button onClick={state.reload}>{t('Try again')}</Button></> : <p role="status">{t('Loading materials…')}</p>}<Link to="/learn/materials">{t('Material library')}</Link></section>
+  if (!state.data) return <section>{state.error ? <><h2>{t('Could not load this material')}</h2><p role="alert">{t(state.error)}</p><Button onClick={state.reload}>{t('Try again')}</Button></> : <LoadingState label={t('Loading materials…')} layout="detail" />}<Link to="/learn/materials">{t('Material library')}</Link></section>
   return <MaterialReaderPage key={id} detail={state.data} />
 }
 
 function MaterialReaderPage({ detail }: { detail: ReadingDetail }) {
+  const locale = useLocale()
   const isWork = useAccount().accountType === 'Work'
   const material = detail.material
+  const set = exercisesFor(material.id)
   const location = useLocation()
   const [progress, setProgress] = useState(material.reading)
   const [deviceOnly, setDeviceOnly] = useState(!!material.deviceOnly)
@@ -85,7 +104,8 @@ function MaterialReaderPage({ detail }: { detail: ReadingDetail }) {
         requireOwner(); openedSuccessfully.current = !device.current
       } catch { if (alive.current) setError(true) }
     })
-    const anchor = (location.hash === '#' + miniLessonsAnchor || /^#reading-block-\d+$/.test(location.hash)) ? location.hash.slice(1) : null
+    const anchor = set && ['#' + exerciseAnchor, '#material-mini-lessons'].includes(location.hash)
+      ? exerciseAnchor : /^#reading-block-\d+$/.test(location.hash) ? location.hash.slice(1) : null
     if (anchor) requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView())
     else window.scrollTo(0, 0)
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -111,22 +131,74 @@ function MaterialReaderPage({ detail }: { detail: ReadingDetail }) {
     return () => { flush(); alive.current = false; window.removeEventListener('online', reconnect); window.removeEventListener('scroll', scroll); window.removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', hidden) }
     // One reader instance owns one material and serializes its writes.
   }, [])
-  return <article className="material-reader" ref={reader}>
-    <MaterialBreadcrumbs material={material} />
-    <header><h1>{material.title}</h1><p>{t(readingStatus(progress, deviceOnly))} · {t(material.locale === 'ru' ? 'Russian' : material.locale === 'en' ? 'English' : material.locale)}</p></header>
-    {deviceOnly && <p>{t("Downloaded material. Reading marks, bookmarks and saved positions require a connection.")}</p>}
-    <div className="material-reader-actions">
-      <MaterialMiniLessonLink concepts={material.concepts} locale={material.locale} />
-      <Button variant="secondary" disabled={saving || error || deviceOnly} aria-pressed={progress.isRead} onClick={() => save({ action: 'read', value: !progress.isRead })}><Check size={17} />{t(progress.isRead ? 'Mark as unread' : 'Mark as read')}</Button>
-      <Button variant="secondary" disabled={saving || error || deviceOnly} aria-pressed={progress.isBookmarked} onClick={() => save({ action: 'bookmark', value: !progress.isBookmarked })}><Bookmark size={17} />{t(progress.isBookmarked ? 'Remove bookmark' : 'Add bookmark')}</Button>
-      {progress.blockIndex > 0 && <Button variant="ghost" onClick={() => document.getElementById(`reading-block-${progress.blockIndex}`)?.scrollIntoView()}><MapPin size={17} />{t('Continue from saved place')}</Button>}
+  const exercises = isWork ? [] : [...new Map(material.concepts.flatMap(concept => {
+    const exercise = practiceForConcept(concept.key)
+    return exercise ? [[exercise.key, exercise] as const] : []
+  })).values()]
+  const { course, alternative } = useReaderNavigation(material)
+  const source = sourceHandoff(detail)
+  const position = readingPercent({ ...material, reading: progress, blockCount: detail.blocks.length })
+  const headings = detail.blocks.flatMap((block, index) =>
+    block.kind === 'heading' && (index > 0 || block.text !== material.title) ? [{ index, title: block.text }] : [])
+  const hasOutline = !source && headings.length > 1
+  const bookmark = t(progress.isBookmarked ? 'Remove bookmark' : 'Add bookmark')
+  const disabled = saving || error || deviceOnly
+  return <article className="material-reader" ref={reader} data-outline={hasOutline}>
+    <header className="reader-header spp-enter">
+      <div className="reader-trail">
+        <MaterialBreadcrumbs material={material} back={course?.back} subject={course?.title} chapterName={course?.chapter} />
+        <Button variant="ghost" size="icon" disabled={disabled} title={bookmark} aria-label={bookmark}
+          aria-pressed={progress.isBookmarked} onClick={() => save({ action: 'bookmark', value: !progress.isBookmarked })}>
+          <Bookmark size={17} fill={progress.isBookmarked ? 'currentColor' : 'none'} />
+        </Button>
+      </div>
+      <h1 lang={material.locale}>{material.title}</h1>
+      <div className="reader-meta">
+        {!!course?.number && <span>{t('Lesson {number} of {total}', { number: course.number, total: course.total })}</span>}
+        <ReaderLanguage language={material.locale} alternative={alternative} />
+        <span>{!deviceOnly && progress.lastOpenedAt && !progress.isRead && position
+          ? t('Saved position: {percent}%', { percent: position }) : t(readingStatus(progress, deviceOnly))}</span>
+      </div>
+      {!source && <div className="material-reader-actions">
+        {set && <a className="lesson-exercises-jump" href={'#' + exerciseAnchor}>{exerciseTitle[locale]}</a>}
+        {material.reading.blockIndex > 0 && !location.hash && <Button variant="ghost" size="sm"
+          onClick={() => document.getElementById(`reading-block-${material.reading.blockIndex}`)?.scrollIntoView()}>
+          <MapPin size={17} />{t('Continue from saved place')}</Button>}
+      </div>}
+      {deviceOnly && <p>{t("Downloaded material. Reading marks, bookmarks and saved positions require a connection.")}</p>}
+    </header>
+    {error && <div className="reader-failure" role="alert">
+      {t('Could not save reading state. Changes are not confirmed on the server.')}
+      <Button variant="ghost" onClick={() => retry.current ? save(retry.current) : window.location.reload()}>{t('Try again')}</Button>
+    </div>}
+    {hasOutline && <ReaderOutline headings={headings} block={progress.blockIndex} />}
+    <div className="reader-column">
+      <div className="material-reading-content" data-source={!!source} lang={material.locale}>
+        {detail.blocks.map((block, index) => <section key={index} id={`reading-block-${index}`} data-reading-block={index}
+          tabIndex={block.kind === 'heading' ? -1 : undefined} className="material-reading-block" data-callout={calloutLabel(detail, index)}>
+          {index === 0 && block.kind === 'heading' && block.text === material.title ? null
+            : source && index === 3 ? <a className="reader-source" href={source.href} target="_blank" rel="noreferrer" lang={locale}>
+              {t('Read on {host}', { host: source.host })}<ExternalLink size={15} aria-hidden="true" /></a>
+            : <MaterialBlocks blocks={[block]} headingLevel={2} />}
+        </section>)}
+      </div>
+      {set && <LessonExercises key={getOwnerId() + ':' + material.id + ':' + set.revision} set={set} locale={locale} />}
+      {exercises.length > 0 && <section className="material-practice-link" aria-labelledby="material-practice">
+        <h2 id="material-practice">{t('Practice')}</h2>
+        <ul>{exercises.map(exercise => <li key={exercise.key}>
+          <Link to={scenarioHref(exercise, location.pathname + location.search + location.hash)}>{t(exercise.title)}</Link>
+        </li>)}</ul>
+      </section>}
+      {!!material.concepts.length && <details className="material-concepts"><summary>{t('Concepts in this material')} ({material.concepts.length})</summary>
+        <ul>{material.concepts.map(concept => <li key={concept.id}>{isWork ? conceptName(concept) : <Link to={`/profile/concepts/${concept.id}`}>{conceptName(concept)}</Link>}</li>)}</ul>
+      </details>}
+      <footer className="reader-footer">
+        <Button variant={progress.isRead ? 'secondary' : 'default'} className={progress.isRead ? undefined : 'primary-button'}
+          disabled={disabled} aria-pressed={progress.isRead} onClick={() => save({ action: 'read', value: !progress.isRead })}>
+          <Check size={17} />{t(progress.isRead ? 'Mark as unread' : 'Mark as read')}
+        </Button>
+        <CourseFooter course={course} />
+      </footer>
     </div>
-    {error && <p role="alert">{t('Could not save reading state. Changes are not confirmed on the server.')} <Button variant="ghost" onClick={() => retry.current ? save(retry.current) : window.location.reload()}>{t('Try again')}</Button></p>}
-    <section className="material-concepts" aria-label={t('Concepts in this material')}><h2>{t('Concepts in this material')}</h2><ul>{material.concepts.map(concept => <li key={concept.id}>{isWork ? conceptName(concept) : <Link to={`/profile/concepts/${concept.id}`}>{conceptName(concept)}</Link>}</li>)}</ul></section>
-    <div className="material-reading-content">{detail.blocks.map((block, index) => <section key={index} id={`reading-block-${index}`} data-reading-block={index} className="material-reading-block">
-      {index === 0 && block.kind === 'heading' && block.text === material.title ? null : <MaterialBlocks blocks={[block]} headingLevel={2} />}
-    </section>)}</div>
-    <MaterialMiniLessons concepts={material.concepts} locale={material.locale} />
-    {!isWork && material.concepts.some(concept => concept.key === 'messaging-mechanisms-acknowledgements') && <section className="material-practice-link"><h2>{t('Mini-lesson')}</h2><Link to="/practice/scenarios/message-ack">{t('Acknowledgements and redelivery: article and practice')}</Link><p>{t('Draft content · preview')}</p></section>}
   </article>
 }

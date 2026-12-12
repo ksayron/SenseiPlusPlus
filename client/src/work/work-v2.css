@@ -22,3 +22,31 @@
 .v2-work-toast{position:fixed;right:1rem;bottom:1rem;z-index:30;border:1px solid var(--wk-line);border-radius:9px;background:var(--wk-paper);color:var(--wk-ink);box-shadow:0 4px 18px #0002;padding:.65rem .8rem;gap:.6rem}.v2-work-toast button{border:0;background:transparent;color:inherit}
 @media(max-width:680px){.v2-title-line{align-items:flex-start}.v2-title-block{gap:.4rem}.v2-work-tabs{gap:0 .55rem}.v2-work-tabs a{min-height:44px;font-size:.8rem}.v2-dir-heading{display:none}.v2-project-rows>li{grid-template-columns:minmax(0,1fr) auto;gap:.45rem .5rem}.v2-proj-info{grid-column:1/3}.v2-role-badges{padding-left:2.6rem}.v2-directory-tools{padding:.55rem}.v2-row-count{display:none}.v2-search,.v2-native-select{max-width:none}.v2-search input,.v2-native-select select{min-height:44px}.v2-git-status [data-slot=button]{min-height:44px}.v2-title-block [data-slot=badge]{white-space:normal;height:auto;min-height:20px}.v2-repo-list li a{margin:0;min-height:44px}.v2-row-title{display:inline-flex;align-items:center;min-height:44px}.v2-work .v2-title-line [data-slot=button]{height:auto;min-height:40px;white-space:normal;font-size:.78rem;max-width:9rem}.v2-location{flex-wrap:wrap}.v2-work-toast{max-width:calc(100vw - 2rem)}}
 
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The URL section keys the panel. Its children own opacity as data arrives. */
+  .v2-work > .v2-panel { animation: work-panel-in var(--motion-surface) cubic-bezier(.2,.65,.3,1); }
+  .v2-panel > :is(.v2-directory, .work-issue-notice):not(:has(.spp-enter)) { animation: spp-content-in var(--motion-surface) ease-out; }
+  .v2-work-tabs a[aria-current=page] { position: relative; border-color: transparent; }
+  .v2-work-tabs a[aria-current=page]::after {
+    content: ""; position: absolute; inset: auto 0 -2px; height: 2px;
+    background: var(--wk-accent); pointer-events: none; animation: work-tab-in var(--motion-detail) ease-out;
+  }
+  .project-v2-reports:not(.spp-quiet) :is(.project-v2-review-index, .report-detail) { animation: spp-content-in var(--motion-surface) ease-out; }
+}
+@keyframes work-tab-in { from { opacity: .2; transform: scaleX(.18); } }
+
+@keyframes work-panel-in { from { transform: translateY(8px); } }
+
+/* Each discovered project enters once. Assigned projects keep their anchor;
+   only the new access badge and repository count rise into place. */
+@media (prefers-reduced-motion: no-preference) {
+  .v2-project-rows > [data-git-arrival][data-direct="false"] {
+    animation: git-arrival var(--motion-surface) cubic-bezier(.2,.65,.3,1);
+  }
+  .v2-project-rows > [data-git-arrival][data-direct="true"] :is(.v2-git-badge, .v2-repo-count) {
+    animation: git-arrival var(--motion-detail) ease-out;
+    --arrival-offset: 4px;
+  }
+}
+@keyframes git-arrival { from { opacity: .12; transform: translateY(var(--arrival-offset, 8px)); } }

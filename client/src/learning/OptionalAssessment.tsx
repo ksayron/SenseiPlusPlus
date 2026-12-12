@@ -1,3 +1,4 @@
+import { PendingIndicator } from '../components/ui/loading'
 import { t, useLocale, intlLocale } from '../i18n'
 import { useEffect, useRef, useState } from "react";
 import { safeExternalUrl } from "../lib/safeExternalUrl";
@@ -79,7 +80,7 @@ export function OptionalAssessment({ attemptId }: { attemptId: string }) {
       <h4>{ui.title}</h4>
       <p>{ui.intro}</p>
       {error && <p role="alert">{t(error)}</p>}
-      {busy && <p role="status">{ui.loading}</p>}
+      {busy && <PendingIndicator label={ui.loading} />}
       {preview && <p>{t(preview.reason)}</p>}
       {preview?.available && preview.disclosure && <>
         <h5>{ui.review}</h5>

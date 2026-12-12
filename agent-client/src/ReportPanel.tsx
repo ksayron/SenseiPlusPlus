@@ -1,5 +1,5 @@
 import { ContextHelp } from './ContextHelp'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Copy, FileText, Send } from 'lucide-react'
 import * as api from './api'
 import type { Quiz, Profile } from './api'
@@ -15,29 +15,36 @@ type Reports = { delivery?: { state: string; confirmedAt: string | null; error: 
 type Preview = { contextFreshness?: { changed: boolean } | null; digest: string; payload: { externalContext?: ExternalContextSnapshot | null; presentation: Presentation; model: string; completedAt: string; assisted: boolean; answerAware?: boolean; mode?: string; organizationId?: string; projectId?: string; repositoryId?: string; fingerprint?: string; checkRevision?: number; review?: { revision?: number; rulesRevision?: number; limitations: string[]; findings: { id: string; path: string; sourceLine: number; severity: string; confidence: string; limitations: string[]; message: string; reason: string; suggestedAction: string; resolution: string; explanation: string }[] }; questions: { id: string; prompt: string; answer: string; score: number | null; feedback: string; criterion?: string; rubric?: string; codeReference?: string }[]; experienceUpdates?: Update[] } }
 type T = (key: keyof typeof en) => string
 
-export function ReportPanel({ session, profile, qualify, t, changed, activity, dirty }: { session: Quiz; profile: Profile; qualify: (method: string) => string; t: T; changed: () => Promise<unknown>; activity: (busy: boolean) => void; dirty: (value: boolean) => void }) {
+export function ReportPanel({ session, profile, qualify, t, changed, activity, dirty, recovery }: { recovery: string; session: Quiz; profile: Profile; qualify: (method: string) => string; t: T; changed: () => Promise<unknown>; activity: (busy: boolean) => void; dirty: (value: boolean) => void }) {
   const [state, setState] = useState<Reports | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('')
   const [work, setWork] = useState<Presentation>({ title: '', summary: '' }), [personal, setPersonal] = useState<Presentation>({ title: '', summary: '' })
   const [preview, setPreview] = useState<Preview | null>(null), [destination, setDestination] = useState<'Work' | 'Personal'>('Personal')
   const isWork = !!session.work
+  const edited = useRef(false)
   function accept(value: Reports) { setState(value); if (value.draft) { setWork(value.draft.work); setPersonal(value.draft.personal) } }
   useEffect(() => {
     let alive = true
-    api.query<Reports>(qualify('report.get'), { id: session.id }).then(value => { if (alive) accept(value) }).catch(e => { if (alive) setError(e.code ?? 'request_failed') })
+    api.query<Reports>(qualify('report.get'), { id: session.id }).then(value => {
+      if (!alive) return
+      setError(''); setPreview(null)
+      // A status check must not replace text edited while the original reply was lost.
+      if (edited.current) setState(value)
+      else accept(value)
+    }).catch(e => { if (alive) setError(e.code ?? 'request_failed') })
     return () => { alive = false }
-  }, [session.id, qualify])
+  }, [session.id, qualify, recovery])
   useEffect(() => {
     if (state?.delivery?.state !== 'Waiting') return
     const timer = setInterval(() => { void api.query<Reports>(qualify('report.get'), { id: session.id }).then(setState).catch(() => {}) }, 15000)
     return () => clearInterval(timer)
   }, [state?.delivery?.state, qualify, session.id])
   const modified = !!state?.draft && (work.title !== state.draft.work.title || work.summary !== state.draft.work.summary || personal.title !== state.draft.personal.title || personal.summary !== state.draft.personal.summary)
-  useEffect(() => { dirty(modified); return () => dirty(false) }, [modified, dirty])
+  useEffect(() => { edited.current = modified; dirty(modified); return () => dirty(false) }, [modified, dirty])
   async function saveDraft() {
     if (!state?.draft) return
     setBusy(true); activity(true); setError('')
     try { accept(await api.run<Reports>(qualify('report.update'), { id: session.id, version: state.draft.version, work, personal })); setPreview(null); setNotice(t('Report drafts saved on this device.')) }
-    catch (e) { setError(e instanceof api.AgentError ? e.code : 'request_failed') }
+    catch (e) { if (!api.pendingOperation()) setError(e instanceof api.AgentError ? e.code : 'request_failed') }
     finally { setBusy(false); activity(false) }
   }
   async function action(method: string, args: object = {}, showPreview?: 'Work' | 'Personal') {
@@ -48,7 +55,7 @@ export function ReportPanel({ session, profile, qualify, t, changed, activity, d
       if (showPreview) { setPreview(value as Preview); setDestination(showPreview) }
       else { accept(value as Reports); setPreview(null) }
       await changed()
-    } catch (e) { setError(e instanceof api.AgentError ? e.code : 'request_failed') }
+    } catch (e) { if (!api.pendingOperation()) setError(e instanceof api.AgentError ? e.code : 'request_failed') }
     finally { setBusy(false); activity(false) }
   }
   async function copy() {
@@ -77,16 +84,20 @@ export function ReportPanel({ session, profile, qualify, t, changed, activity, d
   return <section className="report-panel" aria-labelledby="check-report-heading"><div className="section-toolbar"><h2 id="check-report-heading"><FileText size={21} />{t('Check reports')}</h2>{busy && <span role="status">{t('Preparing report…')}</span>}</div>
     {error && <p role="alert" className="error-banner">{messages[error] ? t(messages[error]) : `${t('Could not complete the report action. Retry after checking access and model availability.')} (${error})`}</p>}{notice && <p role="status">{notice}</p>}
     {modified && <div className="actions"><span>{t('Report draft changes are not saved.')}</span><button disabled={busy} onClick={() => void saveDraft()}>{t('Save report drafts')}</button></div>}
-    {!state ? <p role="status">{t('Loading reports…')}</p> : !state.draft ? <><p>{t('Reports are prepared from this saved check. Review each destination before sending.')}</p>{!applied && <button disabled={busy} onClick={() => void action('report.generate')}>{t('Prepare reports')}</button>}</> : <>
+    {!state ? <p role="status">{t('Loading reports…')}</p> : !state.draft ? <><p>{t('Reports are prepared from this saved check. Review each destination before sending.')}</p>{!applied && <div className="actions"><button disabled={busy} onClick={() => void action('report.generate')}>{t('Prepare reports')}</button></div>}</> : <>
+      <div className="report-destinations">
       {isWork && <section className="report-destination"><h3>{t('Work report')}</h3><p>{session.work!.repository.projectName} / {session.work!.repository.name}</p>
         {fields('work', work, setWork, state.draft.workAttempted)}
         <p>{t('Leads receive the summary, final questions, answers and AI feedback. Observers receive only the title and summary.')}</p>
         {state.delivery && state.delivery.state !== 'Sent' && <p role="status">{t(state.delivery.state === 'Blocked' ? 'Report retained locally. Delivery stopped after permanent access revocation.' : 'Report saved on this device. Delivery retries while the agent is running.')} {t('Sending confirmed on this device')}: {state.delivery.confirmedAt ? new Date(state.delivery.confirmedAt).toLocaleString() : t('Not recorded')}</p>}{session.reviewRunId && <p>{t('Leads also receive unresolved findings, explanations and review limitations.')}</p>}
-        {state.draft.workReceipt ? <p role="status">{t('Work report saved on the server.')} <a href={new URL(state.draft.workReceipt.path, profile.issuer).href} target="_blank" rel="noreferrer">{t('Open Work report')}</a></p> : <button disabled={busy} onClick={() => void action('report.preview', { destination: 'Work' }, 'Work')}>{t('Preview Work report')}</button>}
+        {state.draft.workReceipt ? <><p role="status">{t('Work report saved on the server.')}</p><div className="actions"><a className="button-link" href={new URL(state.draft.workReceipt.path, profile.issuer).href} target="_blank" rel="noreferrer">{t('Open Work report')}</a></div></> : <div className="actions"><button disabled={busy} onClick={() => void action('report.preview', { destination: 'Work' }, 'Work')}>{t('Preview Work report')}</button></div>}
       </section>}
       <section className="report-destination"><h3>{t('Personal report')}</h3><p>{t('Use a generic technical description without company, repository or internal names.')}</p>
         {fields('personal', personal, setPersonal, state.draft.personalAttempted || applied)}
-        <button disabled={busy || !personal.summary} onClick={() => void copy()}><Copy size={16} />{t('Copy bullet')}</button>
+        <div className="actions">
+          <button disabled={busy || !personal.summary} onClick={() => void copy()}><Copy size={16} />{t('Copy bullet')}</button>
+          {!isWork && !applied && <button disabled={busy} onClick={() => void action('report.preview', { destination: 'Personal' }, 'Personal')}>{t('Preview Personal report')}</button>}
+        </div>
         {isWork ? <>
           <p>{t('Personal saving requires the company transfer policy, a linked Personal account and separate consent. Work sending is independent.')}</p>
           {!['Applied', 'HistoryOnly'].includes(state.privateReceipt?.state ?? '') && <div className="actions"><button disabled={busy} onClick={() => void action('report.knowledge.connect')}>{t('Request Personal authorization')}</button>
@@ -96,9 +107,10 @@ export function ReportPanel({ session, profile, qualify, t, changed, activity, d
           {state.privateReport && <div className="report-private-preview"><h4>{t('Personal preview')}</h4>{state.privateReport.presentation && <p>{state.privateReport.presentation.summary}</p>}<p>{state.privateReport.model}</p>{state.privateReport.activities && <ul aria-label={t('Reported Work activities')}>{state.privateReport.activities.map((fact, i) => <li key={i}>{factLabel(fact.kind)} · {t('Outcome unknown')}</li>)}</ul>}{updates(state.privateReport.concepts)}<p>{t('All listed results, including decreases, are sent to Personal for separate confirmation. Questions, answers and source code are excluded.')}</p>
             {!state.privateReceipt && <button className="primary" disabled={busy || modified || !state.privateReport.presentation} onClick={() => void action('report.knowledge.submit', { destination: 'Personal', digest: state.privateDigest })}>{t('Send to Personal for confirmation')}</button>}
           </div>}
-          {state.privateReceipt && <p role="status">{t('Report sent to Personal. Confirm saving in the Personal profile.')} <a target="_blank" rel="noreferrer" href={new URL(`/profile?knowledgeReport=${state.privateReceipt.id}`, profile.issuer).href}>{t('Open Personal report')}</a></p>}
-        </> : applied ? <p role="status">{t('Personal report saved on the server.')}</p> : <button disabled={busy} onClick={() => void action('report.preview', { destination: 'Personal' }, 'Personal')}>{t('Preview Personal report')}</button>}
+          {state.privateReceipt && <><p role="status">{t('Report sent to Personal. Confirm saving in the Personal profile.')}</p><div className="actions"><a className="button-link" target="_blank" rel="noreferrer" href={new URL(`/profile?knowledgeReport=${state.privateReceipt.id}`, profile.issuer).href}>{t('Open Personal report')}</a></div></>}
+        </> : applied && <p role="status">{t('Personal report saved on the server.')}</p>}
       </section>
+      </div>
       {preview && <section className="report-exact-preview"><h3>{t(destination === 'Work' ? 'Work preview' : 'Personal preview')}</h3>{destination === 'Personal' && <p>{t('Server')}: {profile.issuer}</p>}<h4>{preview.payload.presentation.title}</h4><p className="report-prose">{preview.payload.presentation.summary}</p><p>{preview.payload.model} · {new Date(preview.payload.completedAt).toLocaleString()}</p>{destination === 'Personal' && <p>{t(preview.payload.assisted ? 'Assistance used' : 'No assistance reported')}</p>}
         {destination === 'Work' && <ContextHelp label={t('About the confirmation timestamp')}>{t('Sending confirmation time is recorded on this device when sending is confirmed.')}</ContextHelp>}{destination === 'Work' && <WorkReportAttributes payload={preview.payload} server={profile.issuer} repository={session.work?.repository} t={t} />}
         {preview.payload.externalContext && <><ExternalContextView snapshot={preview.payload.externalContext} t={t} /><p role="status">{t(preview.contextFreshness?.changed ? 'GitLab requirements changed after this review. Sending uses the approved older snapshot.' : 'This report uses the approved snapshot even if GitLab content changes before delivery.')}</p></>}{preview.payload.review && <section><h4>{t('Unresolved review findings')}</h4><ul>{preview.payload.review.limitations.map((x, i) => <li key={i}>{x}</li>)}</ul>{preview.payload.review.findings.map(f => <article key={f.id}><h5>{f.message}</h5><p>{t(f.severity === 'High' ? 'High severity' : f.severity === 'Medium' ? 'Medium severity' : f.severity === 'Low' ? 'Low severity' : 'Information')} · {t(f.confidence === 'High' ? 'High confidence' : f.confidence === 'Medium' ? 'Medium confidence' : 'Low confidence')}</p><code>{f.path} · {t('Preview line')} {f.sourceLine}</code><p className="report-prose">{f.reason}</p><p className="report-prose">{f.suggestedAction}</p>{!!f.limitations.length && <ul>{f.limitations.map((x, i) => <li key={i}>{x}</li>)}</ul>}<strong>{t(f.resolution === 'Disputed' ? 'Disputed' : 'Left unchanged')}</strong><p className="report-prose">{f.explanation}</p></article>)}</section>}

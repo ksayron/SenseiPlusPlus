@@ -144,18 +144,53 @@ public static class CodeQuizEndpoints
             var curatedConcepts = publishedPacks.Select(x => x.ConceptId).ToHashSet();
             var available = await db.Set<ExerciseVersion>().Where(x => x.Available && (x.PackVersionId == null || published.Contains(x.PackVersionId.Value))).Select(x => x.PrimaryConceptId).Distinct().ToArrayAsync(ct);
             var focus = await db.Set<DeveloperFocus>().AsNoTracking().SingleOrDefaultAsync(x => x.OwnerId == owner, ct);
-            var focusMaterials = await db.Set<MaterialLocalization>().AsNoTracking().Where(x => x.Available && (x.PackVersionId == null || published.Contains(x.PackVersionId.Value))).ToArrayAsync(ct);
             var derivedFocus = new DeveloperFocus { Specialization = focus?.Specialization ?? "", Stack = string.Join(", ", (await WorkStack.Read(db, owner, ct)).Select(x => x.Name)) };
-            var focusConcepts = DeveloperFocusPolicy.MatchingConcepts(derivedFocus, concepts, await db.Set<ConceptRelation>().AsNoTracking().Where(x => x.Kind == RelationKind.PartOf).ToArrayAsync(ct), focusMaterials);
+            var focusConcepts = new HashSet<Guid>();
+            if (available.Length > 0 && (!string.IsNullOrWhiteSpace(DeveloperSpecializations.MatchingTerms(derivedFocus.Specialization))
+                || !string.IsNullOrWhiteSpace(derivedFocus.Stack)))
+            {
+                var relations = await db.Set<ConceptRelation>().AsNoTracking().Where(x => x.Kind == RelationKind.PartOf).ToArrayAsync(ct);
+                // Only exercise topics can be recommended; focus can also flow down from their ancestors.
+                var scope = DeveloperFocusPolicy.RecommendationScope(available, relations);
+                var focusMaterials = await db.Set<MaterialLocalization>().AsNoTracking()
+                    .Where(x => x.Available && scope.Contains(x.ConceptId)
+                        && (x.PackVersionId == null || published.Contains(x.PackVersionId.Value))).ToArrayAsync(ct);
+                focusConcepts = DeveloperFocusPolicy.MatchingConcepts(derivedFocus, concepts, relations, focusMaterials);
+            }
+
+            // A check counts once per concept, even across follow-ups and secondary IDs.
+            // Keep this index request-local: the selection is already scoped to the owner.
+            var reports = checks.Select(x => new
+            {
+                x.Id, x.Title, x.Model, x.ReceivedAt,
+                payload = JsonSerializer.Deserialize<CodeQuizImport>(x.PayloadJson, CodeQuizContract.Json)
+                    ?? throw new JsonException("Missing code check payload."),
+                impacts = JsonSerializer.Deserialize<CodeQuizImpact[]>(x.ImpactJson, CodeQuizContract.Json)
+            }).ToArray();
+            var counts = new Dictionary<Guid, int>();
+            foreach (var report in reports)
+                foreach (var conceptId in report.payload.Questions.SelectMany(CodeQuizContract.Concepts).Distinct())
+                    counts[conceptId] = counts.GetValueOrDefault(conceptId) + 1;
+            var knowledgeByConcept = summaries.ToDictionary(x => x.ConceptId);
+            var availableIds = available.ToHashSet();
+            var activeCodeIds = activeCode.Select(x => x.ConceptId).ToHashSet();
             return Results.Ok(new
             {
                 focus = new { specialization = focus?.Specialization ?? "", stack = derivedFocus.Stack },
-                checks = checks.Select(x => new { x.Id, x.Title, x.Model, x.ReceivedAt, payload = JsonSerializer.Deserialize<CodeQuizImport>(x.PayloadJson, CodeQuizContract.Json), impacts = JsonSerializer.Deserialize<CodeQuizImpact[]>(x.ImpactJson, CodeQuizContract.Json) }),
-                concepts = concepts.Where(concept=>checks.Any(check=>JsonSerializer.Deserialize<CodeQuizImport>(check.PayloadJson,CodeQuizContract.Json)!.Questions.Any(q=>CodeQuizContract.Concepts(q).Contains(concept.Id))) || summaries.Any(x=>x.ConceptId==concept.Id))
-                    .Select(concept=>new { conceptId=concept.Id, concept.Name, estimate=summaries.FirstOrDefault(x=>x.ConceptId==concept.Id)?.InternalEstimate,
-                    learningFamilies=summaries.FirstOrDefault(x=>x.ConceptId==concept.Id)?.FamilyCount??0,codeChecks=checks.Count(check=>JsonSerializer.Deserialize<CodeQuizImport>(check.PayloadJson,CodeQuizContract.Json)!.Questions.Any(q=>CodeQuizContract.Concepts(q).Contains(concept.Id))), available=available.Contains(concept.Id) }),
-                recommendations = concepts.Where(x => available.Contains(x.Id)).Select(x => new { concept = x, score = summaries.FirstOrDefault(s => s.ConceptId == x.Id)?.InternalEstimate,
-                    weak = activeCode.Any(q => q.ConceptId == x.Id) && summaries.FirstOrDefault(s => s.ConceptId == x.Id)?.InternalEstimate is < .75, profile = focusConcepts.Contains(x.Id) })
+                checks = reports,
+                concepts = concepts.Where(x => counts.ContainsKey(x.Id) || knowledgeByConcept.ContainsKey(x.Id))
+                    .Select(x => new
+                    {
+                        conceptId = x.Id, x.Name, estimate = knowledgeByConcept.GetValueOrDefault(x.Id)?.InternalEstimate,
+                        learningFamilies = knowledgeByConcept.GetValueOrDefault(x.Id)?.FamilyCount ?? 0,
+                        codeChecks = counts.GetValueOrDefault(x.Id), available = availableIds.Contains(x.Id)
+                    }),
+                recommendations = concepts.Where(x => availableIds.Contains(x.Id)).Select(x => new
+                    {
+                        concept = x, score = knowledgeByConcept.GetValueOrDefault(x.Id)?.InternalEstimate,
+                        weak = activeCodeIds.Contains(x.Id) && knowledgeByConcept.GetValueOrDefault(x.Id)?.InternalEstimate is < .75,
+                        profile = focusConcepts.Contains(x.Id)
+                    })
                     .Where(x => x.weak || x.profile).OrderByDescending(x => x.weak).ThenByDescending(x => curatedConcepts.Contains(x.concept.Id)).ThenBy(x => x.score ?? .5).ThenBy(x => x.concept.Key).Take(6)
                     .Select(x => new { id = x.concept.Id, name = x.concept.Name, reason = x.weak ? "A code check found a gap in this concept." : "Matches your specialization and technology stack." })
             });

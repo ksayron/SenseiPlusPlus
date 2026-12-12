@@ -1,3 +1,4 @@
+import { LoadingState, Spinner } from '../components/ui/loading'
 import { useState, type SubmitEvent } from 'react'
 import { ShieldCheck, ShieldOff } from 'lucide-react'
 import { ApiError, request } from '../api'
@@ -70,7 +71,7 @@ function Authenticator({ owner }: { owner: string }) {
     <h3 id="work-authenticator-title">{t('Authenticator app')}</h3>
     {enabled === undefined && (status.error
       ? <><p role="alert">{t('Could not load authenticator status.')}</p><Button variant="secondary" onClick={status.reload}>{t('Try again')}</Button></>
-      : <p role="status">{t('Loading authenticator status:')}</p>)}
+      : <LoadingState label={t('Loading authenticator status:')} layout="form" />)}
     {enabled !== undefined && <p className="work-authenticator-status" data-enabled={enabled}>
       {enabled ? <ShieldCheck size={16} aria-hidden="true" /> : <ShieldOff size={16} aria-hidden="true" />}
       {t(enabled ? 'Authenticator enabled' : 'Authenticator not set up')}
@@ -105,7 +106,7 @@ function Authenticator({ owner }: { owner: string }) {
       </label>}
       {error && <p role="alert">{t(error)}</p>}
       <div className="work-authenticator-actions">
-        <Button type="submit" disabled={busy}>{t(busy ? 'Saving:' : phase === 'password' ? 'Continue setup' : phase === 'setup' ? 'Verify and enable' : phase === 'rotate' ? 'Confirm replacement' : 'Confirm removal')}</Button>
+        <Button type="submit" disabled={busy}>{busy && <Spinner data-icon="inline-start" />}{t(phase === 'password' ? 'Continue setup' : phase === 'setup' ? 'Verify and enable' : phase === 'rotate' ? 'Confirm replacement' : 'Confirm removal')}</Button>
         <Button type="button" variant="secondary" disabled={busy} onClick={() => open()}>{t('Cancel')}</Button>
       </div>
     </form>}

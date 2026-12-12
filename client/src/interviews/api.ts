@@ -1,4 +1,4 @@
-import { request, securityToken } from '../api'
+import { ApiError, request, securityToken } from '../api'
 
 export type Mode = 'Text' | 'Voice' | 'Human'
 export type Status = 'Active' | 'Paused' | 'ReviewPending' | 'ReviewFailed' | 'Completed' | 'Cancelled'
@@ -30,7 +30,7 @@ export const interviews = {
       'Content-Type': 'audio/wav', 'X-CSRF-Token': await securityToken(), 'X-Interview-Question': questionId, 'X-Operation-Id': operationId,
       ...(token ? { 'X-Interview-Guest': token } : {}),
     }, body: wav, signal })
-    if (!response.ok) throw new Error((await response.json().catch(() => ({})) as { detail?: string; title?: string }).detail ?? `Speech request failed (${response.status}). Retry or type your answer.`)
+    if (!response.ok) throw new ApiError('Speech request failed', response.status)
     return response.json() as Promise<Interview>
   },
   async speak(s: Interview, questionId: string, signal?: AbortSignal): Promise<Blob> {

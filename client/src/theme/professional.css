@@ -34,9 +34,17 @@ body :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outlin
 /* Unlayered button resets must not override the foreground paired with primary. */
 button[data-variant="default"],[data-slot="button"][data-variant="default"]{background-color:var(--primary);color:var(--primary-foreground)}
 button[data-variant="default"]:hover:not(:disabled),[data-slot="button"][data-variant="default"]:hover:not(:disabled){background-color:var(--primary-hover);color:var(--primary-foreground)}
+[data-slot="alert-dialog-action"][data-variant="destructive"],
+[data-slot="alert-dialog-trigger"][data-variant="destructive"],
+.offline-library .learning-panel .offline-removal button[data-variant="destructive"]:not(:disabled),
+[data-slot="button"][data-variant="destructive"]{background-color:var(--error-surface);color:var(--error-foreground)}
+[data-slot="button"][data-variant="destructive"]:hover:not(:disabled){border-color:currentColor}
 /* The same silhouette as the favicon, painted with the active interface ink. */
 .brand .brand-mark,.shell-v2 .brand .brand-mark,:root.dark .shell-v2 .brand .brand-mark{
   background:var(--foreground);border-radius:0;padding:0;
   -webkit-mask:url('/sensei-icon.svg') center/contain no-repeat;
   mask:url('/sensei-icon.svg') center/contain no-repeat;
 }
+/* The input group already draws the focus ring around the whole search field. */
+body [data-slot="input-group"]:has(input:focus-visible) { outline:2px solid var(--ring); outline-offset:2px; box-shadow:none; }
+body [data-slot="input-group"] input:focus-visible { outline:none; }

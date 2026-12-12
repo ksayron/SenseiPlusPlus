@@ -1,3 +1,4 @@
+import { getOwnerId } from '../api'
 import type { Account } from '../auth/AccountContext'
 import { emptySnapshot, type Workspace } from './types'
 
@@ -68,9 +69,14 @@ export async function offlineAccount(): Promise<Account | null> {
   if (!owner) return null
   try { const value = await workspace(owner); return value?.enabled && value.activePack && value.account.accountType !== 'Work' && !value.account.organizationId ? value.account : null } catch { return null }
 }
-export async function forget(owner: string, exported = false) {
+export async function forget(owner: string, expected: Pick<Workspace, 'deviceId' | 'sequence' | 'activePack'>, exportedSequence: number | null) {
   await update(owner, value => {
-    if (!exported && value.operations.some(x => !x.receipt || x.receipt.status !== 'accepted')) throw new Error('Export or resolve pending work before removing device data.')
+    // A second tab can write between opening the dialog and IndexedDB acquiring the lock.
+    if (getOwnerId() !== owner || value.owner !== owner || value.deviceId !== expected.deviceId ||
+        value.sequence !== expected.sequence || value.activePack !== expected.activePack) {
+      throw new Error('The offline data changed. Review the latest changes before removing it.')
+    }
+    if (value.sequence !== exportedSequence && value.operations.some(x => !x.receipt || x.receipt.status !== 'accepted')) throw new Error('Export or resolve pending work before removing device data.')
     value.enabled = false; value.packs = []; value.activePack = ''; value.assets = {}; value.server = emptySnapshot(); value.operations = []; value.resolvedOperations = []; value.acknowledgedOperations = []
   })
   if (localStorage.getItem(LAST_OWNER) === owner) localStorage.removeItem(LAST_OWNER)
@@ -82,5 +88,5 @@ export async function exportWorkspace(owner: string) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a'); a.href = url; a.download = 'sensei-offline-export.json'; a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
-  return value.sequence
+  return { owner, deviceId: value.deviceId, sequence: value.sequence }
 }

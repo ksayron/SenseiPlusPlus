@@ -9,7 +9,7 @@
 .work-profile-card h3 { font-size: 1rem; }
 .work-profile-display { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .work-profile-display-name { flex: 1; display: grid; min-width: min(140px, 100%); }
-.work-profile-display-name span, .work-profile-metadata dt, .work-profile-gitlab li span, .work-profile-reports li span, .work-profile-reports time { color: var(--muted-foreground); font-size: .875rem; }
+.work-profile-display-name span, .work-profile-metadata dt, .work-profile-gitlab li span { color: var(--muted-foreground); font-size: .875rem; }
 .work-profile-avatar { display: grid; flex: 0 0 46px; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--accent); color: var(--link-color); overflow: hidden; }
 .work-profile-avatar .profile-avatar-image { width: 100%; height: 100%; object-fit: contain; }
 .work-profile-display-name, .work-profile-metadata dd, .work-profile-gitlab li, .work-profile-reports li { overflow-wrap: anywhere; }
@@ -29,11 +29,28 @@
 .work-profile-avatar-picker .work-profile-avatar { flex-basis: 28px; width: 28px; height: 28px; border-radius: 6px; }
 .work-profile-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
 .work-profile-card > button { justify-self: start; }
-.work-profile-reports li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, auto); gap: 5px 14px; padding: 10px 0; border-block-start: 1px solid var(--border); }
-.work-profile-reports li > div { display: grid; align-content: start; min-width: 0; }
-.work-profile-reports li > div:last-child { text-align: end; }
-@media (max-width: 460px) {
+.work-profile-history { gap: 0; padding: 0; overflow-wrap: anywhere; }
+.work-profile-history > h2, .work-history-notice, .work-profile-history > footer, .work-profile-reports li {
+  padding: 1rem clamp(.85rem, 2vw, 1.25rem);
+}
+.work-profile-history > h2 { font-size: 1rem; }
+.work-profile-reports li, .work-history-notice, .work-profile-history > footer { border-block-start: 1px solid var(--border); }
+.work-profile-reports li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content); align-items: center; gap: .7rem 1.25rem; }
+.work-profile-reports li > div { display: grid; gap: .48rem; min-width: 0; }
+.work-profile-reports li > div:last-child { justify-items: end; }
+.work-profile-reports a, .work-history-path, .work-profile-history [role=alert] { display: flex; gap: .45rem; align-items: center; }
+.work-profile-history svg { flex: none; }
+.work-profile-reports a { width: fit-content; max-width: 100%; text-decoration: none; border-radius: 2px; }
+.work-profile-reports a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.work-profile-reports a:focus-visible { outline: 2px solid var(--link-color); outline-offset: 3px; }
+.work-history-path, .work-profile-reports time { color: var(--muted-foreground); font-size: .8rem; }
+.work-profile-reports [data-slot=badge] { max-width: 100%; height: auto; min-height: 22px; white-space: normal; }
+.work-profile-history > footer, .work-history-notice { display: grid; justify-items: start; gap: .9rem; }
+.work-profile-history > footer { justify-items: center; padding-block: .8rem; }
+@media (max-width: 680px) {
   .work-profile-reports li { grid-template-columns: minmax(0, 1fr); }
-  .work-profile-reports li > div:last-child { text-align: start; }
+  .work-profile-reports li > div:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+  .work-profile-reports a { justify-content: space-between; width: 100%; }
+  .work-profile-history button { width: 100%; min-height: 44px; }
 }
 

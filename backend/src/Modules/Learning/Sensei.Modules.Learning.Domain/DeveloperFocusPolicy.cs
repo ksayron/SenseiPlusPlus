@@ -2,6 +2,17 @@ namespace Sensei.Modules.Learning.Domain;
 
 public static class DeveloperFocusPolicy
 {
+    public static Guid[] RecommendationScope(IEnumerable<Guid> available, IEnumerable<ConceptRelation> relations)
+    {
+        var parents = relations.Where(r => r.Kind == RelationKind.PartOf).ToLookup(r => r.SourceId, r => r.TargetId);
+        var scope = available.ToHashSet();
+        var pending = new Queue<Guid>(scope);
+        while (pending.TryDequeue(out var concept))
+            foreach (var parent in parents[concept])
+                if (scope.Add(parent)) pending.Enqueue(parent);
+        return scope.ToArray();
+    }
+
     public static HashSet<Guid> MatchingConcepts(DeveloperFocus? focus, IEnumerable<Concept> concepts, IEnumerable<ConceptRelation> relations, IEnumerable<MaterialLocalization>? materials = null)
     {
         var active = concepts.Where(c => c.IsActive).ToArray();

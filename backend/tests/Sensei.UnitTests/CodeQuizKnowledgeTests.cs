@@ -5,6 +5,21 @@ namespace Sensei.UnitTests;
 public sealed class CodeQuizKnowledgeTests
 {
     [Fact]
+    public void Recommendation_scope_keeps_every_parent_path_but_not_unrelated_library_materials()
+    {
+        var child = Guid.NewGuid(); var parent = Guid.NewGuid(); var root = Guid.NewGuid(); var other = Guid.NewGuid();
+        var alternate = Guid.NewGuid();
+        ConceptRelation Edge(Guid from, Guid to, RelationKind kind = RelationKind.PartOf) =>
+            new() { SourceId = from, TargetId = to, Kind = kind };
+        ConceptRelation[] relations = [Edge(child, parent), Edge(parent, root), Edge(child, alternate),
+            Edge(other, parent), Edge(child, other, RelationKind.Prerequisite), Edge(root, child)];
+        Assert.Empty(DeveloperFocusPolicy.RecommendationScope([], relations));
+        var scope = DeveloperFocusPolicy.RecommendationScope([child, child], relations);
+        Assert.Equal(4, scope.Length);
+        Assert.True(scope.ToHashSet().SetEquals([child, parent, root, alternate]));
+    }
+
+    [Fact]
     public void Stack_focus_includes_nested_topics_but_not_unrelated_prerequisites()
     {
         Concept Topic(string key) => Concept.Create(key, key, "Topic", "en", ConceptDifficulty.Beginner, DateTimeOffset.UtcNow);

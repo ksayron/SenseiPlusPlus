@@ -80,3 +80,11 @@
 .interview-session h3 { font-size: 1.2rem; font-weight: 800; }
 .interview-session h4 { font-weight: 800; }
 .interview-communication, .interview-recommendations { margin-block: 1.5rem; }
+
+.interview-speech { max-width: 46rem; min-width: 0; }
+.interview-speech audio { display: block; width: min(100%, 28rem); margin-block: .7rem; }
+.interview-speech .interview-consent, .interview-turn-status { display: flex; align-items: center; gap: .65rem; }
+.interview-speech .interview-consent { cursor: pointer; min-height: 44px; }
+.interview-speech .interview-consent input[type=checkbox] { width: 1.1rem; height: 1.1rem; flex: none; accent-color: var(--primary); }
+.interview-turn-status { font-size: .94rem; font-weight: 600; flex-wrap: wrap; }
+.interview-turn-status [role=timer] { font-variant-numeric: tabular-nums; }

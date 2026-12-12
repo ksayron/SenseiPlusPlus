@@ -75,9 +75,9 @@ test('workspace navigation stays available through a keyboard disclosure on narr
 test('all workspace routes reflow in both appearances', async ({ page }, info) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  for (const appearance of ['coastal', 'coastal-night']) {
+  for (const appearance of ['coastal-night', 'coastal']) {
     await page.goto('/')
-    if (appearance === 'coastal-night') await toggleNightAppearance(page)
+    if (appearance === 'coastal') await toggleNightAppearance(page)
     for (const route of ['/', '/learn', '/learn/topics', '/profile']) {
       await page.goto(route)
       await expect(page.locator('h1')).toBeVisible()
@@ -101,10 +101,10 @@ test('appearance preserves task input, route and reload preference', async ({ pa
   await toggleNightAppearance(page)
   await expect(input).toHaveValue('Unsaved developer name')
   await expect(page).toHaveURL(/\/profile$/)
-  await expect(page.locator('html')).toHaveClass('dark')
+  await expect(page.locator('html')).not.toHaveClass('dark')
   await expect(page.locator('.account-menu-trigger')).toBeFocused()
   await page.reload()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'coastal-night')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'coastal')
 })
 
 test('failed profile saves retain input and allow recovery', async ({ page }) => {
@@ -136,8 +136,8 @@ test('material library supports keyboard, URLs and technical content in both the
   await expect(page).toHaveURL(/learn\/materials\/material-1/)
   await expect(page.getByRole('heading', { name: 'Where retries belong' })).toBeVisible()
   await expect(page.locator('code')).toHaveText('await DeliverAsync(message, cancellationToken);')
-  for (const appearance of ['coastal', 'coastal-night']) {
-    if (appearance === 'coastal-night') await toggleNightAppearance(page)
+  for (const appearance of ['coastal-night', 'coastal']) {
+    if (appearance === 'coastal') await toggleNightAppearance(page)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.screenshot({ path: `${process.env.SPA_SCREENSHOT_DIR ?? '../docs/ui/spa-screenshots'}/${info.project.name}-${appearance}-material.png`, fullPage: true })
   }
@@ -156,8 +156,8 @@ test('enlarged text and reduced motion keep learning actions available', async (
 
 test('action labels and identifying field boundaries meet contrast targets', async ({ page }) => {
   await page.goto('/learn')
-  for (const appearance of ['coastal', 'coastal-night']) {
-    if (appearance === 'coastal-night') await toggleNightAppearance(page)
+  for (const appearance of ['coastal-night', 'coastal']) {
+    if (appearance === 'coastal') await toggleNightAppearance(page)
     await page.goto('/learn')
     const action = page.getByRole('link', { name: 'Open material library', exact: true })
     for (const hover of [false, true]) {

@@ -68,9 +68,10 @@ public sealed partial class WorkReportIntegrationTests
         Assert.True(response.Headers.CacheControl!.NoStore);
         var first = await response.Content.ReadFromJsonAsync<JsonElement>();
         var item = Assert.Single(first.GetProperty("items").EnumerateArray());
-        Assert.Equal(new[] { "id", "mode", "projectName", "repositoryName", "submittedAt", "title" },
+        Assert.Equal(new[] { "id", "mode", "projectId", "projectName", "repositoryName", "submittedAt", "title" },
             item.EnumerateObject().Select(p => p.Name).Order().ToArray());
         Assert.Equal(ownNewest, item.GetProperty("id").GetGuid());
+        Assert.Equal(project, item.GetProperty("projectId").GetGuid());
         Assert.Equal("Demo project", item.GetProperty("projectName").GetString());
         Assert.Equal("Visible repository", item.GetProperty("repositoryName").GetString());
         Assert.Equal("HOTFIX", item.GetProperty("mode").GetString());

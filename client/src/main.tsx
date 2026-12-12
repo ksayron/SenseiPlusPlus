@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { RouteRecovery } from './SectionBoundary'
 import { FeedbackHost } from './work/ConsoleFeedbackV2'
 import { PersonalRoute } from './auth/PersonalRoute'
 import { AgentConsentPage, ConnectionsRedirect } from './agent/AgentPages'
@@ -19,7 +20,7 @@ import { registerPwa } from './offline/pwa'
 import { startSync } from './offline/sync'
 import { CompanyRequestPage, CompanyActivationPage, CompanyTokenPage } from './work/CompanyOnboarding'
 
-const router = createBrowserRouter([
+const router = createBrowserRouter([{ errorElement: <RouteRecovery />, children: [
   { path: '/company/request', element: <CompanyRequestPage /> },
   { path: '/company/activate/:id', element: <CompanyActivationPage /> },
   { path: '/company/recover/:id', element: <AuthGate><CompanyTokenPage recovery /></AuthGate> },
@@ -35,7 +36,7 @@ const router = createBrowserRouter([
   { path: '/reflect/*', element: <Navigate to="/profile" replace /> },
   { path: '/experience/*', element: <Navigate to="/profile" replace /> },
   { path: '*', element: <AuthGate><App /></AuthGate> },
-])
+] }])
 applyTheme(loadAppearance())
 registerPwa()
 startSync()

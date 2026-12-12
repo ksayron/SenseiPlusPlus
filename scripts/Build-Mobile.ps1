@@ -23,7 +23,7 @@ if (!$JavaSdk) { throw 'Set JAVA_HOME to JDK 21 or pass -JavaSdk.' }
 $senseiArguments = @('build', (Join-Path $senseiRoot 'mobile/src/Sensei.Mobile'), '--configuration', $Configuration,
     "-p:AndroidSdkDirectory=$AndroidSdk", "-p:JavaSdkDirectory=$JavaSdk", "-p:RuntimeIdentifier=$Runtime")
 if ($ServerOrigin) { $senseiArguments += "-p:SenseiServerOrigin=$ServerOrigin" }
-& dotnet @senseiArguments
+& "$PSScriptRoot/Invoke-Dev.ps1" { & dotnet @senseiArguments }
 if ($LASTEXITCODE -ne 0) { throw 'Android build failed.' }
 $senseiApk = Get-ChildItem (Join-Path $senseiRoot "mobile/src/Sensei.Mobile/bin/$Configuration/net10.0-android/$Runtime") -Filter '*-Signed.apk' | Select-Object -First 1
 if (!$senseiApk) { throw 'Signed APK was not produced.' }

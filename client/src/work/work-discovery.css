@@ -1,0 +1,34 @@
+.v2-repo-list > header { justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+.v2-repo-list > header h2, .work-git-note, .work-git-actions, .v2-repo-list > header a {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  overflow-wrap: anywhere;
+}
+.v2-repo-list > header svg, .v2-repo-list > ul svg, .work-git-note svg { flex: none; }
+.v2-repo-list > header a, .v2-directory .work-git-actions a {
+  color: var(--wk-accent);
+  text-decoration: none;
+  font-weight: 550;
+  font-size: .82rem;
+}
+.v2-repo-list > header a:hover, .v2-directory .work-git-actions a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.v2-repo-list > ul li { min-height: 50px; overflow-wrap: anywhere; }
+.v2-directory .v2-git-status { border-end-start-radius: inherit; border-end-end-radius: inherit; gap: .65rem 1rem; padding: .75rem .85rem; background: var(--wk-soft); }
+.work-git-actions { flex-wrap: wrap; gap: .75rem 1rem; }
+.v2-repo-list .work-git-actions { width: 100%; justify-content: space-between; }
+.v2-directory .work-git-actions [data-slot=button] { min-height: 34px; height: auto; white-space: normal; font-size: .8rem; }
+@media (max-width: 680px) {
+  .v2-repo-list > header { gap: .4rem; }
+  .v2-repo-list > header a, .v2-directory .work-git-actions a, .v2-directory .work-git-actions [data-slot=button] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    text-align: center;
+    width: 100%;
+  }
+  .v2-repo-list > ul li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .15rem .5rem; padding-top: .7rem; }
+  .v2-repo-list > ul li a { grid-column: 1 / -1; }
+  .v2-directory .work-git-actions { width: 100%; gap: .45rem; }
+}

@@ -26,7 +26,8 @@ public sealed class LearningStore(SenseiDbContext db) : ILearningStore
             SELECT m.id AS "Id", m.material_id AS "MaterialId", m.concept_id AS "ConceptId",
                    m.pack_version_id AS "PackVersionId", m.locale AS "Locale",
                    jsonb_path_query_first(m.blocks_json, '$[*] ? (@.kind == "heading")')->>'text' AS "Title",
-                   COALESCE(jsonb_path_query_first(m.blocks_json, '$[*] ? (@.kind == "paragraph")')->>'text', '') AS "Summary"
+                   COALESCE(jsonb_path_query_first(m.blocks_json, '$[*] ? (@.kind == "paragraph")')->>'text', '') AS "Summary",
+                   jsonb_array_length(m.blocks_json) AS "BlockCount"
             FROM learning.material_localizations AS m
             WHERE m.available AND (m.pack_version_id IS NULL OR m.pack_version_id = ANY ({current}))
             """).ToArrayAsync(ct);

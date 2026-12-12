@@ -25,7 +25,7 @@ export function HotfixPanel({ draft, profile, t, changed, activity, dirty }: { d
       if (modified) changed(await api.run<HotfixDraft>('work.hotfix.update', { id: draft.id, revision: draft.revision, presentation }))
       if (method === 'hotfix.preview') { setPreview(await api.run('work.hotfix.preview', { id: draft.id })); setConfirmed(false) }
       if (method === 'hotfix.send') { changed(await api.run<HotfixDraft>('work.hotfix.send', { id: draft.id, digest: preview?.digest, confirmedUnchecked: confirmed })); setPreview(null) }
-    } catch (e) { setError(e instanceof api.AgentError ? e.code : 'request_failed') }
+    } catch (e) { if (!api.pendingOperation()) setError(e instanceof api.AgentError ? e.code : 'request_failed') }
     finally { setBusy(false); activity(false) }
   }
   let link: string | null = null

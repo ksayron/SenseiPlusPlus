@@ -31,10 +31,10 @@ export function MaterialMiniLessons({ concepts, locale }: { concepts: MaterialCo
   const text = labels[locale]
   return <section className="material-mini-lessons" lang={locale} aria-labelledby={miniLessonsAnchor}>
     <h2 id={miniLessonsAnchor} tabIndex={-1}>{text.heading}</h2>
-    {topics.map(({ key, title, copy }) => <details key={key} name={group}>
+    {topics.map(({ key, title, copy }, index) => <details key={key} name={group} open={index === 0}>
       <summary>{title}</summary>
       <p>{copy.summary}</p>
-      <h3>{text.example}</h3><p>{copy.example}</p>
+      <div className="worked-example"><h3>{text.example}</h3><p>{copy.example}</p></div>
       <h3>{text.takeaway}</h3><p>{copy.takeaway}</p>
     </details>)}
   </section>

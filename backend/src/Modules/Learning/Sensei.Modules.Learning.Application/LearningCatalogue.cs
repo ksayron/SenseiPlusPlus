@@ -3,7 +3,7 @@ using Sensei.Modules.Learning.Domain;
 namespace Sensei.Modules.Learning.Application;
 
 public sealed record CataloguePack(Guid Id, string Key, int Revision, string Locale, Guid ConceptId, PublicationState State, DateTimeOffset? WithdrawnAt);
-public sealed record CatalogueMaterial(Guid Id, Guid MaterialId, Guid ConceptId, Guid? PackVersionId, string Locale, string? Title, string Summary);
+public sealed record CatalogueMaterial(Guid Id, Guid MaterialId, Guid ConceptId, Guid? PackVersionId, string Locale, string? Title, string Summary, int BlockCount);
 public sealed record CatalogueFamily(Guid PrimaryConceptId, Guid FamilyId);
 public sealed record LearningCatalogueData(Concept[] Concepts, CataloguePack[] Packs, CatalogueMaterial[] Materials,
     MaterialConcept[] Links, ConceptRelation[] Relations, CatalogueFamily[] Families)
@@ -45,7 +45,7 @@ public sealed record LearningCatalogueData(Concept[] Concepts, CataloguePack[] P
                 ? new LearningPackVersion { Id = value.Id, Key = value.Key, Revision = value.Revision } : null;
             var identity = ReadingMaterialIdentity.For(new MaterialLocalization { Id = material.Id, MaterialId = material.MaterialId, PackVersionId = material.PackVersionId }, pack);
             cards.Add(new(material.Id, material.Title ?? related.FirstOrDefault()?.Name ?? "Material", material.Summary, material.Locale, related,
-                state is null ? new(null, false, false, 0, 0) : new(state.LastOpenedAt, state.IsRead, state.IsBookmarked, state.BlockIndex, state.Version), identity, material.MaterialId));
+                state is null ? new(null, false, false, 0, 0) : new(state.LastOpenedAt, state.IsRead, state.IsBookmarked, state.BlockIndex, state.Version), identity, material.MaterialId, material.BlockCount));
         }
         return cards.OrderBy(x => x.Title).ThenBy(x => x.Id).ToArray();
     }

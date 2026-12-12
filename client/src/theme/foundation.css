@@ -48,7 +48,12 @@
   --radius-panel: .75rem;
   --content-width: 90rem;
   --control-height: 2.5rem;
-  --motion-control: 100ms;
+  --motion-control: 200ms;
+  --motion-exit: 180ms;
+  --motion-detail: 320ms;
+  --motion-surface: 400ms;
+  --motion-reward: 600ms;
+  --default-transition-duration: var(--motion-control);
   --background: #eef3fa;
   --foreground: #253b59;
   --card: #ffffff;

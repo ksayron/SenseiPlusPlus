@@ -1,3 +1,4 @@
+import { LoadingState, Spinner } from '../components/ui/loading'
 import { LanguagePicker } from '../i18n/LanguagePicker'
 import { t, useLocale } from '../i18n'
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
@@ -62,7 +63,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     window.addEventListener('sensei-online-sign-in', signIn)
     return () => { generation.current++; channel?.close(); window.removeEventListener('focus', focused); window.removeEventListener('sensei-account-updated', focused); window.removeEventListener('sensei-session-expired', expired); window.removeEventListener('sensei-online-sign-in', signIn) }
   }, [accept, refresh])
-  if (pending) return <main className="auth-shell"><div className="page-language"><LanguagePicker /></div><p role="status">{t("Checking sign-in…")}</p></main>
+  if (pending) return <main className="auth-shell"><div className="page-language"><LanguagePicker /></div><section className="auth-form-panel"><LoadingState label={t("Checking sign-in…")} layout="form" /></section></main>
   if (error && !account) return <main className="auth-shell"><div className="page-language"><LanguagePicker /></div><section className="auth-form-panel"><h1>{t("Could not connect")}</h1><p role="alert">{t(error)}</p><Button onClick={() => void refresh()}>{t("Retry connection")}</Button></section></main>
   if (!account) return <SignInForm onSignedIn={next => { localStorage.removeItem('sensei-local-locked'); resetCsrf(); accept(next); void workspace(next.id).then(value => { if (next.accountType !== 'Work' && value?.enabled) localStorage.setItem(LAST_OWNER, next.id) }).catch(() => undefined); notifyAccounts() }} onContinueOffline={() => { void offlineAccount().then(next => { if (next) accept(next) }) }} />
   return <AccountContext.Provider key={account.id} value={account}><div>{error && <div className="auth-connection-notice" role="alert">{t(error)}<Button variant="ghost" onClick={() => void refresh()}>{t("Retry connection")}</Button></div>}{children}</div></AccountContext.Provider>
@@ -87,7 +88,7 @@ function SignInForm({ onSignedIn, onContinueOffline }: { onSignedIn: (account: A
     finally { setBusy(false) }
   }
   return <main className="auth-shell">
-    <header className="auth-header"><Link className="brand" to="/"><span className="brand-mark" aria-hidden="true" /><span className="brand-name">Sensei<span>++</span></span></Link><div className="auth-header-actions"><LanguagePicker /><Button variant="ghost" aria-label={t("Night appearance")} aria-pressed={appearance === 'coastal-night'} onClick={() => { const next = appearance === 'coastal' ? 'coastal-night' : 'coastal'; setAppearance(next); updateAppearance(next) }}>{appearance === 'coastal' ? <Moon size={18} /> : <Sun size={18} />} {appearance === 'coastal' ? t("Night") : t("Day")}</Button></div></header>
+    <header className="auth-header"><Link className="brand" to="/"><span className="brand-mark" aria-hidden="true" /><span className="brand-name">Sensei<span>++</span></span></Link><div className="auth-header-actions"><LanguagePicker /><Button variant="ghost" onClick={() => { const next = appearance === 'coastal' ? 'coastal-night' : 'coastal'; setAppearance(next); updateAppearance(next) }}>{appearance === 'coastal' ? <Moon size={18} /> : <Sun size={18} />} {appearance === 'coastal' ? t("Night") : t("Day")}</Button></div></header>
     <div className="auth-layout professional-auth"><section className="auth-intro"><h1>{t("Learning and code checks")}</h1><p>{t("Read C# and .NET materials and view your code checks.")}</p></section>
     <section className="auth-form-panel" aria-labelledby="auth-title"><h2 id="auth-title">{register ? t("Create your account") : t("Sign in to Sensei++")}</h2>
       <ProviderSignIn disabled={busy} />
@@ -96,7 +97,7 @@ function SignInForm({ onSignedIn, onContinueOffline }: { onSignedIn: (account: A
         <label className="field"><span>{t("Email")}</span><input name="email" type="email" autoComplete="username" maxLength={256} required disabled={busy} /></label>
         <label className="field"><span>{t("Password")}</span><input name="password" type="password" aria-label={t("Password")} aria-describedby={register ? 'password-guidance' : undefined} autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 12 : undefined} maxLength={256} required disabled={busy} />{register && <small id="password-guidance">{t("At least 12 characters, including uppercase, lowercase, a number, and a symbol.")}</small>}</label>
         {error && <p className="auth-error" role="alert">{t(error)}</p>}
-        <Button className="primary-button" type="submit" disabled={busy}>{busy ? t("Connecting…") : register ? t("Create account") : t("Sign in")}<ArrowRight size={18} /></Button>
+        <Button className="primary-button" type="submit" disabled={busy} aria-busy={busy}>{busy && <Spinner data-icon="inline-start" />}{register ? t("Create account") : t("Sign in")}{!busy && <ArrowRight size={18} />}</Button>
       </form>
       <div className="auth-switch"><span>{register ? t("Already have an account?") : t("New to this installation?")}</span><Button variant="ghost" disabled={busy} onClick={() => { setRegister(!register); setError('') }}>{register ? t("Sign in") : t("Create account")}</Button></div>
       <p className="auth-footnote"><Link to="/company/request">{t('Request a company account')}</Link></p>

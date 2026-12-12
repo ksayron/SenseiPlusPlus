@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/ui/loading'
 import { t, useLocale, intlLocale } from '../i18n'
 import { Button } from "../components/ui/button";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
@@ -33,7 +34,7 @@ export function SessionPage({ summary = false }: { summary?: boolean }) {
     return (
       <Panel>
         <ErrorNotice error={state.error} />
-        <p>{ui.loadingSavedSession}</p>
+        {!state.error && <LoadingState label={ui.loadingSavedSession} layout="detail" />}
       </Panel>
     );
   return <SessionPlayer key={id} initial={state.data} summary={summary} />;

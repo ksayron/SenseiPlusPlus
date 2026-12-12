@@ -45,10 +45,4 @@
 .concept-estimate span { color: var(--muted-foreground); font-size: .875rem; }
 @media (max-width: 850px) { .material-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .material-filters label:first-child { grid-column: 1 / -1; } }
 @media (max-width: 650px) { .material-cards, .material-filters, .material-sections > ul { grid-template-columns: minmax(0, 1fr); } .material-card { padding: 18px; } .concept-estimate { flex-direction: column; align-items: start; gap: 12px; } }
-.material-mini-lessons-jump { display: inline-flex; align-items: center; min-height: 44px; color: var(--link-color); text-underline-offset: 4px; }
-.material-mini-lessons { margin-block: 2rem; }
-.material-mini-lessons h2 { scroll-margin-top: 100px; }
-.material-mini-lessons details { border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
-.material-mini-lessons summary { cursor: pointer; padding-block: .75rem; font-weight: 700; }
-.material-mini-lessons h3 { font-size: 1rem; margin-block: 1rem .25rem; }
-.material-mini-lessons p { line-height: 1.65; white-space: pre-line; margin-block: .25rem 1rem; }
+.lesson-exercises-jump { display: inline-flex; align-items: center; min-height: 44px; color: var(--link-color); text-underline-offset: 4px; }

@@ -220,9 +220,19 @@ public sealed class ExternalContextIntegrationTests(PostgreSqlFixture fixture)
             var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>(); var row = await db.Set<WorkReport>().SingleAsync(x => x.Id == id);
             Assert.DoesNotContain("five", row.ExternalContext); row.DetailsExpireAt = now.AddDays(-1); await db.SaveChangesAsync();
         }
+        Task<WorkReportService.RelatedReport[]> Related(Guid actor, Guid instance = default, long repository = 700, long iid = 1) =>
+            h.With<WorkReportService.RelatedReport[], WorkReportService>(s => s.RecentForIssue(actor, h.Company, h.Project, instance, repository, iid, default));
+        Assert.Equal(id, Assert.Single(await Related(h.Owner)).Id);
+        Assert.Equal(id, Assert.Single(await Related(h.Lead)).Id);
+        Assert.Empty(await Related(h.Owner, h.PrivateInstance));
+        Assert.Empty(await Related(h.Owner, repository: 701));
+        Assert.Empty(await Related(h.Owner, iid: 2));
+        await Assert.ThrowsAsync<Sensei.BuildingBlocks.Application.ResourceNotFoundException>(() => Related(h.Observer));
         var leadDetail = JsonSerializer.SerializeToElement(await h.With<object, WorkReportService>(s => s.Detail(h.Lead, h.Company, h.Project, id, default)), ReportCardContract.Json);
         Assert.True(leadDetail.TryGetProperty("externalContext", out _));
         h.Remote.Denied = true;
+        Assert.Empty(await Related(h.Owner));
+        Assert.Empty(await Related(h.Lead));
         var hidden = JsonSerializer.SerializeToElement(await h.With<object, WorkReportService>(s => s.Detail(h.Owner, h.Company, h.Project, id, default)), ReportCardContract.Json);
         Assert.Equal("Denied", hidden.GetProperty("contextAccess").GetString()); Assert.DoesNotContain("Requirement-sensitive", hidden.GetRawText());
         var list = JsonSerializer.SerializeToElement(await h.With<object, WorkReportService>(s => s.List(h.Observer, h.Company, h.Project, null, null, default)), ReportCardContract.Json);
@@ -234,6 +244,10 @@ public sealed class ExternalContextIntegrationTests(PostgreSqlFixture fixture)
         var hotfixId = Guid.NewGuid();
         var hotfix = payload with { Id = hotfixId, CheckId = hotfixId, Mode = "HOTFIX", Model = "", CompletedAt = default, Questions = [], Review = null };
         await h.With<WorkReportReceipt, WorkReportService>(s => s.Submit(h.Owner, hotfix, default));
+        h.Remote.Denied = true;
+        Assert.Empty(await Related(h.Owner));
+        h.Remote.Denied = false;
+        Assert.Contains(await Related(h.Owner), row => row.Id == hotfixId && row.Mode == "HOTFIX");
         h.Remote.Denied = true;
         var marker = JsonSerializer.SerializeToElement(await h.With<object, WorkReportService>(s => s.Detail(h.Observer, h.Company, h.Project, hotfixId, default)), ReportCardContract.Json);
         Assert.Equal("HOTFIX", marker.GetProperty("mode").GetString()); Assert.Equal("", marker.GetProperty("summary").GetString());

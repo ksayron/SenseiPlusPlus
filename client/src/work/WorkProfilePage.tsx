@@ -1,3 +1,6 @@
+import { ChevronDown, ChevronRight, CircleAlert, FolderGit2, RefreshCw } from 'lucide-react'
+import { Badge } from '../components/ui/badge'
+import { LoadingState, Spinner } from '../components/ui/loading'
 import { enRu, feedback, feedbackError } from './ConsoleFeedbackV2'
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -12,7 +15,7 @@ import './work-profile.css'
 
 type Avatar = 'robot' | 'mentor' | null
 type WorkProfile = { displayName: string; avatar: Avatar; versionToken: string }
-type WorkReport = { id: string; title: string; mode: string; submittedAt: string; projectName: string | null; repositoryName: string | null }
+type WorkReport = { id: string; projectId?: string; title: string; mode: string; submittedAt: string; projectName: string | null; repositoryName: string | null }
 type ReportsPage = { items: WorkReport[]; nextCursor: string | null }
 type GitLabInstance = { instanceId: string; instance: string }
 type GitLabStatus = { state: string; lastError?: string; username?: string }
@@ -56,7 +59,7 @@ function ProfileDetails() {
     <section className="work-profile-card" aria-labelledby="work-personal-details-title">
       <h2 id="work-personal-details-title">{t('Profile details')}</h2>
       {state.error && !profile ? <><p role="alert">{t('Could not load your profile')}</p><Button variant="secondary" onClick={state.reload}>{t('Try again')}</Button></>
-        : !profile ? <p role="status">{t('Loading account settings:')}</p>
+        : !profile ? <LoadingState label={t('Loading account settings:')} />
         : editing ? <EditProfile profile={profile} cancel={close} saved={value => { setSaved(value); feedback(t('Work profile saved.')); close() }} />
         : <div className="work-profile-display">
           <div className="work-profile-avatar"><ProfileAvatar avatar={profile.avatar ?? undefined} /></div>
@@ -72,7 +75,7 @@ function ProfileDetails() {
         {company.data && <div><dt>{t('Organization')}</dt><dd>{company.data.name}</dd></div>}
         {company.data && <div><dt>{t('Organization role')}</dt><dd>{t(company.data.isManager ? 'Organization manager' : 'Organization member')}</dd></div>}
       </dl>
-      {!company.data && (company.error ? <p role="alert">{t('Could not load organization details.')} <Button variant="ghost" onClick={company.reload}>{t('Try again')}</Button></p> : <p role="status">{t('Loading organization details:')}</p>)}
+      {!company.data && (company.error ? <p role="alert">{t('Could not load organization details.')} <Button variant="ghost" onClick={company.reload}>{t('Try again')}</Button></p> : <LoadingState label={t('Loading organization details:')} />)}
       {account.organizationId && <GitLabDetails company={account.organizationId} />}
     </section>
   </>
@@ -115,7 +118,7 @@ function EditProfile({ profile, cancel, saved }: { profile: WorkProfile; cancel:
     </fieldset>
     {error && <p role="alert">{t(error)}</p>}
     <div className="work-profile-actions">
-      <Button type="submit" disabled={busy || !name.trim() || name.trim() === profile.displayName && avatar === profile.avatar}>{t(busy ? 'Saving:' : 'Save profile')}</Button>
+      <Button type="submit" disabled={busy || !name.trim() || name.trim() === profile.displayName && avatar === profile.avatar}>{busy && <Spinner data-icon="inline-start" />}{t('Save profile')}</Button>
       <Button type="button" variant="secondary" disabled={busy} onClick={cancel}>{t('Cancel')}</Button>
     </div>
   </form>
@@ -139,8 +142,11 @@ function GitLabDetails({ company }: { company: string }) {
   }, base)
   return <div className="work-profile-gitlab">
     <h3>GitLab</h3>
-    {state.error ? <p role="alert">{t('Could not load the GitLab connection.')} <Button variant="ghost" onClick={state.reload}>{t('Try again')}</Button></p>
-      : !state.data ? <p role="status">{t('Loading GitLab connection:')}</p>
+    {state.error ? <>
+      <p role="alert">{t('Could not load the GitLab connection.')}</p>
+      <Button className="justify-self-start" variant="outline" onClick={state.reload}><RefreshCw data-icon="inline-start" />{t('Try again')}</Button>
+    </>
+      : !state.data ? <LoadingState label={t('Loading GitLab connection:')} />
       : <ul>{state.data.map(({ instanceId, instance, status }) => <li key={instanceId}><strong>{instance}</strong><span>{status.state === 'Rejected' || status.lastError === 'mapping_rejected' ? enRu('GitLab identity rejected. Contact your company manager.','Привязка GitLab отклонена. Обратитесь к руководителю компании.') : t(gitlabStatusLabels[status.state] ?? 'Could not load the GitLab connection.')}{status.state === 'Connected' && status.username ? ' @' + status.username : ''}</span></li>)}</ul>}
     <Link to={gitlabUrl}>{t('GitLab connection')}</Link>
   </div>
@@ -171,17 +177,35 @@ function OwnReports() {
     finally { if (!abort.signal.aborted) setBusy(false) }
   }
 
-  return <section className="work-profile-card" aria-labelledby="own-work-reports-title">
+  return <section className="work-profile-card work-profile-history" aria-labelledby="own-work-reports-title">
     <h2 id="own-work-reports-title">{t('My submitted reviews')}</h2>
-    {first.error ? <><p role="alert">{t('Could not load your submitted reviews.')}</p><Button variant="secondary" onClick={first.reload}>{t('Try again')}</Button></>
-      : !first.data ? <p role="status">{t('Loading your submitted reviews:')}</p>
-      : !items.length ? <p>{t('You have not submitted any Work reviews.')}</p>
+    {first.error ? <div className="work-history-notice">
+      <p role="alert"><CircleAlert size={18} aria-hidden="true" />{t('Could not load your submitted reviews.')}</p>
+      <Button variant="outline" onClick={first.reload}><RefreshCw data-icon="inline-start" />{t('Try again')}</Button>
+    </div>
+      : !first.data ? <LoadingState label={t('Loading your submitted reviews:')} />
+      : !items.length ? <p role="status" className="work-history-notice">{t('You have not submitted any Work reviews.')}</p>
       : <ul className="work-profile-reports">{items.map(item => <li key={item.id}>
-        <div><strong>{item.title}</strong>{(item.projectName || item.repositoryName) && <span>{[item.projectName, item.repositoryName].filter(Boolean).join(' / ')}</span>}</div>
-        <div>{reportModes[item.mode] && <span>{t(reportModes[item.mode])}</span>}<time dateTime={item.submittedAt}>{dateTime(item.submittedAt)}</time></div>
+        <div>
+          <strong>{item.projectId
+            ? <Link to={'/work?' + new URLSearchParams({ project: item.projectId, report: item.id })}>{item.title}<ChevronRight size={16} aria-hidden="true" /></Link>
+            : item.title}</strong>
+          {(item.projectName || item.repositoryName) && <span className="work-history-path">
+            <FolderGit2 size={14} aria-hidden="true" />{[item.projectName, item.repositoryName].filter(Boolean).join(' / ')}
+          </span>}
+        </div>
+        <div>
+          <Badge variant={item.mode === 'HOTFIX' ? 'secondary' : 'outline'}>{t(reportModes[item.mode] ?? 'Project report')}</Badge>
+          <time dateTime={item.submittedAt}>{dateTime(item.submittedAt)}</time>
+        </div>
       </li>)}</ul>}
-    {error && <p role="alert">{t('Could not load more submitted reviews.')}</p>}
-    {nextCursor && <Button variant="secondary" onClick={() => void showMore()} disabled={busy}>{t(busy ? 'Loading your submitted reviews:' : error ? 'Try again' : 'Load more')}</Button>}
+    {nextCursor && <footer>
+      {error && <p role="alert"><CircleAlert size={18} aria-hidden="true" />{t('Could not load more submitted reviews.')}</p>}
+      <Button variant="outline" onClick={() => void showMore()} disabled={busy}>
+        {busy ? <Spinner data-icon="inline-start" /> : error ? <RefreshCw data-icon="inline-start" /> : <ChevronDown data-icon="inline-start" />}
+        {t(error ? 'Try again' : 'Load more')}
+      </Button>
+    </footer>}
   </section>
 }
 

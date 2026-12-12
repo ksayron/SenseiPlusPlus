@@ -15,3 +15,21 @@
   .team-assignment-roster select,.team-assignment-roster button { min-height:44px; }
   .team-assignment-roster .team-remove { min-width:44px; }
 }
+
+.project-team-toolbar-actions { display:flex; align-items:center; justify-content:flex-end; gap:.5rem; flex-wrap:wrap; margin-inline-start:auto; }
+.team-member-form,.team-member-fields,.team-member-field { display:grid; gap:.6rem; min-width:0; }
+.team-member-form { padding-block:.5rem .1rem; overflow-wrap:anywhere; }
+.team-member-field { gap:.3rem; }
+.team-member-field [data-slot="select-trigger"] { min-height:2.5rem; }
+.team-member-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:.5rem; margin-top:.35rem; }
+@media (max-width:400px) {
+  .team-member-actions { justify-content:stretch; }
+  .team-member-actions > button { flex:1 0 auto; }
+}
+/* Narrow modals can wrap labels, not entire full-height tabs onto a second line. */
+.team-member-tabs[data-slot="tabs-list"] {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; height:auto; align-items:stretch;
+}
+.team-member-tabs [data-slot="tabs-trigger"] {
+  min-width:0; min-height:44px; height:auto; white-space:normal; overflow-wrap:anywhere; line-height:1.3;
+}

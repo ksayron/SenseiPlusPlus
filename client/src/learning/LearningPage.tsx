@@ -2,13 +2,14 @@ import { useAccount } from '../auth/AccountContext'
 import { t, useLocale, plural } from '../i18n'
 import { Button } from "../components/ui/button";
 import { ui } from "./uiMessages";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Link,
   NavLink,
   Navigate,
   Route,
   Routes,
+  useMatch,
   useNavigate,
   useParams,
   useSearchParams,
@@ -30,9 +31,12 @@ import "./learning.css";
 import { useLoad } from "./useLoad";
 import { OfflineStatus } from '../offline/OfflinePage';
 import { MaterialLibrary, ReadingHome, BookmarksPage } from './MaterialLibrary';
-import { MaterialPage } from './MaterialPage';
+import { PendingLessonAward, type LessonAward } from './lessonScore'
+import { CoursePage } from './CoursePage';
 import { materialLibraryUrl } from './materialHierarchy';
-import { catalogueTopics } from './catalogue';
+
+// Do not evaluate the lesson exercise bank when browsing the catalogue.
+const MaterialPage = lazy(() => import('./MaterialPage').then(m => ({ default: m.MaterialPage })))
 
 export function ErrorNotice({ error }: { error?: string }) {
   useLocale();
@@ -43,10 +47,15 @@ export function ErrorNotice({ error }: { error?: string }) {
   ) : null;
 }
 export function LearningPage() {
-  useLocale();
+  const locale = useLocale()
+  const award = useRef<LessonAward | null>(null)
+  const course = useMatch('/learn/courses/:subject')?.params.subject
   const isWork = useAccount().accountType === 'Work';
+  const reader = useMatch('/learn/materials/:id')
   const [owner, setOwner] = useState(getOwnerId);
-  const catalog = useLoad(catalogueTopics, owner);
+  useEffect(() => {
+    if (!course || award.current?.course !== course || award.current?.owner !== owner) award.current = null
+  }, [reader?.params.id, course, owner, locale])
   useEffect(() => {
     const update = () => setOwner(getOwnerId());
     window.addEventListener("sensei-owner-change", update);
@@ -58,15 +67,16 @@ export function LearningPage() {
   }, []);
   return (
     <div className="learning" key={owner}>
-      <nav className="learning-nav" aria-label={ui.learning}>
+      {!reader && <nav className="learning-nav" aria-label={ui.learning}>
         <NavLink to="/learn" end>{ui.learningHome}</NavLink>
         <NavLink to="/learn/materials">{t("Material library")}</NavLink>
-        {!isWork && catalog.data?.some(topic => topic.availableFamilies > 0) && <NavLink to="/practice/session-setup">{ui.dailyPractice}</NavLink>}
         <NavLink to="/learn/bookmarks">{t("Bookmarks")}</NavLink>
-      </nav>
+      </nav>}
       {!isWork && <OfflineStatus />}
+      <PendingLessonAward.Provider value={award}>
       <Routes>
         <Route path="/learn" element={<ReadingHome />} />
+        <Route path="/learn/courses/:subject" element={<CoursePage />} />
         <Route path="/learn/materials" element={<MaterialLibrary />} />
         <Route path="/learn/materials/:id" element={<MaterialPage />} />
         <Route path="/learn/bookmarks" element={<BookmarksPage />} />
@@ -83,6 +93,7 @@ export function LearningPage() {
           }
         />
       </Routes>
+      </PendingLessonAward.Provider>
     </div>
   );
 }

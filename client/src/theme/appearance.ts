@@ -5,8 +5,8 @@ export const appearanceStorageKey = 'sensei:appearance:v1'
 
 export function loadAppearance(): Appearance {
   try {
-    return localStorage.getItem(appearanceStorageKey) === 'coastal-night' ? 'coastal-night' : 'coastal'
-  } catch { return 'coastal' }
+    return localStorage.getItem(appearanceStorageKey) === 'coastal' ? 'coastal' : 'coastal-night'
+  } catch { return 'coastal-night' }
 }
 
 export function setAppearance(appearance: Appearance) {

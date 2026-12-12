@@ -43,9 +43,9 @@ for (const locale of ['en', 'ru'] as const) for (const role of ['Lead', 'Observe
     if (role === 'Lead') { await expect(report).toContainText('Record a stable operation identity.'); await expect(report).toContainText(tr(locale, 'Former Work account')) }
     else { await expect(report).not.toContainText('Record a stable operation identity.'); await expect(report).not.toContainText('company/model') }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await page.screenshot({ path: info.outputPath(`report-${role}-${locale}-light.png`), fullPage: true, animations: 'disabled' })
-    await toggleNightAppearance(page)
     await page.screenshot({ path: info.outputPath(`report-${role}-${locale}-dark.png`), fullPage: true, animations: 'disabled' })
+    await toggleNightAppearance(page)
+    await page.screenshot({ path: info.outputPath(`report-${role}-${locale}-light.png`), fullPage: true, animations: 'disabled' })
     if (role === 'Lead') {
       f.state.expired = true
       await page.getByRole('button', { name: tr(locale, 'Refresh reports'), exact: true }).click()
@@ -68,9 +68,9 @@ for (const locale of ['en', 'ru'] as const) test(`personal report preserves decr
   await report.getByRole('button', { name: tr(locale, 'Copy bullet'), exact: true }).click()
   expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe(summary)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  await page.screenshot({ path: info.outputPath(`personal-report-${locale}-light.png`), fullPage: true, animations: 'disabled' })
-  await toggleNightAppearance(page)
   await page.screenshot({ path: info.outputPath(`personal-report-${locale}-dark.png`), fullPage: true, animations: 'disabled' })
+  await toggleNightAppearance(page)
+  await page.screenshot({ path: info.outputPath(`personal-report-${locale}-light.png`), fullPage: true, animations: 'disabled' })
   expect(f.errors).toEqual([])
 })
 
@@ -138,9 +138,9 @@ for (const locale of ['en', 'ru'] as const) test(`GitLab report snapshot and acc
   await expect(report).toContainText('Return the original result for a repeated message.')
   await expect(report).toContainText('requirement-version-one')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  await page.screenshot({ path: info.outputPath(`gitlab-report-${locale}-light.png`), fullPage: true, animations: 'disabled' })
-  await toggleNightAppearance(page)
   await page.screenshot({ path: info.outputPath(`gitlab-report-${locale}-dark.png`), fullPage: true, animations: 'disabled' })
+  await toggleNightAppearance(page)
+  await page.screenshot({ path: info.outputPath(`gitlab-report-${locale}-light.png`), fullPage: true, animations: 'disabled' })
   f.state.contextDenied = true
   await page.getByRole('button', { name: tr(locale, 'Refresh reports'), exact: true }).click()
   await expect(page.getByRole('article', { name: tr(locale, 'GitLab context unavailable') })).toBeVisible()

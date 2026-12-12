@@ -1,3 +1,4 @@
+import { LoadingState, Spinner } from '../components/ui/loading'
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AuthGate } from '../auth/AuthGate'
@@ -33,7 +34,7 @@ export function CompanyActivationPage() {
   useLocale()
   const { id = '' } = useParams(), [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('token') ?? '')
   const state = useLoad(() => companySend<Invitation>(`/api/v1/auth/company/invitations/${id}/preview`, { token }), id)
-  return <CompanyFrame><h1>{t('Company invitation')}</h1>{state.error ? <CompanyNotice error={state.error} /> : !state.data ? <p role="status">{t('Loading invitation…')}</p> : <>
+  return <CompanyFrame><h1>{t('Company invitation')}</h1>{state.error ? <CompanyNotice error={state.error} /> : !state.data ? <LoadingState label={t('Loading invitation…')} layout="form" /> : <>
     <p><strong>{state.data.company}</strong></p><p>{state.data.email}</p>
     {state.data.requiresOwnerSignIn ? <><p>{t('Sign in to the invited Personal account to accept or decline. Sending an invitation does not change Personal access.')}</p><AuthGate><AcceptInvitation invitation={state.data} token={token} /></AuthGate></> : <AcceptInvitation invitation={state.data} token={token} />}
   </>}</CompanyFrame>
@@ -54,7 +55,7 @@ function AcceptInvitation({ invitation, token }: { invitation: Invitation; token
     {invitation.requiresOwnerSignIn && <p>{t('Accepting moves the corporate sign-in to Work. Private history stays protected and can be restored with a verified personal email.')}</p>}
     <form className="company-form" onSubmit={e => { e.preventDefault(); void act(String(new FormData(e.currentTarget).get('password') ?? ''), false) }}><fieldset disabled={busy}>
       {!invitation.requiresOwnerSignIn && <><CompanyField label="Choose password" name="password" type="password" maxLength={256} /><p>{t('At least 12 characters, including uppercase, lowercase, a number, and a symbol.')}</p></>}
-      <Button type="submit">{t(busy ? 'Saving…' : invitation.requiresOwnerSignIn ? 'Accept Work invitation' : 'Activate Work account')}</Button>
+      <Button type="submit">{busy && <Spinner data-icon="inline-start" />}{t(invitation.requiresOwnerSignIn ? 'Accept Work invitation' : 'Activate Work account')}</Button>
       {invitation.requiresOwnerSignIn && <Button variant="secondary" type="button" onClick={() => void act('', true)}>{t('Decline invitation')}</Button>}
     </fieldset></form><CompanyNotice error={error} />
   </section>
@@ -84,7 +85,7 @@ export function CompanyInboxPage() {
       <h2 id="invitation-inbox-heading">{t('Invitation inbox')}</h2>
       <p>{t('Company invitations for {email}', { email: account.email })}</p>
       {state.error ? <><p role="alert">{t('Could not load company invitations.')}</p><Button variant="secondary" onClick={state.reload}>{t('Try again')}</Button></>
-        : !state.data ? <p role="status">{t('Loading company invitations:')}</p>
+        : !state.data ? <LoadingState label={t('Loading company invitations:')} layout="form" />
         : state.data.length === 0 && <><p>{t('No pending invitations.')}</p><p>{t('If you expected an invitation, ask the sender to check the email address above.')}</p></>}
       <CompanyNotice error={error} />
     {state.data?.map(i => <section className="company-section" key={i.id}><h2>{i.company}</h2><p>{t(i.state)}</p><Delivery value={i} />{!i.localActivationUrl && <p>{t('Open the invitation link delivered to your email.')}</p>}</section>)}

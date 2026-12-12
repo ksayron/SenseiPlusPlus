@@ -143,7 +143,11 @@ public sealed class PracticeRuntime(SenseiDbContext db, TransactionRunner tx, Ti
         g.MapGet("/scenarios", (string? locale, PracticeCodeExecutor runner) => PracticeCatalogue.All(locale == "ru" ? "ru" : "en").Select(d => new { d.Key, d.SchemaVersion, d.Revision, d.Title, d.Description, d.Layout, d.MaterialKey, codeAvailable = runner.Enabled })).WithName("ListPracticeScenarios");
         g.MapGet("/scenarios/{key}", (string key, string? locale) => { var d = PracticeCatalogue.Get(key, locale == "ru" ? "ru" : "en"); return new { d.Key, d.Title, d.Description, d.Article, d.Sources, d.MaterialKey, definitionHash = d.Hash, editorialState = "Draft" }; }).WithName("GetPracticeScenarioMaterial");
         g.MapPost("/runs", async (HttpContext c, PracticeStart body, PracticeRuntime runtime) => Results.Ok(await runtime.Start(c.OwnerId(), body.Key, body.Locale, body.OperationId, c.RequestAborted))).WithName("StartPracticeScenario");
-        g.MapGet("/runs", async (HttpContext c, SenseiDbContext db) => await db.Set<PracticeRun>().AsNoTracking().Where(x => x.OwnerId == c.OwnerId()).OrderByDescending(x => x.CreatedAt).Take(20).Select(x => new { x.Id, x.ScenarioKey, x.Locale, x.CompletedAt, x.CreatedAt }).ToArrayAsync(c.RequestAborted)).WithName("ListPracticeRuns");
+        g.MapGet("/runs", async (HttpContext c, SenseiDbContext db) => await db.Set<PracticeRun>()
+            .AsNoTracking().Where(x => x.OwnerId == c.OwnerId())
+            .OrderBy(x => x.CompletedAt != null).ThenByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
+            .Take(20).Select(x => new { x.Id, x.ScenarioKey, x.Locale, x.CompletedAt, x.CreatedAt })
+            .ToArrayAsync(c.RequestAborted)).WithName("ListPracticeRuns");
         g.MapGet("/runs/{id:guid}", async (Guid id, HttpContext c, PracticeRuntime runtime) => Results.Ok(View(await runtime.Find(c.OwnerId(), id, c.RequestAborted)))).WithName("GetPracticeRun");
         g.MapPost("/runs/{id:guid}/commands", async (Guid id, HttpContext c, PracticeCommand body, PracticeRuntime runtime) => Results.Ok(await runtime.Command(c.OwnerId(), id, HttpContract.RequireVersion(c.Request), body, c.RequestAborted))).WithName("ApplyPracticeCommand");
         g.MapPost("/runs/{id:guid}/code-tests", async (Guid id, HttpContext c, PracticeRuntime runtime) => { var j = await runtime.Test(c.OwnerId(), id, HttpContract.RequireVersion(c.Request), c.RequestAborted); return Results.Accepted($"/api/v1/practice/code-tests/{j.Id}", new { j.Id, j.State }); }).WithName("RunPracticeCodeTests");

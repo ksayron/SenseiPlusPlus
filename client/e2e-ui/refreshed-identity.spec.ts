@@ -87,6 +87,10 @@ for (const theme of ['coastal', 'coastal-night'] as const) {
     await page.screenshot({ path: info.outputPath('sign-in-' + theme + '.png'), fullPage: true, animations: 'disabled' })
     await page.keyboard.press('Tab')
     await focusVisible(form.getByLabel('Email', { exact: true }))
+    const dark = theme === 'coastal-night'
+    await page.getByRole('button', { name: dark ? 'Light theme' : 'Dark theme' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', dark ? 'coastal' : 'coastal-night')
+    await fits(page)
   })
 
   test('Refreshed identity: Work and Library ' + theme, async ({ page }, info) => {

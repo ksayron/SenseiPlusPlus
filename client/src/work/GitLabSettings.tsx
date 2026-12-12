@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/ui/loading'
 import { useState, type FormEvent } from 'react'
 import { Badge } from '../components/ui/badge'
 import { TaskDialog, feedback, enRu, feedbackError } from './ConsoleFeedbackV2'
@@ -105,7 +106,7 @@ function InstanceSettings({ instance }: { instance: string }) {
     {company.data?.isManager && <Button variant="outline" disabled={busy} onClick={() => { setInstance(crypto.randomUUID()); setPermissions(null); setNotice(''); setError('') }}>{t('Add GitLab server')}</Button>}
     </div>
     {connection.error ? <><p role="alert">{t('Could not load the GitLab connection.')}</p><Button onClick={connection.reload}>{t('Try again')}</Button></> : !connection.data ?
-      <p>{t('Loading GitLab connection…')}</p> : <>
+      <LoadingState label={t('Loading GitLab connection…')} layout="form" /> : <>
         <div className="v2-connection-row"><div className="v2-org-state"><Badge variant={connection.data.state === 'Connected' ? 'secondary' : 'outline'}>{rejected ? enRu('GitLab identity rejected. Contact your company manager.','Привязка GitLab отклонена. Обратитесь к руководителю компании.') : t(states[connection.data.state] ?? states.Disconnected)}</Badge>
         {connection.data.username && <p><a href={`${connection.data.instance ?? "https://gitlab.com"}/${encodeURIComponent(connection.data.username)}`} target="_blank" rel="noreferrer">@{connection.data.username}</a></p>}</div>
         <div className="company-inline">

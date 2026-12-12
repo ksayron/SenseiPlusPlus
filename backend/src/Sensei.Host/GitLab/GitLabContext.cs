@@ -34,15 +34,8 @@ public sealed partial class GitLabService
                 var metadata = project.RootElement;
                 if (metadata.GetProperty("id").GetInt64() != pin.ProviderProjectId || !string.Equals(metadata.GetProperty("path_with_namespace").GetString(), path, StringComparison.Ordinal))
                     return Array.Empty<GitLabIssueChoice>();
-                var scope = mine ? "assigned_to_me" : "all";
-                using var issues = await client.Get($"{prefix}/issues?state=opened&scope={scope}&order_by=updated_at&sort=desc&per_page=25&page={page}", token, ct);
-                return issues.RootElement.EnumerateArray().Take(25).Where(i => i.GetProperty("project_id").GetInt64() == pin.ProviderProjectId &&
-                    i.GetProperty("iid").GetInt64() > 0 && i.GetProperty("state").GetString()=="opened").Select(i =>
-                {
-                    var iid = i.GetProperty("iid").GetInt64();
-                    var title = i.GetProperty("title").GetString() ?? "";
-                    return new GitLabIssueChoice(iid, title[..Math.Min(title.Length, 400)], client.Instance + "/" + path + "/-/issues/" + iid, pin.InstanceId);
-                }).ToArray();
+                var issues = await ReadOpenIssues(client, token, path, pin.ProviderProjectId, mine, page, ct);
+                return issues.Select(i => new GitLabIssueChoice(i.Iid, i.Title, i.Url, pin.InstanceId)).ToArray();
             }, ct);
         }
         catch (GitLabRemoteException e)

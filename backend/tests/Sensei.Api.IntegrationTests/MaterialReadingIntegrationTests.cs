@@ -105,12 +105,27 @@ public sealed class MaterialReadingIntegrationTests(PostgreSqlFixture fixture)
         using var editor = Client(factory, data.Owner);
         await Body(await editor.PutAsJsonAsync($"/api/v1/learning/reading-materials/{data.Article.Id}/concepts", new { conceptIds = new[] { data.First.Id, data.Second.Id } }));
         await Body(await editor.PutAsJsonAsync($"/api/v1/learning/reading-materials/{data.Article.Id}/state", new ReadingChange("bookmark", 0, true)));
-        var en = (await Body(await editor.GetAsync($"/api/v1/learning/reading-materials/{data.Article.Id}"))).GetProperty("material");
+        var enDetail = await Body(await editor.GetAsync($"/api/v1/learning/reading-materials/{data.Article.Id}"));
+        var en = enDetail.GetProperty("material");
         var ruDetail = await Body(await editor.GetAsync($"/api/v1/learning/reading-materials/{russian.Id}"));
         var ru = ruDetail.GetProperty("material");
         Assert.Equal(en.GetProperty("materialId").GetGuid(), ru.GetProperty("materialId").GetGuid());
         Assert.Equal(en.GetProperty("translationGroup").GetString(), ru.GetProperty("translationGroup").GetString());
         Assert.Equal(2, ru.GetProperty("concepts").GetArrayLength());
+        var catalogue = (await Body(await editor.GetAsync("/api/v1/learning/reading-catalogue"))).GetProperty("materials");
+        var list = await Body(await editor.GetAsync($"/api/v1/learning/reading-materials/?conceptId={data.First.Id}"));
+        foreach (var (detail, id, count) in new[] { (enDetail, data.Article.Id, 3), (ruDetail, russian.Id, 1) })
+        {
+            Assert.Equal(count, detail.GetProperty("blocks").GetArrayLength());
+            Assert.Equal(count, detail.GetProperty("material").GetProperty("blockCount").GetInt32());
+            foreach (var cards in new[] { catalogue, list })
+            {
+                var card = cards.EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == id);
+                Assert.Equal(count, card.GetProperty("blockCount").GetInt32());
+                Assert.False(card.TryGetProperty("blocks", out _));
+                Assert.DoesNotContain("await SaveAsync(token);", card.GetRawText());
+            }
+        }
         Assert.False(ru.GetProperty("reading").GetProperty("isBookmarked").GetBoolean());
         Assert.Equal("Русский перевод", ruDetail.GetProperty("blocks")[0].GetProperty("text").GetString());
     }

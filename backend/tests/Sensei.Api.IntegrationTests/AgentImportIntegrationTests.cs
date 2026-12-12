@@ -103,6 +103,7 @@ public sealed class AgentImportIntegrationTests(PostgreSqlFixture fixture)
         using var browser = Client(f); using var cli = Client(f, false); var owner = await Register(browser);
         var created = await ContentTestFixtures.Topic(f, new { key = $"stack-{Guid.NewGuid():N}", name = "Stack fixture", description = "Work provenance", locale = "en", difficulty = "Beginner" });
         var concept = created.GetProperty("id").GetGuid();
+        var secondary = (await ContentTestFixtures.Topic(f, new { key = $"secondary-{Guid.NewGuid():N}", name = "Secondary topic", description = "Repeated across questions", locale = "en", difficulty = "Beginner" })).GetProperty("id").GetGuid();
         var p = new CodeQuizImport(Guid.NewGuid(), 1, new string('b', 64), "Unscorable work check", "fixture/model:free",
             Enumerable.Range(1, 3).Select(i => new CodeQuizQuestion(i.ToString(), concept, "Explain the change", "import { useState } from 'react';", "Explain the invariant", "Not enough context", null, "Insufficient context")).ToArray(), false, false, DateTimeOffset.UtcNow);
         var tokens = await Authorize(browser, cli); cli.DefaultRequestHeaders.Authorization = new("Bearer", tokens.GetProperty("access_token").GetString());
@@ -117,7 +118,8 @@ public sealed class AgentImportIntegrationTests(PostgreSqlFixture fixture)
             var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
             for (var i = 0; i < 31; i++)
             {
-                var record = p with { Id = Guid.NewGuid(), StageFingerprint = i.ToString("x64") };
+                var record = p with { Id = Guid.NewGuid(), StageFingerprint = i.ToString("x64"),
+                    Questions = p.Questions.Select(q => q with { AdditionalConceptIds = [secondary] }).ToArray() };
                 db.Add(new CodeQuizAssessment { Id = record.Id, OwnerId = owner, StageFingerprint = record.StageFingerprint,
                     Title = "Newer check", Model = record.Model, PayloadJson = JsonSerializer.Serialize(record, CodeQuizContract.Json),
                     Digest = CodeQuizContract.Digest(record), ReceivedAt = DateTimeOffset.UtcNow.AddSeconds(i + 1) });
@@ -125,9 +127,17 @@ public sealed class AgentImportIntegrationTests(PostgreSqlFixture fixture)
             await db.SaveChangesAsync();
         }
         var recent = await browser.GetFromJsonAsync<JsonElement>("/api/v1/learning/code-checks");
+        Assert.Equal(30, recent.GetProperty("checks").GetArrayLength());
+        static int CheckCount(JsonElement page, Guid id) => page.GetProperty("concepts").EnumerateArray()
+            .Single(x => x.GetProperty("conceptId").GetGuid() == id).GetProperty("codeChecks").GetInt32();
+        Assert.Equal(30, CheckCount(recent, concept));
+        Assert.Equal(30, CheckCount(recent, secondary));
         Assert.DoesNotContain(recent.GetProperty("checks").EnumerateArray(), x => x.GetProperty("id").GetGuid() == p.Id);
         var selected = await browser.GetFromJsonAsync<JsonElement>($"/api/v1/learning/code-checks?check={p.Id}");
-        Assert.Contains(selected.GetProperty("checks").EnumerateArray(), x => x.GetProperty("id").GetGuid() == p.Id);
+        Assert.Equal(31, selected.GetProperty("checks").GetArrayLength());
+        Assert.Equal(p.Id, selected.GetProperty("checks")[0].GetProperty("id").GetGuid());
+        Assert.Equal(31, CheckCount(selected, concept));
+        Assert.Equal(30, CheckCount(selected, secondary));
         using var other = Client(f); await Register(other);
         Assert.Empty((await other.GetFromJsonAsync<JsonElement>($"/api/v1/learning/code-checks?check={p.Id}")).GetProperty("checks").EnumerateArray());
         Assert.Equal(HttpStatusCode.Unauthorized, (await cli.PutAsJsonAsync("/api/v1/profile", new { displayName = "Other", avatar = "mentor", specialization = "backend", version = 1 })).StatusCode);

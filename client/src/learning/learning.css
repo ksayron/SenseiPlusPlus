@@ -22,9 +22,9 @@
 .learning input:not([type=checkbox]):not([type=radio]), .learning select, .learning textarea { display: block; width: 100%; min-height: var(--control-height); padding: 10px 12px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--card); color: var(--foreground); margin-top: 8px; }
 .learning textarea { min-height: 120px; resize: vertical; line-height: 1.75; }
 .learning input[type=checkbox], .learning input[type=radio] { accent-color: var(--primary); width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
-.learning button:not(.primary-button):not(.ink-button):not([data-slot=tabs-trigger]) { min-height: var(--control-height); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--secondary); color: var(--secondary-foreground); padding: 8px 16px; }
-.learning button:hover:not(:disabled):not(.primary-button):not(.ink-button) { background: var(--accent); color: var(--accent-foreground); }
-.learning button + button { margin-left: 8px; }
+.learning button:not(:where(.reading-code *)):not(.primary-button):not(.ink-button):not([data-slot=tabs-trigger]) { min-height: var(--control-height); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--secondary); color: var(--secondary-foreground); padding: 8px 16px; }
+.learning button:not(:where(.reading-code *)):hover:not(:disabled):not(.primary-button):not(.ink-button) { background: var(--accent); color: var(--accent-foreground); }
+.learning button:not(:where(.reading-code *)) + button { margin-left: 8px; }
 .learning .learning-actions button + button, .learning-tabs button + button { margin-left: 0; }
 .learning fieldset { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-control); padding: 20px; margin: 24px 0; }
 .learning legend { font-size: .875rem; font-weight: 600; padding: 0 8px; }
@@ -36,7 +36,7 @@
 .ordering-list li { padding: 8px 0; }
 .ordering-list li span { display: inline-block; width: calc(100% - 112px); vertical-align: middle; }
 .ordering-list button { min-width: 44px; margin-left: 4px; }
-.learning pre { max-width: 100%; overflow-x: auto; border-radius: var(--radius-control); background: var(--code-surface); color: var(--code-foreground); padding: 20px; font: .8125rem/1.7 var(--font-code); white-space: pre; }
+.learning pre:not(:where([data-slot=code-block-content])) { max-width: 100%; overflow-x: auto; border-radius: var(--radius-control); background: var(--code-surface); color: var(--code-foreground); padding: 20px; font: .8125rem/1.7 var(--font-code); white-space: pre; }
 .optional-assessment { min-width: 0; margin-top: 12px; }
 .optional-assessment .learning-card { background: var(--card); }
 .optional-assessment .learning-card:hover { background: var(--card); border-color: var(--border); }
@@ -66,14 +66,12 @@
 .reading-links h2 { font-size: 1.125rem; }
 .reading-links li { margin-block: .6rem; }
 .reading-topic p, .reading-list p, .reading-topic a { overflow-wrap: anywhere; }
-.learning pre { max-width: 100%; min-width: 0; overflow-x: auto; white-space: pre; box-sizing: border-box; }
-.learning pre:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
-.reading-code-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin-top: .5rem; }
-.reading-code-actions [role=status] { font-size: .875rem; }
+.learning pre:not(:where([data-slot=code-block-content])) { max-width: 100%; min-width: 0; overflow-x: auto; white-space: pre; box-sizing: border-box; }
+.learning pre:not(:where([data-slot=code-block-content])):focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
 .learning-tabs { flex-wrap: wrap; height: auto; }
 .material-blocks img { max-width: 100%; height: auto; }
 .material-blocks p { white-space: pre-wrap; max-width: 75ch; }
-.material-blocks code { font-family: var(--font-code); }
+.material-blocks code:not(:where([data-slot=code-block-code])) { font-family: var(--font-code); }
 .learning-error { border-left: 3px solid var(--error-foreground); border-radius: var(--radius-control); background: var(--error-surface); color: var(--error-foreground); padding: 16px 20px; }
 .learning-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; border-bottom: 1px solid var(--border); padding: 16px 0; }
 .learning-tabs { width: 100%; justify-content: flex-start; gap: 8px; padding: 0 0 8px; border-bottom: 1px solid var(--border); }

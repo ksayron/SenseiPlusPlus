@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react'
+import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getOwnerId } from '../api'
 import { t, useLocale } from '../i18n'
@@ -8,6 +8,7 @@ import type { ReadingCard } from './materials'
 import { materialHierarchy, materialLibraryUrl } from './materialHierarchy'
 import { conceptName } from './readingLabels'
 import { useLoad } from './useLoad'
+import { courseUrl } from './readingCourses'
 
 export function LibraryBreadcrumbs({ path, query, reader = false }: { path: Topic[]; query: URLSearchParams; reader?: boolean }) {
   useLocale()
@@ -21,8 +22,18 @@ export function LibraryBreadcrumbs({ path, query, reader = false }: { path: Topi
   </nav>
 }
 
-export function MaterialBreadcrumbs({ material }: { material: ReadingCard }) {
+export function MaterialBreadcrumbs({ material, subject, chapterName, back }: { material: ReadingCard; back?: string; subject?: string; chapterName?: string }) {
   const [query] = useSearchParams()
+  const course = query.get('course')
+  const chapter = query.get('chapter')
+  if (course && chapter) return <nav className="reading-breadcrumbs" aria-label={t('Material navigation')}>
+    <Link to={back ?? courseUrl(course, chapter, material.id)}><ArrowLeft size={16} />{subject ?? t('Back to course')}</Link>
+    {chapterName && <span><ChevronRight size={14} aria-hidden="true" />{chapterName}</span>}
+  </nav>
+  return <MaterialLibraryTrail query={query} material={material} />
+}
+
+function MaterialLibraryTrail({ query, material }: { query: URLSearchParams; material: ReadingCard }) {
   const catalog = useLoad(catalogueTopics, getOwnerId())
   const tree = materialHierarchy(catalog.data ?? [], [material])
   const requested = query.get('topic')

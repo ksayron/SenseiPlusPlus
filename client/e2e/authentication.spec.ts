@@ -9,7 +9,7 @@ test('register, refresh, sign out and sign in preserve the account and appearanc
   await page.getByLabel('Display name', { exact: true }).fill('Browser learner')
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
-  await page.getByRole('button', { name: 'Night appearance' }).click()
+  await page.getByRole('button', { name: 'Light theme' }).click()
   expect(await page.getByLabel('Email', { exact: true }).inputValue()).toBe(email)
   expect(await page.getByLabel('Password', { exact: true }).inputValue()).toBe(password)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -34,7 +34,7 @@ test('register, refresh, sign out and sign in preserve the account and appearanc
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.locator('.account-menu-trigger')).toHaveAttribute('title', email)
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'coastal-night')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'coastal')
 })
 
 test('localStorage owner tampering cannot choose an account', async ({ page }) => {

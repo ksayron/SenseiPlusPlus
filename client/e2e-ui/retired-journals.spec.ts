@@ -26,8 +26,8 @@ test('journals are absent from the client and old links open the knowledge profi
   await expect(page.locator('a[href^="/reflect"], a[href^="/experience"]')).toHaveCount(0)
   await expect(page.locator('.reflection-panel, .journal-preview, .prompt-card')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  for (const theme of ['light', 'night']) {
-    if (theme === 'night') await toggleNightAppearance(page)
+  for (const theme of ['night', 'light']) {
+    if (theme === 'light') await toggleNightAppearance(page)
     await page.getByRole('heading', { level: 1 }).click()
     await page.evaluate(() => window.scrollTo(0, 0))
     await page.screenshot({ path: fileURLToPath(new URL(`../../.tmp/retired-journals/${info.project.name}-home-${theme}.png`, import.meta.url)), fullPage: true })

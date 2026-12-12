@@ -1,12 +1,12 @@
 import type { ReadingCard } from './materials'
 
-const identity = (material: ReadingCard) => material.materialId ?? material.translationGroup ?? material.id
+export const materialIdentity = (material: ReadingCard) => material.materialId ?? material.translationGroup ?? material.id
 const visited = (material: ReadingCard) => material.reading.lastOpenedAt ? Date.parse(material.reading.lastOpenedAt) : 0
 
 function groups(materials: ReadingCard[]) {
   const result = new Map<string, ReadingCard[]>()
   for (const material of materials) {
-    const key = identity(material)
+    const key = materialIdentity(material)
     const variants = result.get(key) ?? []
     variants.push(material); result.set(key, variants)
   }
@@ -26,8 +26,8 @@ export function readingHomeSections(materials: ReadingCard[], locale: string) {
   const ordered = groups(materials).sort((a, b) => Math.max(...b.map(visited)) - Math.max(...a.map(visited)))
   const started = ordered.map(variants => variants.filter(material => material.reading.lastOpenedAt && !material.reading.isRead))
     .filter(variants => variants.length).slice(0, 3).map(variants => preferred(variants, locale))
-  const used = new Set(started.map(identity))
-  const previous = ordered.filter(variants => !used.has(identity(variants[0])))
+  const used = new Set(started.map(materialIdentity))
+  const previous = ordered.filter(variants => !used.has(materialIdentity(variants[0])))
     .map(variants => variants.filter(material => material.reading.lastOpenedAt)).filter(variants => variants.length).slice(0, 2)
     .map(variants => preferred(variants, locale))
   return { started, previous }

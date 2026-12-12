@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/ui/loading'
 import { t, useLocale, intlLocale, number } from '../i18n'
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -37,7 +38,7 @@ export function CodeChecks({ compact = false }: { compact?: boolean }) {
       {compact ? <Link to="/practice/code-checks">{t("All checks")}</Link> : <Button variant="secondary" onClick={() => setRefresh(v => v + 1)}>{t("Refresh")}</Button>}</div>
     <p>{t("Synced code checks contribute to topic estimates. Review the saved questions, answers and feedback here.")}</p>
     {state.error && <p role="alert" className="learning-error">{t(state.error)}</p>}
-    {!data && !state.error && <p role="status">{t("Loading saved checks…")}</p>}
+    {!data && !state.error && <LoadingState label={t("Loading saved checks…")} layout="cards" />}
     {data && <>
       {data.checks.length === 0 && <p>{t("No code checks yet. In the Sensei++ sidebar in VS Code, choose the staged-code check, answer the questions, then sync your result.")}</p>}
       {(compact ? data.checks.slice(0, 3) : data.checks).map(check => <article className="code-check-entry" key={check.id}>

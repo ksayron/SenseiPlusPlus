@@ -1,3 +1,5 @@
+import { CodeBlock, CodeBlockHeader, CodeBlockTitle, CodeBlockActions, CodeBlockAction, CodeBlockCopyButton, CodeBlockContent, CodeBlockFooter } from "../components/ui/code-block"
+import { WrapText } from "lucide-react"
 import { t, useLocale } from '../i18n'
 import { Button } from "../components/ui/button";
 import { ui } from "./uiMessages";
@@ -6,17 +8,30 @@ import type { Block, Item, Answer } from "./contracts";
 import { safeExternalUrl as safeUrl } from "../lib/safeExternalUrl";
 import { getOwnerId } from '../api';
 import { workspace } from '../offline/store';
-function CodeBlock({ block }: { block: Block }) {
-  useLocale();
-  const [status, setStatus] = useState('');
-  async function copy() {
-    try { await navigator.clipboard.writeText(block.text); setStatus('Code copied'); }
-    catch { setStatus('Could not copy. Select the code and copy it manually.'); }
-  }
-  return <div className="reading-code"><small>{block.language === 'csharp' ? 'C#' : block.language}</small>
-    <pre tabIndex={0} aria-label={t('{v0} code', { v0: block.language === 'csharp' ? 'C#' : block.language ?? 'Source' })}><code>{block.text}</code></pre>
-    <div className="reading-code-actions"><Button variant="secondary" type="button" onClick={() => void copy()}>{ui.copyCode}</Button><span role="status">{t(status)}</span></div>
-  </div>;
+const languages = new Map([
+  ['csharp', 'C#'], ['dotnetcli', '.NET CLI'], ['powershell', 'PowerShell'], ['syntaxsql', 'SQL'],
+  ['sql', 'SQL'], ['yaml', 'YAML'], ['xml', 'XML'], ['json', 'JSON'], ['http', 'HTTP'], ['typescript', 'TypeScript'],
+])
+function LessonCode({ block }: { block: Block }) {
+  useLocale()
+  const [wrap, setWrap] = useState(false)
+  const language = block.language && block.language !== 'none' ? languages.get(block.language) ?? block.language : t('Source')
+  const [copyFailed, setCopyFailed] = useState(false)
+  return <CodeBlock className="reading-code mt-4 mb-5">
+    <CodeBlockHeader>
+      <CodeBlockTitle>{language}</CodeBlockTitle>
+      <CodeBlockActions>
+        <CodeBlockAction label={t('Wrap lines')} aria-pressed={wrap} onClick={() => setWrap(!wrap)}>
+          <WrapText aria-hidden="true" />
+        </CodeBlockAction>
+        <CodeBlockCopyButton value={block.text} onFailureChange={setCopyFailed} />
+      </CodeBlockActions>
+    </CodeBlockHeader>
+    <CodeBlockContent lineNumbers wrap={wrap} aria-label={t('{v0} code', { v0: language })}>{block.text}</CodeBlockContent>
+    {copyFailed && <CodeBlockFooter role="status">
+      {t('Could not copy. Select the code and copy it manually.')}
+    </CodeBlockFooter>}
+  </CodeBlock>
 }
 function ImageBlock({ block }: { block: Block }) {
   useLocale();
@@ -65,7 +80,7 @@ export function MaterialBlocks({ blocks, headingLevel = 3 }: { blocks: Block[]; 
               </ul>
             );
           case "code":
-            return <CodeBlock block={b} key={i} />;
+            return <LessonCode block={b} key={i} />;
           case "image":
             return <ImageBlock key={i} block={b} />;
           case "link":

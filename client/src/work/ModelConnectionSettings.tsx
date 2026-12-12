@@ -1,3 +1,4 @@
+import { LoadingState, Spinner } from '../components/ui/loading'
 import { Badge } from '../components/ui/badge'
 import { TaskDialog, feedback, enRu, feedbackError } from './ConsoleFeedbackV2'
 import { useRef, useState, type FormEvent } from 'react'
@@ -45,7 +46,7 @@ export function ModelConnectionSettings({ company }: { company: string }) {
   }
 
   return <CompanySection title="Company model connection">
-    {state.error ? <><p role="alert">{t('Could not load the model connection.')}</p><Button onClick={state.reload}>{t('Try again')}</Button></> : !state.data ? <p role="status">{t('Loading model connection…')}</p> : <>
+    {state.error ? <><p role="alert">{t('Could not load the model connection.')}</p><Button onClick={state.reload}>{t('Try again')}</Button></> : !state.data ? <LoadingState label={t('Loading model connection…')} layout="form" /> : <>
       <div className="v2-org-state"><Badge variant="outline">{state.data.enabled?enRu('Enabled','Включено'):enRu('Disabled','Выключено')}</Badge><strong>{state.data.model||enRu('No model configured','Модель не настроена')}</strong></div>
       <p className="v2-org-url">{state.data.endpoint}</p><Button variant="outline" onClick={()=>{setError('');setOpen(true)}}>{enRu('Configure model','Настроить модель')}</Button>
       {state.data.hasKey&&!state.data.keyAvailable&&<p role="alert">{t('The stored API key cannot be decrypted. Replace it or contact the installation administrator.')}</p>}
@@ -62,7 +63,7 @@ export function ModelConnectionSettings({ company }: { company: string }) {
           <p>{t('Replacing the stored key does not revoke earlier copies. Revoke or rotate the key at the model provider.')}</p>
           <label className="company-checkbox"><input name="enabled" type="checkbox" defaultChecked={state.data.enabled} /><span>{t('Enable company model connection')}</span></label>
           <p>{t('Disabling stops new credential issuance. Requests already sent to the model may still complete.')}</p>
-          <Button type="submit">{t(busy ? 'Saving model connection…' : 'Save model connection')}</Button>
+          <Button type="submit">{busy && <Spinner data-icon="inline-start" />}{t('Save model connection')}</Button>
         </fieldset>
       </form>
       <p>{t('Reloading settings discards unsaved connection changes.')}</p>

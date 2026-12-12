@@ -1,7 +1,7 @@
 #requires -Version 7.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Backend', 'Client', 'ClientOld', 'Admin', 'Migrate', 'Check', 'DemoProfile')]
+    [ValidateSet('Backend', 'Client', 'ClientOld', 'Public', 'Admin', 'Migrate', 'Check', 'DemoProfile')]
     [string]$Service = 'Backend',
     [string]$EnvFile = (Join-Path $PSScriptRoot '../.env'),
     [switch]$Offline,
@@ -11,6 +11,23 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $senseiRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+if ($Service -eq 'Public') {
+    $pinnedNode = Join-Path $senseiRoot '.tmp/node-v24.21.0-win-x64'
+    if (Test-Path (Join-Path $pinnedNode 'node.exe')) { $env:PATH = $pinnedNode + [IO.Path]::PathSeparator + $env:PATH }
+    Push-Location (Join-Path $senseiRoot 'public')
+    try {
+        if ($Offline) {
+            & "$PSScriptRoot/Invoke-Dev.ps1" { & npm run build }
+            if ($LASTEXITCODE -ne 0) { throw 'Could not build the public site.' }
+            & "$PSScriptRoot/Invoke-Dev.ps1" { & npm run preview }
+        }
+        else { & "$PSScriptRoot/Invoke-Dev.ps1" { & npm run dev } }
+        if ($LASTEXITCODE -ne 0) { throw "Public site exited with code $LASTEXITCODE." }
+    }
+    finally { Pop-Location }
+    return
+}
+
 if (-not (Test-Path -LiteralPath $EnvFile)) {
     throw 'Create the root .env from .env.example before starting the local app.'
 }
@@ -73,17 +90,17 @@ try {
         }
         if (-not $env:ConnectionStrings__Sensei) { $env:ConnectionStrings__Sensei = $senseiConnection.get_ConnectionString() }
         if ($Service -eq 'Migrate') {
-            & dotnet tool run dotnet-ef database update --project backend/src/Sensei.Host --startup-project backend/src/Sensei.Host --configuration Release --no-build
+            & "$PSScriptRoot/Invoke-Dev.ps1" { & dotnet tool run dotnet-ef database update --project backend/src/Sensei.Host --startup-project backend/src/Sensei.Host --configuration Release --no-build }
         }
         elseif ($Service -eq 'DemoProfile') {
             # A separate output keeps the running demo server available while preparing its account.
             $senseiDemoOutput = Join-Path $senseiRoot '.tmp/demo-profile-host'
-            & dotnet build backend/src/Sensei.Host --configuration Release --no-restore --output $senseiDemoOutput --disable-build-servers --maxcpucount:1 --property:UseAppHost=false --property:UseSharedCompilation=false --verbosity quiet
+            & "$PSScriptRoot/Invoke-Dev.ps1" { & dotnet build backend/src/Sensei.Host --configuration Release --no-restore --output $senseiDemoOutput --disable-build-servers --maxcpucount:1 --property:UseAppHost=false --property:UseSharedCompilation=false --verbosity quiet }
             if ($LASTEXITCODE -ne 0) { throw 'Could not build the demo profile command.' }
-            & dotnet (Join-Path $senseiDemoOutput 'Sensei.Host.dll') --contentRoot (Join-Path $senseiRoot 'backend/src/Sensei.Host') --demo-profile=create
+            & "$PSScriptRoot/Invoke-Dev.ps1" { & dotnet (Join-Path $senseiDemoOutput 'Sensei.Host.dll') --contentRoot (Join-Path $senseiRoot 'backend/src/Sensei.Host') --demo-profile=create }
         }
         else {
-            & dotnet run --project backend/src/Sensei.Host --configuration Release --no-launch-profile -- --urls $senseiBackendUrl @BackendArguments
+            & "$PSScriptRoot/Invoke-Dev.ps1" { & dotnet run --project backend/src/Sensei.Host --configuration Release --no-launch-profile -- --urls $senseiBackendUrl @BackendArguments }
         }
     }
     else {
@@ -97,7 +114,7 @@ try {
             if (-not $env:SENSEI_WEB_HTTPS_CERT) { $env:SENSEI_WEB_HTTPS_CERT = Join-Path $senseiCertDir 'localhost.pem' }
             if (-not $env:SENSEI_WEB_HTTPS_KEY) { $env:SENSEI_WEB_HTTPS_KEY = Join-Path $senseiCertDir 'localhost.key' }
             if (-not (Test-Path -LiteralPath $env:SENSEI_WEB_HTTPS_CERT) -or -not (Test-Path -LiteralPath $env:SENSEI_WEB_HTTPS_KEY)) {
-                & dotnet dev-certs https --export-path $env:SENSEI_WEB_HTTPS_CERT --format PEM --no-password
+                & "$PSScriptRoot/Invoke-Dev.ps1" { & dotnet dev-certs https --export-path $env:SENSEI_WEB_HTTPS_CERT --format PEM --no-password }
                 if ($LASTEXITCODE -ne 0) { throw 'Could not export the local HTTPS certificate.' }
             }
         }
@@ -113,11 +130,11 @@ try {
         if ($Service -eq 'Admin') { $env:VITE_LEARNER_URL = $senseiOrigin.AbsoluteUri.TrimEnd('/') }
         Set-Location (Join-Path $senseiRoot $senseiFrontendDirectory)
         if ($Offline) {
-            & npm run build
+            & "$PSScriptRoot/Invoke-Dev.ps1" { & npm run build }
             if ($LASTEXITCODE -ne 0) { throw 'Could not build the offline application.' }
-            & npm run preview -- --host $senseiClientBindHost --port $senseiFrontendPort --strictPort
+            & "$PSScriptRoot/Invoke-Dev.ps1" { & npm run preview -- --host $senseiClientBindHost --port $senseiFrontendPort --strictPort }
         }
-        else { & npm run dev -- --host $senseiClientBindHost --port $senseiFrontendPort --strictPort }
+        else { & "$PSScriptRoot/Invoke-Dev.ps1" { & npm run dev -- --host $senseiClientBindHost --port $senseiFrontendPort --strictPort } }
     }
     if ($LASTEXITCODE -ne 0) { throw "$Service exited with code $LASTEXITCODE." }
 }

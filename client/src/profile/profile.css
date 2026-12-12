@@ -85,11 +85,7 @@
 .profile-avatar-options span { grid-column: 2; }
 .profile-avatar-options input { width: 18px; height: 18px; accent-color: var(--link-color); }
 .profile-name-field, .specialization-select { display: grid; gap: 8px; margin-top: 20px; }
-.profile-name-field input, .specialization-select > input { min-height: 48px; width: 100%; min-width: 0; padding: 10px 12px; border: 2px solid var(--control-border); border-radius: 12px; font: inherit; color: var(--foreground); background: var(--muted); }
-.specialization-select { position: relative; }
-.specialization-select ul { position: absolute; top: 100%; left: 0; right: 0; z-index: 10; max-height: 240px; overflow-y: auto; list-style: none; margin: 4px 0 0; padding: 4px; border: 2px solid var(--control-border); border-radius: 12px; background: var(--card); color: var(--foreground); }
-.specialization-select li { padding: 10px 12px; min-height: 44px; border-radius: 8px; cursor: pointer; }
-.specialization-select li[data-active=true], .specialization-select li[aria-selected=true] { background: var(--accent); color: var(--accent-foreground); }
+.profile-name-field input { min-height: 48px; width: 100%; min-width: 0; padding: 10px 12px; border: 2px solid var(--control-border); border-radius: 12px; font: inherit; color: var(--foreground); background: var(--muted); }
 .profile-editor-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .profile-work-stack { border-bottom: 2px solid var(--border); padding-bottom: 24px; }
 .profile-work-stack ul { padding: 0; margin: 16px 0 0; list-style: none; display: grid; gap: 12px; }

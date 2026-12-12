@@ -167,7 +167,52 @@ public sealed class WorkReportService(SenseiDbContext db, TransactionRunner tx, 
         }
         return new { items, page.NextCursor };
     }, ct);
-    public sealed record MyReportItem(Guid Id, string Title, string Mode, DateTimeOffset SubmittedAt, string ProjectName, string RepositoryName);
+    public sealed record RelatedReport(Guid Id, string Title, string Mode);
+
+    // Inspect a bounded window only on demand. Never expose observer-only or denied summaries,
+    // and never hold the organization lock while checking a snapshot against external providers.
+    public async Task<RelatedReport[]> RecentForIssue(Guid actor, Guid company, Guid project, Guid instance,
+        long repository, long iid, CancellationToken stopped)
+    {
+        if (repository <= 0 || iid <= 0) throw new ArgumentException("invalid_issue_ref");
+        var reference = new ExternalResourceRef("gitlab", instance, repository.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "issue", iid.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stopped);
+        deadline.CancelAfter(TimeSpan.FromSeconds(12));
+        var ct = deadline.Token;
+        try
+        {
+            var role = await Role(actor, company, project, ct);
+            if (role is not (ProjectRole.Lead or ProjectRole.Developer)) throw new ResourceNotFoundException();
+            var allowed = (await organizations.Repositories(actor, company, project, ct)).Select(r => r.Id).ToArray();
+            var candidates = await db.Set<WorkReport>().AsNoTracking().Where(row => row.OrganizationId == company &&
+                row.ProjectId == project && allowed.Contains(row.RepositoryId) && (role == ProjectRole.Lead || row.AuthorId == actor) &&
+                row.ExternalContext != null).OrderByDescending(row => row.SubmittedAt).ThenBy(row => row.Id)
+                .Take(20).Select(row => new WorkReport { OrganizationId = row.OrganizationId, Id = row.Id, RepositoryId = row.RepositoryId,
+                    Title = row.Title, Mode = row.Mode, ExternalContext = row.ExternalContext }).ToArrayAsync(ct);
+            var visible = new List<WorkReport>();
+            foreach (var row in candidates)
+            {
+                ExternalContextSnapshot? source;
+                try { source = Snapshot(row); }
+                catch (Exception e) when (e is System.Security.Cryptography.CryptographicException or JsonException) { continue; }
+                if (source is null || !source.Sources.Any(s => s.Reference == reference)) continue;
+                if ((await context.Check(actor, company, source, ct)).Accessible) visible.Add(row);
+                if (visible.Count == 3) break;
+            }
+            if (visible.Count == 0) return [];
+            if (await Role(actor, company, project, ct) != role) throw new ResourceNotFoundException();
+            var current = (await organizations.Repositories(actor, company, project, ct)).Where(r => r.PermissionExpiresAt > clock.GetUtcNow())
+                .Select(r => r.Id).ToHashSet();
+            return visible.Where(row => current.Contains(row.RepositoryId)).Select(row => new RelatedReport(row.Id, row.Title, row.Mode)).ToArray();
+        }
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested && !stopped.IsCancellationRequested)
+        {
+            throw new ApiContractException("related_reports_unavailable", 503, "Report access could not be checked", "Try again.");
+        }
+    }
+
+    public sealed record MyReportItem(Guid Id, string Title, string Mode, DateTimeOffset SubmittedAt, Guid ProjectId, string ProjectName, string RepositoryName);
 
     public async Task<PageEnvelope<MyReportItem>> Mine(Guid actor, int? limit, string? cursor, CancellationToken stopped)
     {
@@ -216,7 +261,7 @@ public sealed class WorkReportService(SenseiDbContext db, TransactionRunner tx, 
                     return null;
                 if (await ContextAccess(actor, row, ct) != "Allowed" || expires <= clock.GetUtcNow())
                     return null;
-                return new(row.Id, row.Title, row.Mode, row.SubmittedAt, projects[row.ProjectId].Name, repository.Name);
+                return new(row.Id, row.Title, row.Mode, row.SubmittedAt, row.ProjectId, projects[row.ProjectId].Name, repository.Name);
             }
             DateTimeOffset? before = null;
             Guid afterId = default;
@@ -331,6 +376,12 @@ public static class WorkReportEndpoints
             .RequireAuthorization().WithMetadata(new WorkAccountEndpoint());
         group.MapGet("", async (Guid company, Guid project, int? limit, string? cursor, HttpContext c, WorkReportService service, CancellationToken ct) =>
         { c.Response.Headers.CacheControl = "no-store"; return Results.Ok(await service.List(c.OwnerId(), company, project, limit, cursor, ct)); }).WithName("ListWorkReports");
+        group.MapGet("/recent-for-issue", async (Guid company, Guid project, Guid instance, long repository, long iid,
+            HttpContext c, WorkReportService service, CancellationToken ct) =>
+        {
+            c.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(await service.RecentForIssue(c.OwnerId(), company, project, instance, repository, iid, ct));
+        }).RequireRateLimiting("LocalAuthentication").WithName("ListRecentIssueReports").Produces<WorkReportService.RelatedReport[]>();
         group.MapGet("/{id:guid}", async (Guid company, Guid project, Guid id, HttpContext c, WorkReportService service, CancellationToken ct) =>
         { c.Response.Headers.CacheControl = "no-store"; return Results.Ok(await service.Detail(c.OwnerId(), company, project, id, ct)); }).WithName("GetWorkReport");
     }

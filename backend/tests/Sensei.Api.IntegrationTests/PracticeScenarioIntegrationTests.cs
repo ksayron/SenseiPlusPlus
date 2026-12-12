@@ -29,6 +29,31 @@ public sealed class PracticeScenarioIntegrationTests(PostgreSqlFixture fixture)
     private static Task<HttpResponseMessage> Send(HttpClient c,PracticeRunView run,PracticeCommand command,int? version=null)
     {var request=new HttpRequestMessage(HttpMethod.Post,$"/api/v1/practice/runs/{run.Id}/commands"){Content=JsonContent.Create(command)};request.Headers.TryAddWithoutValidation("If-Match",$"\"{HttpContract.VersionToken(version??run.Version)}\"");return c.SendAsync(request);}
     [Fact]
+    public async Task Unfinished_run_survives_twenty_newer_completions()
+    {
+        var owner = await Owner();
+        using var factory = fixture.CreateFactory();
+        using var client = Client(factory, owner);
+        var draft = await Read(await client.PostAsJsonAsync("/api/v1/practice/runs",
+            new PracticeRuntime.PracticeStart(Guid.NewGuid(), "http-retry", "en")));
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+        for (var i = 1; i <= 20; i++)
+        {
+            db.Add(new PracticeRun
+            {
+                OwnerId = owner, ScenarioKey = "http-retry", DefinitionHash = draft.DefinitionHash,
+                CreatedAt = draft.CreatedAt.AddMinutes(i), CompletedAt = draft.CreatedAt.AddMinutes(i + 1)
+            });
+        }
+        await db.SaveChangesAsync();
+        var history = await client.GetFromJsonAsync<System.Text.Json.JsonElement[]>("/api/v1/practice/runs");
+        Assert.NotNull(history);
+        Assert.Equal(20, history.Length);
+        Assert.Equal(draft.Id, history[0].GetProperty("id").GetGuid());
+    }
+
+    [Fact]
     public async Task Transfer_is_the_only_practice_evidence_help_is_weighted_and_experience_is_unchanged()
     {
         var owner=await Owner();using var factory=fixture.CreateFactory();using var c=Client(factory,owner);

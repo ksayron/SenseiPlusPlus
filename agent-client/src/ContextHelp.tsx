@@ -1,12 +1,16 @@
-import {useEffect, useId, useRef, useState} from 'react'
-import type {ReactNode} from 'react'
-export function ContextHelp({label, children}:{label:string; children:ReactNode}){
-  const id=useId(), [open,setOpen]=useState(false), wrapper=useRef<HTMLSpanElement>(null), trigger=useRef<HTMLButtonElement>(null)
-  useEffect(()=>{if(!open)return
-    const outside=(e:PointerEvent)=>{if(!wrapper.current?.contains(e.target as Node)) setOpen(false)}
-    const escape=(e:KeyboardEvent)=>{if(e.key==='Escape' && wrapper.current?.contains(document.activeElement)){e.stopPropagation();setOpen(false);trigger.current?.focus()}}
-    document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape,true)
-    return ()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape,true)}
-  },[open])
-  return <span className="context-help" ref={wrapper} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}><button ref={trigger} type="button" aria-label={label} aria-expanded={open} aria-controls={id} onClick={()=>setOpen(v=>!v)}><span aria-hidden="true">?</span></button><span id={id} hidden={!open} className="context-help-note">{children}</span></span>
+import { Popover } from '@base-ui/react/popover'
+import { CircleHelp } from 'lucide-react'
+import type { ReactNode } from 'react'
+
+export function ContextHelp({ label, children }: { label: string; children: ReactNode }) {
+  return <Popover.Root>
+    <Popover.Trigger type="button" className="context-help-trigger" aria-label={label}>
+      <CircleHelp size={18} aria-hidden />
+    </Popover.Trigger>
+    <Popover.Portal>
+      <Popover.Positioner className="context-help-position" side="bottom" sideOffset={6} collisionPadding={10}>
+        <Popover.Popup className="context-help-popup" aria-label={label}>{children}</Popover.Popup>
+      </Popover.Positioner>
+    </Popover.Portal>
+  </Popover.Root>
 }

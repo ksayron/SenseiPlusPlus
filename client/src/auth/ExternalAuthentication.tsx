@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/ui/loading'
 import { LanguagePicker } from '../i18n/LanguagePicker'
 import { t, useLocale } from '../i18n'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -73,8 +74,8 @@ export function ExternalAuthenticationResult() {
     void finish()
   }, [code])
   return <main className="auth-shell"><div className="page-language"><LanguagePicker /></div><section className="auth-form-panel"><p className="eyebrow">{t("Your account")}</p><ShieldCheck size={28} aria-hidden="true" />
-    <h1>{code || error ? t("Connection needs attention") : t("Opening your workspace…")}</h1>
-    {code || error ? <p role="alert">{t(error || errors[code ?? ''] || t("Could not connect to the provider. Check your connection and retry."))}</p> : <p role="status">{t("Verifying your session.")}</p>}
+    {(code || error) && <h1>{t("Connection needs attention")}</h1>}
+    {code || error ? <p role="alert">{t(error || errors[code ?? ''] || t("Could not connect to the provider. Check your connection and retry."))}</p> : <LoadingState label={t("Verifying your session.")} layout="form" />}
     <div className="agent-actions"><Link className="library-link" to="/">{t("Return to workspace")}</Link><Link className="library-link" to="/connections">{t("Connections")}</Link></div>
   </section></main>
 }

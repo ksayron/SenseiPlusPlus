@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/ui/loading'
 import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ChevronRight, Search } from 'lucide-react'
@@ -40,7 +41,7 @@ export function TopicLibrary() {
       <input type="search" value={search} onChange={e => setQuery(e.target.value ? { search: e.target.value } : {}, { replace: true })} />
     </label>
     {state.error && <p role="alert" className="learning-error">{t(state.error)}</p>}
-    {!state.data && !state.error && <p role="status">{t('Loading topics…')}</p>}
+    {!state.data && !state.error && <LoadingState label={t('Loading topics…')} />}
     <UnderstandingStatus />
     <ReadingList topics={visible} allTopics={topics} />
     {state.data && !visible.length && <p>{normalized ? t('No topics match this search. Try another term.') : t('No published topics are available yet.')}</p>}

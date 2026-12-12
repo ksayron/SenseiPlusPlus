@@ -30,7 +30,7 @@ function SetupStatus({ company, project }: { company: string; project: string })
 export default function ProjectOverviewV2({ company, project }: { company: Company; project: Project }) {
   useLocale()
   const manage = company.isManager || project.role === 'Lead'
-  return <section className="project-v2-overview" aria-labelledby="project-v2-overview-title">
+  return <section className="project-v2-overview spp-enter" aria-labelledby="project-v2-overview-title">
     <header className="project-v2-section-header">
       <h2 id="project-v2-overview-title">{t('Overview')}</h2>
       {project.summary && <p className="company-user-text">{project.summary}</p>}

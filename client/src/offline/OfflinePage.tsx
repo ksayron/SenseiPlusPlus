@@ -1,5 +1,7 @@
+import { ConfirmRemoval } from '../components/ConfirmRemoval'
+import { Spinner } from '../components/ui/loading'
 import { t, useLocale, intlLocale } from '../i18n'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CloudOff, Download, RefreshCw } from 'lucide-react'
 import { ApiError } from '../api'
@@ -27,18 +29,20 @@ export function OfflineStatus() {
   const conflicted = value.operations.some(x => x.receipt?.status === 'conflict' || x.receipt?.status === 'rejected')
   if (online && !pending && !conflicted && !isSynchronizing()) return null
   return <div className="offline-status" role="status">
-    <CloudOff size={18} aria-hidden="true" />
-    <span>{isSynchronizing() ? t("Syncing…") : conflicted ? t("Sync needs review") : !online ? t("Offline learning") : pending ? t("Changes waiting to sync") : t("Confirmed by server")}{pending ? t(" · {v0} operations saved on this device · progress is provisional", { v0: pending }) : ''}</span>
+    {isSynchronizing() ? <Spinner /> : <CloudOff size={18} aria-hidden="true" />}
+    <span>{isSynchronizing() ? <span className="sr-only">{t("Syncing…")}</span> : conflicted ? t("Sync needs review") : !online ? t("Offline learning") : pending ? t("Changes waiting to sync") : t("Confirmed by server")}{pending ? t(" · {v0} operations saved on this device · progress is provisional", { v0: pending }) : ''}</span>
     <Link to="/settings#accessability">{t("Offline library")}</Link>
   </div>
 }
 export function OfflinePage({ embedded = false }: { embedded?: boolean }) {
   useLocale();
+  const heading = useRef<HTMLHeadingElement>(null)
   const Heading = embedded ? 'h3' : 'h2'
   const ConflictHeading = embedded ? 'h4' : 'h3'
   const account = useAccount(), value = useWorkspace()
-  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [exportedSequence, setExportedSequence] = useState<number | null>(null)
-  const exported = exportedSequence !== null && exportedSequence === value?.sequence
+  const [busy, setBusy] = useState(false), [error, setError] = useState('')
+  const [receipt, setReceipt] = useState<Awaited<ReturnType<typeof exportWorkspace>>>()
+  const exported = !!receipt && receipt.owner === account.id && receipt.deviceId === value?.deviceId && receipt.sequence === value.sequence
   const [storageEstimate, setStorageEstimate] = useState<StorageEstimate>()
   useEffect(() => { void navigator.storage?.estimate?.().then(setStorageEstimate).catch(() => undefined) }, [value?.sequence, value?.activePack])
   const [shellReady, setShellReady] = useState(!!navigator.serviceWorker?.controller)
@@ -60,12 +64,12 @@ export function OfflinePage({ embedded = false }: { embedded?: boolean }) {
   const pending = value?.operations.length ?? 0
   return <div className="offline-library">
     <section className="learning-panel">
-      <Heading>{t("Offline library")}</Heading>
+      <Heading ref={heading} tabIndex={-1}>{t("Offline library")}</Heading>
       <p>{t("Download published materials for this account. Saved learning data remains on this device when the server is unavailable.")}</p>
       <p>{t("Offline storage is optional and belongs to this account. Anyone with access to this browser profile may be able to read it.")}</p>
       {(error || value?.error) && <p role="alert" className="learning-error">{t(error || value?.error)}</p>}
       <div className="learning-actions">
-        <Button className="primary-button" disabled={busy} onClick={() => void perform(() => download(account))}><Download size={16} /> {busy ? t("Working…") : pack ? t("Update downloaded library") : t("Enable and download")}</Button>
+        <Button className="primary-button" disabled={busy} onClick={() => void perform(() => download(account))}>{busy && <Spinner data-icon="inline-start" />}{!busy && <Download size={16} />}{pack ? t("Update downloaded library") : t("Enable and download")}</Button>
         {pack && <Button variant="secondary" disabled={busy || isSynchronizing()} onClick={() => void perform(() => synchronize())}><RefreshCw size={16} /> {t(" Sync now")}</Button>}
         <Button variant="ghost" onClick={() => window.dispatchEvent(new Event('sensei-online-sign-in'))}>{t("Sign in to sync")}</Button>
       </div>
@@ -112,9 +116,17 @@ export function OfflinePage({ embedded = false }: { embedded?: boolean }) {
     {pack && <section className="learning-panel">
       <Heading>{t("Keep a copy of your work")}</Heading>
       <p>{t("The export includes your answers, local changes and synchronization receipts. Store it privately. Removing device data does not delete synchronized server history.")}</p>
-      <Button variant="secondary" disabled={busy} onClick={() => void perform(async () => { setExportedSequence(await exportWorkspace(account.id)) })}>{t("Export device data")}</Button>
+      <Button variant="secondary" disabled={busy} onClick={() => void perform(async () => { setReceipt(await exportWorkspace(account.id)) })}>{t("Export device data")}</Button>
       {exported && <p role="status">{t("Export downloaded. Check that the file is saved before removing device data.")}</p>}
-      {(!pending || exported) && <div className="offline-removal"><Button variant="destructive" disabled={busy} onClick={() => { if (window.confirm('Remove all downloaded learning and local work for this account? Check your export before continuing.')) void perform(() => forget(account.id, exported)) }}>{t("Remove ")}{pending ? t("exported ") : ''}{t("device data")}</Button></div>}
+      {value && value.owner === account.id && (!pending || exported) && <div className="offline-removal">
+        <ConfirmRemoval target={JSON.stringify([account.id, value.deviceId, value.activePack, value.sequence, exported])}
+          disabled={busy || isSynchronizing()} fallback={heading}
+          trigger={t(pending ? 'Remove exported device data' : 'Remove device data')}
+          title={t('Remove this account’s data from this device?')}
+          description={t('Remove all downloaded learning and local work for this account? Check your export before continuing.')}
+          confirm={t('Remove device data')}
+          onConfirm={() => perform(() => forget(account.id, value, exported ? receipt.sequence : null))} />
+      </div>}
     </section>}
   </div>
 }

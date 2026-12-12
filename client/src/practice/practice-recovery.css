@@ -1,0 +1,20 @@
+
+.practice-back, .practice-notice { display: flex; flex-wrap: wrap; gap: .65rem 1rem; align-items: center; min-width: 0; }
+.practice-back a { overflow-wrap: anywhere; }
+.practice-notice { justify-content: space-between; padding: .85rem 1rem; margin-block: 1rem; border: 1px solid var(--border); background: var(--card); border-radius: .65rem; }
+.practice-notice p { margin: 0; }
+.practice-notice button { height: auto; min-height: 38px; white-space: normal; }
+.practice-unavailable { margin-top: auto; font-weight: 600; color: var(--muted-foreground); }
+.scenario-resume { margin-block: 1rem 1.5rem; }
+.scenario-resume a { align-items: center; gap: .75rem; padding-block: .75rem; overflow-wrap: anywhere; }
+.scenario-resume a div { min-width: 0; }
+.scenario-resume a span { max-width: 45%; flex: none; text-align: end; }
+.scenario-resume time { display: block; margin-top: .3rem; color: var(--muted-foreground); font-size: .8rem; }
+.scenario-completion pre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; text-align: start; }
+@media (max-width: 560px) {
+  .scenario-workspace-header:has(.practice-back a + a) { grid-template-columns: minmax(0, 1fr); }
+  .practice-notice button, .practice-back a { min-height: 44px; display: flex; align-items: center; }
+  .practice-notice button { width: 100%; }
+  .scenario-resume a { flex-wrap: wrap; }
+  .scenario-resume a span { max-width: none; }
+}

@@ -104,6 +104,69 @@ public sealed class LocalAgentWebHostTests
     }
 
     [Fact]
+    public async Task Autosaves_keep_recent_results_and_never_replay_retired_ids_even_at_capacity()
+    {
+        using var f = new AgentFixture();
+        var sync = new SyncStore(f.Store, f.StateRoot);
+        var owner = Guid.NewGuid();
+        sync.Connection(new("https://sensei.invalid/", owner, "Fixture", "access", "refresh", DateTimeOffset.UtcNow.AddHours(1), false));
+        var session = Session(f.RepositoryRoot, owner);
+        f.Store.WriteDocument("code-quiz-sessions.protected", new[] { session });
+        var assets = Path.Combine(f.DirectoryRoot, "assets");
+        Directory.CreateDirectory(assets);
+        File.WriteAllText(Path.Combine(assets, "index.html"), "fixture");
+        var submissions = new SubmissionService(sync, new Transport());
+        await using var host = await LocalAgentWebHost.Start(f.Store, submissions, f.RepositoryRoot, assets, operationLimit: 600);
+        using var client = new HttpClient { BaseAddress = new Uri(host.Address) };
+        client.DefaultRequestHeaders.Add("Origin", host.Address);
+        var auth = await client.PostAsJsonAsync("/api/v1/bootstrap", new { code = host.LaunchCode });
+        client.DefaultRequestHeaders.Add("X-Sensei-Session", (await auth.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString());
+
+        var ids = Enumerable.Range(1, 601).Select(_ => Guid.NewGuid()).ToArray();
+        Task<HttpResponseMessage> Save(int revision, string? text = null) => client.PostAsJsonAsync("/api/v1/operations", new
+        {
+            id = ids[revision - 1], method = "quiz.answers",
+            @params = new { id = session.Id, revision, answers = session.Questions.ToDictionary(q => q.Id, _ => text ?? $"Draft {revision}"), assisted = false }
+        });
+        for (var revision = 1; revision <= 600; revision++)
+        {
+            using var response = await Save(revision);
+            Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+            var view = await Wait(client, ids[revision - 1]);
+            Assert.Equal("completed", view.GetProperty("state").GetString());
+            Assert.Equal(revision + 1, view.GetProperty("result").GetProperty("revision").GetInt32());
+        }
+        var full = await Save(601);
+        Assert.Equal(HttpStatusCode.TooManyRequests, full.StatusCode);
+        Assert.Contains("operation_history_full", await full.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/v1/operations/" + ids[600])).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Save(600)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Save(600, "changed")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/operations/" + ids[584])).StatusCode);
+        foreach (var revision in new[] { 1, 584 })
+        {
+            var url = "/api/v1/operations/" + ids[revision - 1];
+            Assert.Equal(HttpStatusCode.Gone, (await client.GetAsync(url)).StatusCode);
+            Assert.Equal(HttpStatusCode.Gone, (await Save(revision)).StatusCode);
+            Assert.Equal(HttpStatusCode.Gone, (await client.PostAsJsonAsync(url + "/cancel", new { })).StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, (await Save(revision, "changed")).StatusCode);
+        }
+        var saved = new CodeQuizService(f.Store, submissions).Get(session.Id, [f.RepositoryRoot]);
+        Assert.Equal(601, saved.Revision);
+        Assert.All(saved.Questions, q => Assert.Equal("Draft 600", q.Answer));
+        sync.Connection(sync.ReadConnection()! with { OwnerId = Guid.NewGuid() });
+        foreach (var revision in new[] { 1, 600 })
+        {
+            var url = "/api/v1/operations/" + ids[revision - 1];
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(url)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Save(revision)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(url + "/cancel", new { })).StatusCode);
+        }
+        client.DefaultRequestHeaders.Remove("X-Sensei-Session");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Save(1)).StatusCode);
+    }
+
+    [Fact]
     public async Task Browser_cancellation_stops_the_model_operation_without_changing_saved_answers()
     {
         using var f = new AgentFixture(); var sync = new SyncStore(f.Store, f.StateRoot); var owner = Guid.NewGuid();
@@ -119,6 +182,16 @@ public sealed class LocalAgentWebHostTests
         var id = Guid.NewGuid();
         (await client.PostAsJsonAsync("/api/v1/operations", new { id, method = "quiz.test", @params = new { } })).EnsureSuccessStatusCode();
         await model.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        // Retiring newer results must never evict an older in-flight operation.
+        for (var i = 0; i < 20; i++)
+        {
+            var read = Guid.NewGuid();
+            (await client.PostAsJsonAsync("/api/v1/operations", new { id = read, method = "quiz.get", @params = new { id = session.Id } })).EnsureSuccessStatusCode();
+            Assert.Equal("completed", (await Wait(client, read)).GetProperty("state").GetString());
+        }
+        var duplicate = await client.PostAsJsonAsync("/api/v1/operations", new { id, method = "quiz.test", @params = new { } });
+        Assert.Equal(HttpStatusCode.OK, duplicate.StatusCode);
+        Assert.Equal("running", (await duplicate.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("state").GetString());
         (await client.PostAsJsonAsync("/api/v1/operations/" + id + "/cancel", new { })).EnsureSuccessStatusCode();
         Assert.Equal("cancelled", (await Wait(client, id)).GetProperty("state").GetString());
         Assert.Equal(1, quizzes.Get(session.Id, [f.RepositoryRoot]).Revision);

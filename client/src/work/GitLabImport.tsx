@@ -1,3 +1,4 @@
+import { LoadingState } from '../components/ui/loading'
 import { ContextHelp } from '../components/ContextHelp'
 import { TaskDialog, feedback, enRu, feedbackError } from './ConsoleFeedbackV2'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -99,7 +100,7 @@ function ImportPicker({ base, instance, projects, onImported, discoverOnOpen }: 
       onClick={() => { scanAgain(); setError('') }}>
       {t('Discover GitLab repositories')}
     </Button>
-    {scan > 0 && !discovery.data && <p role="status">{t('Loading GitLab connection:')}</p>}
+    {scan > 0 && !discovery.error && !discovery.data && <LoadingState label={t('Loading GitLab connection:')} />}
     {(error || discovery.data?.error) && <p role="alert">{t(error || discovery.data?.error)}</p>}
     {catalog && groups.size === 0 && <p>{t('No active GitLab group repositories found for this account.')}</p>}
     {catalog?.truncated && <p>{t('Showing the first 300 GitLab projects.')}</p>}

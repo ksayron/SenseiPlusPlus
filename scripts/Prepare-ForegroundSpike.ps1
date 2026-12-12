@@ -17,7 +17,7 @@ if ($Action -eq 'Unregister') {
 }
 $projectPath = Join-Path $repoRoot 'agent-spp/tools/Sensei.ForegroundSpike/Sensei.ForegroundSpike.csproj'
 Push-Location (Join-Path $repoRoot 'agent-spp')
-try { dotnet build $projectPath -c Release; if ($LASTEXITCODE) { throw 'Foreground spike build failed.' } }
+try { & "$PSScriptRoot/Invoke-Dev.ps1" { dotnet build $projectPath -c Release }; if ($LASTEXITCODE) { throw 'Foreground spike build failed.' } }
 finally { Pop-Location }
 $extensionPath = Join-Path $spikeRoot 'extension'
 New-Item -ItemType Directory -Path $extensionPath -Force | Out-Null

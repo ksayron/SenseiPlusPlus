@@ -97,7 +97,7 @@ for (const locale of ['en', 'ru'] as const) {
     await expect(page.locator('.main-nav a[href="/practice"], .main-nav a[href="/interviews"], .main-nav a[href="/profile"]')).toHaveCount(0)
     await page.screenshot({ path: testInfo.outputPath(`work-${locale}.png`), fullPage: true })
     await toggleNightAppearance(page)
-    await page.screenshot({ path: testInfo.outputPath(`work-night-${locale}.png`), fullPage: true })
+    await page.screenshot({ path: testInfo.outputPath(`work-light-${locale}.png`), fullPage: true })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.goto('/settings')
     await expect(page.getByRole('heading', { name: locale === 'ru' ? 'Рабочий аккаунт' : 'Work account', exact: true })).toBeVisible()
@@ -107,6 +107,7 @@ for (const locale of ['en', 'ru'] as const) {
     await page.screenshot({ path: testInfo.outputPath(`work-settings-${locale}.png`), fullPage: true })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     expect(fixture.requests).not.toContain('/api/v1/profile')
+    expect(fixture.requests).not.toContain('/api/v1/learning/topics')
     expect(fixture.requests.some(path => /\/(sessions|code-checks|knowledge-changes|sync)(\/|$)/.test(path))).toBe(false)
     expect(fixture.errors).toEqual([])
   })
@@ -170,7 +171,12 @@ for (const locale of ['en', 'ru'] as const) {
     await expect(page).toHaveURL(/\/company\/invitations$/)
     await expect(page.locator('.app-shell')).toBeVisible()
     await expect(page.getByRole('heading', { name: label('Company invitations'), level: 1 })).toBeVisible()
-    await expect(page.getByText(label('Loading company invitations:'), { exact: true })).toBeVisible()
+    const loader = page.locator('[data-slot="loading-state"]').filter({ hasText: label('Loading company invitations:') })
+    await expect(loader).toBeVisible()
+    await expect(loader.locator('[data-slot="skeleton"]')).not.toHaveCount(0)
+    await expect(loader.locator('[data-slot="spinner"]')).toBeVisible()
+    await expect(loader.locator('.sr-only')).toHaveText(label('Loading company invitations:'))
+    await expect(loader.locator('.sr-only')).toHaveCSS('width', '1px')
     finish()
     await expect(page.getByRole('alert').filter({ hasText: label('Could not load company invitations.') })).toBeVisible()
     mode = 'empty'
@@ -214,3 +220,28 @@ for (const manager of [true, false]) {
     expect(f.errors).toEqual([])
   })
 }
+
+test('Personal Home counts every active topic but the library does not repage that list', async ({ page }) => {
+  const fixture = await setup(page, 'en')
+  fixture.control.type = 'Personal'
+  const cursors: (string | null)[] = []
+  await page.route('**/api/v1/learning/topics?*', route => {
+    const cursor = new URL(route.request().url()).searchParams.get('cursor')
+    cursors.push(cursor)
+    const topic = (name: string, isActive: boolean) => ({ concept: { id: name, name, isActive, description: name } })
+    return route.fulfill({ json: cursor === 'next'
+      ? { items: [topic('Cancellation', true), topic('Tasks', true)], nextCursor: null }
+      : { items: [topic('Retired', false)], nextCursor: 'next' } })
+  })
+  await page.goto('/')
+  await expect(page.locator('.professional-focus h2')).toContainText('Cancellation')
+  await expect(page.locator('.professional-metric strong').first()).toHaveText('2')
+  const callsAtHome = cursors.length
+  expect(cursors.slice(-2)).toEqual([null, 'next'])
+  await page.locator('.professional-library-link').click()
+  await expect(page.locator('.material-filters')).toBeVisible()
+  await page.getByRole('searchbox').fill('Cancellation')
+  await expect(page.locator('.material-card')).toHaveCount(1)
+  expect(cursors).toHaveLength(callsAtHome)
+  expect(fixture.errors).toEqual([])
+})

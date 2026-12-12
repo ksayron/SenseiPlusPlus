@@ -109,7 +109,7 @@ for (const locale of ['en', 'ru'] as const) {
     await expect(page.locator('.profile-topic')).toContainText('83')
     const apply = f.calls.find(x => x.path.endsWith('/apply'))!; expect(apply.body).toEqual({ digest: 'fixture-digest', applicationDigest: 'effect-digest' })
     await toggleNightAppearance(page)
-    await page.screenshot({ path: info.outputPath(`knowledge-night-${locale}.png`), fullPage: true })
+    await page.screenshot({ path: info.outputPath(`knowledge-light-${locale}.png`), fullPage: true })
     await page.getByRole('button', { name: tr(locale, 'Delete this assessment'), exact: true }).click()
     await expect(page.locator('.link-confirmation')).toContainText('2')
     await page.getByRole('button', { name: tr(locale, 'Delete assessment'), exact: true }).click()

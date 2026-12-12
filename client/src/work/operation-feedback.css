@@ -1,1 +1,25 @@
-.v2-org-toasts .v2-org-toast[data-tone]{border:1px solid currentColor;border-inline-start-width:4px;border-radius:.5rem;box-shadow:0 4px 16px #0003;align-items:center;gap:.65rem}.v2-org-toasts .v2-org-toast[data-tone=success]{background:#ecfdf3;color:#14532d}.v2-org-toasts .v2-org-toast[data-tone=error]{background:#fff1f2;color:#881337}.v2-org-toasts .v2-org-toast svg{flex:none}.v2-org-toasts .v2-org-toast button{color:inherit}.v2-org-toasts{pointer-events:none}.v2-org-toast{pointer-events:auto}
+.v2-org-toasts { pointer-events: none; }
+.v2-org-toast { pointer-events: auto; }
+.v2-org-toasts .v2-org-toast[data-tone] {
+  border: 1px solid currentColor;
+  border-inline-start-width: 4px;
+  border-radius: var(--radius-panel);
+  box-shadow: 0 4px 16px #0003;
+  align-items: center;
+  gap: .65rem;
+  overflow-wrap: anywhere;
+}
+.v2-org-toasts .v2-org-toast[data-tone=success] {
+  background: var(--success-surface);
+  color: var(--success-foreground);
+}
+.v2-org-toasts .v2-org-toast[data-tone=error] {
+  background: var(--error-surface);
+  color: var(--error-foreground);
+}
+/* Base UI renders the title as an h2; the global heading color must not win. */
+.v2-org-toasts .v2-org-toast h2 { color: inherit; margin: 0; font: inherit; font-weight: 600; }
+.v2-org-toasts .v2-org-toast svg, .v2-org-toasts .v2-org-toast button {
+  flex: none;
+  color: inherit;
+}

@@ -1,3 +1,4 @@
+import { LoadingState, Spinner } from '../components/ui/loading'
 import { feedback, feedbackError } from '../work/ConsoleFeedbackV2'
 import { ContextHelp } from '../components/ContextHelp'
 import { useCallback, useState, type FormEvent } from 'react'
@@ -27,7 +28,7 @@ export function ProjectReviewRules({ base, manage, disabled, onSaved }: { base: 
     <h3>{t('Project review rules')}</h3>
     {!state.data ? <>
       <CompanyNotice error={state.error ? 'Could not load review rules. Refresh to try again.' : undefined} />
-      {state.checking ? <p role="status">{t('Loading review rules…')}</p> : <Button variant="secondary" onClick={state.reload}>{t('Refresh rules')}</Button>}
+      {state.checking ? <LoadingState label={t('Loading review rules…')} layout="form" /> : <Button variant="secondary" onClick={state.reload}>{t('Refresh rules')}</Button>}
     </> : <>
       {manage ? <RulesEditor key={base} resource={state.data.current} disabled={disabled || state.checking} saved={() => { state.reload(); onSaved() }} refresh={state.reload} />
         : <RulesDetails rules={state.data.current.rules} />}
@@ -98,7 +99,7 @@ function RulesEditor({ resource, disabled, saved, refresh }: { resource: Resourc
         <Button type="button" variant="ghost" aria-label={t('Remove reference {number}').replace('{number}', String(index + 1))} onClick={() => setDraft({ ...draft, wikiLinks: draft.wikiLinks.filter((_, i) => i !== index) })}>{t('Remove reference')}</Button>
       </div>)}
       <Button type="button" variant="secondary" disabled={draft.wikiLinks.length >= 20} onClick={() => setDraft({ ...draft, wikiLinks: [...draft.wikiLinks, { title: '', url: '' }] })}>{t('Add wiki reference')}</Button>
-      <Button type="submit">{t(saving ? 'Saving review rules…' : 'Save review rules')}</Button>
+      <Button type="submit">{saving && <Spinner data-icon="inline-start" />}{t('Save review rules')}</Button>
     </fieldset></form>
     <Button variant="secondary" disabled={busy} onClick={download}>{t('Download rules for local demo')}</Button>
     <p>{t('The local demo reads this rules file and saves a local snapshot. It does not run a model review or send code.')}</p>

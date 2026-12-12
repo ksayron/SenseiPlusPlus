@@ -12,6 +12,8 @@ for (const locale of ['en', 'ru']) test(`practice navigation and profile editing
     statistics: { assessedTopics: 0, totalTopics: 0, codeChecks: 1 }, topics: [], recentChanges: [], updatedAt: '2026-12-03T09:00:00Z',
   }
   let failSave = true
+  let finishSave!: () => void
+  const saveGate = new Promise<void>(resolve => { finishSave = resolve })
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.addInitScript(value => localStorage.setItem('sensei:locale:v1', value), locale)
@@ -21,7 +23,7 @@ for (const locale of ['en', 'ru']) test(`practice navigation and profile editing
     if (path === '/api/v1/auth/me') return route.fulfill({ json: { id: 'owner', ...profile.account, uiLocale: locale } })
     if (path === '/api/v1/auth/csrf') return route.fulfill({ json: { token: 'test-csrf' } })
     if (path === '/api/v1/profile' && route.request().method() === 'PUT') {
-      if (failSave) return route.fulfill({ status: 503, json: { detail: 'Unavailable' } })
+      if (failSave) { await saveGate; return route.fulfill({ status: 503, json: { detail: 'Unavailable' } }) }
       const body = route.request().postDataJSON()
       expect(body).toEqual({ displayName: 'Updated developer', avatar: 'mentor', specialization: 'mobile', version: 1 })
       expect(body).not.toHaveProperty('stack')
@@ -57,8 +59,14 @@ for (const locale of ['en', 'ru']) test(`practice navigation and profile editing
   await expect(select).toHaveValue(labels.option)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: `test-results/work-profile/${info.project.name}-${locale}-editor.png`, fullPage: true })
-  await page.getByRole('button', { name: labels.save, exact: true }).click()
+  const save = page.getByRole('button', { name: labels.save, exact: true })
+  await save.click()
+  try {
+    await expect(save).toBeDisabled()
+    await expect(save.locator('[data-slot="spinner"]')).toBeVisible()
+  } finally { finishSave() }
   await expect(page.getByRole('alert')).toBeVisible()
+  await expect(save.locator('[data-slot="spinner"]')).toHaveCount(0)
   await expect(page.getByLabel(labels.name, { exact: true })).toHaveValue('Updated developer')
   failSave = false
   await page.getByRole('button', { name: labels.save, exact: true }).click()
@@ -82,7 +90,7 @@ for (const locale of ['en', 'ru']) test(`practice navigation and profile editing
   await toggleNightAppearance(page)
   await page.goto('/profile')
   await page.getByRole('button', { name: labels.edit, exact: true }).click()
-  await page.screenshot({ path: `test-results/work-profile/${info.project.name}-${locale}-night.png`, fullPage: true })
+  await page.screenshot({ path: `test-results/work-profile/${info.project.name}-${locale}-light.png`, fullPage: true })
   await page.goto('/practice')
   await expect(page.getByRole('heading', { name: locale === 'ru' ? 'Практические задания' : 'Practical exercises', exact: true })).toBeVisible()
   for (const key of ['message-ack', 'di-scope', 'http-retry']) {
