@@ -8,7 +8,7 @@ export interface Feedback { questionId: string; score: number | null; summary: s
 export interface Interview { ownerIsInterviewer?: boolean; id: string; mode: Mode; targetKind: 'Role' | 'Topics' | 'Vacancy'; target: string; level: string; language: 'en' | 'ru'; planVersion: string; status: Status; createdAt: string; version: number; activeQuestionId: string | null; followupRound: boolean; failure: string | null; coverage: string; questions: Question[]; turns: Turn[]; feedback: Feedback[] }
 export interface Summary { id: string; mode: Mode; target: string; language: string; status: Status; createdAt: string; version: number }
 export interface Runtimes { languageModel: boolean; transcription: boolean; speech: boolean; profile: string; detail: string }
-export interface Setup { mode: Mode; targetKind: 'Role' | 'Topics' | 'Vacancy'; target: string; level: string; language: 'en' | 'ru' }
+export interface Setup { mode: Exclude<Mode, 'Text'>; targetKind: 'Role' | 'Topics' | 'Vacancy'; target: string; level: string; language: 'en' | 'ru' }
 const root = '/api/v1/interviews'
 const guestRoot = '/api/v1/interview-guest'
 const version = (n: number) => `"${btoa(`v1:${n}`).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_')}"`

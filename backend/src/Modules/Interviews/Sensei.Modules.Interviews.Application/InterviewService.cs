@@ -19,7 +19,7 @@ public sealed class InterviewService(IInterviewStore store, TimeProvider clock, 
 {
     public async Task<InterviewView> CreateAsync(Guid owner, InterviewSetup setup, CancellationToken ct)
     {
-        if ((await store.ListAsync(owner, ct)).Count(s => s.Status is InterviewStatus.Active or InterviewStatus.Paused or InterviewStatus.ReviewPending) >= 10) throw new InvalidOperationException("Finish or cancel an existing interview first.");
+        if ((await store.ListAsync(owner, ct)).Count(s => s.Mode != InterviewMode.Text && s.Status is (InterviewStatus.Active or InterviewStatus.Paused or InterviewStatus.ReviewPending)) >= 10) throw new InvalidOperationException("Finish or cancel an existing interview first.");
         var ownerIsInterviewer = await access.OwnerIsInterviewerAsync(owner, ct);
         var s = InterviewSession.Create(owner, setup.Mode, setup.TargetKind, setup.Target, setup.Level, setup.Language, clock.GetUtcNow(), ownerIsInterviewer);
         InterviewCatalog.Populate(s);
@@ -54,6 +54,7 @@ public sealed class InterviewService(IInterviewStore store, TimeProvider clock, 
     }
     private async Task<InterviewView> ApplyAsync(InterviewSession s, int version, string action, InterviewAction c, bool guest, CancellationToken ct)
     {
+        if (s.Mode == InterviewMode.Text) throw new InvalidOperationException("Archived answers are read-only.");
         var interviewer = s.IsInterviewer(guest);
         if (s.OwnerIsInterviewer && !guest && action is not ("turn" or "next" or "observation" or "pause" or "resume" or "cancel" or "complete" or "retry" or "assess" or "skip"))
             throw new UnauthorizedAccessException("This action belongs to the candidate.");
@@ -69,11 +70,9 @@ public sealed class InterviewService(IInterviewStore store, TimeProvider clock, 
         s.CheckVersion(version);
         var q = c.QuestionId.HasValue ? s.Questions.SingleOrDefault(q => q.Id == c.QuestionId) ?? throw new ArgumentException("Unknown question.") : null;
         var now = clock.GetUtcNow();
-        if (action is not ("resume" or "cancel" or "help" or "complete" or "submit" or "retry")) s.RequireActive();
+        if (action is not ("resume" or "cancel" or "help" or "complete" or "retry")) s.RequireActive();
         switch (action)
         {
-            case "draft":
-                if (q is null) throw new ArgumentException("Choose a question."); q.Draft(c.Text); s.Touch(); break;
             case "turn":
                 if (q is null || s.ActiveQuestionId != q.Id) throw new InvalidOperationException("This answer belongs to an older question.");
                 work.Cancel(s.Id);
@@ -99,11 +98,10 @@ public sealed class InterviewService(IInterviewStore store, TimeProvider clock, 
             case "observation":
                 if (!interviewer) throw new UnauthorizedAccessException("Human observations belong to the interviewer.");
                 s.Turns.Add(InterviewTurn.Create(s.Id, q?.Id, c.OperationId, InterviewSpeaker.Observation, c.Text.Trim(), now)); s.Touch(); break;
-            case "submit":
             case "complete":
                 work.Cancel(s.Id);
-                if (s.Mode != InterviewMode.Text && c.Text == "skip-unanswered") foreach (var item in s.Questions.Where(q => string.IsNullOrWhiteSpace(q.Answer))) item.Draft(s.Language == "ru" ? "[Пропущено]" : "[Skipped]");
-                s.RequestReview(action == "submit" && s.Mode == InterviewMode.Text); s.CloseGuests(); break;
+                if (c.Text == "skip-unanswered") foreach (var item in s.Questions.Where(q => string.IsNullOrWhiteSpace(q.Answer))) item.Draft(s.Language == "ru" ? "[Пропущено]" : "[Skipped]");
+                s.RequestReview(false); s.CloseGuests(); break;
             case "retry":
                 if (s.Status != InterviewStatus.ReviewFailed) throw new InvalidOperationException("Only a failed review can be retried.");
                 s.RequestReview(s.AllowFollowups); break;

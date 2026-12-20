@@ -29,7 +29,7 @@ internal sealed class InterviewStore(SenseiDbContext db) : IInterviewStore
     public async Task<IReadOnlyList<InterviewSummary>> ListAsync(Guid owner, CancellationToken ct) => await db.Set<InterviewSession>().AsNoTracking().Where(s => s.OwnerId == owner).OrderByDescending(s => s.CreatedAt).Take(100).Select(s => new InterviewSummary(s.Id, s.Mode, s.Target, s.Language, s.Status, s.CreatedAt, s.Version)).ToArrayAsync(ct);
     public async Task AddAsync(InterviewSession session, CancellationToken ct) => await db.Set<InterviewSession>().AddAsync(session, ct);
     public Task DeleteAsync(InterviewSession session, CancellationToken ct) { db.Remove(session); return Task.CompletedTask; }
-    public Task<InterviewSession?> NextWorkAsync(CancellationToken ct) => Sessions.OrderBy(s => s.CreatedAt).FirstOrDefaultAsync(s => s.Status == InterviewStatus.ReviewPending || s.Status == InterviewStatus.Active && s.Questions.Any(q => q.Id == s.ActiveQuestionId && q.AssessmentPending), ct);
+    public Task<InterviewSession?> NextWorkAsync(CancellationToken ct) => Sessions.Where(s => s.Mode != InterviewMode.Text).OrderBy(s => s.CreatedAt).FirstOrDefaultAsync(s => s.Status == InterviewStatus.ReviewPending || s.Status == InterviewStatus.Active && s.Questions.Any(q => q.Id == s.ActiveQuestionId && q.AssessmentPending), ct);
     public Task<bool> IsCurrentAsync(Guid id, int version, CancellationToken ct) => db.Set<InterviewSession>().AsNoTracking().AnyAsync(s => s.Id == id && s.Version == version, ct);
     public Task CommitAsync(CancellationToken ct) => db.CommitAsync(ct);
 }

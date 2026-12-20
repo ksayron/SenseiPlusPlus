@@ -29,12 +29,11 @@ async function fixtures(page: Page, mode: 'Text' | 'Human' | 'Voice' = 'Text', w
       const action = path.split('/').at(-1)!; const body = route.request().postDataJSON() as Record<string, unknown>; requests.push({ action, body }); state.version++
       if (action === 'invite') return route.fulfill({ json: { sessionId: id, invitation: 'b'.repeat(64), expiresAt: '2026-11-28T14:15:00Z' } })
       if (action === 'revoke') { guestEnded = true; return route.fulfill({ status: 204 }) }
-      if (action === 'draft') state.questions[0].answer = String(body.text)
       if (action === 'pause') state.status = 'Paused'
       if (action === 'resume') state.status = 'Active'
       if (action === 'help') { state.questions[0].assisted = true; state.turns.push({ id: crypto.randomUUID(), questionId: qid, speaker: 'Help', text: question.explanation, createdAt: '2026-11-28T14:01:00Z' }) }
       if (action === 'observation') state.turns.push({ id: crypto.randomUUID(), questionId: qid, speaker: 'Observation', text: String(body.text), createdAt: '2026-11-28T14:01:00Z' })
-      if (action === 'submit' || action === 'complete' || action === 'retry') { state.status = 'Completed'; state.feedback = [{ questionId: qid, score: 2, summary: 'Explained non-blocking I/O; explain cooperative cancellation next.', evidence: state.questions[0].answer, nextStep: 'Practise passing CancellationToken through the call chain.', followup: '', model: 'browser-fixture' }] }
+      if (action === 'complete' || action === 'retry') { state.status = 'Completed'; state.feedback = [{ questionId: qid, score: 2, summary: 'Explained non-blocking I/O; explain cooperative cancellation next.', evidence: state.questions[0].answer, nextStep: 'Practise passing CancellationToken through the call chain.', followup: '', model: 'browser-fixture' }] }
       if (action === 'cancel') { state.status = 'Cancelled'; guestEnded = true }
       return route.fulfill({ json: view(guest) })
     }
@@ -120,7 +119,7 @@ test('developer-only Work account has no Interviews tab or direct interview scre
 })
 
 test('setup preserves all entry points, formats and independent interview language', async ({ page }, info) => {
-  const fixture = await fixtures(page)
+  const fixture = await fixtures(page, 'Human')
   await page.goto('/interviews')
   await page.getByRole('button', { name: 'Prepare an interview', exact: true }).click()
   await page.getByLabel('Interview language', { exact: true }).selectOption('ru')
@@ -135,26 +134,13 @@ test('setup preserves all entry points, formats and independent interview langua
   expect(fixture.requests.find(r => r.action === 'create')?.body).toMatchObject({ mode: 'Human', targetKind: 'Vacancy', language: 'ru' })
 })
 
-test('written answers, requested help, pause and private saved review are usable', async ({ page }, info) => {
-  const { requests } = await fixtures(page)
-  await page.goto(`/interviews/${id}`)
-  await page.getByLabel('Your answer', { exact: true }).fill('Await waits for I/O without blocking. CancellationToken is cooperative.')
-  await page.getByRole('button', { name: 'Save draft', exact: true }).click()
-  await page.getByRole('button', { name: 'Request a hint', exact: true }).click()
-  await expect(page.getByText('Help requested; this is marked in your review.')).toBeVisible()
-  await page.getByRole('button', { name: 'Request a pause', exact: true }).click()
-  await expect(page.getByLabel('Your answer', { exact: true })).toBeDisabled()
-  await page.getByRole('button', { name: 'Resume', exact: true }).click()
-  await expect(page.getByText(question.rubric, { exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Submit answers', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Your review', exact: true })).toBeVisible()
-  await expect(page.getByText('Practice feedback only. Your knowledge scores have not changed.')).toBeVisible()
-  await page.getByText('Assessment criteria', { exact: true }).click()
-  await expect(page.getByText(question.rubric, { exact: true })).toBeVisible()
-  await page.evaluate(() => window.scrollTo(0, 0))
-  await page.screenshot({ animations: 'disabled', path: `test-results/interviews/${info.project.name}-review.png`, fullPage: true })
-  expect(requests.some(r => r.action === 'draft' && r.body.text === 'Await waits for I/O without blocking. CancellationToken is cooperative.')).toBe(true)
-  expect(await page.evaluate(() => { const width = document.documentElement.clientWidth; return document.documentElement.scrollWidth <= width && [...document.querySelectorAll('.interview-actions button')].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= width + 1 }) })).toBe(true)
+test('saved written answers are read only', async ({ page }) => {
+  const { state, requests } = await fixtures(page, 'Text')
+  state.questions[0].answer = 'Archived answer'
+  await page.goto('/interviews/' + id)
+  await expect(page.getByText('Archived answer', { exact:true })).toBeVisible()
+  await expect(page.locator('textarea, .interview-question button')).toHaveCount(0)
+  expect(requests.some(r => r.action === 'draft')).toBe(false)
 })
 
 test('guest joins without authentication, receives guidance and loses saved access', async ({ page }, info) => {

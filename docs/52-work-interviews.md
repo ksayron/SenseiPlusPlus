@@ -19,7 +19,7 @@ Shared interview components map owner and guest capabilities to participant role
 
 Every owner request checks current authority. Guest access and room signaling also validate the creating account's current eligibility. Losing the eligible Work role or account access ends permission to use the interview; room authorization checks close invalid participant connections. Other observers, leads, managers, and linked Personal accounts do not inherit access to saved interviews.
 
-Personal interview setup, video invitations, written and AI voice modes, saved history, and learning recommendations retain their existing behavior. Work does not import Personal activity or expose Personal learning recommendations. Models, question selection, inference adapters, speech processing, and the assessment processor remain unchanged.
+Personal supports AI voice interviews and video invitations. Existing written answers remain available in the Personal archive. Work does not import Personal activity or expose Personal learning recommendations. Models, question selection, inference adapters, speech processing, and the assessment processor remain unchanged.
 
 ## Connection scope
 

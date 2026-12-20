@@ -33,7 +33,7 @@ public sealed class InterviewSession
 
     public static InterviewSession Create(Guid ownerId, InterviewMode mode, InterviewTarget kind, string target, string level, string language, DateTimeOffset now, bool ownerIsInterviewer = false)
     {
-        if (ownerId == Guid.Empty || !Enum.IsDefined(mode) || !Enum.IsDefined(kind)) throw new ArgumentException("Invalid interview owner or mode.");
+        if (ownerId == Guid.Empty || mode is not (InterviewMode.Voice or InterviewMode.Human) || !Enum.IsDefined(kind)) throw new ArgumentException("Invalid interview owner or mode.");
         if (language is not ("en" or "ru")) throw new ArgumentException("Choose English or Russian.");
         if (string.IsNullOrWhiteSpace(target) || target.Length > 12000) throw new ArgumentException("An interview target of at most 12000 characters is required.");
         if (level is not ("junior" or "middle" or "senior")) throw new ArgumentException("Choose an experience level.");

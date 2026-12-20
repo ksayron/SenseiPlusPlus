@@ -9,7 +9,7 @@ namespace Sensei.UnitTests;
 public sealed class InterviewTests
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-11-28T12:00:00Z");
-    private static InterviewSession Session(InterviewMode mode = InterviewMode.Text, string language = "en", string target = "C# .NET")
+    private static InterviewSession Session(InterviewMode mode = InterviewMode.Human, string language = "en", string target = "C# .NET")
     { var s = InterviewSession.Create(Guid.NewGuid(), mode, InterviewTarget.Role, target, "junior", language, Now); InterviewCatalog.Populate(s); return s; }
     [Theory]
     [InlineData("en", "C# .NET")]
@@ -33,6 +33,7 @@ public sealed class InterviewTests
         Assert.Equal(expected, Assert.Single(s.Turns).Speaker);
     }
 
+    [Fact] public void Archived_mode_cannot_be_created() => Assert.Throws<ArgumentException>(() => Session(InterviewMode.Text));
     [Fact] public void Unsupported_stack_is_rejected_before_start() => Assert.Throws<ArgumentException>(() => Session(target: "Rust embedded development"));
     [Theory][InlineData("de")][InlineData("")]
     public void Unsupported_speech_language_is_not_silently_substituted(string language) => Assert.Throws<ArgumentException>(() => Session(language: language));
@@ -89,7 +90,7 @@ public sealed class InterviewTests
     public async Task Submission_replay_is_idempotent_even_with_old_etag()
     {
         var s = Session(); foreach (var q in s.Questions) q.Draft("Answer."); var service = Service(new Store(s)); var op = new InterviewAction(Guid.NewGuid()); var v = s.Version;
-        await service.CommandAsync(s.OwnerId, s.Id, v, "submit", op, default); await service.CommandAsync(s.OwnerId, s.Id, v, "submit", op, default);
+        await service.CommandAsync(s.OwnerId, s.Id, v, "complete", op, default); await service.CommandAsync(s.OwnerId, s.Id, v, "complete", op, default);
         Assert.Equal(InterviewStatus.ReviewPending, s.Status); Assert.Single(s.Receipts);
     }
     [Fact]

@@ -4,7 +4,7 @@ Work accounts also offer the video interview with reversed participant roles: th
 
 ## Scope and architecture
 
-The web client offers written exams, an AI voice interview, and a video interview with an invited person. Setup accepts a role/stack, selected topics, or a pasted vacancy, plus junior/middle/senior difficulty and English/Russian. The first reviewed question pack covers C#/.NET, async, collections, DI, SQL, HTTP and testing. Unsupported targets fail explicitly. This is a prepared plan with bounded AI clarification, rather than unrestricted question generation.
+The web client offers an AI voice interview and a video interview with an invited person. Setup accepts a role/stack, selected topics, or a pasted vacancy, plus junior/middle/senior difficulty and English/Russian. The first reviewed question pack covers C#/.NET, async, collections, DI, SQL, HTTP and testing. Unsupported targets fail explicitly. This is a prepared plan with bounded AI clarification, rather than unrestricted question generation.
 
 Interview business rules remain inside the modular monolith:
 
@@ -47,7 +47,7 @@ dotnet build backend/src/Sensei.Host -c Release
 ./scripts/Start-InterviewRuntime.ps1 -Stop
 ```
 
-Open the normal web app and choose **Interviews**. Use localhost or the existing trusted local HTTPS configuration for microphone/camera access. The candidate signs in normally; no new demo account or password is embedded in the feature. Expand **Local interview services** to inspect readiness. Start the runtimes before submitting answers for AI assessment. Written drafts remain usable while models are offline.
+Open the normal web app and choose **Interviews**. Use localhost or the existing trusted local HTTPS configuration for microphone/camera access. The candidate signs in normally; no new demo account or password is embedded in the feature. Expand **Local interview services** to inspect readiness. Start the runtimes before submitting answers for AI assessment.
 
 The CPU profile uses Qwen3-4B Q4_K_M, multilingual Whisper base, and Piper lessac/ruslan medium voices. The prospective stronger-PC profile can be prepared separately:
 
@@ -64,7 +64,7 @@ Models and executables live under ignored `.local/interviews/`, alongside manife
 
 ## Conduct an interview
 
-**Written exam:** prepare a session, write answers, save drafts, and explicitly skip questions you cannot answer. Hints and pauses are available on request and appear in the review. Submit all answers for deferred feedback. The first round can add at most three clarification questions, one per original question; completing that follow-up round ends the exam. A failed model request preserves saved answers and exposes a retry action.
+**Archived answers** appear in the owner's history for reading only. The API rejects creation of text interviews. Earlier written sessions are excluded from the active session limit and the assessment queue.
 
 **AI voice:** choose **Start AI call**. The question is synthesized locally, then the microphone listens. A short pause sends a bounded speech segment for transcription and assessment. After assessment, the next prepared question or one clarification is spoken. Use stop/interrupt, pause, hint, skip, or typed answers as needed. The transcript shows what recognition produced; technical terms may be misrecognized, especially mixed Russian/English identifiers. Finish explicitly to save a final review. The microphone stops while an AI answer assessment is pending, on pause, on stop, or when leaving the call.
 
@@ -117,7 +117,7 @@ The report `.local/interviews/probe.json` identifies synthetic/provided speech, 
 
 Before a final demonstration, use representative **human** English/Russian answers and manually check technical terms and assessment judgments. Measure from speech end through browser VAD, transcription, application persistence/polling and the first useful hint / first playable reply. The intended feasibility target is 95% within 8 seconds and at least 90% reviewed technical terms recognized correctly. The present laptop's initial CPU smoke probe completed both languages but exceeded the latency target; the stronger-PC target is not yet verified. Do not present that target as measured performance.
 
-Rehearse: written exam and bounded followups; voice call, interruption and requested help; invited nontechnical friend with private guidance; pause/resume; unavailable model and retry; revoked/expired invitation; candidate-only final review; deletion; both languages. Confirm no recording files are produced and no knowledge scores change. On a constrained laptop, inference and eight parallel browser workers can exhaust memory; run checks with two workers and keep models stopped during builds.
+Rehearse a voice call, interruption and requested help; invited nontechnical friend with private guidance; pause/resume; unavailable model and retry; revoked/expired invitation; candidate-only final review; deletion; both languages. Confirm no recording files are produced and no knowledge scores change. On a constrained laptop, inference and eight parallel browser workers can exhaust memory; run checks with two workers and keep models stopped during builds.
 
 ## Runtime provenance and licenses
 

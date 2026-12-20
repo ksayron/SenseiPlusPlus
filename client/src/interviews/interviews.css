@@ -39,7 +39,7 @@
 .interview-question { padding-block: 1.5rem; border-top: 1px solid var(--border); }
 .interview-question h3 { margin-block: 0 1rem; line-height: 1.5; max-width: 65ch; }
 .interview-question h4 { margin-block: 1rem .4rem; }
-.interview-exam { margin-block: 2rem; }
+
 .interview-warning, .interview-processing, .interview-guidance, .interview-confirm { padding: 1rem 1.25rem; background: var(--muted); border: 1px solid var(--border); border-radius: 12px; margin-block: 1rem; }
 .interview-invitation { margin-block: 1.5rem; }
 .interview-copy { display: flex; gap: .5rem; margin-block: .8rem; }

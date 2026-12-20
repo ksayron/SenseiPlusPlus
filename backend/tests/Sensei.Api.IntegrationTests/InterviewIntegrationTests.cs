@@ -79,7 +79,7 @@ public sealed class InterviewIntegrationTests(PostgreSqlFixture fixture)
         public Task<string> TranscribeAsync(ReadOnlyMemory<byte> wav, string language, CancellationToken ct)
         { LocalInterviewRuntime.ValidateWave(wav.Span); Calls++; return Task.FromResult("Await does not block the thread."); }
     }
-    private static async Task<InterviewView> Create(HttpClient client, InterviewMode mode = InterviewMode.Text, InterviewTarget target = InterviewTarget.Role, string language = "en")
+    private static async Task<InterviewView> Create(HttpClient client, InterviewMode mode = InterviewMode.Human, InterviewTarget target = InterviewTarget.Role, string language = "en")
     {
         using var response = await client.PostAsJsonAsync("/api/v1/interviews", new InterviewSetup(mode, target, "C# .NET SQL backend", "junior", language), Json);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode); return (await response.Content.ReadFromJsonAsync<InterviewView>(Json))!;
@@ -223,13 +223,17 @@ public sealed class InterviewIntegrationTests(PostgreSqlFixture fixture)
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/v1/interviews/{s.Id}")).StatusCode);
     }
     [Fact]
-    public async Task Text_review_replays_and_deletion_cascades_without_knowledge_writes()
+    public async Task Completed_review_replays_and_deletion_cascades_without_knowledge_writes()
     {
         await using var h = new Harness(fixture); using var owner = await h.Owner(); var s = await Create(owner);
-        foreach (var q in s.Questions.ToArray()) s = await Read(await Command(owner, s, "draft", q.Id, "A reviewed answer with an example."));
-        var old = s; var op = Guid.NewGuid(); s = await Read(await Command(owner, s, "submit", operation: op));
+        foreach (var q in s.Questions.ToArray())
+        {
+            if (q.Id != s.ActiveQuestionId) s = await Read(await Command(owner, s, "next", q.Id));
+            s = await Read(await Command(owner, s, "turn", q.Id, "A reviewed answer with an example."));
+        }
+        var old = s; var op = Guid.NewGuid(); s = await Read(await Command(owner, s, "complete", operation: op));
         Assert.Equal(InterviewStatus.ReviewPending, s.Status); Assert.Empty(s.Feedback);
-        Assert.Equal(s.Version, (await Read(await Command(owner, old, "submit", operation: op))).Version);
+        Assert.Equal(s.Version, (await Read(await Command(owner, old, "complete", operation: op))).Version);
         await h.Process(s.Id); s = await Read(await owner.GetAsync($"/api/v1/interviews/{s.Id}"));
         Assert.Equal(InterviewStatus.Completed, s.Status); Assert.Equal(s.Questions.Count, s.Feedback.Count); Assert.All(s.Questions, q => Assert.NotNull(q.Rubric));
         var ownerId = Guid.Parse(owner.DefaultRequestHeaders.GetValues("X-Owner-Id").Single());
@@ -272,7 +276,11 @@ public sealed class InterviewIntegrationTests(PostgreSqlFixture fixture)
     public async Task Missing_model_failure_preserves_answers_and_retry_finishes_review()
     {
         await using var h = new Harness(fixture); using var owner = await h.Owner(); var s = await Create(owner);
-        foreach (var q in s.Questions.ToArray()) s = await Read(await Command(owner, s, "draft", q.Id, "An answer that must survive."));
+        foreach (var q in s.Questions.ToArray())
+        {
+            if (q.Id != s.ActiveQuestionId) s = await Read(await Command(owner, s, "next", q.Id));
+            s = await Read(await Command(owner, s, "turn", q.Id, "An answer that must survive."));
+        }
         s = await Read(await Command(owner, s, "complete")); h.Model.Fail = true; await h.Process(s.Id); s = await Read(await owner.GetAsync($"/api/v1/interviews/{s.Id}"));
         Assert.Equal(InterviewStatus.ReviewFailed, s.Status); Assert.All(s.Questions, q => Assert.Equal("An answer that must survive.", q.Answer));
         s = await Read(await Command(owner, s, "retry")); h.Model.Fail = false; await h.Process(s.Id);
@@ -282,10 +290,10 @@ public sealed class InterviewIntegrationTests(PostgreSqlFixture fixture)
     public async Task Stale_mutation_is_rejected_but_exact_operation_replay_is_safe()
     {
         await using var h = new Harness(fixture); using var owner = await h.Owner(); var s = await Create(owner); var op = Guid.NewGuid();
-        var updated = await Read(await Command(owner, s, "draft", s.Questions[0].Id, "Saved draft", op));
-        Assert.Equal(HttpStatusCode.PreconditionFailed, (await Command(owner, s, "draft", s.Questions[0].Id, "Different draft")).StatusCode);
-        Assert.Equal(updated.Version, (await Read(await Command(owner, s, "draft", s.Questions[0].Id, "Saved draft", op))).Version);
-        Assert.Equal(HttpStatusCode.Conflict, (await Command(owner, updated, "draft", s.Questions[0].Id, "Other content", op)).StatusCode);
+        var updated = await Read(await Command(owner, s, "turn", s.Questions[0].Id, "Saved draft", op));
+        Assert.Equal(HttpStatusCode.PreconditionFailed, (await Command(owner, s, "turn", s.Questions[0].Id, "Different draft")).StatusCode);
+        Assert.Equal(updated.Version, (await Read(await Command(owner, s, "turn", s.Questions[0].Id, "Saved draft", op))).Version);
+        Assert.Equal(HttpStatusCode.Conflict, (await Command(owner, updated, "turn", s.Questions[0].Id, "Other content", op)).StatusCode);
     }
     [Fact]
     public async Task Guest_live_connection_is_closed_on_session_end()
