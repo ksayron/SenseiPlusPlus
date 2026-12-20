@@ -50,6 +50,13 @@ public static class PracticePolicy
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     public static string Hash(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
     public static double Weight(int help) => help switch { 0 => 1, 1 => .5, 2 => .25, _ => throw new ArgumentOutOfRangeException(nameof(help)) };
+    public static PracticeAnswer IncidentStarter(string cause) => new(
+        Edges: ["broker:consumer:deliver", "consumer:database:write", "consumer:broker:ack"],
+        AckAfterWrite: cause == "duplicate", Deduplicate: cause == "early");
+
+    public static bool IncidentPassed(PracticeAnswer answer, string expected) =>
+        answer.Choice == expected && Simulate(answer, "before-write").Safe && Simulate(answer, "after-write").Safe;
+
     public static (bool Safe, string[] Trace) Simulate(PracticeAnswer answer, string failure)
     {
         var edges = answer.Edges ?? [];

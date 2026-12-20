@@ -130,7 +130,7 @@ public static class DemoDeveloperProfile
                         Score = check.Correct / 4d, ReceivedAt = at };
                     db.Add(observation);
                     db.Add(contribution);
-                    await knowledge.RebuildAsync(OwnerId, concept, ct, pendingCode: contribution);
+                    await knowledge.RebuildAsync(OwnerId, concept, ct);
                     var after = db.ChangeTracker.Entries<KnowledgeState>().Single(x => x.Entity.OwnerId == OwnerId && x.Entity.ConceptId == concept).Entity.Estimate;
                     db.Add(new CodeQuizAssessment { Id = payload.Id, OwnerId = OwnerId, StageFingerprint = fingerprint,
                         Title = payload.Title, Model = Model, PayloadJson = JsonSerializer.Serialize(payload, CodeQuizContract.Json),

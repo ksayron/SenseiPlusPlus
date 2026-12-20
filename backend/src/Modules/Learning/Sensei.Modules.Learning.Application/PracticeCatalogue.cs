@@ -50,7 +50,7 @@ public sealed class Processor(IServiceScopeFactory scopes) : IProcessor
     }
 }
 """;
-    public static PracticeDefinition[] All(string locale, int variant = 0) => [Messaging(locale, variant), Dependency(locale, variant), Http(locale, variant)];
+    public static PracticeDefinition[] All(string locale, int variant = 0) => [Messaging(locale, variant), Dependency(locale, variant), Http(locale, variant), TicketRace.Definition(locale), PriceCache.Definition(locale), CheckoutTrace.Definition(locale), ReleaseRace.Definition(locale), RecreateVolume.Definition(locale), RollingUpdate.Definition(locale), EfOrders.Definition(locale), SlotCancellation.Definition(locale), BookEndpoint.Definition(locale), RestoreLedger.Definition(locale), ReleaseIndex.Definition(locale), LayerBuild.Definition(locale), StreamDecoder.Definition(locale), BoundarySuite.Definition(locale), ApiContract.Definition(locale), WorkerQuota.Definition(locale), RosterAccess.Definition(locale), OrderMachine.Definition(locale), LogProjection.Definition(locale), ServiceMatch.Definition(locale), TopicBinding.Definition(locale), OffsetCursor.Definition(locale), MissCoordination.Definition(locale), PageCursor.Definition(locale), TailBudget.Definition(locale), InvoiceRows.Definition(locale), OrderKeys.Definition(locale), AmountConstraint.Definition(locale), RowRevision.Definition(locale), ForeignSwitch.Definition(locale), RevenuePipe.Definition(locale), LocalTransaction.Definition(locale), ScopedImport.Definition(locale), TrackedPreview.Definition(locale), InvoiceRounding.Definition(locale), DrainChannel.Definition(locale), PipelineOrder.Definition(locale), DeadlineChain.Definition(locale), ..ChapterPrograms.All.Select(p => p.Definition(locale))];
     public static PracticeDefinition Get(string key, string locale, int variant = 0) => All(locale, variant).SingleOrDefault(x => x.Key == key) ?? throw new ArgumentException("unknown_scenario");
     private static PracticeDefinition Messaging(string locale, int variant)
     {
@@ -58,7 +58,7 @@ public sealed class Processor(IServiceScopeFactory scopes) : IProcessor
         string L(string a, string b) => ru ? a : b;
         PracticeOption O(string id, string a, string b) => new(id, L(a, b));
         ScenarioStep S(string id, string kind, string phase, string a, string b, string pa, string pb, PracticeOption[] opts, string expected, string ha, string hb, string ra, string rb, string? failure = null) => new(id, kind, phase, L(a,b), L(pa,pb), opts, expected, L(ha,hb), L(ra,rb), failure);
-        return new("message-ack", 2, "ack-2", "messaging-mechanisms-acknowledgements",
+        return new("message-ack", 2, "ack-4", "messaging-mechanisms-acknowledgements",
             L("Подтверждение и повторная доставка", "Acknowledgements and redelivery"),
             L("Соедините компоненты и проверьте обработку сообщения при сбое.", "Connect components and test message processing under failure."), "lesson", MaterialKey,
             Article(ru), ["https://www.rabbitmq.com/docs/confirms", "https://www.rabbitmq.com/docs/reliability"],
@@ -74,11 +74,11 @@ public sealed class Processor(IServiceScopeFactory scopes) : IProcessor
                 "Почему одного переноса ack после записи недостаточно для защиты от двойного списания?", "Why is moving ack after the write insufficient to prevent a double debit?",
                 [O("window", "Запись могла завершиться, а ack — не дойти", "The write may finish while ack never arrives"), O("broker", "Брокер читает БД перед повтором", "The broker reads the database before retrying"), O("never", "После записи повторов нет", "There are no retries after a write")], "window",
                 "Рассмотрите остановку между двумя действиями.", "Consider a stop between the two actions.", "Потерянный ack оставляет неопределённость. Повтор должен узнавать уже применённый эффект по стабильному ID.", "A lost ack leaves uncertainty. A retry must recognize an already applied effect by a stable ID."),
-             S("transfer", "graph", "transfer", L("Новый случай: начисление баллов", "New case: awarding points"), L("Новый случай: начисление баллов", "New case: awarding points"),
-                variant % 2 == 0 ? "Событие award-71 добавляет 20 баллов. БД сохранила результат, соединение оборвалось до ack. Соберите обработку, которая при повторе не добавит ещё 20 баллов." : "Событие refund-92 возвращает 15 единиц. Соединение пропало после фиксации возврата до ack. Настройте безопасную повторную обработку.",
-                variant % 2 == 0 ? "Event award-71 adds 20 points. The database committed, then the connection broke before ack. Configure processing so redelivery does not add another 20 points." : "Event refund-92 refunds 15 units. The connection failed after commit but before ack. Configure safe redelivery.", [], "safe",
-                "Сохранённый ID события должен проверяться в одной транзакции с эффектом.", "Check the saved event ID in the same transaction as the effect.",
-                "Ack после фиксации. ID события и изменение баланса — в одной транзакции; повтор с тем же ID не меняет баланс.", "Ack after commit. Store the event ID and balance change in one transaction; the same ID must not change the balance again.", "after-write")]);
+             new("refund-v1", "lab", "transfer", L("Один возврат, два зачисления", "One refund, two credits"),
+                L("Исправьте обработку повторных доставок.", "Repair redelivery handling."), [], "refund-v1",
+                L("Что переживает перезапуск?", "What survives a restart?"),
+                L("Фиксируйте эффект и стабильный идентификатор вместе либо сделайте получателя идемпотентным. Подтверждайте только после записи.",
+                  "Store the effect and stable ID together or make the receiver idempotent. Acknowledge only after commit."))]);
     }
     private static ContentBlock[] Article(bool ru) => ru ?
     [new("heading", "Подтверждение и повторная доставка"),
@@ -103,25 +103,80 @@ public sealed class Processor(IServiceScopeFactory scopes) : IProcessor
        new("paragraph", "A local database transaction cannot include an external payment by itself. That service must also support idempotent operations, or a separate coordination protocol is needed. The redelivered flag helps diagnosis; it does not replace a stable ID and protection of the operation."),
        new("heading", "Test the model"),
        new("paragraph", "Predict before each experiment. Compare a stop before the write with a stop after the write but before ack. Track what the database stored and what the broker knows. Then transfer the rule to awarding points: one event should produce one effect even when delivered twice.")];
+    public const string StageStarter = """
+using Microsoft.Extensions.DependencyInjection;
+
+public static class Solution
+{
+    public static void Configure(IServiceCollection services)
+    {
+        services.AddScoped<WorkUnit>();
+        services.AddSingleton<IProcessor, Processor>();
+    }
+}
+
+public sealed class Processor(IServiceScopeFactory scopes) : IProcessor
+{
+    public void Run()
+    {
+        using var scope = scopes.CreateScope();
+        var unit = scope.ServiceProvider.GetRequiredService<WorkUnit>();
+        unit.Execute();
+        unit.Execute();
+    }
+}
+""";
+    public const string StageReference = """
+using Microsoft.Extensions.DependencyInjection;
+
+public static class Solution
+{
+    public static void Configure(IServiceCollection services)
+    {
+        services.AddScoped<WorkUnit>();
+        services.AddSingleton<IProcessor, Processor>();
+    }
+}
+
+public sealed class Processor(IServiceScopeFactory scopes) : IProcessor
+{
+    public void Run()
+    {
+        ExecuteStage();
+        ExecuteStage();
+    }
+
+    private void ExecuteStage()
+    {
+        using var scope = scopes.CreateScope();
+        scope.ServiceProvider.GetRequiredService<WorkUnit>().Execute();
+    }
+}
+""";
     private static PracticeDefinition Dependency(string locale, int variant)
     {
         var ru = locale == "ru"; string L(string a,string b) => ru?a:b;
         var hint = L("Создавайте scope внутри Run и освобождайте его после работы. Не сохраняйте WorkUnit между вызовами.", "Create a scope inside Run and dispose it after work. Do not retain WorkUnit between calls.");
-        return new("di-scope",2,"di-2","csharp-30-aspnet-03-02-lifetimes",L("Scoped-зависимость в singleton", "Scoped dependency in a singleton"),L("Найдите захваченную зависимость и исправьте C# с проверкой поведения.","Find the captured dependency and repair C# with behavioral tests."),"lab",null,[],["https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/service-lifetimes"],
+        return new("di-scope",2,"di-3","csharp-30-aspnet-03-02-lifetimes",L("Scoped-зависимость в singleton", "Scoped dependency in a singleton"),L("Найдите захваченную зависимость и исправьте C# с проверкой поведения.","Find the captured dependency and repair C# with behavioral tests."),"lab",null,[],["https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/service-lifetimes"],
             [new("diagnose","choice","learning",L("Найдите причину","Find the cause"),L("Singleton Processor хранит scoped WorkUnit. Что нарушено?","Singleton Processor retains scoped WorkUnit. What is wrong?"),
                 [new("capture",L("Зависимость живёт дольше своего scope","The dependency outlives its scope")),new("slow",L("Scoped всегда работает медленнее","Scoped is always slower")),new("none",L("Нарушений нет","Nothing is wrong"))],"capture",hint,L("Singleton должен получать отдельный scope для каждой операции.","The singleton needs a separate scope for each operation.")),
              new("repair","code","learning",L("Исправьте обработчик","Repair the processor"),L("Сохраните IProcessor как singleton. Каждый Run должен выполнить WorkUnit ровно один раз в новом scope и освободить его до возврата. IProcessor и WorkUnit предоставляет стенд; их менять нельзя. Работают Microsoft.Extensions.DependencyInjection, WorkUnit.Execute().","Keep IProcessor singleton. Each Run must execute WorkUnit exactly once in a new scope and dispose it before returning. The harness supplies IProcessor and WorkUnit; do not redefine them. Microsoft.Extensions.DependencyInjection and WorkUnit.Execute() are available."),[],"pass",hint,ReferenceCode),
-             new("transfer","code","transfer",L("Новый случай: повторный запуск","New case: repeated execution"),L($"Обработчик вызовут {variant%2+4} раз и параллельно. После исключения WorkUnit следующий вызов тоже должен работать. Сохраните singleton и освобождайте scope даже при ошибке.",$"The processor will be called {variant%2+4} times and concurrently. After WorkUnit throws, the next call must still work. Keep the singleton and dispose each scope even on failure."),[],"pass",hint,ReferenceCode)]);
+             new("transfer-isolated-stages","code","transfer",L("Новый случай: двухэтапная обработка","New case: a two-stage processor"),L("Один вызов Run выполняет два последовательных этапа. Сейчас оба используют один WorkUnit. Оставьте IProcessor singleton и WorkUnit scoped. Каждый этап должен вызвать Execute один раз в собственной области. Если первый этап выбросил исключение, не запускайте второй и не подавляйте ошибку. Освободите созданные WorkUnit даже при сбое; параллельные вызовы Run не должны их разделять.","Each Run performs two sequential stages. Both currently reuse the same WorkUnit. Keep IProcessor singleton and WorkUnit scoped. Each stage calls Execute once in a separate scope. If the first stage throws, do not execute the second stage or suppress the exception. Dispose the created WorkUnits even on failure; concurrent Runs must not share them."),[],"pass",L("Что вернёт повторное разрешение scoped-сервиса в той же области?","What does resolving a scoped service twice in the same scope give you?"),StageReference)]);
     }
     private static PracticeDefinition Http(string locale, int variant)
     {
         var ru=locale=="ru"; string L(string a,string b)=>ru?a:b;
         var options=new[]{new PracticeOption("retry",L("Повторить тот же запрос","Retry the same request")),new PracticeOption("status",L("Проверить статус операции","Check operation status")),new PracticeOption("unknown",L("Уточнить контракт API","Clarify the API contract"))};
         ScenarioStep S(string id,string phase,string title,string prompt,string expected,string reference)=>new(id,"choice",phase,title,prompt,options,expected,L("Тайм-аут не сообщает, применил ли сервер операцию. Проверьте семантику и идентификатор операции.","A timeout does not tell you whether the server applied the operation. Check semantics and operation identity."),reference);
-        return new("http-retry",2,"http-2","http-semantics-idempotency",L("Повтор HTTP-запроса после тайм-аута","Retry an HTTP request after timeout"),L("Сопоставьте похожие сбои с разными гарантиями API.","Distinguish similar failures with different API guarantees."),"lab",null,[],["https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2"],
+        return new("http-retry",2,"http-3","http-semantics-idempotency",L("Повтор HTTP-запроса после тайм-аута","Retry an HTTP request after timeout"),L("Сопоставьте похожие сбои с разными гарантиями API.","Distinguish similar failures with different API guarantees."),"lab",null,[],["https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2"],
             [S("put","learning",L("Замена настройки","Replace a setting"),L("PUT /settings/theme задаёт значение dark. Ответ потерян. Контракт гарантирует идемпотентную замену без дополнительных действий. Что допустимо?","PUT /settings/theme sets dark. The response was lost. The contract guarantees idempotent replacement without additional actions. What is allowed?"),"retry",L("Повтор задаёт то же конечное состояние; это не обещает одинаковый ответ или отсутствие записей в журнале.","Repeating requests the same final state; it does not promise identical responses or no log entries.")),
              S("payment","learning",L("Платёж без ключа","Payment without a key"),L("POST /payments мог списать деньги. Ключа идемпотентности нет. Статус доступен по заранее созданному operationId. Что сделать до нового платежа?","POST /payments may have charged money. There is no idempotency key. Status is available by the pre-created operationId. What should happen before another payment?"),"status",L("Узнайте исход существующей операции; новый платёж может повторить списание.","Find the existing operation's outcome; a new payment could charge again.")),
              S("contract","learning",L("Заголовок без гарантий","A header without guarantees"),L("Клиент отправил POST /orders с Idempotency-Key. Про поддержку ключа, срок хранения и область действия сервер ничего не сообщает. Достаточно ли этого для безопасного повтора?","The client sent POST /orders with Idempotency-Key. The server documents no support, retention window or scope for the key. Is that enough for safe retry?"),"unknown",L("Название заголовка не устанавливает поведение сервера. Нужен контракт обработки повторов.","A header name does not establish server behavior. A deduplication contract is needed.")),
-             S("transfer","transfer",L("Новый случай: резервирование","New case: reservation"),variant%2==0 ? L("POST /reservations завершился тайм-аутом. API хранит ответ 24 часа по ключу в пределах аккаунта, отклоняет другой payload с тем же ключом. Прошла минута, аккаунт и payload прежние. Как продолжить?","POST /reservations timed out. The API retains results for 24 hours by account-scoped key and rejects a different payload under that key. One minute passed; account and payload are unchanged. How should you continue?") : L("POST /reservations завершился тайм-аутом. Сервер гарантирует повтор по ключу только 10 минут; прошло 20. Статус доступен по reservationOperationId. Как продолжить?","POST /reservations timed out. The server only guarantees deduplication for 10 minutes; 20 passed. Status is available by reservationOperationId. How should you continue?"), variant%2==0?"retry":"status",variant%2==0?L("Повторите с тем же ключом, аккаунтом и payload в пределах срока гарантии.","Retry with the same key, account and payload within the guaranteed window."):L("Срок защиты истёк. Сначала проверьте существующую операцию.","The protection window expired. Check the existing operation first."))]);
+             new("reservation-policy-v1","http-policy","transfer",L("Одна бронь после тайм-аута","One booking after a timeout"),
+                L("Ответ на POST /reservations потерян. Соберите обработчик, который вернёт подтверждённую бронь ровно один раз. В пределах 10 минут тот же ключ и тело возвращают прежний результат, с 10:00 гарантия исчезает. GET по ID операции доступен всегда. pending завершится при повторном опросе, absent окончательно исключает запись. Не меняйте тело запроса.",
+                  "POST /reservations timed out. Recover exactly one confirmed booking. Replaying the same key and body within 10 minutes returns the original result. At 10:00 that guarantee ends. GET by operation ID remains available. A pending booking settles on the next poll; absent definitively rules out a write. Keep the payload unchanged."),
+                [],"policy-v1",L("Проверьте границу окна и незавершённый запрос.","Check the window boundary and the in-flight request."),
+                L("Пока ключ действует, допустим повтор с тем же ключом или сверка. После истечения сначала уточните статус. Дождитесь решения pending; новую запись создавайте только при подтверждённом отсутствии брони.",
+                  "Within the window, replay the same key or reconcile. After expiry, read status first. Poll pending; only create a new booking after definitive absence."))]);
     }
 }

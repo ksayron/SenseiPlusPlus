@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Sensei.BuildingBlocks.Persistence;
+using Sensei.Modules.Evidence.Domain;
 using Sensei.Modules.Identity.Domain;
 using Sensei.Modules.Learning.Application;
 using Sensei.Modules.Learning.Domain;
@@ -47,6 +48,57 @@ public sealed class MaterialReadingIntegrationTests(PostgreSqlFixture fixture)
         var client = factory.CreateClient(); client.DefaultRequestHeaders.Add("X-Owner-Id", owner.ToString()); client.DefaultRequestHeaders.Add("X-Test-Staff-Role", role); return client;
     }
     private static async Task<JsonElement> Body(HttpResponseMessage response) { response.EnsureSuccessStatusCode(); return await response.Content.ReadFromJsonAsync<JsonElement>(); }
+
+    [Fact]
+    public async Task Compact_profile_matches_full_history_across_retries_ties_and_the_twenty_event_boundary()
+    {
+        var data = await Seed();
+        var other = await Seed();
+        using var factory = fixture.CreateFactory();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+        var evidence = new List<PracticeEvidence>();
+        var start = DateTimeOffset.FromUnixTimeSeconds(1700000000);
+        for (var i = 0; i < 51; i++)
+        {
+            var run = new PracticeRun { OwnerId = i == 50 ? other.Owner : data.Owner,
+                CreatedAt = start.AddSeconds(i / 3), DefinitionJson = """{"title":"Saved title"}""" };
+            var result = new PracticeEvidence { OwnerId = run.OwnerId, RunId = run.Id, ReceivedAt = run.CreatedAt,
+                ConceptId = i == 0 ? data.Second.Id : data.First.Id, Family = $"case-{i % 23}",
+                Weight = i % 2 == 0 ? 1 : .5, Score = i % 3 == 0 ? 0 : 1 };
+            db.AddRange(run, result);
+            if (result.OwnerId == data.Owner) evidence.Add(result);
+        }
+        await db.SaveChangesAsync();
+        using var client = Client(factory, data.Owner);
+        var full = await Body(await client.GetAsync("/api/v1/profile"));
+        var home = await Body(await client.GetAsync("/api/v1/profile?view=dashboard"));
+        var header = await Body(await client.GetAsync("/api/v1/profile?view=header"));
+        Assert.Equal(full.GetProperty("account").GetRawText(), header.GetProperty("account").GetRawText());
+        Assert.Single(header.EnumerateObject());
+        Assert.False(home.TryGetProperty("topics", out _));
+        Assert.Equal(2, home.GetProperty("statistics").GetProperty("assessedTopics").GetInt32());
+        foreach (var field in new[] { "assessedTopics", "codeChecks" })
+            Assert.Equal(full.GetProperty("statistics").GetProperty(field).GetInt32(), home.GetProperty("statistics").GetProperty(field).GetInt32());
+        foreach (var group in evidence.GroupBy(x => x.ConceptId))
+        {
+            var topic = full.GetProperty("topics").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == group.Key);
+            Assert.Equal(PracticeEstimatePolicy.Estimate(group), topic.GetProperty("estimate").GetDouble());
+            Assert.Equal(PracticeEstimatePolicy.Counted(group).Length, topic.GetProperty("learningFamilies").GetInt32());
+        }
+        var changes = home.GetProperty("recentChanges");
+        Assert.Equal(20, changes.GetArrayLength());
+        Assert.Equal(full.GetProperty("recentChanges").GetRawText(), changes.GetRawText());
+        foreach (var change in changes.EnumerateArray())
+        {
+            Assert.Equal("Saved title", change.GetProperty("title").GetString());
+            var result = evidence.Single(x => x.Id == change.GetProperty("id").GetGuid());
+            var history = evidence.Where(x => x.ConceptId == result.ConceptId);
+            var impact = change.GetProperty("impacts")[0];
+            Assert.Equal(PracticeEstimatePolicy.Estimate(history.Where(x => x.ReceivedAt < result.ReceivedAt)), impact.GetProperty("before").GetDouble());
+            Assert.Equal(PracticeEstimatePolicy.Estimate(history.Where(x => x.ReceivedAt <= result.ReceivedAt)), impact.GetProperty("after").GetDouble());
+        }
+    }
 
     [Fact]
     public async Task Reading_state_is_owner_bound_persistent_and_does_not_create_knowledge()

@@ -34,18 +34,16 @@ public sealed class KnowledgeService(IKnowledgeStore store, ITransactionRunner t
             store.Add(observation);
             var contribution = new KnowledgeContribution { ObservationId = observation.Id, OwnerId = result.OwnerId, ConceptId = concept, ResultId = result.ResultId, AttemptId = result.AttemptId, FamilyId = result.FamilyId, SessionId = result.SessionId, Score = result.Score, SelfReview = result.SelfReview, Assisted = result.Assisted, AnswerAware = result.AnswerAware, Admitted = admitted, ReceivedAt = result.ReceivedAt };
             store.Add(contribution);
-            var after = await RebuildAsync(result.OwnerId, concept, ct, contribution);
+            var after = await RebuildAsync(result.OwnerId, concept, ct);
             impacts.Add(new(concept, before, after, result.Score, !result.AnswerAware && (result.Score is not null || admitted), observation.Id));
         }
         if (impacts.Count > 0) store.Add(new KnowledgeChange { Id = result.ResultId, OwnerId = result.OwnerId,
             AttemptId = result.AttemptId, SessionId = result.SessionId, ReceivedAt = result.ReceivedAt,
             ImpactsJson = JsonSerializer.Serialize(impacts, KnowledgeChange.Json) });
     }
-    public async Task<double?> RebuildAsync(Guid owner, Guid concept, CancellationToken ct, KnowledgeContribution? pending = null, CodeQuizConceptContribution? pendingCode = null)
+    public async Task<double?> RebuildAsync(Guid owner, Guid concept, CancellationToken ct)
     {
         await transactions.LockAsync($"knowledge:{owner}:{concept}", ct);
-        var active = await Active(owner, concept, ct);
-        if (pending is not null) active = [.. active, pending];
         var state = (await store.Read<KnowledgeState>(x => x.OwnerId == owner && x.ConceptId == concept, ct)).SingleOrDefault();
         if (state is null) { state = new KnowledgeState { OwnerId = owner, ConceptId = concept }; store.Add(state); }
         // Practice is projected exclusively from transfer cases. Code checks update experience separately.
@@ -59,31 +57,11 @@ public sealed class KnowledgeService(IKnowledgeStore store, ITransactionRunner t
         var results = await store.Read<PracticeEvidence>(x => x.OwnerId == owner && (concept == null || x.ConceptId == concept), ct);
         return results.GroupBy(x => x.ConceptId).Select(group =>
         {
-            var latest = group.GroupBy(x=>x.Family).Select(g=>g.OrderByDescending(x=>x.ReceivedAt).ThenByDescending(x=>x.Id).First()).OrderByDescending(x=>x.ReceivedAt).Take(20).ToArray();
+            var latest = PracticeEstimatePolicy.Counted(group);
             var unassisted = latest.Where(x=>x.Weight==1).ToArray();
-            return new KnowledgeSummary(group.Key, PracticeEstimatePolicy.Estimate(group), latest.Length, latest.Count(x=>x.Weight<1), 0,
+            return new KnowledgeSummary(group.Key, PracticeEstimatePolicy.EstimateCounted(latest), latest.Length, latest.Count(x=>x.Weight<1), 0,
                 unassisted.Length, unassisted.Select(x=>x.RunId).Distinct().Count(), unassisted.Length==0?null:unassisted.Average(x=>x.Score), [], null, []);
         }).ToArray();
-    }
-    private async Task<KnowledgeContribution[]> Active(Guid owner, Guid concept, CancellationToken ct)
-    {
-        var observations = await store.Read<EvidenceObservation>(x => x.OwnerId == owner && x.ConceptId == concept, ct);
-        var ids = observations.Where(x => x.Status == EvidenceStatus.Active).Select(x => x.Id).ToHashSet();
-        return (await store.Read<KnowledgeContribution>(x => x.OwnerId == owner && x.ConceptId == concept, ct)).Where(x => ids.Contains(x.ObservationId)).ToArray();
-    }
-    private async Task<CodeQuizConceptContribution[]> ActiveCode(Guid owner, Guid concept, CancellationToken ct)
-    {
-        var observations = await store.Read<EvidenceObservation>(x => x.OwnerId == owner && x.ConceptId == concept, ct);
-        var ids = observations.Where(x => x.Status == EvidenceStatus.Active).Select(x => x.Id).ToHashSet();
-        return (await store.Read<CodeQuizConceptContribution>(x => x.OwnerId == owner && x.ConceptId == concept && x.IsCurrent, ct)).Where(x => ids.Contains(x.ObservationId)).ToArray();
-    }
-    private async Task<KnowledgeContribution[]> EstimateInputs(Guid owner, Guid concept, KnowledgeContribution[] active, KnowledgeContribution? pending, CancellationToken ct)
-    {
-        var admissions = await store.Read<KnowledgeContribution>(x => x.OwnerId == owner && x.ConceptId == concept && x.Admitted, ct);
-        if (pending?.Admitted == true) admissions = [.. admissions, pending];
-        // A withdrawn latest admission does not revive an older positive contribution.
-        var latest = admissions.OrderByDescending(x => x.ReceivedAt).ThenByDescending(x => x.Id).FirstOrDefault()?.Id;
-        return active.Where(x => !x.Admitted || x.Id == latest).ToArray();
     }
     public void RecordStatus(EvidenceObservation observation) => store.Add(new EvidenceStatusRevision { ObservationId = observation.Id, Status = observation.Status, ReceivedAt = clock.GetUtcNow() });
 }

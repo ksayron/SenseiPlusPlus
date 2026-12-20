@@ -23,7 +23,12 @@ public sealed class PracticeCodeWorker(IServiceScopeFactory scopes, PracticeCode
                 if (await db.Set<PracticeCodeJob>().Where(x => x.Id == job.Id && x.State == "Queued").ExecuteUpdateAsync(s => s.SetProperty(x => x.State, "Running"), stoppingToken) != 1) continue;
                 var run = await db.Set<PracticeRun>().AsNoTracking().SingleAsync(x => x.Id == job.RunId, stoppingToken);
                 using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-                var execution = executor.Execute(job.Source, job.Step == 2, run.Variant, cancellation.Token);
+                var definition = System.Text.Json.JsonSerializer.Deserialize<Sensei.Modules.Learning.Application.PracticeDefinition>(run.DefinitionJson, PracticePolicy.Json);
+                var step = definition?.Steps.ElementAtOrDefault(job.Step);
+                if (step is null || definition!.Hash != run.DefinitionHash) throw new InvalidOperationException("scenario_revision_unavailable");
+                var transfer = step.Phase == "transfer" && job.TestVersion != PracticeRuntime.PreviewVersion;
+                var isolatedStages = definition.Revision == "di-3" && step.Id == "transfer-isolated-stages";
+                var execution = executor.Execute(job.Source, transfer, run.Variant, cancellation.Token, isolatedStages, definition.Revision == "orders-1" && step.Id == "orders-query", definition.Revision == "cancel-1" && step.Id == "slot-ownership", definition.Revision == step.Id ? Sensei.Modules.Learning.Application.ChapterPrograms.Find(step.Id) : null);
                 while (!execution.IsCompleted)
                 {
                     await Task.WhenAny(execution, Task.Delay(300, stoppingToken));
@@ -35,7 +40,7 @@ public sealed class PracticeCodeWorker(IServiceScopeFactory scopes, PracticeCode
                     var updated = await db.Set<PracticeCodeJob>().Where(x => x.Id == job.Id && x.State == "Running").ExecuteUpdateAsync(s => s
                         .SetProperty(x => x.State, result.Passed == null ? "Failed" : "Completed").SetProperty(x => x.Passed, result.Passed)
                         .SetProperty(x => x.Output, result.Output).SetProperty(x => x.FinishedAt, DateTimeOffset.UtcNow), stoppingToken);
-                    if (updated == 1 && result.Passed != null && job.Step == 2)
+                    if (updated == 1 && result.Passed != null && transfer)
                     {
                         var runtime = scope.ServiceProvider.GetRequiredService<PracticeRuntime>();
                         var current = await runtime.Find(job.OwnerId, job.RunId, stoppingToken);

@@ -16,10 +16,18 @@ public sealed class PracticeEvidence
 
 public static class PracticeEstimatePolicy
 {
-    public static double? Estimate(IEnumerable<PracticeEvidence> evidence)
-    {
-        var latest = evidence.GroupBy(x => x.Family).Select(g => g.OrderByDescending(x => x.ReceivedAt).ThenByDescending(x => x.Id).First())
+    public static double? Estimate(IEnumerable<PracticeEvidence> evidence) => Summarize(evidence).Estimate;
+
+    public static PracticeEvidence[] Counted(IEnumerable<PracticeEvidence> evidence) =>
+        evidence.GroupBy(x => x.Family).Select(g => g.OrderByDescending(x => x.ReceivedAt).ThenByDescending(x => x.Id).First())
             .OrderByDescending(x => x.ReceivedAt).ThenByDescending(x => x.Id).Take(20).ToArray();
-        return latest.Length == 0 ? null : latest.Sum(x => x.Score * x.Weight) / latest.Sum(x => x.Weight);
+
+    public static double? EstimateCounted(PracticeEvidence[] latest) =>
+        latest.Length == 0 ? null : latest.Sum(x => x.Score * x.Weight) / latest.Sum(x => x.Weight);
+
+    public static (double? Estimate, int Count) Summarize(IEnumerable<PracticeEvidence> evidence)
+    {
+        var latest = Counted(evidence);
+        return (EstimateCounted(latest), latest.Length);
     }
 }

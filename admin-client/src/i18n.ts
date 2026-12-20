@@ -1,6 +1,7 @@
 import { getLocale, intlLocale, t as sharedText, useLocale } from '../../client/src/i18n'
 
 const ru: Record<string, string> = {
+  'Practice builder': 'Конструктор практики',
   'This draft changed elsewhere.': 'Черновик изменён в другом окне.',
   'Your unsaved edits are still here. Reloading replaces them with the saved version.': 'Ваши изменения сохранены в этом окне. При перезагрузке они будут заменены сохранённой версией.',
   'Discard edits and reload': 'Отменить изменения и загрузить версию',

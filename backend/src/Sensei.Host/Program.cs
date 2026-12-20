@@ -85,7 +85,7 @@ builder.Services.AddOpenApi("v1", options =>
         if (mutation) operation.Parameters.Add(new OpenApiParameter { Name = "If-Match", In = ParameterLocation.Header, Required = true, Schema = new OpenApiSchema { Type = JsonSchemaType.String } });
         foreach (var status in mutation ? new[] { "400", "404", "409", "412", "428" } : new[] { "400", "404", "409" })
             operation.Responses.TryAdd(status, new OpenApiResponse { Description = "Problem Details with code and traceId", Content = new Dictionary<string, OpenApiMediaType> { ["application/problem+json"] = new() { Schema = new OpenApiSchemaReference("ProblemDetails", context.Document) } } });
-        if (mutation || organization && !gitlab && (context.Description.HttpMethod == "POST" || operation.OperationId is "GetCurrentOrganization" or "GetOrganization" or "GetOrganizationProject" or "GetRegisteredRepository" or "GetAccessibleProjectRepository") || operation.OperationId is "GetGitLabConfiguration" or "GetCompanyModelConnection" || context.Description.HttpMethod == "POST" && (path.EndsWith("/sessions") || path.EndsWith("/goals") || path.EndsWith("/roadmap-enrollments") || path.EndsWith("/assessments")) || operation.OperationId is "GetLearningSession" or "GetAttemptAssessment")
+        if (mutation || organization && !gitlab && (context.Description.HttpMethod == "POST" || operation.OperationId is "GetCurrentOrganization" or "GetOrganization" or "GetOrganizationProject" or "GetRegisteredRepository" or "GetAccessibleProjectRepository") || operation.OperationId is "GetGitLabConfiguration" or "GetCompanyModelConnection" or "GetCompanyCodexPolicy" || context.Description.HttpMethod == "POST" && (path.EndsWith("/sessions") || path.EndsWith("/goals") || path.EndsWith("/roadmap-enrollments") || path.EndsWith("/assessments")) || operation.OperationId is "GetLearningSession" or "GetAttemptAssessment")
             foreach (var response in operation.Responses.Where(x => x.Key is "200" or "201" or "202").Select(x => x.Value).OfType<OpenApiResponse>())
             {
                 response.Headers ??= new Dictionary<string, IOpenApiHeader>();
@@ -130,7 +130,7 @@ builder.Services.AddOpenApi("v1", options =>
             path.Key.StartsWith("/api/v1/auth/external/", StringComparison.Ordinal) && path.Key.EndsWith("/start", StringComparison.Ordinal);
         if (!anonymous)
         {
-            var scheme = path.Key.StartsWith("/api/v1/agent/work-knowledge/", StringComparison.Ordinal) ? "ReviewKnowledgeCapability" : agentEndpoint ? "AgentBearer" : "SessionCookie";
+            var scheme = path.Key != "/api/v1/agent/work-knowledge/linked" && path.Key.StartsWith("/api/v1/agent/work-knowledge/", StringComparison.Ordinal) ? "ReviewKnowledgeCapability" : agentEndpoint ? "AgentBearer" : "SessionCookie";
             op.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference(scheme, document)] = [] }];
             if (op.OperationId is { } operationId && (operationId == "GetCurrentAccount" || MobileAuthentication.ReadOperations.Contains(operationId) || MobileAuthentication.PracticeOperations.Contains(operationId)))
                 op.Security.Add(new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("MobileBearer", document)] = [] });
@@ -214,6 +214,7 @@ builder.Services.AddScoped<Sensei.Modules.Evidence.Application.IEvidenceSourceAc
 builder.Services.AddSenseiAuthentication(builder.Environment, builder.Configuration);
 builder.Services.AddScoped<IOrganizationAccountAccess, OrganizationAccountAccess>();
 builder.Services.AddScoped<IStaffAudit, StaffAudit>();
+builder.Services.AddScoped<PracticeAuthoring>();
 builder.Services.AddScoped<AdminContent>();
 builder.Services.AddScoped<AdminUsers>();
 builder.Services.AddScoped<AdminAnalytics>();

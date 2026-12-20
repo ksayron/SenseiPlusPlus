@@ -39,4 +39,9 @@
     <ProjectReference Include="..\Modules\Evidence\Sensei.Modules.Evidence.Infrastructure\Sensei.Modules.Evidence.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../../tools/PracticeLab/*.cs" Exclude="../../tools/PracticeLab/Program.cs;../../tools/PracticeLab/DemoTests.cs" Link="PracticeLab/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Administration/PracticeChapters.json" LogicalName="PracticeChapters.json" />
+    <Content Include="../../tools/PracticeLab/missions/*.json" Link="missions/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

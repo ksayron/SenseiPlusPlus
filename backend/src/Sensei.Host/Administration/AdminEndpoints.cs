@@ -23,6 +23,7 @@ public static class AdminEndpoints
     public static void MapAdministration(this WebApplication app)
     {
         var g = app.MapGroup("/api/v1/admin").WithTags("Administration").RequireAuthorization(StaffPolicies.Content);
+        PracticeAuthoring.Map(g);
         g.MapGet("/session", async (HttpContext c, StaffAccess access, SenseiDbContext db, CancellationToken ct) =>
         {
             var id = c.OwnerId();

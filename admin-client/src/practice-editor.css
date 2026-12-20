@@ -1,0 +1,16 @@
+.procedure-editor { display:grid; gap:1.25rem; min-width:0; }
+.procedure-grid { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); align-items:start; gap:1.25rem; }
+.procedure-fields { display:grid; gap:1.2rem; border:none; margin:0; min-width:0; padding:0; }
+.procedure-editor :is(input,textarea,select) { width:100%; min-width:0; max-width:100%; }
+.procedure-editor :is(h2,h3,p) { margin:0; overflow-wrap:anywhere; }
+.procedure-pair { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.8rem; }
+.procedure-action,.procedure-preview { min-width:0; border:1px solid var(--border); border-radius:1rem; padding:1rem; background:var(--card); display:grid; gap:1rem; }
+.procedure-preview { position:sticky; top:1rem; max-height:calc(100dvh - 2rem); overflow:auto; }
+.procedure-preview p { white-space:pre-line; }
+.procedure-action .admin-actions { justify-content:space-between; }
+.procedure-preview ol { margin:0; }
+@media(max-width:1100px) { .procedure-grid {grid-template-columns:minmax(0,1fr)} .procedure-preview {position:static;max-height:none} }
+.procedure-search { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr)); gap:.8rem; align-items:end; }
+.procedure-search > * { min-width:0; }
+.procedure-search .admin-actions { grid-column:1/-1; justify-content:space-between; }
+.procedure-placement { color:var(--muted-foreground); font-size:.875rem; }

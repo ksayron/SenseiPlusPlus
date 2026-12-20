@@ -1,3 +1,4 @@
+import type { Target, Entry, Procedure } from './procedure'
 import { request } from '../../client/src/api'
 import type { AccessInput, Audit, Concept, Dashboard, Definition, Draft, DraftSummary, Pack, Relation, StaffSession, Usage, User, Validation } from './contracts'
 const base = '/api/v1/admin'
@@ -15,6 +16,9 @@ async function all<T>(path: string): Promise<T[]> {
   return items
 }
 export const admin = {
+  procedures: () => get<{entries:Entry[];targets:Target[]}>('/practice'),
+  saveProcedure: (body:Procedure,original?:Entry) => send<Entry>(original?'/practice/'+original.id:'/practice', original?'PUT':'POST', body, original?.versionToken),
+  publishProcedure: (row:Entry) => send<Entry>('/practice/'+row.id+'/publish','POST',undefined,row.versionToken),
   session: () => get<StaffSession>('/session'),
   topics: () => all<Concept>('/topics'),
   saveTopic: (topic: Omit<Concept, 'id' | 'isActive' | 'createdAt' | 'versionToken'>, original?: Concept) => send<Concept>(original ? `/topics/${original.id}` : '/topics', original ? 'PUT' : 'POST', topic, original?.versionToken),

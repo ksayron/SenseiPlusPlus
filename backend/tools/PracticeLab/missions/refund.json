@@ -1,0 +1,299 @@
+{
+  "id": "refund",
+  "revision": 1,
+  "title": "Один возврат, два зачисления",
+  "brief": "После сбоя обработчик получил сообщение повторно. Проведите все 20 операций ровно один раз: возвраты на баланс, уведомления на почту.",
+  "category": "RabbitMQ / 01",
+  "nodes": [
+    {
+      "id": "source",
+      "title": "Поставщик (Producer)",
+      "icon": "source",
+      "x": 26,
+      "y": 168,
+      "color": "#aebdd6",
+      "input": false,
+      "role": "producer"
+    },
+    {
+      "id": "broker",
+      "title": "RabbitMQ",
+      "icon": "broker",
+      "x": 230,
+      "y": 168,
+      "color": "#ccbaa2",
+      "input": true,
+      "role": "broker"
+    },
+    {
+      "id": "handler",
+      "title": "Обработчик",
+      "icon": "handler",
+      "x": 438,
+      "y": 168,
+      "color": "#c5c1d5",
+      "input": true,
+      "role": "handler"
+    },
+    {
+      "id": "ledger",
+      "title": "Баланс",
+      "icon": "ledger",
+      "x": 676,
+      "y": 64,
+      "color": "#a5c9bf",
+      "input": true,
+      "role": "receiver"
+    },
+    {
+      "id": "mail",
+      "title": "Почта",
+      "icon": "mail",
+      "x": 676,
+      "y": 272,
+      "color": "#a9bed7",
+      "input": true,
+      "role": "receiver"
+    }
+  ],
+  "ports": [
+    {
+      "from": "source",
+      "portId": "out",
+      "title": "Запрос",
+      "y": 50,
+      "to": "broker",
+      "kind": "regular"
+    },
+    {
+      "from": "broker",
+      "portId": "out",
+      "title": "Доставка",
+      "y": 50,
+      "to": "handler",
+      "kind": "regular"
+    },
+    {
+      "from": "handler",
+      "portId": "refund",
+      "title": "Возврат",
+      "y": 24,
+      "to": "ledger",
+      "kind": "regular"
+    },
+    {
+      "from": "handler",
+      "portId": "notice",
+      "title": "Письмо",
+      "y": 76,
+      "to": "mail",
+      "kind": "regular"
+    },
+    {
+      "from": "handler",
+      "portId": "ack",
+      "title": "ACK",
+      "y": 50,
+      "to": "broker",
+      "kind": "ack"
+    }
+  ],
+  "conditions": [
+    {
+      "id": "refund",
+      "title": "Возврат",
+      "kind": "regular"
+    },
+    {
+      "id": "notice",
+      "title": "Уведомление",
+      "kind": "regular"
+    },
+    {
+      "id": "always",
+      "title": "Всегда",
+      "kind": "regular"
+    }
+  ],
+  "actions": [
+    {
+      "id": "write",
+      "title": "Добавить сумму",
+      "kind": "regular"
+    },
+    {
+      "id": "send",
+      "title": "Отправить письмо",
+      "kind": "regular"
+    },
+    {
+      "id": "ack",
+      "title": "Подтвердить (ACK)",
+      "kind": "ack"
+    },
+    {
+      "id": "atomic",
+      "title": "Записать ID и сумму атомарно",
+      "kind": "regular"
+    },
+    {
+      "id": "upsert",
+      "title": "Зачислить по уникальному ID",
+      "kind": "regular"
+    }
+  ],
+  "types": [
+    {
+      "id": "refund",
+      "title": "Возврат",
+      "shape": "circle",
+      "color": "#a4cabb"
+    },
+    {
+      "id": "notice",
+      "title": "Уведомление",
+      "shape": "diamond",
+      "color": "#c3bad9"
+    }
+  ],
+  "rules": [
+    {
+      "condition": "refund",
+      "action": "write"
+    },
+    {
+      "condition": "notice",
+      "action": "send"
+    },
+    {
+      "condition": "always",
+      "action": "ack"
+    }
+  ],
+  "seed": 92,
+  "operations": [
+    {
+      "id": "OP-01",
+      "type": "refund",
+      "destination": "ledger"
+    },
+    {
+      "id": "OP-02",
+      "type": "refund",
+      "destination": "ledger"
+    },
+    {
+      "id": "OP-03",
+      "type": "notice",
+      "destination": "mail"
+    },
+    {
+      "id": "OP-04",
+      "type": "refund",
+      "destination": "ledger"
+    },
+    {
+      "id": "OP-05",
+      "type": "refund",
+      "destination": "ledger"
+    },
+    {
+      "id": "OP-06",
+      "type": "notice",
+      "destination": "mail"
+    },
+    {
+      "id": "OP-07",
+      "type": "refund",
+      "destination": "ledger"
+    },
+    {
+      "id": "OP-08",
+      "type": "refund",
+      "destination": "ledger"
+    },
+    {
+      "id": "OP-09",
+      "type": "notice",
+      "destination": "mail"
+    },
+    {
+      "id": "OP-10",
+      "type": "refund",
+      "destination": "ledger"
+    },
+    {
+      "id": "OP-11",
+      "type": "refund",
+      "destination": "ledger"
+    },
+    {
+      "id": "OP-12",
+      "type": "notice",
+      "destination": "mail"
+    },
+    {
+      "id": "OP-13",
+      "type": "refund",
+      "destination": "ledger"
+    },
+    {
+      "id": "OP-14",
+      "type": "refund",
+      "destination": "ledger"
+    },
+    {
+      "id": "OP-15",
+      "type": "notice",
+      "destination": "mail"
+    },
+    {
+      "id": "OP-16",
+      "type": "refund",
+      "destination": "ledger"
+    },
+    {
+      "id": "OP-17",
+      "type": "refund",
+      "destination": "ledger"
+    },
+    {
+      "id": "OP-18",
+      "type": "notice",
+      "destination": "mail"
+    },
+    {
+      "id": "OP-19",
+      "type": "refund",
+      "destination": "ledger"
+    },
+    {
+      "id": "OP-20",
+      "type": "refund",
+      "destination": "ledger"
+    }
+  ],
+  "roles": {
+    "source": "source",
+    "broker": "broker",
+    "handler": "handler",
+    "ledger": "ledger",
+    "mail": "mail",
+    "writeType": "refund",
+    "noticeType": "notice",
+    "writePort": "refund",
+    "noticePort": "notice"
+  },
+  "failure": {
+    "type": "refund",
+    "beforeParity": 1,
+    "deliveryLimit": 2
+  },
+  "assertions": {
+    "requireAck": true
+  },
+  "gradeSeedOffsets": [
+    103,
+    258
+  ]
+}

@@ -1,0 +1,259 @@
+{
+  "id": "ticket",
+  "revision": 1,
+  "title": "Сбой очереди заявок",
+  "brief": "После сбоя одна заявка записалась дважды. Почините обработку очереди.",
+  "category": "Очереди и обработка событий",
+  "nodes": [
+    {
+      "id": "desk",
+      "title": "Оркестратор",
+      "icon": "source",
+      "x": 35,
+      "y": 120,
+      "color": "#6E9CFF",
+      "input": false,
+      "role": "producer"
+    },
+    {
+      "id": "queue",
+      "title": "Очередь",
+      "icon": "broker",
+      "x": 235,
+      "y": 120,
+      "color": "#FFC081",
+      "input": true,
+      "role": "broker"
+    },
+    {
+      "id": "worker",
+      "title": "Обработчик",
+      "icon": "handler",
+      "x": 435,
+      "y": 120,
+      "color": "#A391FF",
+      "input": true,
+      "role": "handler"
+    },
+    {
+      "id": "tickets",
+      "title": "Реестр заявок",
+      "icon": "ledger",
+      "x": 660,
+      "y": 52,
+      "color": "#75D8AC",
+      "input": true,
+      "role": "receiver"
+    },
+    {
+      "id": "notify",
+      "title": "Уведомления",
+      "icon": "mail",
+      "x": 660,
+      "y": 205,
+      "color": "#FF91B9",
+      "input": true,
+      "role": "receiver"
+    }
+  ],
+  "ports": [
+    {
+      "from": "desk",
+      "portId": "out",
+      "title": "Операции",
+      "y": 32,
+      "to": "queue",
+      "kind": "regular"
+    },
+    {
+      "from": "queue",
+      "portId": "out",
+      "title": "Доставка",
+      "y": 32,
+      "to": "worker",
+      "kind": "regular"
+    },
+    {
+      "from": "worker",
+      "portId": "ticket",
+      "title": "Заявка",
+      "y": 28,
+      "to": "tickets",
+      "kind": "regular"
+    },
+    {
+      "from": "worker",
+      "portId": "notice",
+      "title": "Уведомление",
+      "y": 50,
+      "to": "notify",
+      "kind": "regular"
+    },
+    {
+      "from": "worker",
+      "portId": "ack",
+      "title": "Подтверждение",
+      "y": 72,
+      "to": "queue",
+      "kind": "ack"
+    }
+  ],
+  "conditions": [
+    {
+      "id": "always",
+      "title": "Всегда",
+      "kind": "regular"
+    },
+    {
+      "id": "ticket",
+      "title": "Заявка",
+      "kind": "regular"
+    },
+    {
+      "id": "notice",
+      "title": "Уведомление",
+      "kind": "regular"
+    }
+  ],
+  "actions": [
+    {
+      "id": "write",
+      "title": "Записать эффект",
+      "kind": "regular"
+    },
+    {
+      "id": "atomic",
+      "title": "Записать ID и эффект атомарно",
+      "kind": "regular"
+    },
+    {
+      "id": "upsert",
+      "title": "Записать у получателя по ID",
+      "kind": "regular"
+    },
+    {
+      "id": "send",
+      "title": "Отправить уведомление",
+      "kind": "regular"
+    },
+    {
+      "id": "ack",
+      "title": "Подтвердить доставку",
+      "kind": "ack"
+    }
+  ],
+  "types": [
+    {
+      "id": "ticket",
+      "title": "Заявка",
+      "shape": "circle",
+      "color": "#A391FF"
+    },
+    {
+      "id": "notice",
+      "title": "Уведомление",
+      "shape": "diamond",
+      "color": "#6E9CFF"
+    }
+  ],
+  "rules": [
+    {
+      "condition": "ticket",
+      "action": "write"
+    },
+    {
+      "condition": "notice",
+      "action": "send"
+    },
+    {
+      "condition": "always",
+      "action": "ack"
+    }
+  ],
+  "seed": 92,
+  "operations": [
+    {
+      "id": "TKT-01",
+      "type": "ticket",
+      "destination": "tickets"
+    },
+    {
+      "id": "TKT-02",
+      "type": "ticket",
+      "destination": "tickets"
+    },
+    {
+      "id": "TKT-03",
+      "type": "notice",
+      "destination": "notify"
+    },
+    {
+      "id": "TKT-04",
+      "type": "ticket",
+      "destination": "tickets"
+    },
+    {
+      "id": "TKT-05",
+      "type": "ticket",
+      "destination": "tickets"
+    },
+    {
+      "id": "TKT-06",
+      "type": "notice",
+      "destination": "notify"
+    },
+    {
+      "id": "TKT-07",
+      "type": "ticket",
+      "destination": "tickets"
+    },
+    {
+      "id": "TKT-08",
+      "type": "ticket",
+      "destination": "tickets"
+    },
+    {
+      "id": "TKT-09",
+      "type": "notice",
+      "destination": "notify"
+    },
+    {
+      "id": "TKT-10",
+      "type": "ticket",
+      "destination": "tickets"
+    },
+    {
+      "id": "TKT-11",
+      "type": "ticket",
+      "destination": "tickets"
+    },
+    {
+      "id": "TKT-12",
+      "type": "notice",
+      "destination": "notify"
+    }
+  ],
+  "roles": {
+    "source": "desk",
+    "broker": "queue",
+    "handler": "worker",
+    "ledger": "tickets",
+    "mail": "notify",
+    "writeType": "ticket",
+    "noticeType": "notice",
+    "writePort": "ticket",
+    "noticePort": "notice"
+  },
+  "failure": {
+    "type": "ticket",
+    "beforeParity": 1,
+    "deliveryLimit": 2
+  },
+  "assertions": {
+    "requireAck": true
+  },
+  "gradeSeedOffsets": [
+    103,
+    258
+  ]
+}

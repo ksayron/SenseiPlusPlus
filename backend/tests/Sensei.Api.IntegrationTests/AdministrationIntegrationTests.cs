@@ -19,7 +19,7 @@ using Testcontainers.PostgreSql;
 namespace Sensei.Api.IntegrationTests;
 
 [Collection(PostgreSqlCollection.Name)]
-public sealed class AdministrationIntegrationTests(PostgreSqlFixture fixture) : IAsyncLifetime
+public sealed partial class AdministrationIntegrationTests(PostgreSqlFixture fixture) : IAsyncLifetime
 {
     private const string Password = "Administrative-Fixture1!";
     private readonly List<Guid> accounts = [];
