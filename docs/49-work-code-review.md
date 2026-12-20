@@ -6,12 +6,12 @@ Implemented locally from the accepted issues #64–66 plan. The existing generat
 
 ## Use the normal flow
 
-1. Start the Windows agent for an assigned repository, select **Work**, sign in and choose **Preview staged code**. Confirm the permitted files, masking decisions, project and repository.
-2. Choose **Run code review**. The agent saves a review attempt before contacting the company model directly. A completed review contains grounded findings or an explicit empty result, with coverage limitations retained.
-3. If context is requested, inspect the path and reason. Permitted committed files can be read under the pinned and current project policy. Unavailable context stays visible; provide permitted text manually or choose **Continue with available context**. Manual text never overrides rules or restrictions.
-4. Record each finding as **Fixed**, **Disputed** with an explanation, or **Left unchanged** with an explanation. Original findings remain immutable; explanations are editable until the final Work send is attempted.
-5. Choose **Start questionnaire**. The same approved source and pinned rules/model binding are reused. Answer 1–10 questions selected for the change, including tiny patches. After answer help, a fresh changed case is required for that evidence to change an estimate; follow-ups share the ten-question cap. Save answers and request AI feedback.
-6. Prepare the existing reports, inspect the Work preview and explicitly send it. Low or unassessed scores do not introduce a passing threshold. The report includes the final questionnaire and unresolved/disputed findings with explanations and limitations. Fixed findings, patch suggestions and draft attempts stay local.
+1. Open the local agent for the repository and sign in with a Work account. Use the staged-code reader to check the diff, file selection, sensitive-line decisions, repository and model.
+2. Optionally select one or more GitLab issues and add a separate developer note. Issue text stays unchanged. Starting the review confirms the selected inputs; selecting an issue alone never sends it to the model.
+3. Start the review once. The agent saves grounded findings (or an explicit empty result) before generating the comprehension questions. The trace distinguishes findings from question generation. A question-stage failure preserves the findings; retrying questions does not rerun the review.
+4. If the review needs more repository context, inspect the requested path and reason and continue explicitly. The agent only uses permitted context under the pinned and current project policies. Manual text does not override restrictions.
+5. Record each finding as **Fixed**, **Disputed** with an explanation, or **Left unchanged** with an explanation. Original findings are immutable. Open the prepared questionnaire after the required finding decisions, save answers and request AI feedback. Finding decisions and grading remain separate from generation.
+6. Prepare the report, inspect the Work preview and explicitly send it. There is no passing-score threshold. The final questionnaire and unresolved/disputed findings include explanations and limitations; fixed findings, patch suggestions and draft attempts stay local.
 
 Patch suggestions are optional previews. They can span several files with a few minor edits and never change files or the Git index. Applying or accepting them is not a prerequisite for continuing. Important behavioral, security, dependency, public API and architecture fixes remain explanations for the developer. Structural guards allow at most 12 anchored line edits across 5 files, bound replacement text and suppress invalid suggestions; the model is instructed to suggest only minor Style/Clarity edits on low/informational findings.
 

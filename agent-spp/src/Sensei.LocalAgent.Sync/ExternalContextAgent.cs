@@ -9,6 +9,17 @@ public sealed record ExternalContextSummary(Guid Id, DateTimeOffset ApprovedAt, 
 public sealed class ExternalContextAgent(FileAgentStore store, SubmissionService session, WorkModelTransport transport)
 {
     private const string Document = "work-external-context.protected";
+    // The developer note belongs to one local review, never to a reusable provider receipt.
+    internal static string? ValidateNote(string? note, ExternalContextSnapshot? snapshot)
+    {
+        if (string.IsNullOrWhiteSpace(note)) return null;
+        if (!ReportCardContract.Text(note, 2000)) throw new AgentException("invalid_context_note");
+        if (SecretGuard.Contains(note)) throw new AgentException("external_context_contains_credentials");
+        if ((snapshot?.Sources.Sum(x => x.Text.Length) ?? 0) + note.Length > ExternalContextContract.MaximumTotalLength)
+            throw new AgentException("external_context_too_large");
+        return note.Trim();
+    }
+
     public ExternalContextSummary[] Saved(WorkQuizBinding binding)
     {
         var c = session.Profile();

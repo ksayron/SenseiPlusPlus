@@ -39,7 +39,7 @@ public static class WorkKnowledgeAssessment
     public static async Task<WorkReviewOutputs> Finish(JsonElement finalizedLeadReport, WorkKnowledgeSnapshot snapshot,
         WorkConceptEvidence[] evidence, Guid familyId, int revision, Guid? replacesId,
         Func<string, object, CancellationToken, Task<(JsonElement Output, string Model)>> complete,
-        CancellationToken ct, IEnumerable<string>? excludedNames = null)
+        CancellationToken ct, IEnumerable<string>? excludedNames = null, bool linked = false)
     {
         // Freeze the Work-only projection before Personal values enter the private model input.
         var lead = finalizedLeadReport.Clone();
@@ -77,15 +77,16 @@ public static class WorkKnowledgeAssessment
                 var value = row.GetProperty("newValue");
                 return new WorkConceptUpdate(previous.ConceptId, previous.Version, previous.Value,
                     value.ValueKind == JsonValueKind.Null ? null : value.GetDouble(), row.GetProperty("state").GetString()!,
-                    row.GetProperty("feedback").GetString()!, assistance, items.Any(x => x.AnswerAware), facts);
+                    linked ? "Assessment" : row.GetProperty("feedback").GetString()!, assistance, items.Any(x => x.AnswerAware), facts);
             }).ToArray();
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
         { throw new AgentException("invalid_work_knowledge_output"); }
         var report = new WorkKnowledgeReport(Guid.NewGuid(), 2, snapshot.ReviewId, snapshot.Id, familyId, revision,
             response.Model, Policy, DateTimeOffset.UtcNow, updates, replacesId);
+        if (linked) report = WorkKnowledgeContract.CanonicalLinked(report);
         WorkKnowledgeContract.ValidateAgainst(report, snapshot);
-        if (updates.Any(x => SecretGuard.Contains(x.Feedback) || (excludedNames ?? []).Any(name => name.Length >= 3 && x.Feedback.Contains(name, StringComparison.OrdinalIgnoreCase))))
+        if (!linked && updates.Any(x => SecretGuard.Contains(x.Feedback) || (excludedNames ?? []).Any(name => name.Length >= 3 && x.Feedback.Contains(name, StringComparison.OrdinalIgnoreCase))))
             throw new AgentException("private_feedback_contains_work_context");
         return new(lead, report);
     }

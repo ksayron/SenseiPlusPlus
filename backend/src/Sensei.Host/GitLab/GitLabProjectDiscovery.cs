@@ -5,7 +5,8 @@ namespace Sensei.Host.GitLab;
 
 public sealed record GitLabDiscoveredRepository(long Id, string Name, string Path, string Remote, Guid InstanceId);
 public sealed record GitLabDiscoveredProject(Guid Id, string Name, GitLabDiscoveredRepository[] Repositories);
-public sealed record GitLabProjectDiscovery(GitLabDiscoveredProject[] Projects, bool Incomplete, bool Connected);
+public sealed record GitLabProjectDiscovery(GitLabDiscoveredProject[] Projects, bool Incomplete, bool Connected,
+    GitLabWorkIssue[]? InitialIssues = null);
 
 public sealed partial class GitLabService
 {
@@ -31,14 +32,19 @@ public sealed partial class GitLabService
          select new DiscoveryConnection(settings.InstanceId, settings.Instance, connection.ProviderUserId!.Value,
              connection.Version, settings.Version)).ToArrayAsync(ct);
 
-    public async Task<GitLabProjectDiscovery> DiscoverProjects(Guid actor, Guid company, CancellationToken ct)
+    public async Task<GitLabProjectDiscovery> DiscoverProjects(Guid actor, Guid company, CancellationToken ct,
+        Guid? project = null, bool firstIssues = false)
     {
         await Work(actor, company, ct);
         var connections = await DiscoveryConnections(actor, company, ct);
         if (connections.Length == 0) return new([], false, false);
 
-        var mappings = await db.Set<GitLabGroupMapping>().AsNoTracking().Where(x => x.OrganizationId == company).ToArrayAsync(ct);
-        var pins = await DiscoveryPins(company, ct);
+        // Only project pages supply a scope. Never fetch capabilities for unrelated repositories.
+        var mappings = await db.Set<GitLabGroupMapping>().AsNoTracking()
+            .Where(x => x.OrganizationId == company && (project == null || x.ProjectId == project)).ToArrayAsync(ct);
+        var pins = (await DiscoveryPins(company, ct)).Where(p => project == null || p.ProjectId == project).ToArray();
+        VerifiedRepository? first = null;
+        GitLabWorkIssue[]? initialIssues = null;
         var relevant = connections.Where(c => mappings.Any(m => m.InstanceId == c.InstanceId && m.Origin == c.Origin) ||
             pins.Any(p => p.InstanceId == c.InstanceId && GitLabApi.RepositoryPath(p.Remote, c.Origin) is not null)).ToArray();
         const int instanceLimit = 4, repositoryLimit = 30;
@@ -91,6 +97,14 @@ public sealed partial class GitLabService
                         catch (Exception e) when (e is not GitLabRemoteException { CredentialsInvalid: true } && RemoteFailure(e, ct))
                         { incomplete = true; }
                     }
+                    // The first assigned page uses this request's verified grant. WithToken rechecks
+                    // actor/connection/configuration after this read; mapping and pins are checked below.
+                    if (project.HasValue && firstIssues && verified.Count == 0 && result.Count > 0)
+                    {
+                        first = result[0];
+                        var repo = first.Repository;
+                        initialIssues = await ReadOpenIssues(provider, token, repo.Path, repo.Id, true, 1, deadline.Token);
+                    }
                     return result;
                 }, deadline.Token);
                 verified.AddRange(external);
@@ -113,6 +127,7 @@ public sealed partial class GitLabService
             .ToDictionaryAsync(x => x.Id, x => x.Name, ct);
         return new(valid.GroupBy(x => x.ProjectId).Where(x => names.ContainsKey(x.Key)).Select(x =>
             new GitLabDiscoveredProject(x.Key, names[x.Key], x.Select(i => i.Repository).ToArray()))
-            .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ThenBy(x => x.Id).ToArray(), incomplete, currentConnections.Count > 0);
+            .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ThenBy(x => x.Id).ToArray(), incomplete, currentConnections.Count > 0,
+            ReferenceEquals(first, valid.FirstOrDefault()) ? initialIssues : null);
     }
 }

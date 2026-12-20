@@ -42,6 +42,7 @@ public sealed class CliGrantMapping : IEntityTypeConfiguration<CliGrant>
     }
 }
 public sealed record CliConsentRequest(bool Approve);
+public sealed record AutomaticCliConsentRequest(bool Approve, Guid ReviewedAccount);
 public static class AgentOAuth
 {
     public const string ClientId = "sensei-local-agent";
@@ -50,11 +51,13 @@ public static class AgentOAuth
     public const string WorkModelScope = "work:model:invoke", WorkModelPolicy = "AgentWorkModel";
     public const string WorkReportScope = "work:reports:write", WorkReportPolicy = "AgentWorkReports";
     public const string GrantClaim = "sensei:cli-grant";
-    private sealed record Pending(string Query, DateTimeOffset ExpiresAt, Guid? Owner = null, bool? Decision = null, bool Work = false);
+    private sealed record Pending(string Query, DateTimeOffset ExpiresAt, Guid? Owner = null, bool? Decision = null, bool Work = false, bool Automatic = false);
     private static readonly ConcurrentDictionary<string, Pending> PendingRequests = new();
     private static readonly SemaphoreSlim SeedLock = new(1);
     public static readonly string[] AllowedScopes = [Scopes.OpenId, Scopes.Profile, Scopes.OfflineAccess, ConceptScope, QuizScope];
     public static readonly string[] WorkScopes = [Scopes.OpenId, Scopes.Profile, Scopes.OfflineAccess, WorkModelScope, WorkReportScope];
+
+    private static readonly HashSet<string> AutomaticScopes = [.. AllowedScopes, .. WorkScopes];
 
     public static void AddAgentOAuth(this IServiceCollection services, IConfiguration config, IHostEnvironment env)
     {
@@ -157,8 +160,9 @@ public static class AgentOAuth
         {
             var request = c.GetOpenIddictServerRequest()!;
             var mobile = request.ClientId == MobileAuthentication.ClientId;
-            var work = !mobile && request.HasScope(WorkModelScope);
-            var permittedScopes = mobile ? MobileAuthentication.AllowedScopes : work ? WorkScopes : AllowedScopes;
+            var automatic = request.ClientId == ClientId && AutomaticScopes.SetEquals(request.GetScopes());
+            var work = !mobile && !automatic && request.HasScope(WorkModelScope);
+            var permittedScopes = mobile ? MobileAuthentication.AllowedScopes : automatic ? AutomaticScopes.ToArray() : work ? WorkScopes : AllowedScopes;
             if ((!mobile && request.ClientId != ClientId) || request.CodeChallengeMethod != CodeChallengeMethods.Sha256 || request.GetScopes().Any(x => !permittedScopes.Contains(x)))
                 return Results.Forbid(new AuthenticationProperties(new Dictionary<string, string?> { [OpenIddictServerAspNetCoreConstants.Properties.Error] = Errors.InvalidRequest }), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
             var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(c.Request.QueryString.Value).Where(x => x.Key != "consent_ticket");
@@ -168,9 +172,9 @@ public static class AgentOAuth
                 foreach (var pair in PendingRequests.Where(x => x.Value.ExpiresAt <= DateTimeOffset.UtcNow)) PendingRequests.TryRemove(pair.Key, out _);
                 if (PendingRequests.Count >= 1000) return Results.StatusCode(429);
                 var key = Guid.NewGuid().ToString("N");
-                PendingRequests[key] = new(canonical, DateTimeOffset.UtcNow.AddMinutes(5), Work: work);
+                PendingRequests[key] = new(canonical, DateTimeOffset.UtcNow.AddMinutes(5), Work: work, Automatic: automatic);
                 var origin = app.Configuration["AgentOAuth:WebOrigin"] ?? app.Configuration["AgentOAuth:Issuer"] ?? (app.Environment.IsEnvironment("Testing") ? "https://localhost" : "https://localhost:7082");
-                return Results.Redirect(origin.TrimEnd('/') + (work ? "/agent/work/authorize?request=" : "/agent/authorize?request=") + key);
+                return Results.Redirect(origin.TrimEnd('/') + (automatic ? "/agent/connect?request=" : work ? "/agent/work/authorize?request=" : "/agent/authorize?request=") + key);
             }
             if (!PendingRequests.TryRemove(ticket.ToString(), out var pending) || pending.ExpiresAt <= DateTimeOffset.UtcNow || pending.Query != canonical ||
                 pending.Owner != c.OwnerId() || pending.Decision is null) return Results.BadRequest();
@@ -178,11 +182,11 @@ public static class AgentOAuth
             var user = await users.FindByIdAsync(c.OwnerId().ToString());
             if (user is null) return Results.Unauthorized();
             var account = await db.Set<UserAccount>().SingleAsync(x => x.Id == user.Id, c.RequestAborted);
-            if (!mobile && (account.AccountType == AccountType.Work) != work) return Results.Forbid();
+            if (!mobile && (account.AccountType == AccountType.Work) != (automatic ? pending.Work : work)) return Results.Forbid();
             var identity = new ClaimsIdentity(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme, Claims.Name, Claims.Role);
             identity.SetClaim(Claims.Subject, user.Id.ToString()).SetClaim(ClaimTypes.NameIdentifier, user.Id.ToString());
             identity.SetClaim(Claims.Name, (await db.Set<UserAccount>().SingleAsync(x => x.Id == user.Id, c.RequestAborted)).DisplayName);
-            var principal = new ClaimsPrincipal(identity); principal.SetScopes(request.GetScopes()); principal.SetResources(mobile ? MobileAuthentication.Audience : "sensei-agent");
+            var principal = new ClaimsPrincipal(identity); principal.SetScopes(automatic ? (pending.Work ? WorkScopes : AllowedScopes) : request.GetScopes()); principal.SetResources(mobile ? MobileAuthentication.Audience : "sensei-agent");
             var authorization = await authorizations.CreateAsync(principal, user.Id.ToString(), (await applications.GetIdAsync((await applications.FindByClientIdAsync(request.ClientId!))!))!, AuthorizationTypes.Permanent, principal.GetScopes());
             var grantId = Guid.NewGuid();
             var authorizationId = (await authorizations.GetIdAsync(authorization))!;
@@ -212,21 +216,39 @@ public static class AgentOAuth
             return Results.SignIn(principal, authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }).ExcludeFromDescription();
 
-        app.MapGet("/api/v1/auth/cli-consent/{ticket}", (string ticket, HttpContext c) => PendingRequests.TryGetValue(ticket, out var pending) && !pending.Work && pending.ExpiresAt > DateTimeOffset.UtcNow
+        app.MapGet("/api/v1/auth/cli-consent/{ticket}", (string ticket, HttpContext c) => PendingRequests.TryGetValue(ticket, out var pending) && !pending.Automatic && !pending.Work && pending.ExpiresAt > DateTimeOffset.UtcNow
             ? Results.Ok(new { clientName = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(pending.Query)["client_id"] == MobileAuthentication.ClientId ? "Sensei++ Android" : "Sensei++ local evidence agent", scopes = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(pending.Query)["scope"].ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries), account = c.User.FindFirstValue(ClaimTypes.NameIdentifier) }) : Results.NotFound()).RequireAuthorization();
         app.MapPost("/api/v1/auth/cli-consent/{ticket}", (string ticket, CliConsentRequest body, HttpContext c) =>
         {
-            if (!PendingRequests.TryGetValue(ticket, out var pending) || pending.Work || pending.ExpiresAt <= DateTimeOffset.UtcNow || pending.Decision is not null) return Results.NotFound();
+            if (!PendingRequests.TryGetValue(ticket, out var pending) || pending.Automatic || pending.Work || pending.ExpiresAt <= DateTimeOffset.UtcNow || pending.Decision is not null) return Results.NotFound();
             if (!PendingRequests.TryUpdate(ticket, pending with { Owner = c.OwnerId(), Decision = body.Approve }, pending)) return Results.Conflict();
             return Results.Ok(new { redirect = "/connect/authorize" + pending.Query + "&consent_ticket=" + ticket });
         }).RequireAuthorization();
         var workConsent = app.MapGroup("/api/v1/auth/work-cli-consent").RequireAuthorization().WithMetadata(new WorkAccountEndpoint());
-        workConsent.MapGet("/{ticket}", (string ticket, HttpContext c) => PendingRequests.TryGetValue(ticket, out var pending) && pending.Work && pending.ExpiresAt > DateTimeOffset.UtcNow
+        workConsent.MapGet("/{ticket}", (string ticket, HttpContext c) => PendingRequests.TryGetValue(ticket, out var pending) && !pending.Automatic && pending.Work && pending.ExpiresAt > DateTimeOffset.UtcNow
             ? Results.Ok(new { clientName = "Sensei++ Work agent", scopes = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(pending.Query)["scope"].ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries), account = c.OwnerId() }) : Results.NotFound());
         workConsent.MapPost("/{ticket}", (string ticket, CliConsentRequest body, HttpContext c) =>
         {
-            if (!PendingRequests.TryGetValue(ticket, out var pending) || !pending.Work || pending.ExpiresAt <= DateTimeOffset.UtcNow || pending.Decision is not null) return Results.NotFound();
+            if (!PendingRequests.TryGetValue(ticket, out var pending) || pending.Automatic || !pending.Work || pending.ExpiresAt <= DateTimeOffset.UtcNow || pending.Decision is not null) return Results.NotFound();
             if (!PendingRequests.TryUpdate(ticket, pending with { Owner = c.OwnerId(), Decision = body.Approve }, pending)) return Results.Conflict();
+            return Results.Ok(new { redirect = "/connect/authorize" + pending.Query + "&consent_ticket=" + ticket });
+        });
+        var automaticConsent = app.MapGroup("/api/v1/auth/agent-cli-consent").RequireAuthorization();
+        automaticConsent.MapGet("/{ticket}", async (string ticket, HttpContext c, SenseiDbContext db) =>
+        {
+            if (!PendingRequests.TryGetValue(ticket, out var pending) || !pending.Automatic || pending.ExpiresAt <= DateTimeOffset.UtcNow || pending.Decision is not null) return Results.NotFound();
+            var account = await db.Set<UserAccount>().SingleOrDefaultAsync(x => x.Id == c.OwnerId(), c.RequestAborted);
+            if (account is null) return Results.Unauthorized();
+            var work = account.AccountType == AccountType.Work;
+            return Results.Ok(new { clientName = work ? "Sensei++ Work agent" : "Sensei++ local evidence agent", scopes = work ? WorkScopes : AllowedScopes, account = account.Id });
+        });
+        automaticConsent.MapPost("/{ticket}", async (string ticket, AutomaticCliConsentRequest body, HttpContext c, SenseiDbContext db) =>
+        {
+            if (!PendingRequests.TryGetValue(ticket, out var pending) || !pending.Automatic || pending.ExpiresAt <= DateTimeOffset.UtcNow || pending.Decision is not null) return Results.NotFound();
+            var account = await db.Set<UserAccount>().SingleOrDefaultAsync(x => x.Id == c.OwnerId(), c.RequestAborted);
+            if (account is null) return Results.Unauthorized();
+            if (account.Id != body.ReviewedAccount) return Results.Conflict();
+            if (!PendingRequests.TryUpdate(ticket, pending with { Owner = account.Id, Decision = body.Approve, Work = account.AccountType == AccountType.Work }, pending)) return Results.Conflict();
             return Results.Ok(new { redirect = "/connect/authorize" + pending.Query + "&consent_ticket=" + ticket });
         });
         app.MapGet("/api/v1/auth/connections", async (HttpContext c, SenseiDbContext db) => Results.Ok(await db.Set<CliGrant>().Where(x => x.OwnerId == c.OwnerId())

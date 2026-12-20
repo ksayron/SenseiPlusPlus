@@ -110,6 +110,16 @@ public sealed class WorkReportService(SenseiDbContext db, TransactionRunner tx, 
             if (old.Digest != digest) throw new ApiContractException("work_report_conflict", 409, "Report already submitted", "The report ID is bound to its original contents.");
             return Receipt(old);
         }
+        if (input.Review is { RulesRevision: > 0 } review)
+        {
+            var settings = await db.Set<ProjectReviewRulesRevision>().AsNoTracking()
+                .Where(r => r.OrganizationId == input.OrganizationId && r.ProjectId == input.ProjectId && r.Revision == review.RulesRevision)
+                .Select(r => r.SettingsJson).SingleOrDefaultAsync(ct);
+            var policy = settings is null ? null : JsonSerializer.Deserialize<ReviewRulesSettings>(settings)?.Verification;
+            if ((policy is not null) != (input.Verification is not null)) throw new ArgumentException("invalid_verification_policy");
+            policy?.Validate();
+        }
+        else if (input.Verification is not null) throw new ArgumentException("invalid_verification_policy");
         if (input.ExternalContext is { } sourceSnapshot)
         {
             context.Verify(sourceSnapshot, actor, input.OrganizationId, input.ProjectId, input.RepositoryId);
@@ -130,7 +140,9 @@ public sealed class WorkReportService(SenseiDbContext db, TransactionRunner tx, 
             ContextWarningAccepted = input.ContextWarningAccepted == true,
             Review = input.Review is null ? null : JsonSerializer.Serialize(input.Review, ReportCardContract.Json) };
         db.Add(row); db.Add(new WorkReportDetails { ReportId = row.Id, ExpiresAt = row.DetailsExpireAt,
-            Payload = JsonSerializer.Serialize(input.Questions, ReportCardContract.Json) });
+            Payload = input.Verification is not null ? JsonSerializer.Serialize(new { input.Questions, input.FileChanges, input.Verification }, ReportCardContract.Json)
+                : input.FileChanges is null ? JsonSerializer.Serialize(input.Questions, ReportCardContract.Json)
+                : JsonSerializer.Serialize(new { input.Questions, input.FileChanges }, ReportCardContract.Json) });
         return Receipt(row);
     }, ct);
     private static WorkReportReceipt Receipt(WorkReport row) => new(row.Id, row.Digest,
@@ -314,6 +326,8 @@ public sealed class WorkReportService(SenseiDbContext db, TransactionRunner tx, 
         var details = expired ? null : await db.Set<WorkReportDetails>().AsNoTracking().SingleOrDefaultAsync(x => x.ReportId == row.Id, ct);
         var authorActive = await db.Set<UserAccount>().AnyAsync(x => x.Id == row.AuthorId && x.AccountType == AccountType.Work && x.OrganizationId == company, ct)
             && !await db.Set<Sensei.Host.AccountLinks.WorkOffboarding>().AnyAsync(x => x.OwnerId == row.AuthorId, ct);
+        ReportFileChange[]? fileChanges = null;
+        VerificationResult? verification = null;
         FinalReportQuestion[]? questions = null;
         var review = row.Review is null ? null : JsonSerializer.Deserialize<FinalReportReview>(row.Review, ReportCardContract.Json);
         if (details is not null)
@@ -322,6 +336,10 @@ public sealed class WorkReportService(SenseiDbContext db, TransactionRunner tx, 
             if (document.RootElement.ValueKind == JsonValueKind.Array) questions = document.RootElement.Deserialize<FinalReportQuestion[]>(ReportCardContract.Json);
             else
             {
+                if (role == ProjectRole.Lead && document.RootElement.TryGetProperty("fileChanges", out var changes))
+                    fileChanges = changes.Deserialize<ReportFileChange[]>(ReportCardContract.Json);
+                if (document.RootElement.TryGetProperty("verification", out var summary))
+                    verification = summary.Deserialize<VerificationResult>(ReportCardContract.Json);
                 questions = document.RootElement.GetProperty("questions").Deserialize<FinalReportQuestion[]>(ReportCardContract.Json);
             }
         }
@@ -330,7 +348,7 @@ public sealed class WorkReportService(SenseiDbContext db, TransactionRunner tx, 
             CompletedAt = row.Mode == "HOTFIX" ? (DateTimeOffset?)null : row.CompletedAt, row.DetailsExpireAt, DetailsExpired = expired,
             Model = row.Mode == "HOTFIX" ? null : row.Model, row.Assisted, row.AnswerAware,
             ExternalContext = Snapshot(row) is { } snapshot ? snapshot with { Proof = null } : null, row.ContextWarningAccepted,
-            Source = row.Mode == "HOTFIX" ? "UncheckedHotfix" : row.Mode == "Reviewed" ? "AgentReportedReview" : "AgentReportedQuiz", questions, review };
+            Source = row.Mode == "HOTFIX" ? "UncheckedHotfix" : row.Mode == "Reviewed" ? "AgentReportedReview" : "AgentReportedQuiz", questions, review, fileChanges, verification };
     }, ct);
     public Task<int> Cleanup(CancellationToken ct) => db.Set<WorkReportDetails>().Where(x => x.ExpiresAt <= clock.GetUtcNow()).ExecuteDeleteAsync(ct);
 }

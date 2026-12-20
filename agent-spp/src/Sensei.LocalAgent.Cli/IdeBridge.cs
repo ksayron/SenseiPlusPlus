@@ -112,7 +112,7 @@ public sealed class IdeBridge(FileAgentStore store, SubmissionService submission
             cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
             if (!pending.TryAdd(request.Id, cancellation)) throw new AgentException("duplicate_request_id");
             // Provider and HTTP calls must not block acknowledged answer saves.
-            if ((request.Method.StartsWith("work.", StringComparison.Ordinal) ? request.Method[5..] : request.Method) is not ("auth.login" or "auth.logout" or "concepts" or "quiz.generate" or "quiz.grade" or "quiz.reassess" or "quiz.sync" or "quiz.test"))
+            if ((request.Method.StartsWith("work.", StringComparison.Ordinal) ? request.Method[5..] : request.Method) is not ("auth.login" or "auth.logout" or "auth.login.auto" or "auth.logout.active" or "concepts" or "quiz.generate" or "quiz.grade" or "quiz.retake" or "quiz.reassess" or "quiz.sync" or "quiz.test"))
             { await operations.WaitAsync(cancellation.Token); held = true; }
             var result = await dispatcher.Dispatch(request.Method, request.Params, cancellation.Token);
             Send(new { version = ProtocolVersion, id = request.Id, result });

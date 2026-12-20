@@ -28,4 +28,5 @@
     <ProjectReference Include="..\..\src\Sensei.Host\Sensei.Host.csproj" />
   </ItemGroup>
 <ItemGroup><ProjectReference Include="../../../agent-spp/src/Sensei.LocalAgent.Cli/Sensei.LocalAgent.Cli.csproj" /></ItemGroup>
+  <ItemGroup><Compile Include="../../../agent-spp/tests/Sensei.LocalAgent.Tests/AgentFixture.cs" Link="AgentFixture.cs" /></ItemGroup>
 </Project>

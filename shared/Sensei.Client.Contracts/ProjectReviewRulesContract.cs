@@ -3,12 +3,15 @@ namespace Sensei.Client.Contracts;
 public sealed record ReviewWikiReference(string Title, string Url);
 
 public sealed record ReviewRulesSettings(string Instruction, string Guidelines, bool UseCodeStyleFile,
-    bool AllowRepositoryContext, ReviewWikiReference[] WikiLinks)
+    bool AllowRepositoryContext, ReviewWikiReference[] WikiLinks,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    VerificationPolicy? Verification = null)
 {
     public static ReviewRulesSettings Empty => new("", "", false, false, []);
 
     public void Validate()
     {
+        Verification?.Validate();
         Text(Instruction, 16000); Text(Guidelines, 32000);
         if (WikiLinks is null || WikiLinks.Length > 20) throw new ArgumentException("At most 20 wiki references are allowed.");
         var urls = new HashSet<string>(StringComparer.Ordinal);

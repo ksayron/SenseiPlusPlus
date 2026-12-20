@@ -2,18 +2,18 @@ export interface ExternalResourceRef { provider: string; instanceId: string; con
 export interface ExternalContextSource { reference: ExternalResourceRef; url: string; title: string; author: string; revision: string; fetchedAt: string; text: string; hash: string; limitations: string[] }
 export interface ExternalContextSnapshot { id: string; ownerId: string; organizationId: string; projectId: string; repositoryId: string; approvedAt: string; sources: ExternalContextSource[] }
 export interface ExternalContextProvider { provider: string; instanceId: string; instance: string; kinds: string[] }
-export interface Profile { signedIn: boolean; issuer?: string; ownerId?: string; displayName?: string; organizationId?: string; work?: boolean }
-export interface WorkTarget { repository: { organizationId: string; projectId: string; projectName: string; repositoryId: string; name: string; remote: string }; model: { endpoint: string; model: string; recipientRevision: number; enabled: boolean }; rulesRevision: number; matchedRemotes?: string[] | null }
-export interface AgentState { profile: Profile; workSupported?: boolean; workProfile?: Profile }
+export interface Profile { signedIn: boolean; issuer?: string; ownerId?: string; displayName?: string; organizationId?: string; work?: boolean; preferredWorkModel?: 'gateway' | 'codex_cli' | null }
+export interface WorkTarget { repository: { organizationId: string; projectId: string; projectName: string; repositoryId: string; name: string; remote: string }; model: { endpoint: string; model: string; recipientRevision: number; enabled: boolean }; cliModel?: WorkTarget['model'] | null; rulesRevision: number; matchedRemotes?: string[] | null }
+export interface AgentState { activeAccount?: 'Work' | 'Personal' | null; profile: Profile; workSupported?: boolean; workProfile?: Profile }
 export interface ReviewOptions { stageRevision: string; selectedFiles?: string[] | null; approvedOccurrences?: string[] | null }
 export interface ReviewOccurrence { id: string; line: number; kind: string; approved: boolean }
 export interface ReviewFile { path: string; included: boolean; reason: string | null; occurrences: ReviewOccurrence[] }
 export interface Preview { entries?: ReviewFile[]; review?: ReviewOptions; complete?: boolean; payloadDigest?: string; root: string; fingerprint: string; files: string[]; sourceText: string; workTargets?: WorkTarget[] | null; workRemotes?: { name: string; identities: string[]; hasUnsupportedAddress: boolean }[] | null }
 export interface Question { followsUpQuestionId?: string | null; assistanceUsed?: boolean | null; answerAware?: boolean | null; id: string; conceptId: string; prompt: string; codeReference: string; answer: string; rubric: string | null; score: number | null; feedback: string | null }
-export interface Quiz { pendingAssisted?: boolean; reviewRunId?: string | null; work?: { repository: WorkTarget['repository']; model: WorkTarget['model'] } | null; id: string; title: string; fingerprint: string; model: string; sourcePreview: Preview | null; questions: Question[]; assisted: boolean; revision: number; createdAt: string; completedAt: string | null; receipt: { id: string; digest: string; path: string } | null }
+export interface Quiz { verification?: { attempt: number; round: number; locked: boolean; exceptions: string[]; deductions: boolean; result: import('@sensei/quiz-ui').VerificationResult | null } | null; pendingAssisted?: boolean; reviewRunId?: string | null; work?: { repository: WorkTarget['repository']; model: WorkTarget['model'] } | null; id: string; title: string; fingerprint: string; model: string; sourcePreview: Preview | null; questions: Question[]; assisted: boolean; revision: number; createdAt: string; completedAt: string | null; receipt: { id: string; digest: string; path: string } | null }
 export interface Resolution { findingId: string; state: string; explanation: string }
 export interface ReviewFinding { id: string; path: string; sourceLine: number; severity: string; kind: string; confidence: string; message: string; reason: string; suggestedAction: string; limitations: string[]; patch?: { title: string; edits: { path: string; sourceLine: number; before: string; after: string }[] } | null }
-export interface ReviewRun { stage?: string | null; progress?: number; id: string; root: string; source: Preview; binding: { externalContext?: ExternalContextSnapshot | null; repository: WorkTarget['repository']; model: WorkTarget['model']; rules: { requests: { id: string; path: string; reason: string; state: string; unavailableReason: string | null }[]; limitations: string[] } }; state: string; revision: number; createdAt: string; completedAt: string | null; error: string | null; findings: ReviewFinding[] | null; resolutions: Resolution[] | null; limitations: string[] | null; quizId: string | null; frozen: boolean }
+export interface ReviewRun { stage?: string | null; progress?: number; id: string; root: string; source: Preview; binding: { contextNote?: string | null; externalContext?: ExternalContextSnapshot | null; repository: WorkTarget['repository']; model: WorkTarget['model']; rules: { requests: { id: string; path: string; reason: string; state: string; unavailableReason: string | null }[]; limitations: string[] } }; state: string; revision: number; createdAt: string; completedAt: string | null; error: string | null; findings: ReviewFinding[] | null; resolutions: Resolution[] | null; limitations: string[] | null; quizId: string | null; frozen: boolean }
 export interface HotfixDraft { delivery?: { state: string; confirmedAt: string | null; error: string | null } | null; id: string; root: string; source: Preview; binding?: { repository: WorkTarget['repository'] }; presentation: { title: string; summary: string }; revision: number; createdAt: string; attempted: boolean; receipt: { path: string } | null }
 export interface Operation { id: string; method: string; state: 'running' | 'completed' | 'failed' | 'cancelled'; result: unknown; error: string | null }
 export class AgentError extends Error { constructor(public code: string, public status?: number) { super(code) } }
@@ -53,7 +53,7 @@ export function pendingOperation(): string | null { return sessionStorage.getIte
 export function hasReviewFailure(previous: ReviewRun, saved: ReviewRun, error: unknown) {
   return !pendingOperation() && error instanceof AgentError &&
     saved.id === previous.id && saved.revision > previous.revision && !!saved.error &&
-    (saved.state === 'Failed' || saved.state === 'Cancelled' || saved.state === 'Partial') &&
+    (saved.state === 'Failed' || saved.state === 'Cancelled' || saved.state === 'Partial' || saved.stage === 'QuestionsFailed' || saved.stage === 'QuestionsCancelled') &&
     (saved.error === error.code || error.code === 'agent_operation_failed' || error.code === 'invalid_request')
 }
 export function forgetOperation(id: string) {
@@ -73,7 +73,14 @@ export async function resume(id: string): Promise<Operation> {
   const deadline = Date.now() + 180_000
   let delay = 450
   while (Date.now() < deadline) {
-    const op = await request<Operation>('operations/' + encodeURIComponent(id), undefined, 12_000)
+    let op: Operation
+    try { op = await request<Operation>('operations/' + encodeURIComponent(id), undefined, 12_000) }
+    catch (e) {
+      if (!(e instanceof AgentError) || e.code !== 'state_busy') throw e
+      await new Promise(resolve => setTimeout(resolve, delay))
+      delay = Math.min(delay + 150, 1800)
+      continue // Retry only this status GET, never the mutation.
+    }
     if (op?.id !== id || typeof op.method !== 'string' || pendingOperation() !== id)
       throw new AgentError('operation_unresolved')
     if (op.state === 'running') {

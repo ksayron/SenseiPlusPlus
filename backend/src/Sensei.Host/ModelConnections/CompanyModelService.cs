@@ -22,7 +22,7 @@ public sealed record ModelConnectionView(string Endpoint, string Model, bool Ena
     int RecipientRevision, int CredentialRevision, string VersionToken);
 
 public sealed class CompanyModelService(SenseiDbContext db, TransactionRunner tx, IOrganizationAccountAccess accounts,
-    ModelCredentialProtection protection, IStaffAudit audit, IOrganizationService organizations, TimeProvider clock)
+    ModelCredentialProtection protection, IStaffAudit audit, IOrganizationService organizations, IExternalRepositoryPermissions permissions, TimeProvider clock)
 {
     private async Task Manager(Guid actor, Guid company, CancellationToken ct)
     {
@@ -67,15 +67,85 @@ public sealed class CompanyModelService(SenseiDbContext db, TransactionRunner tx
         return View(company, row);
     }, ct);
 
-    private async Task<CompanyModelConnection> AuthorizedConnection(Guid actor, Guid company, Guid project, Guid repository, CancellationToken ct)
+    private async Task AuthorizeRepository(Guid actor, Guid company, Guid project, Guid repository, CancellationToken ct)
     {
         await tx.LockAsync($"organization:{company}", ct);
         await organizations.Repository(actor, company, project, repository, ct);
         if (!await db.Set<ProjectRepository>().AnyAsync(x => x.OrganizationId == company && x.ProjectId == project && x.RepositoryId == repository, ct))
             throw new ResourceNotFoundException();
-        return await db.Set<CompanyModelConnection>().AsNoTracking().SingleOrDefaultAsync(x => x.OrganizationId == company, ct)
-            ?? throw new ApiContractException("model_connection_unavailable", 409, "Model connection unavailable", "The company manager must configure the model connection.");
     }
+
+    private static ApiContractException Unavailable() => new("model_connection_unavailable", 409, "Model connection unavailable",
+        "The company manager must configure a model connection or allow a CLI provider.");
+
+    private async Task<CompanyModelConnection> AuthorizedConnection(Guid actor, Guid company, Guid project, Guid repository, CancellationToken ct)
+    {
+        await AuthorizeRepository(actor, company, project, repository, ct);
+        return await db.Set<CompanyModelConnection>().AsNoTracking().SingleOrDefaultAsync(x => x.OrganizationId == company, ct)
+            ?? throw Unavailable();
+    }
+
+    private static CodexPolicyView CliView(CompanyCliPolicy? policy) =>
+        new(policy?.AllowCodexCli ?? false, HttpContract.VersionToken(policy?.Version ?? 1));
+
+    public Task<CodexPolicyView> ReadCliPolicy(Guid actor, Guid company, CancellationToken ct) => tx.RunAsync(async () =>
+    {
+        await tx.LockAsync($"organization:{company}", ct);
+        await Manager(actor, company, ct);
+        return CliView(await db.Set<CompanyCliPolicy>().AsNoTracking().SingleOrDefaultAsync(x => x.OrganizationId == company, ct));
+    }, ct);
+
+    public Task<CodexPolicyView> ConfigureCliPolicy(Guid actor, Guid company, CodexPolicyInput input, int version, CancellationToken ct) => tx.RunAsync(async () =>
+    {
+        await tx.LockAsync($"organization:{company}", ct);
+        await Manager(actor, company, ct);
+        var policy = await db.Set<CompanyCliPolicy>().SingleOrDefaultAsync(x => x.OrganizationId == company, ct);
+        VersionPrecondition.RequireCurrent(policy?.Version ?? 1, version);
+        if (policy is null) { policy = new() { OrganizationId = company }; db.Add(policy); }
+        policy.AllowCodexCli = input.Enabled;
+        policy.Version++;
+        await audit.Record("CodexCliPolicyConfigured", "Organization", company, "Codex CLI policy",
+            $"enabled={policy.AllowCodexCli}; version={policy.Version}", ct);
+        return CliView(policy);
+    }, ct);
+
+    private const string CodexEndpoint = "cli://codex";
+    private const string CodexModel = "Codex CLI";
+
+    public Task<(WorkModelMetadata Gateway, WorkModelMetadata? Cli)> QuizModels(Guid actor, Guid company, Guid project,
+        Guid repository, CancellationToken ct) => tx.RunAsync(async () =>
+    {
+        await AuthorizeRepository(actor, company, project, repository, ct);
+        var row = await db.Set<CompanyModelConnection>().AsNoTracking().SingleOrDefaultAsync(x => x.OrganizationId == company, ct);
+        var policy = await db.Set<CompanyCliPolicy>().AsNoTracking().SingleOrDefaultAsync(x => x.OrganizationId == company && x.AllowCodexCli, ct);
+        if (row is null && policy is null) throw Unavailable();
+        var gateway = new WorkModelMetadata(company, project, repository, row?.Endpoint ?? "", row?.Model ?? "",
+            row?.RecipientRevision ?? 0, row is { Enabled: true } && protection.Readable(company, row.ProtectedKey));
+        var cli = policy is null ? null : new WorkModelMetadata(company, project, repository, CodexEndpoint, CodexModel, policy.Version, true);
+        return (gateway, cli);
+    }, ct);
+
+    public Task<WorkCliGrant> GrantCodex(Guid actor, Guid company, Guid project, Guid repository, WorkModelRequest request,
+        CancellationToken ct) => tx.RunAsync(async () =>
+    {
+        await AuthorizeRepository(actor, company, project, repository, ct);
+        if (request.RequestId == Guid.Empty || request.ExpectedRecipientRevision < 1) throw Invalid("request_invalid");
+        var permission = await permissions.InspectAsync(company, actor, repository, ct);
+        var now = clock.GetUtcNow();
+        if (permission.Decision != ExternalRepositoryDecision.Allowed || permission.ExpiresAt is not { } expiry || expiry <= now)
+            throw new AccessDeniedException();
+        var policy = await db.Set<CompanyCliPolicy>().AsNoTracking().SingleOrDefaultAsync(x => x.OrganizationId == company, ct);
+        if (policy is not { AllowCodexCli: true })
+            throw new ApiContractException("model_connection_disabled", 409, "Codex CLI disabled", "The company has not allowed Codex CLI.");
+        if (policy.Version != request.ExpectedRecipientRevision)
+            throw new ApiContractException("model_recipient_changed", 409, "Model recipient changed", "Refresh the review before sending.");
+        await audit.Record("CodexCliGrantIssued", "Organization", company, "Codex CLI policy",
+            $"project={project}; repository={repository}; request={request.RequestId}; version={policy.Version}", ct);
+        var deadline = now.AddSeconds(30);
+        return new WorkCliGrant(actor, company, project, repository, CodexEndpoint, CodexModel, policy.Version,
+            expiry < deadline ? expiry : deadline, request.RequestId);
+    }, ct);
+
     public Task<WorkModelMetadata> Metadata(Guid actor, Guid company, Guid project, Guid repository, CancellationToken ct) => tx.RunAsync(async () =>
     {
         var row = await AuthorizedConnection(actor, company, project, repository, ct);

@@ -12,6 +12,71 @@ namespace Sensei.LocalAgent.Tests;
 public sealed class LocalAgentWebHostTests
 {
     [Fact]
+    public void Quiz_generation_repairs_only_structural_fields()
+    {
+        var conceptId = Guid.NewGuid();
+        var quiz = JsonSerializer.SerializeToElement(new { title = "Sample", questions = new object[] {
+            new { id = 1, conceptId, codeLine = "1", prompt = "Why?", rubric = "Answer" },
+            new { conceptId, codeLine = 1, prompt = "How?", rubric = "Answer" }
+        } });
+        var parsed = CodeQuizService.ParseQuiz(quiz, ["+line"], [conceptId]);
+        Assert.Equal(new[] { "1", "q2" }, parsed.Questions.Select(q => q.Id));
+        Assert.Equal("quiz_not_grounded_in_stage", Assert.Throws<AgentException>(() => CodeQuizService.ParseQuiz(quiz, ["+line"], [])).Code);
+        var broken = JsonSerializer.SerializeToElement(new { title = "Sample", questions = new[] { new { conceptId, codeLine = "1" } } });
+        Assert.Equal("openrouter_invalid_quiz", Assert.Throws<AgentException>(() => CodeQuizService.ParseQuiz(broken, ["+line"], [conceptId])).Code);
+    }
+
+    [Fact]
+    public async Task Quiz_retake_preserves_history_and_partial_drafts_through_busy_lock()
+    {
+        using var f = new AgentFixture();
+        var owner = Guid.NewGuid();
+        var sync = new SyncStore(f.Store, f.StateRoot);
+        sync.Connection(new("https://sensei.invalid/", owner, "Fixture", "access", "refresh", DateTimeOffset.UtcNow.AddHours(1), false));
+        var source = Session(f.RepositoryRoot, owner);
+        var old = source with { CompletedAt = DateTimeOffset.UtcNow, Assisted = true, Questions = source.Questions
+            .Select(q => q with { Score = .5, Answer = "old", Feedback = "graded", AssistanceUsed = true }).ToArray() };
+        var passed = old with { Id = Guid.NewGuid(), Questions = old.Questions.Select(q => q with { Score = .75 }).ToArray() };
+        f.Store.WriteDocument("code-quiz-sessions.protected", new[] { old, passed });
+        var assets = Path.Combine(f.DirectoryRoot, "assets"); Directory.CreateDirectory(assets); File.WriteAllText(Path.Combine(assets, "index.html"), "fixture");
+        var submissions = new SubmissionService(sync, new Transport());
+        await using var host = await LocalAgentWebHost.Start(f.Store, submissions, f.RepositoryRoot, assets);
+        using var client = new HttpClient { BaseAddress = new Uri(host.Address) };
+        client.DefaultRequestHeaders.Add("Origin", host.Address);
+        var auth = await client.PostAsJsonAsync("/api/v1/bootstrap", new { code = host.LaunchCode });
+        client.DefaultRequestHeaders.Add("X-Sensei-Session", (await auth.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString());
+        async Task<JsonElement> Run(string method, object input)
+        {
+            var id = Guid.NewGuid();
+            (await client.PostAsJsonAsync("/api/v1/operations", new { id, method, @params = input })).EnsureSuccessStatusCode();
+            return await Wait(client, id);
+        }
+        Assert.Equal("retake_not_available", (await Run("quiz.retake", new { passed.Id })).GetProperty("error").GetString());
+        var id = (await Run("quiz.retake", new { old.Id })).GetProperty("result").GetProperty("id").GetGuid();
+        Assert.NotEqual(old.Id, id);
+        Assert.Equal(id, (await Run("quiz.retake", new { old.Id })).GetProperty("result").GetProperty("id").GetGuid());
+        var service = new CodeQuizService(f.Store, submissions);
+        Assert.All(service.Get(id, [f.RepositoryRoot]).Questions, q =>
+        {
+            Assert.True(q.AnswerAware); Assert.True(q.AssistanceUsed); Assert.Empty(q.Answer); Assert.Empty(q.Feedback); Assert.Null(q.Score);
+        });
+        var held = new FileStream(Path.Combine(f.StateRoot, "state.lock"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        var release = Task.Run(async () => { await Task.Delay(200); held.Dispose(); });
+        var first = await Run("quiz.answers", new { id, revision = 1, answers = new Dictionary<string,string> { ["1"] = "first" } });
+        await release;
+        Assert.Equal(2, first.GetProperty("result").GetProperty("revision").GetInt32());
+        Assert.Equal("answer_every_question_first", (await Run("quiz.grade", new { id })).GetProperty("error").GetString());
+        var second = new { id, revision = 2, answers = new Dictionary<string,string> { ["2"] = "second" } };
+        Assert.Equal(3, (await Run("quiz.answers", second)).GetProperty("result").GetProperty("revision").GetInt32());
+        Assert.Equal(3, (await Run("quiz.answers", second with { revision = 3 })).GetProperty("result").GetProperty("revision").GetInt32());
+        Assert.Equal("code_check_revision_changed", (await Run("quiz.answers", second)).GetProperty("error").GetString());
+        var saved = service.Get(id, [f.RepositoryRoot]);
+        Assert.Equal(new[] { "first", "second", "", "" }, saved.Questions.Select(q => q.Answer));
+        Assert.All(saved.Questions, q => Assert.True(q.AssistanceUsed));
+        Assert.All(service.Get(old.Id, [f.RepositoryRoot]).Questions, q => Assert.Equal("old", q.Answer));
+    }
+
+    [Fact]
     public async Task Browser_launch_is_single_use_origin_checked_and_scoped_to_repository_and_owner()
     {
         using var f = new AgentFixture();

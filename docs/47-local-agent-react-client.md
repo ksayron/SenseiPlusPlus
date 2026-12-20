@@ -1,6 +1,6 @@
 # Local React agent client
 
-Accepted on 6 December 2026. This Windows release provides Work and Personal code-understanding checks in a separate React SPA served by the installed .NET agent. It implements the first client slice of #61/#62. Work is the default mode. Exact matching of local Git remotes to authorized company repositories is included. Findings and the full review/demo flow remain separate work. Final cards for the current quiz, lead/observer delivery and optional Personal summaries are now implemented; see [report cards](48-report-cards.md).
+Accepted on 6 December 2026. This Windows release provides Work and Personal code-understanding checks in a separate React SPA served by the installed .NET agent. It implements the first client slice of #61/#62. The launcher follows the active linked account. Exact matching of local Git remotes to authorized company repositories is included. Findings and the full review/demo flow remain separate work. Final cards for the current quiz, lead/observer delivery and optional Personal summaries are now implemented; see [report cards](48-report-cards.md).
 
 ## Build and launch
 
@@ -11,7 +11,7 @@ From the repository root, use the project's Node/npm versions and pinned .NET SD
 ./.local/agent-ui/win-x64/sensei-agent.exe ui --repository 'D:\path\to\repository'
 ```
 
-The script builds `agent-client`, then publishes the self-contained Windows agent with its `agent-ui` assets. Node and a development server are not required to run the published UI. Git must be available; Work generation and grading require a reachable Sensei++ server, a configured company model and current repository access. Personal uses the existing Codex CLI login and the Personal concept/baseline APIs.
+The script builds `agent-client`, then publishes the self-contained Windows agent with its `agent-ui` assets. Node and a development server are not required to run the published UI. Git must be available; Work generation and grading require a reachable Sensei++ server, current repository access, and an available model route allowed by the organization. Personal uses the existing Codex CLI login and the Personal concept/baseline APIs.
 
 The command opens a one-time launch link in the default browser. Keep its terminal open. Closing the browser does not stop the host; Ctrl+C stops it and cancels running operations. Acknowledged answers remain in the existing Windows DPAPI store. Relaunch the command to reopen saved sessions.
 
@@ -23,14 +23,14 @@ sensei-agent ui --repository PATH --port 5189 --no-browser
 sensei-agent --state-dir OUTSIDE_GIT ui --repository PATH --assets BUILT_UI_DIRECTORY
 ```
 
-`--account Work|Personal` selects the connection; a new launch defaults to Work. A saved-session launch without `--account` preserves compatibility with existing Personal links. `--session` validates the repository and current owner before opening that saved quiz. `--no-browser` prints a launch link that can be used once within two minutes. Do not reuse a bookmark containing the consumed launch code. A custom state directory must remain outside Git, as with the existing CLI.
+`--account Work|Personal` is a compatibility option for older CLI/deep-link workflows. An ordinary launch follows the active linked account, or shows Sign in when none is active. A saved-session launch without `--account` preserves compatibility with existing Personal links. `--session` validates the repository and current owner before opening that saved quiz. `--no-browser` prints a launch link that can be used once within two minutes. Do not reuse a bookmark containing the consumed launch code. A custom state directory must remain outside Git, as with the existing CLI.
 
-VS Code adds **Sensei++: Open agent UI in browser** (localized in Russian). It opens the bundled executable in a VS Code terminal for a trusted local Windows workspace. The staged-check command also opens the SPA. Sign in offers Work first and Personal explicitly; the connections have separate tokens and logout. The bundled extension version is 0.2.4; reload VS Code after installing it to replace an older running bridge. The extension packaging script builds and includes the same React client; no Marketplace publication is performed by this delivery.
+VS Code offers one **Open Agent** action, plus account status, sign-in/out and staged-change readiness. It discovers Git repositories within trusted local workspace folders, including a workspace folder that is itself a repository, but never adopts a Git root above them. With multiple repositories, confirm a single root in the picker; it highlights the active editor's innermost repository and shows staged-change status for each. The agent requires that exact root at launch and does not combine diffs. The browser app and extension use the same active linked account. New sign-in uses the web account that approves the connection, so deploy the matching backend and web client (the consent page is /agent/connect). Explicit sign-out does not silently activate another remembered account; saved history stays protected under its original owner. If another window changes accounts while a review is open, relaunch the agent. See [the extension README](../extensions/vscode/README.md) for packaging and verification.
 
 ## Quiz workflow
 
 1. Select a saved quiz or preview the staged Git changes. The preview uses the existing source-selection and sensitive-content rules.
-2. Inspect the preview before generating questions. In Work, select the matching authorized repository and confirm its displayed company model endpoint and rules revision. Generation sends source directly from the device to that model; the provider key stays in agent memory. Personal sends it through Codex CLI. Local hosting does not imply local model inference.
+2. Inspect the preview before generating questions. In Work, select the matching authorized repository and confirm its displayed company model endpoint and rules revision. The gateway route sends source directly from the device to the company endpoint; the provider key stays in agent memory. Work can use Codex CLI as a separate route if the organization explicitly permits it. Personal sends it through Codex CLI by default. Local hosting or a locally installed CLI does not imply local model inference.
 3. Answer the four existing free-text questions with code visible beside the answer. Direct question navigation preserves input. Wide windows use two columns; narrow windows stack the source and answer and allow source context to collapse.
 4. Wait for **Saved locally**. Answers are saved through the agent with revision checks; browser storage contains local connection/operation identifiers and appearance preferences, not a durable copy of source or answers.
 5. Request AI feedback. Saved answers remain available after a provider failure or cancellation. Completed answers stay immutable; reassessment uses the existing saved-answer/replacement behavior.
@@ -139,3 +139,9 @@ The existing questionnaire is now preceded by staged-code review and local findi
 
 ### Optional GitLab issue context
 After selecting an authorized Work repository, **Task context → Assigned to me** lists its open GitLab issues. Select **All open issues** for tasks assigned to someone else. Open an issue to preview it, then select sources or excerpts and approve them explicitly. Browsing does not change an issue or send it to the model. The optional URL field accepts both GitLab issue links and issue-backed `/-/work_items/<iid>` links on the configured server. Both the API and local agent must include issue-picker support.
+
+### Codex CLI for Work
+
+An organization manager can opt in from the model settings. This permission is independent of the company gateway, defaults off, and does not grant repository access. The developer selects Codex CLI once in the local agent’s Work settings and uses the CLI’s existing sign-in. The device remembers the choice per server, Work account and organization. A review shows the selected model and checks it against current repository access and company policy. Installing the Sensei extension does not install or sign in to Codex CLI. A test uses a synthetic prompt without repository data and may count toward the developer’s quota.
+
+The agent shows the selected recipient before sending staged source, selected issue context or answers. The Work server and its database schema must support the policy. Work review, questions and grading remain tied to the chosen model route and check authorization before each send. A disabled or unavailable route stops the request instead of falling back to another provider.

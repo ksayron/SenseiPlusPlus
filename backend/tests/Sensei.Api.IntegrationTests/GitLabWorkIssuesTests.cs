@@ -33,9 +33,29 @@ public sealed partial class GitLabIntegrationTests
         var mapping = group ? new GitLabImportInput(GroupMappings: [new("gavriki", project.Id)])
             : new GitLabImportInput([new(4321, project.Id)]);
         await Good(await manager.PostAsJsonAsync(h.Base + "/repository-import", mapping));
+        (int Catalog, int Graph, int Membership, int Issues) Calls() =>
+            (h.Remote.CatalogCalls, h.Remote.GraphCalls, h.Remote.MemberCalls, h.Remote.IssueCalls);
+        h.Remote.CatalogCalls = h.Remote.GraphCalls = h.Remote.MemberCalls = h.Remote.IssueCalls = 0;
         var discovered = await employee.GetFromJsonAsync<GitLabProjectDiscovery>(h.Base + "/project-discovery");
         var repo = Assert.Single(Assert.Single(discovered!.Projects).Repositories);
         var url = h.Base + $"/projects/{project.Id}/issues?instance={repo.InstanceId}&repository={repo.Id}&mine=true&page=1";
+        Assert.Equal((1, 1, 1, 0), Calls());
+        var scopeUrl = h.Base + $"/project-discovery?project={project.Id}";
+        var overview = await employee.GetFromJsonAsync<GitLabProjectDiscovery>(scopeUrl);
+        Assert.Null(overview!.InitialIssues);
+        Assert.Equal((2, 2, 2, 0), Calls());
+        var initialUrl = scopeUrl + "&firstIssues=true";
+        var initial = await employee.GetFromJsonAsync<GitLabProjectDiscovery>(initialUrl);
+        Assert.Equal("Watchlist", Assert.Single(initial!.InitialIssues!).Title);
+        Assert.Equal((3, 3, 3, 1), Calls());
+        var foreign = await employee.GetFromJsonAsync<GitLabProjectDiscovery>(h.Base + $"/project-discovery?project={Guid.NewGuid()}&firstIssues=true");
+        Assert.Empty(foreign!.Projects);
+        Assert.Null(foreign.InitialIssues);
+        Assert.Equal((3, 3, 3, 1), Calls());
+        var hidden = await disconnected.GetFromJsonAsync<GitLabProjectDiscovery>(initialUrl);
+        Assert.False(hidden!.Connected);
+        Assert.Null(hidden.InitialIssues);
+        Assert.Equal((3, 3, 3, 1), Calls());
         using var response = await employee.GetAsync(url);
         await Good(response);
         Assert.True(response.Headers.CacheControl!.NoStore);
@@ -48,12 +68,17 @@ public sealed partial class GitLabIntegrationTests
         Assert.Equal("Watchlist", item.Title);
         Assert.Equal(2, (await employee.GetFromJsonAsync<GitLabWorkIssue[]>(url.Replace("mine=true", "mine=false")))!.Length);
         Assert.Empty((await employee.GetFromJsonAsync<GitLabWorkIssue[]>(url.Replace("page=1", "page=2")))!);
+        Assert.Equal((6, 6, 6, 4), Calls());
         Assert.Equal(HttpStatusCode.BadRequest, (await employee.GetAsync(url.Replace("page=1", "page=0"))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await disconnected.GetAsync(url)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await employee.GetAsync(url.Replace(project.Id.ToString(), Guid.NewGuid().ToString()))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await employee.GetAsync(url.Replace(repo.InstanceId.ToString(), Guid.NewGuid().ToString()))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await employee.GetAsync(url.Replace("repository=4321", "repository=51"))).StatusCode);
         h.Remote.Member = false;
+        var denied = await employee.GetFromJsonAsync<GitLabProjectDiscovery>(initialUrl);
+        Assert.Empty(denied!.Projects);
+        Assert.Null(denied.InitialIssues);
+        Assert.Equal(4, h.Remote.IssueCalls);
         Assert.Equal(HttpStatusCode.NotFound, (await employee.GetAsync(url)).StatusCode);
         h.Remote.Member = true;
         h.Remote.Download = false;

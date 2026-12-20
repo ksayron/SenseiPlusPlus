@@ -30,7 +30,8 @@ public sealed class AgentConnection : IAgentTransport
     private readonly Func<Uri, CancellationToken, Task>? browserLauncher;
     private readonly TimeSpan authenticationTimeout = TimeSpan.FromMinutes(5);
     private readonly bool work;
-    public AgentConnection(bool work = false) { this.work = work; }
+    private readonly bool automatic;
+    public AgentConnection(bool work = false, bool automatic = false) { this.work = work; this.automatic = automatic; }
     internal AgentConnection(Func<Uri, CancellationToken, Task> browserLauncher, TimeSpan? authenticationTimeout = null, bool work = false)
     { this.browserLauncher = browserLauncher; this.authenticationTimeout = authenticationTimeout ?? TimeSpan.FromMinutes(5); this.work = work; }
     public static Uri Server(string value, bool allowInsecure)
@@ -64,7 +65,7 @@ public sealed class AgentConnection : IAgentTransport
             {
                 RegistrationId = "sensei", Issuer = issuer, ClientId = "sensei-local-agent", RedirectUri = new Uri("http://localhost/"),
             };
-            registration.Scopes.UnionWith(work ? ["openid", "profile", "offline_access", "work:model:invoke", "work:reports:write"] : new[] { "openid", "profile", "offline_access", "concepts:read", "code-checks:write" });
+            registration.Scopes.UnionWith(automatic ? ["openid", "profile", "offline_access", "work:model:invoke", "work:reports:write", "concepts:read", "code-checks:write"] : work ? ["openid", "profile", "offline_access", "work:model:invoke", "work:reports:write"] : new[] { "openid", "profile", "offline_access", "concepts:read", "code-checks:write" });
             o.AddRegistration(registration);
         });
         return builder.Build();
@@ -80,10 +81,14 @@ public sealed class AgentConnection : IAgentTransport
             var challenge = await client.ChallengeInteractivelyAsync(new() { RegistrationId = "sensei", CancellationToken = timeout.Token });
             var result = await client.AuthenticateInteractivelyAsync(new() { Nonce = challenge.Nonce, CancellationToken = timeout.Token });
             var provisional = new Connection(issuer.AbsoluteUri, Guid.Empty, "", result.BackchannelAccessToken!, result.RefreshToken!, DateTimeOffset.UtcNow.AddMinutes(4), allowInsecure);
-            if (work)
+            if (work || automatic)
             {
-                var identity = await Get<WorkAgentProfile>(provisional, "api/v1/agent/work/profile", timeout.Token) ?? throw new TransportException("invalid_work_profile");
-                return provisional with { OwnerId = identity.OwnerId, DisplayName = identity.DisplayName, OrganizationId = identity.OrganizationId, Work = true };
+                try
+                {
+                    var identity = await Get<WorkAgentProfile>(provisional, "api/v1/agent/work/profile", timeout.Token) ?? throw new TransportException("invalid_work_profile");
+                    return provisional with { OwnerId = identity.OwnerId, DisplayName = identity.DisplayName, OrganizationId = identity.OrganizationId, Work = true };
+                }
+                catch (TransportException ex) when (automatic && ex.Status == HttpStatusCode.Forbidden) { /* The Personal profile must independently authorize this token. */ }
             }
             var profile = await Get<AgentProfile>(provisional, "api/v1/agent/profile", timeout.Token);
             return provisional with { OwnerId = profile!.OwnerId, DisplayName = profile.DisplayName };

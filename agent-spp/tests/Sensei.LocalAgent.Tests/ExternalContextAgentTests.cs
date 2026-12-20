@@ -20,6 +20,8 @@ public sealed partial class WorkQuizTests
         var binding = (await h.Service.WorkAdapter.Prepare(p.Root, selection, default, requireModel: false)).Binding;
         var snapshot = await h.Service.WorkAdapter.ExternalContext.Capture(binding, new(sources.Select(x => new ExternalContextSelection(x.Reference, x.Hash)).ToArray()), default);
         var reviews = new CodeReviewService(h.Fixture.Store, h.Session, h.Service);
+        var overflow = await Assert.ThrowsAsync<AgentException>(() => reviews.Start(p.Root, p.Fingerprint, selection, p.Review, default, snapshot.Id, "x"));
+        Assert.Equal("external_context_too_large", overflow.Code);
         var run = await reviews.Start(p.Root, p.Fingerprint, selection, p.Review, default, snapshot.Id);
         run = await reviews.Run(run.Id, run.Revision, false, default);
         Assert.Equal("Completed", run.State);
@@ -40,6 +42,7 @@ public sealed partial class WorkQuizTests
         var snapshot = await h.Service.WorkAdapter.ExternalContext.Capture(binding, new([new(reference, ExternalContextContract.Hash(text))]), default);
         var hotfix = new HotfixReportService(h.Fixture.Store, h.Session, h.Service, h.Network);
         var draft = await hotfix.Start(p.Root, p.Fingerprint, selection, p.Review, default, snapshot.Id);
+        Assert.Null(draft.Binding.ContextNote);
         draft = hotfix.Update(draft.Id, draft.Revision, new("Emergency patch", "Corrected the catalogue fallback."));
         var preview = JsonSerializer.SerializeToElement(await hotfix.Preview(draft.Id, default), ReportCardContract.Json);
         await hotfix.Send(draft.Id, preview.GetProperty("digest").GetString()!, true, default);
@@ -64,10 +67,13 @@ public sealed partial class WorkQuizTests
         Assert.Equal(snapshot.Id, Assert.Single(external.Saved(binding)).Id);
         Assert.Equal(snapshot.Id, new ExternalContextAgent(h.Fixture.Store, h.Session, new WorkModelTransport(h.Network)).Get(snapshot.Id, preview.Root, binding).Id);
         var reviews = new CodeReviewService(h.Fixture.Store, h.Session, h.Service);
-        var run = await reviews.Start(preview.Root, preview.Fingerprint, selection, preview.Review, default, snapshot.Id);
+        const string note = "Also consider the empty catalogue.";
+        var run = await reviews.Start(preview.Root, preview.Fingerprint, selection, preview.Review, default, snapshot.Id, note);
+        Assert.Equal(note, run.Binding.ContextNote);
         Assert.Equal(snapshot.Id, run.Binding.ExternalContext!.Id);
         run = await reviews.Run(run.Id, run.Revision, false, default);
         Assert.Contains("Return five catalogue items", h.Network.ContextModelInput!.Value.GetProperty("externalContext").GetRawText());
+        Assert.Equal(note, h.Network.ContextModelInput.Value.GetProperty("contextNote").GetString());
         Assert.DoesNotContain("server-approval-receipt", h.Network.ContextModelInput.Value.GetRawText());
         run = reviews.Resolve(run.Id, run.Revision, [new("f1", "Disputed", "The existing name follows the project convention.")]);
         var quiz = await reviews.Questions(run.Id, default);
@@ -81,6 +87,7 @@ public sealed partial class WorkQuizTests
         Assert.True(report.GetProperty("contextFreshness").GetProperty("changed").GetBoolean());
         Assert.Equal(text, report.GetProperty("payload").GetProperty("externalContext").GetProperty("sources")[0].GetProperty("text").GetString());
         Assert.True(report.GetProperty("payload").GetProperty("contextWarningAccepted").GetBoolean());
+        Assert.DoesNotContain(note, report.GetProperty("payload").GetRawText());
         var digest = report.GetProperty("digest").GetString()!;
         h.Network.LoseWorkReceipt = true;
         await reports.Send(quiz, "Work", digest, default);
@@ -88,6 +95,27 @@ public sealed partial class WorkQuizTests
         Assert.Equal(digest, replay.GetProperty("digest").GetString());
         await reports.Send(quiz, "Work", digest, default);
         Assert.Equal(text, h.Network.SentWork!.ExternalContext!.Sources[0].Text);
+    }
+    [Fact]
+    public async Task Developer_note_alone_is_not_a_provider_requirement_and_sensitive_input_never_reaches_model()
+    {
+        using var h = new Harness();
+        const string note = "Consider null inputs too.";
+        h.Network.ReviewResult = data =>
+        {
+            Assert.Equal(note, data.GetProperty("contextNote").GetString());
+            Assert.Equal(JsonValueKind.Null, data.GetProperty("externalContext").ValueKind);
+            return ReviewResponse(data);
+        };
+        var p = await h.Service.Preview(h.Fixture.RepositoryRoot, default);
+        var selection = new WorkQuizSelection(h.Network.Project, h.Network.Repository, 1);
+        var reviews = new CodeReviewService(h.Fixture.Store, h.Session, h.Service);
+        foreach (var invalid in new[] { "password=not-a-real-test-password", new string('x', 2001), "abc\0def" })
+            await Assert.ThrowsAsync<AgentException>(() => reviews.Start(p.Root, p.Fingerprint, selection, p.Review, default, contextNote: invalid));
+        Assert.Equal(0, h.Network.Calls);
+        var run = await reviews.Start(p.Root, p.Fingerprint, selection, p.Review, default, contextNote: note);
+        Assert.Null(run.Binding.ExternalContext);
+        Assert.Equal("Completed", (await reviews.Run(run.Id, run.Revision, false, default)).State);
     }
     [Fact]
     public async Task Revoked_external_source_access_blocks_model_use_without_changing_the_saved_snapshot()

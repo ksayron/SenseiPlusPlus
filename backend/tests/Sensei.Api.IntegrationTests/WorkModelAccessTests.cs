@@ -130,6 +130,130 @@ public sealed class WorkModelAccessTests(PostgreSqlFixture fixture)
     private static async Task<JsonElement> Json(HttpResponseMessage r)
     { Assert.True(r.IsSuccessStatusCode, $"{r.StatusCode}: {await r.Content.ReadAsStringAsync()}"); return await r.Content.ReadFromJsonAsync<JsonElement>(); }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Automatic_agent_consent_issues_only_the_authenticated_account_scopes(bool work)
+    {
+        await using var h = new Harness(fixture.ConnectionString);
+        if (work) await h.Seed();
+        using var browser = work ? await h.Login(h.Employee) : h.Client();
+        using var cli = h.Client(false);
+        var owner = h.Employee?.Id ?? Guid.Empty;
+        if (!work)
+        {
+            await Csrf(browser);
+            var registered = await browser.PostAsJsonAsync("/api/v1/auth/register", new { email = $"agent-auto-{Guid.NewGuid():N}@example.test", password = Password, displayName = "Personal fixture" });
+            Assert.Equal(HttpStatusCode.Created, registered.StatusCode);
+            owner = (await Json(registered)).GetProperty("id").GetGuid();
+            await Csrf(browser);
+        }
+        var verifier = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+        var initial = await browser.GetAsync(Authorization(string.Join(' ', AgentOAuth.WorkScopes.Concat(AgentOAuth.AllowedScopes).Distinct()), verifier));
+        Assert.Equal(HttpStatusCode.Redirect, initial.StatusCode);
+        Assert.Equal("/agent/connect", initial.Headers.Location!.AbsolutePath);
+        var query = QueryHelpers.ParseQuery(initial.Headers.Location.Query);
+        var ticket = query["request"];
+        var path = $"/api/v1/auth/agent-cli-consent/{ticket}";
+        var disclosure = await Json(await browser.GetAsync(path));
+        var expected = work ? AgentOAuth.WorkScopes : AgentOAuth.AllowedScopes;
+        Assert.Equal(expected.Order().ToArray(), disclosure.GetProperty("scopes").EnumerateArray().Select(x => x.GetString()).Order().ToArray());
+        Assert.Equal(owner, disclosure.GetProperty("account").GetGuid());
+        var oldConsent = await browser.GetAsync($"/api/v1/auth/{(work ? "work-cli-consent" : "cli-consent")}/{ticket}");
+        Assert.Equal(HttpStatusCode.NotFound, oldConsent.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await browser.PostAsJsonAsync(path, new { approve = true, reviewedAccount = Guid.NewGuid() })).StatusCode);
+        var consent = await Json(await browser.PostAsJsonAsync(path, new { approve = true, reviewedAccount = owner }));
+        var grant = await browser.GetAsync(consent.GetProperty("redirect").GetString());
+        Assert.Equal(HttpStatusCode.Redirect, grant.StatusCode);
+        var callback = QueryHelpers.ParseQuery(grant.Headers.Location!.Query);
+        Assert.Equal("fixture-state", callback["state"]);
+        async Task<JsonElement> Exchange(Dictionary<string, string> data)
+        {
+            data["client_id"] = AgentOAuth.ClientId;
+            return await Json(await cli.PostAsync("/connect/token", new FormUrlEncodedContent(data)));
+        }
+        var token = await Exchange(new() { ["grant_type"] = "authorization_code", ["redirect_uri"] = "http://localhost:51111/", ["code"] = callback["code"].ToString(), ["code_verifier"] = verifier });
+        async Task AssertPermission(JsonElement grantToken)
+        {
+            cli.DefaultRequestHeaders.Authorization = new("Bearer", grantToken.GetProperty("access_token").GetString());
+            var profile = await Json(await cli.GetAsync(work ? "/api/v1/agent/work/profile" : "/api/v1/agent/profile"));
+            Assert.Equal(owner, profile.GetProperty("ownerId").GetGuid());
+            Assert.Equal(HttpStatusCode.Forbidden, (await cli.GetAsync(work ? "/api/v1/agent/profile" : "/api/v1/agent/work/profile")).StatusCode);
+        }
+        await AssertPermission(token);
+        await AssertPermission(await Exchange(new() { ["grant_type"] = "refresh_token", ["refresh_token"] = token.GetProperty("refresh_token").GetString()! }));
+    }
+
+    [Fact]
+    public async Task Codex_requires_manager_opt_in_and_fresh_repo_grants_without_a_gateway()
+    {
+        await using var h = new Harness(fixture.ConnectionString);
+        await h.Seed();
+        using var browser = await h.Login(h.Employee);
+        using var cli = h.Client(false);
+        await Authorize(browser, cli);
+        using var manager = await h.Login(h.Manager);
+        var path = $"/api/v1/organizations/{h.Company}/model-connection/codex-cli";
+        var grant = h.Path + "/codex-cli-grant";
+        var requestId = Guid.NewGuid();
+        Task<HttpResponseMessage> Issue(int revision) => cli.PostAsJsonAsync(grant, new { expectedRecipientRevision = revision, requestId });
+        async Task<HttpResponseMessage> Configure(HttpClient actor, bool enabled, string version)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Put, path) { Content = JsonContent.Create(new { enabled }) };
+            request.Headers.TryAddWithoutValidation("If-Match", version);
+            return await actor.SendAsync(request);
+        }
+
+        var initial = await manager.GetAsync(path);
+        Assert.False((await Json(initial)).GetProperty("enabled").GetBoolean());
+        var initialVersion = initial.Headers.ETag!.ToString();
+        Assert.Equal(HttpStatusCode.Forbidden, (await Configure(browser, true, initialVersion)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.PostAsJsonAsync(grant, new { expectedRecipientRevision = 1, requestId })).StatusCode);
+        var blocked = await Issue(1);
+        Assert.Equal(HttpStatusCode.Conflict, blocked.StatusCode);
+        Assert.Contains("model_connection_disabled", await blocked.Content.ReadAsStringAsync());
+        var before = await Json(await cli.GetAsync(h.Path + "/quiz-context"));
+        Assert.False(before.TryGetProperty("cliModel", out var prior) && prior.ValueKind == JsonValueKind.Object);
+        var enabled = await Configure(manager, true, initialVersion);
+        Assert.True((await Json(enabled)).GetProperty("enabled").GetBoolean());
+        Assert.Equal(HttpStatusCode.PreconditionFailed, (await Configure(manager, false, initialVersion)).StatusCode);
+        var both = await Json(await cli.GetAsync(h.Path + "/quiz-context"));
+        Assert.True(both.GetProperty("model").GetProperty("enabled").GetBoolean());
+        Assert.True(both.GetProperty("cliModel").GetProperty("enabled").GetBoolean());
+        await using (var scope = h.Factory.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<SenseiDbContext>().Set<CompanyModelConnection>()
+                .Where(x => x.OrganizationId == h.Company).ExecuteDeleteAsync();
+        var context = await Json(await cli.GetAsync(h.Path + "/quiz-context"));
+        Assert.False(context.GetProperty("model").GetProperty("enabled").GetBoolean());
+        var model = context.GetProperty("cliModel");
+        var revision = model.GetProperty("recipientRevision").GetInt32();
+        Assert.Equal("cli://codex", model.GetProperty("endpoint").GetString());
+        Assert.Equal("Codex CLI", model.GetProperty("model").GetString());
+        Assert.Equal(HttpStatusCode.Conflict, (await cli.GetAsync(h.Path + "/model-connection")).StatusCode);
+        var result = await Issue(revision);
+        Assert.Equal("no-store", result.Headers.CacheControl?.ToString());
+        var value = await Json(result);
+        Assert.Equal(h.Employee.Id, value.GetProperty("actorId").GetGuid());
+        Assert.Equal(h.Company, value.GetProperty("organizationId").GetGuid());
+        Assert.Equal(h.Project, value.GetProperty("projectId").GetGuid());
+        Assert.Equal(h.Repository, value.GetProperty("repositoryId").GetGuid());
+        Assert.Equal(requestId, value.GetProperty("requestId").GetGuid());
+        Assert.Equal(revision, value.GetProperty("recipientRevision").GetInt32());
+        Assert.InRange(value.GetProperty("dispatchBefore").GetDateTimeOffset(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddSeconds(31));
+        Assert.False(value.TryGetProperty("apiKey", out _));
+        h.Permissions.Expired = true;
+        Assert.Equal(HttpStatusCode.Forbidden, (await Issue(revision)).StatusCode);
+        h.Permissions.Expired = false;
+        h.Permissions.Decision = ExternalRepositoryDecision.Denied;
+        Assert.Equal(HttpStatusCode.Forbidden, (await Issue(revision)).StatusCode);
+        h.Permissions.Decision = ExternalRepositoryDecision.Allowed;
+        var disabled = await Configure(manager, false, enabled.Headers.ETag!.ToString());
+        Assert.False((await Json(disabled)).GetProperty("enabled").GetBoolean());
+        Assert.Contains("model_connection_disabled", await (await Issue(revision)).Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, (await Configure(manager, true, disabled.Headers.ETag!.ToString())).StatusCode);
+        Assert.Contains("model_recipient_changed", await (await Issue(revision)).Content.ReadAsStringAsync());
+    }
+
     [WindowsNativeFact]
     [Trait("Journey", "NativeAgentJourneyTests")]
     public async Task NativeAgentJourneyTests_Work_PKCE_callback_refresh_and_logout_use_real_loopback_sockets()

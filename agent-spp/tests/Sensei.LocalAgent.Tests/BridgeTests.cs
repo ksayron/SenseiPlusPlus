@@ -57,6 +57,39 @@ public sealed class BridgeTests
         }
     }
 
+    [Fact]
+    public async Task Active_account_preserves_legacy_profiles_without_silent_fallback_after_logout()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var f = new AgentFixture();
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        var issuer = $"http://127.0.0.1:{port}/";
+        var personal = new SyncStore(f.Store, f.StateRoot);
+        var work = new SyncStore(f.Store, f.StateRoot, work: true);
+        var personalId = Guid.NewGuid();
+        personal.Connection(new(issuer, personalId, "Personal fixture", "personal-access", "personal-refresh", DateTimeOffset.UtcNow.AddMinutes(5), true));
+        work.Connection(new(issuer, Guid.NewGuid(), "Work fixture", "work-access", "work-refresh", DateTimeOffset.UtcNow.AddMinutes(5), true, true, Guid.NewGuid()));
+        await using (var bridge = new BridgeProcess(f))
+        {
+            var hello = (await bridge.Call("hello", new { protocolVersion = 1, workspaceRoots = new[] { f.RepositoryRoot } })).GetProperty("result");
+            Assert.Equal("Work", hello.GetProperty("state").GetProperty("activeAccount").GetString());
+            Assert.DoesNotContain("work-refresh", hello.GetRawText());
+            Assert.DoesNotContain("personal-refresh", hello.GetRawText());
+            Assert.True((await bridge.Call("auth.logout.active")).TryGetProperty("result", out _));
+            var state = (await bridge.Call("state")).GetProperty("result");
+            Assert.Equal(JsonValueKind.Null, state.GetProperty("activeAccount").ValueKind);
+            Assert.False(state.GetProperty("workProfile").GetProperty("signedIn").GetBoolean());
+        }
+        Assert.Equal(personalId, personal.ReadConnection()!.OwnerId);
+        Assert.Null(work.ReadConnection());
+        await using var restarted = new BridgeProcess(f);
+        var result = (await restarted.Call("hello", new { protocolVersion = 1, workspaceRoots = new[] { f.RepositoryRoot } })).GetProperty("result");
+        Assert.Equal(JsonValueKind.Null, result.GetProperty("state").GetProperty("activeAccount").ValueKind);
+    }
+
     [Theory]
     [InlineData(60, "service_connection_failed")]
     [InlineData(-1, "sensei_connection_failed")]

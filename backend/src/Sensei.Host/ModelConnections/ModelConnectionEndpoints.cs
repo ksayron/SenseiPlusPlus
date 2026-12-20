@@ -47,6 +47,20 @@ public static class ModelConnectionEndpoints
             c.Response.Headers.ETag = '"' + value.VersionToken + '"';
             return Results.Ok(value);
         }).RequireAuthorization(AuthenticationSetup.RecentPolicy).WithName("ConfigureCompanyModelConnection").Produces<ModelConnectionView>();
+        group.MapGet("/codex-cli", async (Guid company, HttpContext c, CompanyModelService service, CancellationToken ct) =>
+        {
+            var policy = await service.ReadCliPolicy(c.OwnerId(), company, ct);
+            c.Response.Headers.CacheControl = "no-store";
+            c.Response.Headers.ETag = '"' + policy.VersionToken + '"';
+            return Results.Ok(policy);
+        }).WithName("GetCompanyCodexPolicy").Produces<CodexPolicyView>();
+        group.MapPut("/codex-cli", async (Guid company, CodexPolicyInput input, HttpContext c, CompanyModelService service, CancellationToken ct) =>
+        {
+            var policy = await service.ConfigureCliPolicy(c.OwnerId(), company, input, HttpContract.RequireVersion(c.Request), ct);
+            c.Response.Headers.CacheControl = "no-store";
+            c.Response.Headers.ETag = '"' + policy.VersionToken + '"';
+            return Results.Ok(policy);
+        }).RequireAuthorization(AuthenticationSetup.RecentPolicy).WithName("ConfigureCompanyCodexPolicy").Produces<CodexPolicyView>();
         var native = app.MapGroup("/api/v1/agent/work/organizations/{company:guid}/projects/{project:guid}/repositories/{repository:guid}")
             .RequireAuthorization(AgentOAuth.WorkModelPolicy).WithMetadata(new AgentBearerEndpoint(), new WorkAccountEndpoint()).WithTags("Work model access");
         native.MapGet("/model-connection", async (Guid company, Guid project, Guid repository, HttpContext c, CompanyModelService service, CancellationToken ct) =>
@@ -57,7 +71,7 @@ public static class ModelConnectionEndpoints
         native.MapGet("/quiz-context", async (Guid company, Guid project, Guid repository, HttpContext c, CompanyModelService service,
             IOrganizationService organizations, IExternalRepositoryPermissions permissions, SenseiDbContext db, TimeProvider clock, CancellationToken ct) =>
         {
-            var metadata = await service.Metadata(c.OwnerId(), company, project, repository, ct);
+            var models = await service.QuizModels(c.OwnerId(), company, project, repository, ct);
             var repo = await organizations.Repository(c.OwnerId(), company, project, repository, ct);
             var projectView = await organizations.Project(c.OwnerId(), company, project, ct);
             var rules = await organizations.ReviewRules(c.OwnerId(), company, project, ct);
@@ -67,8 +81,13 @@ public static class ModelConnectionEndpoints
             var concepts = await db.Set<Concept>().AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Name)
                 .Select(x => new AgentConcept(x.Id, x.Name)).Take(1000).ToArrayAsync(ct);
             c.Response.Headers.CacheControl = "no-store";
-            return Results.Ok(new WorkQuizContext(new(company, project, projectView.Name, repository, repo.Name, repo.Remote), rules.Rules, concepts, metadata, expiry));
+            return Results.Ok(new WorkQuizContext(new(company, project, projectView.Name, repository, repo.Name, repo.Remote), rules.Rules, concepts, models.Gateway, expiry, models.Cli));
         }).WithName("GetWorkAgentQuizContext");
+        native.MapPost("/codex-cli-grant", async (Guid company, Guid project, Guid repository, WorkModelRequest request, HttpContext c, CompanyModelService service, CancellationToken ct) =>
+        {
+            c.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(await service.GrantCodex(c.OwnerId(), company, project, repository, request, ct));
+        }).RequireRateLimiting("WorkModels").WithName("IssueWorkCodexGrant").Produces<WorkCliGrant>();
         native.MapPost("/model-credential", async (Guid company, Guid project, Guid repository, WorkModelRequest request, HttpContext c, CompanyModelService service, CancellationToken ct) =>
         {
             c.Response.Headers.CacheControl = "no-store";

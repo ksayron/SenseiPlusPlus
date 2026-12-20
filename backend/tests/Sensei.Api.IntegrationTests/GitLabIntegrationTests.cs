@@ -41,7 +41,7 @@ public sealed partial class GitLabIntegrationTests(PostgreSqlFixture fixture)
         public bool Member = true, Download = true, Active = true, Outage, RevokeFails, BadRefresh, Malformed;
         public long ProjectId = 4321;
         public bool IncludeSibling;
-        public int GraphCalls, RefreshCalls, TokenCalls;
+        public int GraphCalls, RefreshCalls, TokenCalls, CatalogCalls, MemberCalls, IssueCalls;
         private static object Repo(long id, string name, string group, string path, string kind = "group") => new
         {
             id, name, path_with_namespace = group + "/" + path, http_url_to_repo = "https://gitlab.com/" + group + "/" + path + ".git",
@@ -72,6 +72,7 @@ public sealed partial class GitLabIntegrationTests(PostgreSqlFixture fixture)
             if (path == "/api/v4/user/emails") return Json(new[] { new { email = Emails.GetValueOrDefault(user, "other@example.test"), confirmed_at = "2026-12-01T00:00:00Z" } });
             if (path == "/api/v4/projects")
             {
+                Interlocked.Increment(ref CatalogCalls);
                 Assert.Equal("true", QueryHelpers.ParseQuery(r.RequestUri.Query)["membership"].ToString());
                 Assert.Equal("false", QueryHelpers.ParseQuery(r.RequestUri.Query)["archived"].ToString());
                 var repos = new List<object> { Repo(4321, "Existing", "gavriki", "sensei-integration-demo"),
@@ -93,6 +94,7 @@ public sealed partial class GitLabIntegrationTests(PostgreSqlFixture fixture)
             {
                 Assert.Equal(HttpMethod.Get, r.Method);
                 var query = QueryHelpers.ParseQuery(r.RequestUri.Query);
+                Interlocked.Increment(ref IssueCalls);
                 Assert.Equal("opened", query["state"].ToString());
                 Assert.Equal("25", query["per_page"].ToString());
                 var mine = query["scope"].ToString() == "assigned_to_me";
@@ -110,6 +112,7 @@ public sealed partial class GitLabIntegrationTests(PostgreSqlFixture fixture)
                 return Json(rows);
             }
             Assert.Equal($"/api/v4/projects/{ProjectId}/members/all/{user}", path);
+            Interlocked.Increment(ref MemberCalls);
             // The effective-membership endpoint is used for both direct and inherited/group access.
             return Member ? Json(new { id = user, state = "active", expires_at = (string?)null }) : Json(new { message = "404" }, HttpStatusCode.NotFound);
         }

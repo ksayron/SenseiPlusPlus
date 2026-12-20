@@ -50,10 +50,10 @@ public static class GitLabEndpoints
             .RequireAuthorization(AuthenticationSetup.RecentPolicy).WithName("DisconnectGitLab");
         g.MapPost("/sync", async (Guid company, HttpContext c, GitLabService s, CancellationToken ct) => Results.Ok(await s.Synchronize(c.OwnerId(), company, ct)))
             .RequireRateLimiting("LocalAuthentication").WithName("SynchronizeGitLabPermissions").Produces<GitLabPermissionView[]>();
-        g.MapGet("/project-discovery", async (Guid company, HttpContext c, GitLabService s, CancellationToken ct) =>
+        g.MapGet("/project-discovery", async (Guid company, Guid? project, bool? firstIssues, HttpContext c, GitLabService s, CancellationToken ct) =>
         {
             c.Response.Headers.CacheControl = "no-store";
-            return Results.Ok(await s.DiscoverProjects(c.OwnerId(), company, ct));
+            return Results.Ok(await s.DiscoverProjects(c.OwnerId(), company, ct, project, firstIssues == true));
         }).RequireRateLimiting("LocalAuthentication").WithName("DiscoverGitLabProjects").Produces<GitLabProjectDiscovery>();
         g.MapGet("/projects/{project:guid}/issues", async (Guid company, Guid project, Guid instance, long repository, bool mine, int page,
             HttpContext c, GitLabService s, CancellationToken ct) =>

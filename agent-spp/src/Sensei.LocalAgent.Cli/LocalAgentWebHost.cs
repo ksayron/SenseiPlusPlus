@@ -21,7 +21,7 @@ namespace Sensei.LocalAgent.Cli;
 public sealed class LocalAgentWebHost : IAsyncDisposable
 {
     private static readonly JsonSerializerOptions Wire = new(AgentJson.Options) { WriteIndented = false, RespectRequiredConstructorParameters = true };
-    private static readonly HashSet<string> Methods = ["state", "quiz.settings", "quiz.test", "quiz.preview", "quiz.inspect", "quiz.list", "quiz.generate", "quiz.get", "quiz.answers", "quiz.grade", "quiz.reassess", "quiz.sync", "auth.login", "auth.logout", "concepts", "context.saved", "context.reuse", "context.providers", "context.resolve", "context.capture", "context.check", "review.list", "review.progress", "review.get", "review.start", "review.run", "review.resolve", "review.provide", "review.questions", "hotfix.list", "hotfix.get", "hotfix.start", "hotfix.update", "hotfix.preview", "hotfix.send", "report.get", "report.generate", "report.update", "report.preview", "report.send", "report.knowledge.connect", "report.knowledge.poll", "report.knowledge.assess", "report.knowledge.submit"];
+    private static readonly HashSet<string> Methods = ["state", "model.preference", "model.test", "quiz.settings", "quiz.test", "quiz.preview", "quiz.inspect", "quiz.list", "quiz.generate", "quiz.get", "quiz.answers", "quiz.grade", "quiz.retake", "quiz.reassess", "quiz.sync", "auth.login", "auth.logout", "auth.login.auto", "auth.logout.active", "concepts", "context.saved", "context.reuse", "context.providers", "context.resolve", "context.capture", "context.check", "review.list", "review.progress", "review.get", "review.start", "review.run", "review.resolve", "review.provide", "review.questions", "hotfix.list", "hotfix.get", "hotfix.start", "hotfix.update", "hotfix.preview", "hotfix.send", "report.get", "report.generate", "report.update", "report.preview", "report.send", "report.knowledge.prepare", "report.knowledge.send", "report.knowledge.connect", "report.knowledge.poll", "report.knowledge.assess", "report.knowledge.submit"];
     private readonly WebApplication app;
     private readonly AgentOperations operations;
     private readonly Func<bool, string> currentAccount;
@@ -42,20 +42,23 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
     public string LaunchCode { get; } = Token();
     public string Address { get; private set; } = "";
     private Guid? initialSession;
-    private string initialAccount = "Work";
-    public string LaunchUrl => Address + "/?account=" + initialAccount + (initialSession is { } id ? "&session=" + id : "") + "#launch=" + LaunchCode;
+    private string? initialAccount;
+    private bool pinActiveAccount;
+    private string? accountBinding;
+    public string LaunchUrl => Address + "/" + (initialAccount is null ? "" : "?account=" + initialAccount + (initialSession is { } id ? "&session=" + id : "")) + "#launch=" + LaunchCode;
     public string RepositoryRoot { get; }
 
     private LocalAgentWebHost(WebApplication app, AgentOperations operations, string root, Func<bool, string> currentAccount)
     { this.app = app; this.operations = operations; RepositoryRoot = root; this.currentAccount = currentAccount; }
 
     public static async Task<LocalAgentWebHost> Start(FileAgentStore store, SubmissionService submissions,
-        string repository, string assets, int port = 0, CodeQuizService? quizService = null, CancellationToken ct = default, SubmissionService? workSubmissions = null, CodeQuizService? workQuizService = null, int operationLimit = MaxReceipts)
+        string repository, string assets, int port = 0, CodeQuizService? quizService = null, CancellationToken ct = default, SubmissionService? workSubmissions = null, CodeQuizService? workQuizService = null, int operationLimit = MaxReceipts, bool exactRepository = false)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(operationLimit, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(operationLimit, MaxReceipts);
         if (port is < 0 or > 65535) throw new AgentException("invalid_ui_port");
-        var root = await new GitContext().ResolveRoot(repository, ct);
+        var git = new GitContext();
+        var root = exactRepository ? await git.ResolveExactRoot(repository, ct) : await git.ResolveRoot(repository, ct);
         assets = Path.GetFullPath(assets);
         if (!File.Exists(Path.Combine(assets, "index.html"))) throw new AgentException("agent_ui_assets_missing");
         var dispatcher = new AgentOperations(store, submissions, quizService, enforceAccount: true, workSubmissions: workSubmissions, workQuizService: workQuizService);
@@ -101,12 +104,13 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
             }
             await context.Response.WriteAsJsonAsync(new { token = host.accessToken }, Wire);
         });
-        app.MapGet("/api/v1/session", async () => Results.Json(new { root, state = await dispatcher.Dispatch("state", Empty(), host.lifetime.Token) }, Wire));
+        app.MapGet("/api/v1/session", async () => { host.RequireActiveBinding("state"); return Results.Json(new { root, state = await dispatcher.Dispatch("state", Empty(), host.lifetime.Token) }, Wire); });
         app.MapPost("/api/v1/query", async (HttpContext context) =>
         {
             var request = await JsonSerializer.DeserializeAsync<Query>(context.Request.Body, Wire, context.RequestAborted) ?? throw new AgentException("invalid_request");
             var readMethod = request.Method.StartsWith("work.", StringComparison.Ordinal) ? request.Method[5..] : request.Method;
-            if (readMethod is not ("context.issues" or "context.saved" or "context.providers" or "context.check" or "review.list" or "review.progress" or "review.get" or "hotfix.list" or "hotfix.get" or "report.get" or "state" or "quiz.settings" or "quiz.preview" or "quiz.inspect" or "quiz.list" or "quiz.get")) throw new AgentException("invalid_request");
+            if (readMethod is not ("verification.exchange" or "model.status" or "context.issues" or "context.saved" or "context.providers" or "context.check" or "review.list" or "review.progress" or "review.get" or "hotfix.list" or "hotfix.get" or "report.get" or "state" or "quiz.settings" or "quiz.preview" or "quiz.inspect" or "quiz.list" or "quiz.get")) throw new AgentException("invalid_request");
+            host.RequireActiveBinding(request.Method);
             await context.Response.WriteAsJsonAsync(await dispatcher.Dispatch(request.Method, request.Params, context.RequestAborted), Wire);
         });
         app.MapPost("/api/v1/operations", async (HttpContext context) =>
@@ -182,12 +186,14 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
         try
         {
             if (!CanRead(job.Receipt)) throw new AgentException("code_check_account_mismatch");
+            RequireActiveBinding(job.Method);
             if (mutates)
             {
                 held = await mutations.WaitAsync(0, job.Cancel.Token);
                 if (!held) throw new AgentException("operation_in_progress");
             }
             var result = await operations.Dispatch(job.Method, parameters, job.Cancel.Token);
+            if (job.Method is "auth.login.auto" or "auth.logout.active") accountBinding = operations.ActiveBinding();
             job.Complete(JsonSerializer.SerializeToElement(result, Wire), null);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
@@ -213,10 +219,11 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
     public static async Task RunCommand(string[] args, FileAgentStore store, SubmissionService submissions, CancellationToken ct, SubmissionService? workSubmissions = null)
     {
         string root = Environment.CurrentDirectory, assets = Path.Combine(AppContext.BaseDirectory, "agent-ui");
-        int port = 0; bool open = true; Guid? session = null; string? account = null;
+        int port = 0; bool open = true, exactRepository = false; Guid? session = null; string? account = null;
         for (var i = 0; i < args.Length; i++)
         {
             if (args[i] == "--no-browser") { open = false; continue; }
+            if (args[i] == "--exact-repository") { exactRepository = true; continue; }
             if (i + 1 >= args.Length) throw new AgentException("invalid_ui_arguments");
             switch (args[i])
             {
@@ -228,8 +235,10 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
                 default: throw new AgentException("invalid_ui_arguments");
             }
         }
-        await using var host = await Start(store, submissions, root, assets, port, ct: ct, workSubmissions: workSubmissions);
-        host.initialAccount = account ?? (session is null ? "Work" : "Personal");
+        await using var host = await Start(store, submissions, root, assets, port, ct: ct, workSubmissions: workSubmissions, exactRepository: exactRepository);
+        host.initialAccount = account ?? (session is null ? null : host.operations.ActiveAccount() ?? "Personal");
+        host.pinActiveAccount = host.initialAccount is null;
+        host.accountBinding = host.operations.ActiveBinding();
         if (session is { } selected)
         {
             await host.operations.Dispatch(host.initialAccount == "Work" ? "work.quiz.get" : "quiz.get", JsonSerializer.SerializeToElement(new { id = selected }), ct);
@@ -245,6 +254,7 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        operations.StopObservation();
         await lifetime.CancelAsync();
         if (deliveryPump is not null) await deliveryPump;
         await app.StopAsync();
@@ -255,9 +265,20 @@ public sealed class LocalAgentWebHost : IAsyncDisposable
         foreach (var job in jobs.Values) job.Cancel.Dispose();
         mutations.Dispose(); lifetime.Dispose();
     }
+    private void RequireActiveBinding(string method)
+    {
+        if (!pinActiveAccount) return;
+        if (accountBinding != operations.ActiveBinding()) throw new AgentException("account_changed");
+        if (method == "state") return;
+        if (method is "auth.login.auto" or "auth.logout.active") return;
+        if (accountBinding is null || method.StartsWith("work.", StringComparison.Ordinal) != accountBinding.StartsWith("Work|", StringComparison.Ordinal))
+            throw new AgentException("code_check_account_mismatch");
+    }
     private static string Token() => Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
     private string AccountKey(string method) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(currentAccount(method.StartsWith("work.", StringComparison.Ordinal)))));
-    private bool CanRead(Receipt receipt) => receipt.Method is "auth.login" or "auth.logout" or "work.auth.login" or "work.auth.logout" || receipt.Account == AccountKey(receipt.Method);
+    // Login and logout can change the binding before the receipt completes.
+    private bool CanRead(Receipt receipt) => receipt.Method is "auth.login" or "auth.logout" or "work.auth.login" or "work.auth.logout" or "auth.login.auto" or "auth.logout.active"
+        || (!pinActiveAccount || accountBinding == operations.ActiveBinding()) && receipt.Account == AccountKey(receipt.Method);
     private static bool Equal(string a, string b) => a.Length == b.Length && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(a), Encoding.UTF8.GetBytes(b));
     private static JsonElement Empty() => JsonSerializer.SerializeToElement(new { });
     private sealed record Bootstrap(string Code);

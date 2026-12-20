@@ -1,3 +1,5 @@
+using Sensei.Host.ModelConnections;
+using Sensei.Modules.Organizations.Application;
 using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -11,11 +13,11 @@ using static Sensei.Host.AccountLinks.AccountLinkService;
 namespace Sensei.Host.AccountLinks;
 
 public sealed record KnowledgePreparation(Guid AuthorizationId, DateTimeOffset PreparedAt, int? PolicyVersion,
-    WorkKnowledgeSnapshot Snapshot, bool Legacy = false);
+    WorkKnowledgeSnapshot Snapshot, bool Legacy = false, string? LinkedInputDigest = null);
 public sealed record KnowledgeApplication(bool EstimatesWillApply, string Digest);
 
-public sealed class WorkKnowledgeService(SenseiDbContext db, TransactionRunner tx, AccountLinkService links,
-    IDataProtectionProvider protection, TimeProvider clock)
+public sealed partial class WorkKnowledgeService(SenseiDbContext db, TransactionRunner tx, AccountLinkService links,
+    IDataProtectionProvider protection, TimeProvider clock, CompanyModelService models, IExternalRepositoryPermissions permissions)
 {
     private DateTimeOffset Now => clock.GetUtcNow();
     private IDataProtector Protector => protection.CreateProtector("work-knowledge-capability-v1");
@@ -134,6 +136,7 @@ public sealed class WorkKnowledgeService(SenseiDbContext db, TransactionRunner t
         await Permit(link, ct);
         if (await links.Stamp(row.PersonalId.Value) != row.PersonalStamp || await links.Stamp(row.WorkId.Value) != row.WorkStamp)
             throw Error("knowledge_authorization_expired", 401);
+        if (row.PollHash == LinkedMarker) await CheckLinked(row, Scope(row), ct);
     }
     internal async Task<KnowledgeReviewAuthorization> Capability(string token, CancellationToken ct)
     {
@@ -157,6 +160,7 @@ public sealed class WorkKnowledgeService(SenseiDbContext db, TransactionRunner t
     public Task<WorkKnowledgeSnapshot> Snapshot(string token, bool refresh, CancellationToken ct) => tx.RunAsync(async () =>
     {
         await links.Lock(ct); var row = await Capability(token, ct);
+        if (row.PollHash == LinkedMarker) return Blind(Read<WorkKnowledgeSnapshot>(row.SnapshotJson));
         if (refresh) row.SnapshotJson = Write(await MakeSnapshot(row, ct));
         return Read<WorkKnowledgeSnapshot>(row.SnapshotJson);
     }, ct);
@@ -164,14 +168,16 @@ public sealed class WorkKnowledgeService(SenseiDbContext db, TransactionRunner t
     {
         await links.Lock(ct); var auth = await Capability(token, ct);
         WorkKnowledgeContract.Validate(input);
-        if (input.AssessedAt > Now.AddMinutes(5) || input.AssessedAt < Now.AddDays(-1)) throw Error("invalid_assessment_time", 400);
         var digest = WorkKnowledgeContract.Digest(input);
         var old = await db.Set<PrivateKnowledgeReport>().SingleOrDefaultAsync(x => x.Id == input.Id, ct);
         if (old is not null)
         {
-            if (old.PersonalId != auth.PersonalId || old.AuthorizationId != auth.Id || old.Digest != digest) throw Error("knowledge_report_conflict");
-            return new(old.Id, old.Digest, old.State);
+            if (old.PersonalId != auth.PersonalId || old.AuthorizationId != auth.Id || ReceiptDigest(old) != digest) throw Error("knowledge_report_conflict");
+            return new(old.Id, digest, old.State);
         }
+        if (input.AssessedAt > Now.AddMinutes(5) || input.AssessedAt < Now.AddDays(-1)) throw Error("invalid_assessment_time", 400);
+        if (auth.PollHash == LinkedMarker)
+            input = await PrepareLinked(auth, input, ct);
         WorkKnowledgeContract.ValidateAgainst(input, Read<WorkKnowledgeSnapshot>(auth.SnapshotJson));
         var previous = await db.Set<PrivateKnowledgeReport>().SingleOrDefaultAsync(x => x.PersonalId == auth.PersonalId && x.FamilyId == input.FamilyId && x.State == "Applied", ct);
         if (previous is null ? input.ReplacesId is not null : input.ReplacesId != previous.Id || input.Revision <= Read<WorkKnowledgeReport>(previous.Payload).Revision)
@@ -182,9 +188,10 @@ public sealed class WorkKnowledgeService(SenseiDbContext db, TransactionRunner t
         var workAccount = await links.Account(auth.WorkId!.Value, ct);
         var policy = await Policy(workAccount.OrganizationId!.Value, ct);
         var row = new PrivateKnowledgeReport { Id = input.Id, PersonalId = auth.PersonalId!.Value, AuthorizationId = auth.Id,
-            FamilyId = input.FamilyId, ReplacesId = input.ReplacesId, Payload = Write(input), Digest = digest, CreatedAt = Now,
-            PreparationJson = Write(new KnowledgePreparation(auth.Id, Now, policy.Version, Read<WorkKnowledgeSnapshot>(auth.SnapshotJson))) };
-        db.Add(row); return new(row.Id, row.Digest, row.State);
+            FamilyId = input.FamilyId, ReplacesId = input.ReplacesId, Payload = Write(input), Digest = WorkKnowledgeContract.Digest(input), CreatedAt = Now,
+            PreparationJson = Write(new KnowledgePreparation(auth.Id, Now, policy.Version, Read<WorkKnowledgeSnapshot>(auth.SnapshotJson),
+                LinkedInputDigest: auth.PollHash == LinkedMarker ? digest : null)) };
+        db.Add(row); return new(row.Id, digest, row.State);
     }, ct);
     private static KnowledgeApplication Application(PrivateKnowledgeReport row, RetainedWorkKnowledge[] states, PrivateKnowledgeReport[] reports)
     {
@@ -241,8 +248,8 @@ public sealed class WorkKnowledgeService(SenseiDbContext db, TransactionRunner t
         await links.Lock(ct); var auth = await Capability(token, ct);
         var row = await OwnReport(auth.PersonalId!.Value, id, ct);
         // Only status of this explicitly authorized review; never a profile/history read.
-        if (row.Payload.Length == 0 || Read<WorkKnowledgeReport>(row.Payload).ReviewId != auth.ReviewId) throw Error("knowledge_report_not_found", 404);
-        return new WorkKnowledgeReceipt(row.Id, row.Digest, row.State);
+        if (row.AuthorizationId != auth.Id || row.Payload.Length == 0 || Read<WorkKnowledgeReport>(row.Payload).ReviewId != auth.ReviewId) throw Error("knowledge_report_not_found", 404);
+        return new WorkKnowledgeReceipt(row.Id, ReceiptDigest(row), row.State);
     }, ct);
     public async Task<object> History(Guid personal, CancellationToken ct, int? limit = null, string? cursor = null)
     {

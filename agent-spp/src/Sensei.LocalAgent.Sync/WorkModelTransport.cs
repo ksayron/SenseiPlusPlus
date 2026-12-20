@@ -56,6 +56,9 @@ public sealed class WorkModelTransport(HttpMessageHandler? handler = null)
     public Task<WorkQuizContext> QuizContext(Connection c, Guid project, Guid repository, CancellationToken ct) => Backend<WorkQuizContext>(c, Path(c, project, repository) + "/quiz-context", null, ct);
     public Task<WorkModelCredential> Issue(Connection c, Guid project, Guid repository, WorkModelRequest request, CancellationToken ct) => Backend<WorkModelCredential>(c, Path(c, project, repository) + "/model-credential", request, ct);
 
+    public Task<WorkCliGrant> GrantCli(Connection c, Guid project, Guid repository, WorkModelRequest request, CancellationToken ct) =>
+        Backend<WorkCliGrant>(c, Path(c, project, repository) + "/codex-cli-grant", request, ct);
+
     public Task<GitLabIssueChoice[]> IssueChoices(Connection c, Guid project, Guid repository, bool mine, int page, CancellationToken ct) => Backend<GitLabIssueChoice[]>(c, Path(c, project, repository) + $"/context/issues?mine={(mine ? "true" : "false")}&page={page}", null, ct);
     public Task<ExternalContextProvider[]> ContextProviders(Connection c, Guid project, Guid repository, CancellationToken ct) => Backend<ExternalContextProvider[]>(c, Path(c, project, repository) + "/context/providers", null, ct);
     public Task<ExternalContextSource[]> ResolveContext(Connection c, Guid project, Guid repository, string provider, ExternalContextResolve input, CancellationToken ct) => Backend<ExternalContextSource[]>(c, Path(c, project, repository) + "/context/resolve/" + Uri.EscapeDataString(provider), input, ct);

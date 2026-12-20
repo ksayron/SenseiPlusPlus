@@ -91,6 +91,7 @@ public sealed class WorkKnowledgeTests
             { Assert.Equal(token, request.Headers.Authorization?.Parameter); result = snapshot; }
             else
             {
+                Assert.Null(uploaded);
                 Assert.Equal(token, request.Headers.Authorization?.Parameter); uploaded = await request.Content!.ReadAsStringAsync();
                 var report = JsonSerializer.Deserialize<WorkKnowledgeReport>(uploaded, WorkKnowledgeContract.Json)!;
                 result = new WorkKnowledgeReceipt(report.Id, WorkKnowledgeContract.Digest(report), "Pending");
@@ -112,6 +113,7 @@ public sealed class WorkKnowledgeTests
         service.SaveOutputs(snapshot.ReviewId, new(lead.RootElement.Clone(), report));
         var receipt = await service.Submit(snapshot.ReviewId, default);
         Assert.Equal(report.Id, receipt.Id); Assert.Equal("Pending", receipt.State);
+        Assert.Equal(receipt, await new WorkKnowledgeConnectionService(fixture.Store, handler).Submit(snapshot.ReviewId, default));
         Assert.DoesNotContain("Corporate lead-only", uploaded); Assert.DoesNotContain("private repo", uploaded);
         Assert.True(JsonElement.DeepEquals(lead.RootElement, service.Get(snapshot.ReviewId).Outputs!.LeadReport));
     }

@@ -1,8 +1,10 @@
+import { VerificationSummary, type VerificationResult } from '@sensei/quiz-ui'
 import type { WorkTarget } from './api'
 import en from './i18n/en.json'
 
 type T = (key: keyof typeof en) => string
 type Attributes = {
+  verification?: VerificationResult | null
   mode?: string; organizationId?: string; projectId?: string; repositoryId?: string
   fingerprint?: string; checkRevision?: number; assisted?: boolean; answerAware?: boolean
   review?: { revision?: number; rulesRevision?: number; completedAt?: string; limitations: string[] } | null
@@ -23,6 +25,7 @@ export function WorkReportAttributes({ payload, server, repository, t }: { paylo
       <dt>{t('Check revision')}</dt><dd>{payload.checkRevision}</dd>
       <dt>{t('Staged fingerprint')}</dt><dd><code>{payload.fingerprint}</code></dd>
     </dl>
+    {payload.verification && <VerificationSummary result={payload.verification} t={t} />}
     <details><summary>{t('All submitted fields')}</summary><pre className="report-payload" tabIndex={0} aria-label={t('All submitted fields')}>{JSON.stringify(payload, null, 2)}</pre></details>
   </section>
 }

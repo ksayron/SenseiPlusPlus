@@ -5,6 +5,16 @@ namespace Sensei.LocalAgent.Tests;
 
 public sealed class ReportCardTests
 {
+    [Fact]
+    public void File_changes_are_bounded_relative_prose_only()
+    {
+        var file = new ReportFileChange("src/worker.cs", 1, 0, "Checks message identity.");
+        Assert.True(ReportCardContract.ValidChange(file));
+        Assert.False(ReportCardContract.ValidChange(file with { Path = "../worker.cs" }));
+        Assert.False(ReportCardContract.ValidChange(file with { Summary = "return message;" }));
+        Assert.False(ReportCardContract.ValidChange(file with { Summary = "glpat-0123456789abcdef" }));
+        Assert.False(ReportCardContract.ValidChange(file with { Removed = -1 }));
+    }
     [Theory]
     [InlineData("```csharp\nreturn secret;\n```")]
     [InlineData("glpat-0123456789abcdef")]

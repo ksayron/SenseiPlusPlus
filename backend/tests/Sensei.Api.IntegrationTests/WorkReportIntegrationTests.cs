@@ -14,6 +14,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sensei.BuildingBlocks.Persistence;
 using Sensei.Client.Contracts;
+using Sensei.LocalAgent.Sync;
+using Sensei.LocalAgent.Core;
 using Sensei.Host.Authentication;
 using Sensei.Host.Reports;
 using Sensei.Modules.Identity.Domain;
@@ -26,6 +28,34 @@ namespace Sensei.Api.IntegrationTests;
 [Collection(PostgreSqlCollection.Name)]
 public sealed partial class WorkReportIntegrationTests(PostgreSqlFixture fixture)
 {
+    private sealed class TempReportStore : IDisposable
+    {
+        private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("sensei-reports-");
+        public string Root => directory.FullName;
+        public void Dispose() => directory.Delete(recursive: true);
+    }
+    private sealed class FixtureProtection : IContentProtector
+    {
+        public byte[] Protect(byte[] input) => input.ToArray();
+        public byte[] Unprotect(byte[] input) => input.ToArray();
+    }
+    private sealed class DropFirstReceipt(HttpMessageHandler inner) : DelegatingHandler(inner)
+    {
+        public int Posts { get; private set; }
+        private bool dropped;
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Posts++;
+            var result = await base.SendAsync(request, ct);
+            if (result.IsSuccessStatusCode && !dropped)
+            {
+                result.Dispose();
+                dropped = true;
+                throw new HttpRequestException("Fixture lost the first accepted receipt");
+            }
+            return result;
+        }
+    }
     private sealed class Clock : TimeProvider
     {
         public DateTimeOffset Now = DateTimeOffset.UtcNow;
@@ -88,10 +118,8 @@ public sealed partial class WorkReportIntegrationTests(PostgreSqlFixture fixture
         agent.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", (await tokens.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("access_token").GetString());
         return agent;
     }
-    [Fact]
-    public async Task Projections_isolation_replay_expiry_cleanup_and_departed_author_use_real_postgres()
+    private static async Task<(Guid, Guid, Guid, List<UserAccount>)> ReportProject(Factory factory, Clock clock)
     {
-        var clock = new Clock(); await using var factory = new Factory(fixture.ConnectionString, clock);
         Guid company, project, repo; var people = new List<UserAccount>();
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -116,6 +144,45 @@ public sealed partial class WorkReportIntegrationTests(PostgreSqlFixture fixture
             db.Add(OrganizationManager.Assign(company, people[4].Id));
             await db.SaveChangesAsync();
         }
+        return (company, project, repo, people);
+    }
+
+    [Fact]
+    public async Task Verified_reports_enforce_pinned_policy_and_protect_observations()
+    {
+        var clock = new Clock(); await using var factory = new Factory(fixture.ConnectionString, clock);
+        var (company, project, repo, people) = await ReportProject(factory, clock);
+        var payload = Payload(company, project, repo);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+        var settings = ReviewRulesSettings.Empty with { Verification = new(["Teams"]) };
+        db.Add(ProjectReviewRulesRevision.Create(company, project, 1, JsonSerializer.Serialize(settings), people[1].Id, clock.Now));
+        await db.SaveChangesAsync();
+        var service = scope.ServiceProvider.GetRequiredService<WorkReportService>();
+        var questions = new[] { payload.Questions[0] with { AssistanceUsed = false, AnswerAware = false } };
+        var result = VerificationResult.Calculate(1, [new("q1", Ai: true)], questions);
+        var card = payload with { Assisted = false, SchemaVersion = 3, Mode = "Reviewed", Questions = questions, Verification = result,
+            Review = new(Guid.NewGuid(), 1, payload.CompletedAt.AddSeconds(-1), 1, [], []) };
+        await Assert.ThrowsAsync<ArgumentException>(() => service.Submit(people[0].Id, card with { Verification = result with { Adjusted = .125m } }, default));
+        await Assert.ThrowsAsync<ArgumentException>(() => service.Submit(people[0].Id, card with { SchemaVersion = 2, Verification = null }, default));
+        var receipt = await service.Submit(people[0].Id, card, default);
+        Assert.Equal(receipt, await service.Submit(people[0].Id, card, default));
+        var path = $"/api/v1/organizations/{company}/projects/{project}/reports/{card.Id}";
+        using var lead = await Login(factory, people[1]);
+        using var observer = await Login(factory, people[3]);
+        var detail = await lead.GetFromJsonAsync<JsonElement>(path);
+        Assert.True(detail.GetProperty("verification").GetProperty("observations")[0].GetProperty("ai").GetBoolean());
+        Assert.False((await observer.GetFromJsonAsync<JsonElement>(path)).TryGetProperty("verification", out _));
+        clock.Now = clock.Now.AddMonths(2);
+        await service.Cleanup(default);
+        Assert.False(await db.Set<WorkReportDetails>().AsNoTracking().AnyAsync(x => x.ReportId == card.Id));
+    }
+
+    [Fact]
+    public async Task Projections_isolation_replay_expiry_cleanup_and_departed_author_use_real_postgres()
+    {
+        var clock = new Clock(); await using var factory = new Factory(fixture.ConnectionString, clock);
+        var (company, project, repo, people) = await ReportProject(factory, clock);
         var payload = Payload(company, project, repo); WorkReportReceipt receipt;
         using var restrictedAgent = await Agent(factory, people[0], reports: false);
         Assert.Equal(HttpStatusCode.Forbidden, (await restrictedAgent.PostAsJsonAsync("/api/v1/agent/work/reports", payload)).StatusCode);
@@ -148,13 +215,40 @@ public sealed partial class WorkReportIntegrationTests(PostgreSqlFixture fixture
         Assert.False(detailed.TryGetProperty("experienceUpdates", out _)); Assert.DoesNotContain("codeReference", detailed.GetRawText());
         // Schema 2 retains only the submitted review projection; questionnaire content expires.
         var reviewedId = Guid.NewGuid();
-        var reviewed = payload with { Id = reviewedId, CheckId = reviewedId, SchemaVersion = 2, Mode = "Reviewed",
+        var reviewed = payload with { FileChanges = [new("src/worker.cs", 12, 2, "Checks for duplicate message IDs before processing.")], Id = reviewedId, CheckId = reviewedId, SchemaVersion = 2, Mode = "Reviewed",
             Review = new(Guid.NewGuid(), 3, payload.CompletedAt.AddSeconds(-1), 1, ["Partial context"],
                 [new("f1", "src/worker.cs", 8, "Low", "Naming ambiguity", "Two names refer to the same operation.", "Explain or clarify naming.", "Medium", [], "Disputed", "The project convention uses these names.")]) };
-        var reviewedResponse = await agent.PostAsJsonAsync("/api/v1/agent/work/reports", reviewed);
-        Assert.True(reviewedResponse.IsSuccessStatusCode, await reviewedResponse.Content.ReadAsStringAsync());
+        // Drive the real agent outbox against the OAuth-protected endpoint. A legacy
+        // model-only login cannot deliver; renewed consent can replay the identical card.
+        using var tmp = new TempReportStore();
+        var store = new FileAgentStore(tmp.Root, new FixtureProtection());
+        var sync = new SyncStore(store, tmp.Root, work: true);
+        var session = new SubmissionService(sync, new AgentConnection(work: true));
+        void Bind(HttpClient client) => sync.Connection(new("https://localhost/", people[0].Id, "Developer",
+            client.DefaultRequestHeaders.Authorization!.Parameter!, "unused", DateTimeOffset.UtcNow.AddHours(1), false, true, company));
+        using var transport = new DropFirstReceipt(factory.Server.CreateHandler());
+        var queue = new WorkReportOutbox(store, session, transport);
+        Bind(restrictedAgent);
+        var approved = queue.Enqueue(tmp.Root, reviewed);
+        var denied = await queue.Dispatch(reviewed.Id, default);
+        Assert.Equal("Waiting", denied.State);
+        Assert.Null(denied.Receipt);
+        Assert.Equal("work_report_reauthorization_required", denied.Error);
+        Bind(agent);
+        var lost = await queue.Dispatch(reviewed.Id, default);
+        Assert.Equal("Waiting", lost.State);
+        Assert.Null(lost.Receipt);
+        var restarted = new WorkReportOutbox(new FileAgentStore(tmp.Root, new FixtureProtection()), session, transport);
+        var delivered = await restarted.Dispatch(reviewed.Id, default);
+        Assert.Equal("Sent", delivered.State);
+        Assert.Equal(approved.ConfirmedAt, delivered.ConfirmedAt);
+        Assert.Equal(approved.Digest, delivered.Receipt!.Digest);
+        Assert.Equal(delivered.Receipt, (await restarted.Dispatch(reviewed.Id, default)).Receipt);
+        Assert.Equal(3, transport.Posts);
         var reviewedPath = $"/api/v1/organizations/{company}/projects/{project}/reports/{reviewedId}";
         var reviewDetail = await lead.GetFromJsonAsync<JsonElement>(reviewedPath);
+        Assert.Equal("Checks for duplicate message IDs before processing.", reviewDetail.GetProperty("fileChanges")[0].GetProperty("summary").GetString());
+        Assert.False((await observer.GetFromJsonAsync<JsonElement>(reviewedPath)).TryGetProperty("fileChanges", out _));
         Assert.Equal(3, reviewDetail.GetProperty("review").GetProperty("revision").GetInt32());
         Assert.Equal("Disputed", reviewDetail.GetProperty("review").GetProperty("findings")[0].GetProperty("resolution").GetString());
         Assert.False((await observer.GetFromJsonAsync<JsonElement>(reviewedPath)).TryGetProperty("review", out _));
@@ -219,6 +313,7 @@ public sealed partial class WorkReportIntegrationTests(PostgreSqlFixture fixture
         Assert.True(expired.GetProperty("detailsExpired").GetBoolean()); Assert.Equal(JsonValueKind.Null, expired.GetProperty("questions").ValueKind);
         Assert.Equal(payload.Presentation.Summary, expired.GetProperty("summary").GetString());
         var retained = await futureLead.GetFromJsonAsync<JsonElement>(reviewedPath);
+        Assert.Equal(JsonValueKind.Null, retained.GetProperty("fileChanges").ValueKind);
         Assert.Equal(JsonValueKind.Null, retained.GetProperty("questions").ValueKind);
         Assert.Equal(reviewed.Review!.Findings[0].Explanation, retained.GetProperty("review").GetProperty("findings")[0].GetProperty("explanation").GetString());
         Assert.Equal("HOTFIX", (await futureLead.GetFromJsonAsync<JsonElement>(hotfixPath)).GetProperty("mode").GetString());

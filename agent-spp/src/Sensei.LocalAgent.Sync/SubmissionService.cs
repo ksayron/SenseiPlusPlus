@@ -13,10 +13,15 @@ public sealed class SubmissionService(SyncStore store, IAgentTransport transport
         var connection = await transport.Login(server, insecure, ct);
         store.Locked(() => { store.Connection(connection); return 0; });
     }
-    public async Task<bool> Logout(CancellationToken ct)
+    public void SaveVerifiedConnection(Connection connection)
+    {
+        using var held = store.SyncLock();
+        store.Locked(() => { store.Connection(connection); return 0; });
+    }
+    public async Task<bool> Logout(CancellationToken ct, Action? beforeClear = null)
     {
         using var held = store.SyncLock(); var connection = Profile();
-        store.Locked(() => { store.Connection(null); return 0; });
+        store.Locked(() => { beforeClear?.Invoke(); store.Connection(null); return 0; });
         if (connection is null) return true;
         try { await transport.Logout(connection, ct); return true; }
         catch (Exception ex) when (ex is HttpRequestException or TransportException or OperationCanceledException) { return false; }

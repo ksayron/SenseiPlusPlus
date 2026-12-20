@@ -20,13 +20,17 @@ public sealed record FinalReportFinding(string Id, string Path, int SourceLine, 
 public sealed record FinalReportReview(Guid Id, int Revision, DateTimeOffset CompletedAt, int RulesRevision,
     string[] Limitations, FinalReportFinding[] Findings);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record ReportFileChange(string Path, int Added, int Removed, string? Summary);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record WorkReportSubmission(Guid Id, int SchemaVersion, Guid OrganizationId, Guid ProjectId,
     Guid RepositoryId, Guid CheckId, int CheckRevision, string Fingerprint, ReportPresentation Presentation,
     string Model, bool Assisted, bool AnswerAware, DateTimeOffset CompletedAt, FinalReportQuestion[] Questions,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Mode = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] FinalReportReview? Review = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExternalContextSnapshot? ExternalContext = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? ContextWarningAccepted = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? ContextWarningAccepted = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ReportFileChange[]? FileChanges = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] VerificationResult? Verification = null);
 public sealed record WorkReportReceipt(Guid Id, string Digest, string Path, DateTimeOffset SubmittedAt, DateTimeOffset DetailsExpireAt);
 
 public static class ReportCardContract
@@ -46,14 +50,23 @@ public static class ReportCardContract
             portable && Regex.IsMatch(value.Title + " " + value.Summary, @"https?://|www\.|[\w.+-]+@[\w.-]+\.|(?:^|\s)/(?:home|Users|var|etc)/", RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(100)))
             throw new ArgumentException("invalid_report_presentation");
     }
+    public static bool ValidChange(ReportFileChange f) =>
+        f is not null && Text(f.Path, 500) && !f.Path.Any(char.IsControl) && !f.Path.Contains('\\') &&
+        !f.Path.Contains(':') && !f.Path.Split('/').Any(x => x is "." or ".." or "") && !Prohibited(f.Path) &&
+        f.Added is >= 0 and <= 1000000 && f.Removed is >= 0 and <= 1000000 &&
+        (f.Summary is null || Text(f.Summary, 320) && !f.Summary.Any(char.IsControl) && !Prohibited(f.Summary) &&
+         !f.Summary.Contains("://") && f.Summary.IndexOfAny(['{','}',';','\u0060']) < 0);
     public static void Validate(WorkReportSubmission value)
     {
-        if (value is null || value.Id == Guid.Empty || value.CheckId != value.Id || value.SchemaVersion is not (1 or 2) ||
+        if (value is null || value.Id == Guid.Empty || value.CheckId != value.Id || value.SchemaVersion is not (1 or 2 or 3) ||
             value.OrganizationId == Guid.Empty || value.ProjectId == Guid.Empty || value.RepositoryId == Guid.Empty || value.CheckRevision < 1 ||
             value.Fingerprint is not { Length: 64 } || value.Fingerprint.Any(c => !Uri.IsHexDigit(c)) ||
             value.Questions is not { Length: <= CodeQuizContract.MaximumQuestions } || value.Questions.Any(q => q is null) ||
             value.Questions.Select(q => q.Id).Distinct().Count() != value.Questions.Length)
             throw new ArgumentException("invalid_work_report");
+        if ((value.SchemaVersion == 3) != (value.Verification is not null) ||
+            value.SchemaVersion == 3 && (value.Mode != "Reviewed" || value.Review is null))
+            throw new ArgumentException("invalid_verification");
         var hotfix = value.SchemaVersion == 2 && value.Mode == "HOTFIX";
         if (value.SchemaVersion == 1 && (value.Mode is not null || value.Review is not null) ||
             value.SchemaVersion == 2 && value.Mode is not ("Reviewed" or "HOTFIX") ||
@@ -63,12 +76,15 @@ public static class ReportCardContract
             throw new ArgumentException("invalid_work_report");
         if (value.ExternalContext is not null)
         {
-            if (value.SchemaVersion != 2 || value.Mode is not ("Reviewed" or "HOTFIX")) throw new ArgumentException("invalid_work_report_context");
+            if (value.SchemaVersion is not (2 or 3) || value.Mode is not ("Reviewed" or "HOTFIX")) throw new ArgumentException("invalid_work_report_context");
             ExternalContextContract.Validate(value.ExternalContext);
             if (value.ExternalContext.OrganizationId != value.OrganizationId || value.ExternalContext.ProjectId != value.ProjectId || value.ExternalContext.RepositoryId != value.RepositoryId)
                 throw new ArgumentException("invalid_work_report_context");
         }
         else if (value.ContextWarningAccepted is not null) throw new ArgumentException("invalid_work_report_context");
+        if (value.FileChanges is { } files && (value.Mode != "Reviewed" || files.Length is < 1 or > 100 ||
+            files.Any(f => !ValidChange(f)) || files.Select(f => f.Path).Distinct(StringComparer.Ordinal).Count() != files.Length))
+            throw new ArgumentException("invalid_work_report_files");
         ValidatePresentation(value.Presentation);
         if (value.Review is { } r)
         {
@@ -83,6 +99,7 @@ public static class ReportCardContract
                     f.Resolution is not ("Disputed" or "Left") || f.Limitations is not { Length: <= 30 } || f.Limitations.Any(x => !Text(x, 1000)) ||
                     Prohibited(JsonSerializer.Serialize(f, Json))) throw new ArgumentException("invalid_report_finding");
         }
+        value.Verification?.Validate(value.Questions);
         foreach (var q in value.Questions)
             if (!Text(q.Id, 40) || q.ConceptIds is not { Length: >= 1 and <= 8 } || q.ConceptIds.Any(id => id == Guid.Empty) ||
                 q.ConceptIds.Distinct().Count() != q.ConceptIds.Length || !Text(q.Prompt, 3000) || !Text(q.Answer, 6000) ||

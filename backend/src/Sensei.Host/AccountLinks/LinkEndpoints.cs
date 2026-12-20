@@ -1,3 +1,4 @@
+using OpenIddict.Abstractions;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
@@ -74,6 +75,14 @@ public static class LinkEndpoints
         personal.MapPost("/reports/{id:guid}/withdraw", async (Guid id, ConfirmDigest body, HttpContext c, WorkKnowledgeService s) =>
         { await s.Delete(c.OwnerId(), id, body.Digest, c.RequestAborted); return Results.NoContent(); }).RequireAuthorization(AuthenticationSetup.RecentPolicy).WithName("WithdrawPrivateKnowledgeReport");
 
+        app.MapPost("/api/v1/agent/work-knowledge/linked", async (HttpContext c, LinkedKnowledgeRequest input, WorkKnowledgeService service, CancellationToken ct) =>
+        {
+            if (!c.User.HasAudience("sensei-agent") || !c.User.HasPresenter(AgentOAuth.ClientId) ||
+                !Guid.TryParse(c.User.FindFirst(AgentOAuth.GrantClaim)?.Value, out var grant))
+                throw AccountLinkService.Error("knowledge_authorization_required", 403);
+            return Results.Ok(await service.Linked(c.OwnerId(), grant, input, ct));
+        }).RequireAuthorization(AgentOAuth.WorkReportPolicy).WithMetadata(new AgentBearerEndpoint(), new WorkAccountEndpoint())
+            .WithName("AuthorizeLinkedKnowledge");
         var agent = app.MapGroup("/api/v1/agent/work-knowledge").RequireAuthorization(CapabilityScheme).WithMetadata(new WorkKnowledgeBearerEndpoint()).WithTags("Review agent private knowledge");
         agent.MapGet("/snapshot", async (HttpContext c, WorkKnowledgeService s) => Results.Ok(await s.Snapshot(Token(c), false, c.RequestAborted))).WithName("GetReviewKnowledgeSnapshot");
         agent.MapGet("/reports/{id:guid}/receipt", async (Guid id, HttpContext c, WorkKnowledgeService s) => Results.Ok(await s.NativeReceipt(Token(c), id, c.RequestAborted))).WithName("GetReviewKnowledgeReceipt");

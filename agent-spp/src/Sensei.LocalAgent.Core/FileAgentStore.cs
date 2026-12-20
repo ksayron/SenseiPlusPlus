@@ -41,7 +41,7 @@ public sealed class FileAgentStore
         for (var attempt = 0; ; attempt++)
         {
             try { return new FileStream(Full(relative), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
-            catch (IOException) when (code == "state_busy" && attempt < 2) { Thread.Sleep(25 * (attempt + 1)); }
+            catch (IOException) when (code == "state_busy" && attempt < 12) { Thread.Sleep(Math.Min(100, 25 * (attempt + 1))); }
             catch (IOException) { throw new AgentException(code); }
         }
     }
@@ -52,7 +52,9 @@ public sealed class FileAgentStore
         return Path.Combine(root, relative);
     }
     public T? ReadDocument<T>(string relative) => Read<T>(relative);
+    public IDisposable ActiveAccountLock() => Acquire("active-account.lock", "operation_in_progress");
     public IDisposable WorkModelLock(Guid id) => Acquire($"work-model-{id:N}.lock", "work_model_already_running");
+    public IDisposable VerificationLock(Guid id) => Acquire($"review-observation-{id:N}.lock", "operation_in_progress");
     public IDisposable ReportDeliveryLock(Guid id) => Acquire($"report-delivery-{id:N}.lock", "report_delivery_busy");
     public void WriteDocument<T>(string relative, T value) => Write(relative, value);
     private T? Read<T>(string relative)

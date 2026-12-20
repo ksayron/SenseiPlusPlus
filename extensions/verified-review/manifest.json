@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Sensei++ Verified Reviews",
+  "version": "0.1.0",
+  "description": "Recognizes focused tabs during an explicitly started local Work questionnaire.",
+  "action": {
+    "default_title": "Sensei++ Verified Reviews"
+  },
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://claude.ai/*",
+    "https://gemini.google.com/*",
+    "https://copilot.microsoft.com/*",
+    "https://teams.microsoft.com/*",
+    "https://teams.cloud.microsoft/*",
+    "https://app.slack.com/*",
+    "https://meet.google.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "bridge.js"
+      ]
+    }
+  ]
+}

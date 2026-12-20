@@ -1,3 +1,4 @@
+import { Loading } from './Loading'
 import { useEffect, useRef, useState } from 'react'
 import { Circle, CircleAlert, CircleCheck, CircleDashed, CircleHelp, CircleMinus, CirclePause, LoaderCircle } from 'lucide-react'
 import { cancel, type ReviewRun } from './api'
@@ -27,7 +28,11 @@ export function ReviewTrace({ run, status, unavailable, t, live = false }: Props
   // Validate and Verify are required; Context is conditional and can loop back to Analyze.
   const state = status?.state
   const stage = state === 'Prepared' ? null : status?.stage
-  const saved = state === 'Completed' && stage === 'Done'
+  const saved = state === 'Completed' && !!run?.completedAt
+  const questionState: State = run?.quizId ? 'done' : stage === 'QuestionsFailed' ? 'error'
+    : stage === 'QuestionsCancelled' ? 'cancelled'
+    : stage === 'Questions' ? (live && !unavailable ? 'running' : 'unknown')
+    : saved ? 'skipped' : state === 'Failed' || state === 'Partial' || state === 'Cancelled' ? 'stopped' : 'pending'
   const failed = state === 'Failed' || state === 'Partial'
   const stopped = failed || state === 'Cancelled' || state === 'NeedsContext'
   const waiting = live && !unavailable && state === 'Reviewing'
@@ -43,17 +48,18 @@ export function ReviewTrace({ run, status, unavailable, t, live = false }: Props
     : stage === 'Context' ? 'done' : later
   return <ol className="review-trace" aria-label={t('Review stages')}>
     <TraceLine step="prepare" state={run ? 'done' : 'running'} title={run ? 'Review preparation' : 'Preparing review…'} t={t} />
-    {run && <TraceLine step="task" state={run.binding.externalContext ? 'done' : 'skipped'}
-      title={run.binding.externalContext ? 'Approved task context' : 'No task context selected'} t={t} />}
+    {run && <TraceLine step="task" state={run.binding.externalContext || run.binding.contextNote ? 'done' : 'skipped'}
+      title={run.binding.externalContext ? 'Approved task context' : run.binding.contextNote ? 'Reviewer note' : 'No task context selected'} t={t} />}
     <TraceLine step="Validate" state={validation} title="Repository access and staged changes" t={t} />
     <TraceLine step="Analyze" state={model} title={model === 'running' ? 'Waiting for the company model' : stage === 'Context' ? 'Model requested more context' : 'Company model review'} t={t} />
     {stage === 'Context' && <TraceLine step="Context" state={current} title="Check requested context" t={t} />}
     <TraceLine step="Verify" state={saved ? 'done' : stage === 'Verify' ? current : later} title="Staged snapshot verification" t={t} />
     <TraceLine step="Done" state={saved ? 'done' : later} title={saved ? 'Review saved' : 'Local review result'} t={t} />
+    <TraceLine step="Questions" state={questionState} title={questionState === 'done' ? 'Questions ready' : questionState === 'running' ? 'Generating questions…' : 'Question generation'} t={t} />
   </ol>
 }
 
-export function ReviewWait({ run, status, unavailable, t, startedAt }: Props & { startedAt?: number }) {
+export function ReviewWait({ run, status, unavailable, t, startedAt, minimize }: Props & { startedAt?: number; minimize?: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [elapsed, setElapsed] = useState(() => startedAt ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000)) : 0)
   useEffect(() => {
@@ -63,7 +69,7 @@ export function ReviewWait({ run, status, unavailable, t, startedAt }: Props & {
     const timer = setInterval(() => setElapsed(Math.max(0, Math.floor((Date.now() - start) / 1000))), 1000)
     return () => { clearInterval(timer); d?.close() }
   }, [startedAt])
-  return <dialog ref={dialog} className="review-wait" aria-labelledby="review-wait-title" onCancel={e => e.preventDefault()}>
+  return <dialog ref={dialog} className="review-wait" aria-labelledby="review-wait-title" onCancel={e => { e.preventDefault(); minimize?.() }}>
     <div className="trace-card">
       <div className="trace-heading"><h2 id="review-wait-title">{t('Review stages')}</h2>
         <span role="timer">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</span>
@@ -73,9 +79,9 @@ export function ReviewWait({ run, status, unavailable, t, startedAt }: Props & {
       <div aria-live="polite" aria-atomic="false">
         <ReviewTrace run={run} status={status} unavailable={unavailable} live t={t} />
         {run && (unavailable || !status || status.state === 'Prepared') &&
-          <p>{t(unavailable ? 'Review status unavailable' : 'Checking review status…')}</p>}
+          (unavailable ? <p>{t('Review status unavailable')}</p> : <Loading label={t('Checking review status…')} />)}
       </div>
-      <div className="trace-actions"><button onClick={() => void cancel().catch(() => {})}>{t('Cancel operation')}</button></div>
+      <div className="trace-actions">{minimize && <button className="primary" onClick={minimize}>{t('Show findings')}</button>}<button onClick={() => void cancel().catch(() => {})}>{t('Cancel operation')}</button></div>
     </div>
   </dialog>
 }

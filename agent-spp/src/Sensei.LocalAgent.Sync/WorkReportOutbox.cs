@@ -91,7 +91,17 @@ public sealed class WorkReportOutbox(FileAgentStore store, SubmissionService sub
                 catch (Exception e) when (e is JsonException or InvalidOperationException) { }
                 var permanent = code is "work_account_offboarded" or "work_report_permission_permanently_revoked" || (response.StatusCode == System.Net.HttpStatusCode.Conflict && code == "work_report_conflict");
                 return Save(row with { State = permanent ? "Blocked" : "Waiting", Error = permanent ? code :
-                    response.StatusCode == System.Net.HttpStatusCode.Unauthorized ? "work_sign_in_required" : "work_report_send_failed" });
+                    response.StatusCode switch
+                    {
+                        System.Net.HttpStatusCode.Unauthorized => "work_sign_in_required",
+                        System.Net.HttpStatusCode.Forbidden when code == "insufficient_scope" ||
+                            response.Headers.WwwAuthenticate.Any(x => x.Scheme.Equals("Bearer", StringComparison.OrdinalIgnoreCase) &&
+                                // OpenIddict returns insufficient_access for a model-only token.
+                                (x.Parameter?.Contains("error=\"insufficient_access\"", StringComparison.Ordinal) == true ||
+                                 x.Parameter?.Contains("error=\"insufficient_scope\"", StringComparison.Ordinal) == true)) => "work_report_reauthorization_required",
+                        System.Net.HttpStatusCode.Forbidden => "work_report_access_denied",
+                        _ => "work_report_send_failed"
+                    } });
             }
             var receipt = await response.Content.ReadFromJsonAsync<WorkReportReceipt>(ReportCardContract.Json, ct)
                 ?? throw new AgentException("invalid_report_receipt");

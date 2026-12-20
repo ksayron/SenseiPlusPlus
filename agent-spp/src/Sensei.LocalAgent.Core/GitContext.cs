@@ -17,10 +17,42 @@ public sealed class GitContext(GitProcess? process = null) : IGitContext
         return root;
     }
 
+    public async Task<string> ResolveExactRoot(string path, CancellationToken ct)
+    {
+        var requested = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        var marker = Path.Combine(requested, ".git");
+        try
+        {
+            if ((File.GetAttributes(marker) & FileAttributes.ReparsePoint) != 0 ||
+                (File.GetAttributes(requested) & FileAttributes.ReparsePoint) != 0)
+                throw new AgentException("repository_root_required");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            throw new AgentException("repository_root_required");
+        }
+        var root = await ResolveRoot(requested, ct);
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (!string.Equals(Path.TrimEndingDirectorySeparator(root), requested, comparison))
+            throw new AgentException("repository_root_required");
+        return root;
+    }
+
     public async Task<string?> Head(string root, CancellationToken ct)
     {
         var r = await git.Run(root, ["rev-parse", "--verify", "HEAD"], ct);
         return r.ExitCode == 0 ? ObjectId(Text(r.Bytes).Trim()) : null;
+    }
+
+    public async Task<bool> HasStagedChanges(string root, CancellationToken ct)
+    {
+        var result = await git.Run(root, ["diff", "--cached", "--quiet", "--no-ext-diff", "--no-textconv", "--ignore-submodules=none", "--"], ct);
+        return result.ExitCode switch
+        {
+            0 => false,
+            1 => true,
+            _ => throw new AgentException("staged_changes_unavailable")
+        };
     }
 
     public async Task<string[]> NewCommits(RepositoryRegistration repository, CancellationToken ct)

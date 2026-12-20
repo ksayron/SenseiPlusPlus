@@ -35,6 +35,17 @@ public sealed record WorkKnowledgeReceipt(Guid Id, string Digest, string State);
 public static class WorkKnowledgeContract
 {
     public const int MaximumConcepts = 40;
+    // A linked transfer is structured evidence only. Apply this before transport and
+    // independently at the server boundary: no user/model prose crosses into Personal.
+    public static WorkKnowledgeReport CanonicalLinked(WorkKnowledgeReport report) => report with
+    {
+        Presentation = new("Knowledge assessment", "Concepts assessed during a code review."),
+        Concepts = report.Concepts.Select(x => x with
+        {
+            Feedback = x.State == "Changed" ? "Independent assessment." : "No new estimate."
+        }).ToArray()
+    };
+
     public static bool SupportsEstimate(WorkEvidenceFact[] facts)
     {
         var helped = facts.Any(x => x.Kind == "UnderstandingAssessed" && x.Assistance != "None");
