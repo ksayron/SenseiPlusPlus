@@ -1,5 +1,7 @@
 # Sensei++ architecture and implementation design
 
+[Academic demo walkthrough](54-academic-demo.md) covers the current web app, local agent and Admin editor.
+
 [Local repository matching](b2b/repository-matching.md) documents #59's explicit Work repository selection, remote normalization, workspace boundaries and access checks.
 
 The [Windows local React agent client](47-local-agent-react-client.md) records the accepted #61/#62 architecture, startup, shared Practice UI, protected source snapshots and verification boundaries.
