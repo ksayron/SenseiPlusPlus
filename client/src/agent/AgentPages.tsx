@@ -20,24 +20,27 @@ export function ConnectionsRedirect() {
   return <Navigate to={`/settings${search}${hash}`} replace />
 }
 
-export function AgentConsentPage({ work = false }: { work?: boolean }) {
+export function AgentConsentPage({ work: forcedWork = false, automatic = false }: { work?: boolean; automatic?: boolean }) {
   useLocale();
   const account = useAccount()
-  const ticket = new URLSearchParams(window.location.search).get('request') ?? ''
+  const params = new URLSearchParams(window.location.search)
+  const work = forcedWork || (automatic && account.accountType === 'Work')
+  const consentPath = automatic ? 'agent-cli-consent' : work ? 'work-cli-consent' : 'cli-consent'
+  const ticket = params.get('request') ?? ''
   const [consent, setConsent] = useState<Consent | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     if (work && account.accountType !== 'Work') return
     let active = true
-    request<Consent>(`/api/v1/auth/${work ? 'work-cli-consent' : 'cli-consent'}/${encodeURIComponent(ticket)}`).then(value => { if (active) setConsent(value) }).catch(() => { if (active) setError('This connection request has expired. Start sign-in again from the app or CLI.') })
+    request<Consent>(`/api/v1/auth/${consentPath}/${encodeURIComponent(ticket)}`).then(value => { if (active) setConsent(value) }).catch(() => { if (active) setError('This connection request has expired. Start sign-in again from the app or CLI.') })
     return () => { active = false }
-  }, [ticket, work, account.accountType])
+  }, [ticket, work, consentPath, account.accountType])
   const mobile = consent?.clientName === "Sensei++ Android"
   const decide = async (approve: boolean) => {
     setBusy(true); setError('')
     try {
-      const result = await request<{ redirect: string }>(`/api/v1/auth/${work ? 'work-cli-consent' : 'cli-consent'}/${encodeURIComponent(ticket)}`, { method: 'POST', body: JSON.stringify({ approve }) }, true)
+      const result = await request<{ redirect: string }>(`/api/v1/auth/${consentPath}/${encodeURIComponent(ticket)}`, { method: 'POST', body: JSON.stringify(automatic ? { approve, reviewedAccount: consent?.account } : { approve }) }, true)
       if (!result.redirect.startsWith('/connect/authorize?')) throw new Error('Invalid authorization response')
       window.location.assign(result.redirect)
     } catch { setError('Could not complete this connection. Retry sign-in from the app or CLI.'); setBusy(false) }

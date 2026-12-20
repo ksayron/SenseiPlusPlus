@@ -5,7 +5,8 @@ const ru: Record<string, string> = JSON.parse(readFileSync(new URL('../src/i18n/
 
 async function setup(page: Page, locale: 'en' | 'ru', manager = true) {
   const settings = { endpoint: 'https://model.corporate.example/v1/chat/completions', model: 'company-review', enabled: false, hasKey: false, keyAvailable: false, recipientRevision: 1, credentialRevision: 0, versionToken: 'version-1' }
-  const control = { fail: false, conflict: false, writes: 0, reads: 0 }
+  const policy = { enabled: false, versionToken: "policy-1" }
+  const control = { cliWrites: 0, cliReads: 0, fail: false, conflict: false, writes: 0, reads: 0 }
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
   await page.addInitScript(value => localStorage.setItem('sensei:locale:v1', value), locale)
@@ -21,6 +22,16 @@ async function setup(page: Page, locale: 'en' | 'ru', manager = true) {
     if (path.endsWith('/gitlab/instances') || path.endsWith('/gitlab/pending')) return route.fulfill({ json: [] })
     if (path.endsWith('/gitlab/connection')) return route.fulfill({ json: { state: 'Disconnected', configured: false, username: '' } })
     if (path.endsWith('/gitlab/configuration')) return route.fulfill({ json: { enabled: false, clientId: '', hasSecret: false, versionToken: 'gitlab-v1' } })
+    if (path.endsWith('/model-connection/codex-cli')) {
+      if (request.method() === 'GET') { control.cliReads++; return route.fulfill({ json: policy }) }
+      expect(request.method()).toBe('PUT')
+      expect(request.headers()['if-match']).toBe('"' + policy.versionToken + '"')
+      expect(request.headers()['x-csrf-token']).toBe('csrf')
+      expect(request.postDataJSON()).toEqual({ enabled: !policy.enabled })
+      policy.enabled = !policy.enabled
+      policy.versionToken = 'policy-' + (++control.cliWrites + 1)
+      return route.fulfill({ json: policy })
+    }
     if (path.endsWith('/model-connection')) {
       if (request.method() === 'GET') { control.reads++; return control.fail ? route.fulfill({ status: 503, json: { title: 'Unavailable' } }) : route.fulfill({ json: settings }) }
       if (control.conflict) return route.fulfill({ status: 412, json: { code: 'precondition_failed' } })
@@ -35,10 +46,36 @@ async function setup(page: Page, locale: 'en' | 'ru', manager = true) {
     }
     return route.fulfill({ json: { items: [], nextCursor: null } })
   })
-  return { settings, control, errors, text }
+  return { settings, control, errors, text, policy }
 }
 
 for (const locale of ['en', 'ru'] as const) {
+  test(`Codex CLI policy works independently of the gateway (${locale})`, async ({ page }, testInfo) => {
+    const { control, settings, errors, text, policy } = await setup(page, locale)
+    await page.goto('/settings?section=integrations&integration=model')
+    const button = (key: string) => page.getByRole('button', { name: text(key), exact: true })
+    const dialog = page.getByRole('dialog', { name: /Codex CLI[?]/ })
+    await button('Allow Codex CLI').click()
+    await expect(dialog).toContainText('OpenAI')
+    await dialog.getByRole('button', { name: text('Cancel'), exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    expect(control.cliWrites).toBe(0)
+    for (const key of ['Allow Codex CLI', 'Disable Codex CLI']) {
+      await button(key).click()
+      await dialog.getByRole('button', { name: text(key), exact: true }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect(button(key === 'Allow Codex CLI' ? 'Disable Codex CLI' : 'Allow Codex CLI')).toBeVisible()
+      expect(policy.enabled).toBe(key === 'Allow Codex CLI')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    }
+    await page.screenshot({ path: testInfo.outputPath('codex-cli-policy.png'), fullPage: true })
+    expect(control.cliWrites).toBe(2)
+    expect(control.writes).toBe(0)
+    expect(settings.enabled).toBe(false)
+    expect(settings.hasKey).toBe(false)
+    expect(errors).toEqual([])
+  })
+
   test(`company manager configures and rotates a key without restoring it to the form (${locale})`, async ({ page }, testInfo) => {
     const { control, settings, errors, text } = await setup(page, locale)
     await page.goto('/work?section=integrations&integration=gitlab')
@@ -89,4 +126,5 @@ test('project members have no company model settings control or metadata request
   await page.goto('/work?section=integrations&integration=gitlab'); await expect(page.getByRole('heading', { name: 'Example Engineering' })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Model connection', exact: true })).toHaveCount(0)
   expect(control.reads).toBe(0)
+  expect(control.cliReads).toBe(0)
 })

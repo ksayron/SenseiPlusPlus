@@ -22,7 +22,9 @@ async function setup(page: Page, locale: 'en' | 'ru', role: 'Lead' | 'Observer' 
     if (path === '/api/v1/organizations/current') return route.fulfill({ json: { id: 'company', name: 'Example company', isManager: false } })
     if (path === '/api/v1/organizations/company/projects') return route.fulfill({ json: { items: [project], nextCursor: null } })
     if (path === '/api/v1/organizations/company/projects/project') return route.fulfill({ json: project })
-    if (path.endsWith('/reports/report')) return state.denied ? route.fulfill({ status: 404, json: { detail: 'Unavailable' } }) : state.contextDenied ? route.fulfill({ json: unavailable }) : route.fulfill({ json: role === 'Observer' ? safe : { ...safe, mode, externalContext: context ? snapshot : null, contextWarningAccepted: context, organizationId: 'company', projectId: 'project', repositoryId: 'repository', checkRevision: 2, fingerprint: 'a'.repeat(64), review: mode === 'Reviewed' ? { revision: 4, rulesRevision: 3, limitations: ['No tests were executed'], findings: [{ id: 'f1', path: 'src/worker.cs', sourceLine: 8, severity: 'Low', confidence: 'Medium', message: 'Naming ambiguity', reason: 'The local name needs context.', suggestedAction: 'Clarify or explain the convention.', resolution: 'Disputed', explanation: 'The project convention is intentional.', limitations: [] }] } : null, authorName: 'Former developer', authorActive: false, submittedAt: '2026-12-07T09:00:00Z', detailsExpireAt: '2027-01-07T09:00:00Z', detailsExpired: state.expired, model: 'company/model', assisted: true, answerAware: false,
+    if (path.endsWith('/reports/report')) return state.denied ? route.fulfill({ status: 404, json: { detail: 'Unavailable' } }) : state.contextDenied ? route.fulfill({ json: unavailable }) : route.fulfill({ json: role === 'Observer' ? safe : { ...safe, mode, fileChanges: mode === 'Reviewed' && !state.expired ? [{path:'src/worker.cs',added:12,removed:2,summary:'Checks for duplicate message IDs before processing.'}] : null, externalContext: context ? snapshot : null, contextWarningAccepted: context, organizationId: 'company', projectId: 'project', repositoryId: 'repository', checkRevision: 2, fingerprint: 'a'.repeat(64), review: mode === 'Reviewed' ? { revision: 4, rulesRevision: 3, limitations: ['No tests were executed'], findings: [{ id: 'f1', path: 'src/worker.cs', sourceLine: 8, severity: 'Low', confidence: 'Medium', message: 'Naming ambiguity', reason: 'The local name needs context.', suggestedAction: 'Clarify or explain the convention.', resolution: 'Disputed', explanation: 'The project convention is intentional.', limitations: [] }] } : null, authorName: 'Former developer', authorActive: false, submittedAt: '2026-12-07T09:00:00Z', detailsExpireAt: '2027-01-07T09:00:00Z', detailsExpired: state.expired, model: 'company/model', assisted: true, answerAware: false,
+      verification: state.expired || mode === 'HOTFIX' ? null : { attempt: 1, deductions: false, raw: 0.5, adjusted: 0.5,
+        observations: [{questionId:'q1', ai:true, interrupted:true}], credits:[{id:'q1', raw:0.5, adjusted:0.5, flagged:true, recovery:null}] },
       questions: state.expired ? null : mode === 'HOTFIX' ? [] : [{ id: 'q1', prompt: 'How are duplicate messages detected?', answer: 'Record a stable operation identity.', score: .5, feedback: 'Explain atomicity as well.', criterion: 'Identify the atomicity boundary.' }] } })
     if (path.endsWith('/reports') && path.includes('/organizations/')) return route.fulfill({ json: { items: [state.contextDenied ? unavailable : safe], nextCursor: null } })
     if (path.endsWith('/review-rules')) return route.fulfill({ status: 404, json: {} })
@@ -40,6 +42,8 @@ for (const locale of ['en', 'ru'] as const) for (const role of ['Lead', 'Observe
     await page.goto('/work?project=project&report=report')
     const report = page.getByRole('article', { name: 'Message retries' })
     await expect(report).toContainText(summary)
+    if (role === 'Lead') await expect(report).toContainText(tr(locale, 'AI app or site in focus'))
+    else await expect(report).not.toContainText(tr(locale, 'AI app or site in focus'))
     if (role === 'Lead') { await expect(report).toContainText('Record a stable operation identity.'); await expect(report).toContainText(tr(locale, 'Former Work account')) }
     else { await expect(report).not.toContainText('Record a stable operation identity.'); await expect(report).not.toContainText('company/model') }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -310,5 +314,26 @@ test('StockLab report reading, disclosure, keyboard and long text', async ({ pag
   await questions.click()
   await expect(article.getByText(report.questions[0].prompt)).toBeVisible()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+  expect(errors).toEqual([])
+})
+
+for (const locale of ['en', 'ru'] as const) test('changed files ' + locale, async ({ page }, info) => {
+  const { errors } = await setup(page, locale, 'Lead', 'Reviewed')
+  await page.goto('/work?project=project&report=report')
+  const file = page.getByRole('button', { name: 'src/worker.cs', exact: true })
+  const note = page.getByText('Checks for duplicate message IDs before processing.', { exact: true })
+  await expect(file).toBeVisible()
+  if (info.project.name === 'phone') await file.tap()
+  else await file.hover()
+  await expect(note).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(note).toBeHidden()
+  if (info.project.name !== 'phone') {
+    await page.mouse.move(0,0)
+    await page.keyboard.press('Tab')
+    await file.focus()
+    await expect(note).toBeVisible()
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(errors).toEqual([])
 })

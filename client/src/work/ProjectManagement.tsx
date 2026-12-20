@@ -149,7 +149,7 @@ export function ProjectManagement({ company, projectId, section, changed, left, 
           {availableOptions.map(repository => <option value={repository.id} key={repository.id}>{repository.name}</option>)}
         </select></label><Button type="submit" disabled={busy}>{t('Link repository')}</Button>
       </form>}
-      {options.length === 0 && (manager ? <p>{t('No registered repositories.')} <Link to="/work?section=integrations&integration=gitlab">{t('Import or register a repository')}</Link></p>
+      {options.length === 0 && (manager ? <p>{t('No registered repositories.')} <Link to="/settings?section=integrations&integration=gitlab">{t('Import or register a repository')}</Link></p>
         : <p>{t('No registered repositories. Contact the organization manager.')}</p>)}
       <RepositoryAccess repositories={links} project={project} companyId={company.id} manager={manager} checking={state.checking} busy={busy} change={(path, body, method, message) => mutate(path, body, method, false, message).then(()=>undefined)} />
     </>}

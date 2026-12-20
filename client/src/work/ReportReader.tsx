@@ -1,3 +1,7 @@
+import { useState } from 'react'
+import { Popover } from '@base-ui/react/popover'
+import { Button } from '../components/ui/button'
+import '../components/context-help.css'
 import { Bot, CalendarClock, FileCode2, Info, MessageSquareText, ScanSearch, UserRound, Zap } from 'lucide-react'
 import { dateTime, number, t } from '../i18n'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../components/ui/accordion'
@@ -6,7 +10,8 @@ import { Card, CardContent, CardHeader } from '../components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 
 export type Summary = { id: string; title: string; summary: string; mode?: string; contextAccess?: string }
-export type Detail = Summary & { contextWarningAccepted?: boolean; externalContext?: { approvedAt: string; sources: { url: string; title: string; author: string; revision: string; fetchedAt: string; text: string; limitations: string[] }[] } | null; organizationId?: string; projectId?: string; repositoryId?: string; checkRevision?: number; fingerprint?: string; authorName?: string; authorActive?: boolean; submittedAt?: string; completedAt?: string | null; sendingConfirmedAt?: string | null; detailsExpireAt?: string; detailsExpired?: boolean; model?: string; assisted?: boolean; answerAware?: boolean; review?: { revision?: number; rulesRevision?: number; limitations: string[]; findings: { id: string; path: string; sourceLine: number; severity: string; confidence: string; message: string; reason: string; suggestedAction: string; resolution: string; explanation: string; limitations: string[] }[] } | null; questions?: { id: string; prompt: string; answer: string; score: number | null; feedback: string; criterion: string }[] | null }
+import { VerificationSummary, type VerificationResult } from '@sensei/quiz-ui'
+export type Detail = Summary & { verification?: VerificationResult | null; fileChanges?: FileChange[] | null; contextWarningAccepted?: boolean; externalContext?: { approvedAt: string; sources: { url: string; title: string; author: string; revision: string; fetchedAt: string; text: string; limitations: string[] }[] } | null; organizationId?: string; projectId?: string; repositoryId?: string; checkRevision?: number; fingerprint?: string; authorName?: string; authorActive?: boolean; submittedAt?: string; completedAt?: string | null; sendingConfirmedAt?: string | null; detailsExpireAt?: string; detailsExpired?: boolean; model?: string; assisted?: boolean; answerAware?: boolean; review?: { revision?: number; rulesRevision?: number; limitations: string[]; findings: { id: string; path: string; sourceLine: number; severity: string; confidence: string; message: string; reason: string; suggestedAction: string; resolution: string; explanation: string; limitations: string[] }[] } | null; questions?: { id: string; prompt: string; answer: string; score: number | null; feedback: string; criterion: string }[] | null }
 
 
 
@@ -14,6 +19,27 @@ export type Detail = Summary & { contextWarningAccepted?: boolean; externalConte
 export type ReadingState = { tab?: string; findings?: string[]; questions?: string[]; sources?: string[] }
 type Change = (next: ReadingState) => void
 const when = (value: string) => dateTime(value, {dateStyle:'medium', timeStyle:'short'})
+
+type FileChange = { path: string; added: number; removed: number; summary?: string | null }
+
+function ChangedFile({file}: {file: FileChange}) {
+  const [open, setOpen] = useState(false)
+  return <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Trigger openOnHover delay={120} onFocus={event => {
+      if (event.currentTarget.matches(':focus-visible')) setOpen(true)
+    }} onBlur={() => setOpen(false)} render={<Button type="button" variant="outline" size="sm" className="max-w-full"/>}>
+      <FileCode2 aria-hidden="true"/><span dir="auto" className="truncate">{file.path}</span>
+    </Popover.Trigger>
+    <Popover.Portal>
+      <Popover.Positioner className="context-help-position" side="bottom" sideOffset={6} collisionPadding={12}>
+        <Popover.Popup initialFocus={false} finalFocus={false} className="context-help-popup wrap-anywhere" aria-label={file.path}>
+          <div className="font-mono text-xs">{file.path} (+{file.added} / -{file.removed})</div>
+          {file.summary && <div className="mt-1">{file.summary}</div>}
+        </Popover.Popup>
+      </Popover.Positioner>
+    </Popover.Portal>
+  </Popover.Root>
+}
 
 function Submission({report: r, view, change}: {report:Detail; view: ReadingState; change: Change}) {
   return <div className="review-submission">
@@ -95,6 +121,7 @@ function Questions({report:r,view,change}:{report:Detail;view:ReadingState;chang
     <div className="review-scope"><Info size={16} aria-hidden="true"/><div>
       <p>{t('AI assessment reported by the agent. Limited to the questions in this check.')}</p>
       <p>{t(r.assisted?'Assistance used':'No assistance reported')}{r.answerAware && <> · {t('Answer previously reviewed')}</>}</p>
+      {!r.detailsExpired && r.verification && <VerificationSummary result={r.verification} t={t} />}
       {!r.detailsExpired && r.detailsExpireAt && <p>{t('Questions and answers available until {time}', {time:when(r.detailsExpireAt)})}</p>}
     </div></div>
     {r.detailsExpired ? <p role="status">{t(r.mode==='Reviewed'?'The report details have expired. The summary remains available.':'The retention period for questions and answers has ended. The summary remains available.')}</p> : !r.questions?.length ? <p>{t('No questions were submitted.')}</p> :
@@ -132,6 +159,10 @@ export function ReportReader({report:r,view,change}:{report:Detail;view:ReadingS
           {!hotfix && r.model && <span><Bot/>{r.model}</span>}
         </div>}
         <p className="report-prose">{r.summary}</p>
+        {!!r.fileChanges?.length && !r.detailsExpired && !hotfix && <section className="min-w-0">
+          <h4 className="mb-2 text-sm font-medium">{t('Changed files')} <Badge variant="secondary">{r.fileChanges.length}</Badge></h4>
+          <div className="flex flex-wrap gap-2">{r.fileChanges.map(file => <ChangedFile key={file.path} file={file}/>)}</div>
+        </section>}
         {hotfix && <div className="review-scope"><Zap size={16}/><div><strong>{t('HOTFIX / unchecked')}</strong><p>{t('Code review and questionnaire were bypassed for this HOTFIX.')}</p></div></div>}
       </CardHeader>
       {r.submittedAt && <CardContent>

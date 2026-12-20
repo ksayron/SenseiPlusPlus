@@ -94,7 +94,7 @@ for (const locale of ['en', 'ru']) test(`practice navigation and profile editing
   await page.goto('/practice')
   await expect(page.getByRole('heading', { name: locale === 'ru' ? 'Практические задания' : 'Practical exercises', exact: true })).toBeVisible()
   for (const key of ['message-ack', 'di-scope', 'http-retry']) {
-    await expect(page.locator(`.scenario-catalogue a[href="/practice/scenarios/${key}"]`)).toBeVisible()
+    await expect(page.locator(`a[href="/practice/scenarios/${key}?fromExercise=${key}"]`)).toBeVisible()
   }
   await expect(page.locator('.main-nav a[href="/work"]')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

@@ -2,7 +2,7 @@ import { LoadingState, Spinner } from '../components/ui/loading'
 import { feedback, feedbackError } from '../work/ConsoleFeedbackV2'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { Blocks, Building2, ChevronRight, CircleDot, FolderGit2, GitPullRequest, LayoutGrid, Plus, ShieldCheck, Users, type LucideIcon } from 'lucide-react'
+import { Building2, ChevronRight, CircleDot, GitPullRequest, LayoutGrid, Plus, ShieldCheck, Users, type LucideIcon } from 'lucide-react'
 import { useAccount } from '../auth/AccountContext'
 import { request } from '../api'
 import { useLoad } from '../learning/useLoad'
@@ -15,7 +15,7 @@ import { CompanyField } from './CompanyControls'
 import { companySend, formValues, roleLabels, type Company, type Project } from './company-api'
 import { ProjectManagement } from './ProjectManagement'
 import { PrivateRecoveryPanel } from './CompanyOnboarding'
-import { WorkSummaryPanel } from '../settings/WorkSettingsHub'
+import { PeopleV2 } from './OrganizationPanelsV2'
 import { WorkIssues } from './WorkIssues'
 import { WorkReports } from './WorkReports'
 import { GitLabWorkDiscovery, ProjectsDirectoryV2 } from './GitLabWorkDiscovery'
@@ -24,10 +24,9 @@ import ProjectOverviewV2 from './ProjectOverviewV2'
 import './work.css'
 import './work-v2.css'
 
-const gitlab = '/work?section=integrations'
 const projectHref = (project: string, section='overview') => '/work?' + new URLSearchParams({project,section})
 type Nav = readonly [string, string, LucideIcon]
-const projectSections: Nav[] = [['overview','Overview',LayoutGrid],['issues','Issues',CircleDot],['reviews','Reviews',GitPullRequest],['team','Team',Users],['repositories','Repositories',FolderGit2]]
+const projectSections: Nav[] = [['overview','Overview',LayoutGrid],['issues','Issues',CircleDot],['reviews','Reviews',GitPullRequest],['team','Team',Users]]
 function ContextNav({ entries, active, to, name }: {entries: Nav[]; active:string;to:(key:string)=>string;name:string}) {
   return <nav className="v2-work-tabs" aria-label={t(name)}>{entries.map(([key,label,Icon])=><Link key={key} aria-current={active===key?'page':undefined} to={to(key)}><Icon size={16}/>{key==='issues'?enRu('Issues','Задачи'):t(label)}</Link>)}</nav>
 }
@@ -37,6 +36,17 @@ export function WorkPage() {
   const selected=search.get('project'), section=search.get('section')
   const state=useLoad(async()=>{ const company=await request<Company>('/api/v1/organizations/current',undefined,true); return {company,projects:await all<Project>('organizations/'+company.id+'/projects')} },account.id)
   const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('')
+  // A manager may lose their organization role while this directory is open.
+  useEffect(()=>{
+    if(selected || section!=='people' || !state.data?.company.isManager)return
+    const verify=()=>{if(!document.hidden)state.reload()}
+    window.addEventListener('focus',verify)
+    document.addEventListener('visibilitychange',verify)
+    return ()=>{
+      window.removeEventListener('focus',verify)
+      document.removeEventListener('visibilitychange',verify)
+    }
+  },[selected,section,state.data?.company.isManager,state.reload])
   const heading=useRef<HTMLHeadingElement>(null)
   useEffect(()=>{ if(state.data)heading.current?.focus({preventScroll:true}) },[selected,section,!!state.data])
 
@@ -44,12 +54,16 @@ export function WorkPage() {
   if(!state.data)return <section className="v2-work"><LoadingState label={t('Loading projects:')} layout="cards" /></section>
   const {company,projects}=state.data
   const project=projects.find(p=>p.id===selected)
-  const entries: Nav[]=[['projects','Projects',LayoutGrid],...(company.isManager?[['people','People',Users] as Nav]:[]),['integrations','Integrations',Blocks]]
-  const orgKey=search.has('gitlabImport')?'integrations':entries.some(x=>x[0]===section)?section!:'projects'
+  const entries: Nav[]=[['projects','Projects',LayoutGrid],...(company.isManager?[['people','People',Users] as Nav]:[])]
+  const orgKey=entries.some(x=>x[0]===section)?section!:'projects'
   const projKey=projectSections.some(x=>x[0]===section)?section!:(search.has('report')?'reviews':'overview')
-  const projectTabs=projectSections.filter(([key]) => project ? key !== 'reviews' || !!project.role : key === 'repositories' || key === 'issues')
-  const label=project ? project.name : selected ? section==='issues' ? enRu('Issues','Задачи') : t('Repositories') : t(entries.find(x=>x[0]===orgKey)![1])
-  if(!selected && (section==='policies' || ['integration','gitlab','gitlabInstance','gitlabImport','panel'].some(k=>search.has(k)))){const next=new URLSearchParams(search);next.set('section',section==='policies'?'policies':'integrations');return <Navigate replace to={'/settings?'+next.toString()+window.location.hash}/>}
+  const projectTabs=projectSections.filter(([key]) => project ? key !== 'reviews' || !!project.role : key === 'overview' || key === 'issues')
+  const label=project ? project.name : selected ? section==='issues' ? enRu('Issues','Задачи') : t('Overview') : t(entries.find(x=>x[0]===orgKey)![1])
+  if(!selected && (section==='integrations' || section==='policies' || ['integration','gitlab','gitlabInstance','gitlabImport','panel'].some(k=>search.has(k)))){const next=new URLSearchParams(search);next.set('section',section==='policies'?'policies':'integrations');return <Navigate replace to={'/settings?'+next.toString()+window.location.hash}/>}
+  if(!selected && section==='people' && !company.isManager)return <Navigate replace to="/work"/>
+  if(selected && (section==='repositories' || (!project && section!=='issues' && section!=='overview'))){
+    return <Navigate replace to={projectHref(selected)}/>
+  }
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if(busy)return;setError('');setBusy(true)
     try{const item=await companySend<Project>('/api/v1/organizations/'+company.id+'/projects',formValues(event.currentTarget));setOpen(false);feedback(t('Project created.'));state.reload();navigate(projectHref(item.id))}
@@ -74,19 +88,16 @@ export function WorkPage() {
         {projKey==='issues' && <WorkIssues key={project.id} company={company.id} project={project.id} canReadReports={project.role==='Lead' || project.role==='Developer'}/>}
         {projKey==='reviews' && !project.role && <p role="status">{enRu('A project role is required to view reviews.', 'Для просмотра проверок нужна роль в проекте.')}</p>}
         {projKey==='reviews' && project.role && <WorkReports key={project.id} company={company.id} project={project.id}/>}
-        {projKey==='repositories' && <GitLabWorkDiscovery company={company.id} project={project.id}
-          settingsUrl={company.isManager || project.role==='Lead' ? '/settings?'+new URLSearchParams({project:project.id,section:projKey}) : undefined}/>}
-        {(projKey==='team' || projKey==='repositories') && <ProjectManagement operational key={project.id+projKey} company={company} projectId={project.id} section={projKey} changed={state.reload} left={()=>{navigate('/work');state.reload()}}/>}
+        {projKey==='team' && <ProjectManagement operational key={project.id+projKey} company={company} projectId={project.id} section={projKey} changed={state.reload} left={()=>{navigate('/work');state.reload()}}/>}
       </>}</div>
     </>:<>
-      <ContextNav name="Project navigation" entries={projectTabs} active={section==='issues'?'issues':'repositories'} to={k=>projectHref(selected,k)}/>
+      <ContextNav name="Project navigation" entries={projectTabs} active={section==='issues'?'issues':'overview'} to={k=>projectHref(selected,k)}/>
       {section==='issues' ? <WorkIssues key={selected} company={company.id} project={selected} detail/>
         : <GitLabWorkDiscovery key={selected} company={company.id} project={selected} detail/>}
     </>:<>
-      <ContextNav name="Organization navigation" entries={entries} active={orgKey} to={k=>k==='projects'?'/work':k==='integrations'?gitlab:'/work?section='+k}/>
-      <div key={orgKey} className="v2-content v2-panel">{(orgKey==='integrations'||orgKey==='people')?<WorkSummaryPanel key={orgKey} company={company} section={orgKey}/>:<>
+      {entries.length>1 && <ContextNav name="Organization navigation" entries={entries} active={orgKey} to={k=>k==='projects'?'/work':'/work?section='+k}/>}
+      <div key={orgKey} className="v2-content v2-panel">{orgKey==='people'?<PeopleV2 key={account.id+':'+company.id} company={company}/>:<>
         <PrivateRecoveryPanel/><ProjectsDirectoryV2 key={company.id} company={company.id} projects={projects}/>
       </>}</div></>}
   </div>
 }
-

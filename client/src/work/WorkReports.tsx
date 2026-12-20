@@ -25,13 +25,14 @@ function ReviewCard({row, href, selected=false, toggle}: {row:Summary; href?:str
   const title = restricted ? t('GitLab context unavailable') : row.title
   const Icon = restricted ? ShieldAlert : hotfix ? Zap : FileText
   const label = <><Icon aria-hidden="true" size={17}/><span>{title}</span><ChevronRight aria-hidden="true" size={16}/></>
-  return <Card className="review-tile" data-selected={selected}>
+  return <Card className="review-tile" data-selected={selected} data-mode={restricted?"restricted":hotfix?"hotfix":"reviewed"}>
     <CardHeader>
       {href ? <Link className="review-tile-open" to={href}>{label}</Link> :
         <button type="button" className="review-tile-open" aria-expanded={selected}
           aria-controls={selected ? 'project-v2-report-detail' : undefined} onClick={toggle}>{label}</button>}
     </CardHeader>
     {!restricted && row.summary && <CardContent><p>{row.summary}</p></CardContent>}
+    {!restricted && row.mode==='Reviewed' && <Badge variant="outline">{t('Technical review')}</Badge>}
     {hotfix && !restricted && <Badge variant="outline">{t('HOTFIX / unchecked')}</Badge>}
   </Card>
 }

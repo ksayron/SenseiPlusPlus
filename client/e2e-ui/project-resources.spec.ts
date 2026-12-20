@@ -303,7 +303,7 @@ for (const reduced of [false, true]) test('GitLab discovery animates only added 
   }
   await expect(rows.last().locator('.v2-git-badge')).toHaveCSS('animation-name','none')
   await expect.poll(entries).toBe(reduced ? '' : 'xxx')
-  await expect(added).toHaveAttribute('href',/project=smart&section=repositories/)
+  await expect(added).toHaveAttribute('href',/project=smart&section=overview/)
   await added.focus()
   projects.push(projects.shift()!)
   pending = new Promise<void>(resolve => {release = resolve})

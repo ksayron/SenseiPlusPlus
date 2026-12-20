@@ -45,9 +45,9 @@ export function ModelConnectionSettings({ company }: { company: string }) {
     } catch (e) { const detail=failure(e); setError(detail); feedbackError(t(detail)) } finally { setBusy(false) }
   }
 
-  return <CompanySection title="Company model connection">
+  return <div className="grid min-w-0 gap-3"><CompanySection title="Company model connection">
     {state.error ? <><p role="alert">{t('Could not load the model connection.')}</p><Button onClick={state.reload}>{t('Try again')}</Button></> : !state.data ? <LoadingState label={t('Loading model connection…')} layout="form" /> : <>
-      <div className="v2-org-state"><Badge variant="outline">{state.data.enabled?enRu('Enabled','Включено'):enRu('Disabled','Выключено')}</Badge><strong>{state.data.model||enRu('No model configured','Модель не настроена')}</strong></div>
+      <div className="v2-org-state"><Badge variant="outline">{state.data.enabled?enRu('Enabled','Включено'):enRu('Disabled','Выключено')}</Badge><strong>{state.data.model||t('No gateway configured')}</strong></div>
       <p className="v2-org-url">{state.data.endpoint}</p><Button variant="outline" onClick={()=>{setError('');setOpen(true)}}>{enRu('Configure model','Настроить модель')}</Button>
       {state.data.hasKey&&!state.data.keyAvailable&&<p role="alert">{t('The stored API key cannot be decrypted. Replace it or contact the installation administrator.')}</p>}
       <TaskDialog open={open} onOpenChange={o=>{if(!busy)setOpen(o)}} title={t('Company model connection')}>
@@ -70,5 +70,54 @@ export function ModelConnectionSettings({ company }: { company: string }) {
       <Button variant="secondary" disabled={busy} onClick={() => { if (secret.current) secret.current.value = ''; setError(''); state.reload() }}>{t('Reload settings')}</Button>
       <CompanyNotice error={error}/></TaskDialog>
     </>}
+  </CompanySection>
+    <CodexPolicy key={company} path={base + '/codex-cli'} />
+  </div>
+}
+
+type CliPolicy = { enabled: boolean; versionToken: string }
+
+function CodexPolicy({ path }: { path: string }) {
+  const state = useLoad(() => request<CliPolicy>(path, undefined, true), path)
+  const [pending, setPending] = useState<CliPolicy | null>(null)
+  const [busy, setBusy] = useState(false)
+  async function update() {
+    if (!pending || busy) return
+    setBusy(true)
+    try {
+      await companySend<CliPolicy>(path, { enabled: !pending.enabled }, pending.versionToken, 'PUT')
+      feedback(t(pending.enabled ? 'Codex CLI disabled.' : 'Codex CLI allowed.'))
+    } catch (error) {
+      feedbackError(t(error instanceof ApiError && [401, 403, 412].includes(error.status) ? failure(error) : 'Could not update Codex CLI access.'))
+    } finally {
+      setBusy(false)
+      setPending(null)
+      state.reload()
+    }
+  }
+
+  return <CompanySection title="Codex CLI">
+    {state.error ? <><p role="alert">{t('Could not load Codex CLI access.')}</p>
+      <Button variant="outline" onClick={state.reload}>{t('Try again')}</Button></>
+      : !state.data ? <LoadingState label={t('Codex CLI')} layout="form" /> : <>
+        <div className="v2-org-state">
+          <Badge variant="outline">{t(state.data.enabled ? 'Allowed' : 'Not allowed')}</Badge>
+          <Button variant={state.data.enabled ? 'destructive' : 'outline'} onClick={() => setPending(state.data ?? null)}>
+            {t(state.data.enabled ? 'Disable Codex CLI' : 'Allow Codex CLI')}
+          </Button>
+        </div>
+        <TaskDialog open={pending !== null} onOpenChange={open => { if (!open && !busy) setPending(null) }}
+          title={t(pending?.enabled ? 'Disable Codex CLI?' : 'Allow Codex CLI?')}
+          description={t(pending?.enabled
+            ? 'This stops new Codex CLI authorizations for all projects. Already authorized requests may still run.'
+            : 'Employees can use their own Codex sign-in for reviews in all company projects. Selected code, task context and answers may be sent to OpenAI and count against their plan.')}>
+          <div className="v2-org-state">
+            <Button variant="outline" disabled={busy} onClick={() => setPending(null)}>{t('Cancel')}</Button>
+            <Button variant={pending?.enabled ? 'destructive' : 'default'} disabled={busy} onClick={() => void update()}>
+              {busy && <Spinner data-icon="inline-start" />}{t(pending?.enabled ? 'Disable Codex CLI' : 'Allow Codex CLI')}
+            </Button>
+          </div>
+        </TaskDialog>
+      </>}
   </CompanySection>
 }

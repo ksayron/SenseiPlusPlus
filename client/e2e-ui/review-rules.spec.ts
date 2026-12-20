@@ -37,7 +37,7 @@ async function setup(page: Page, locale = 'en') {
     }
     return envelope([])
   })
-  await page.goto('/work'); await page.getByRole('link', { name: 'Purchasing platform', exact: true }).click(); await page.getByRole('link', { name: text('Reviews'), exact: true }).first().click(); await page.getByRole('link',{name:locale==='ru'?'Настройки проекта':'Project settings'}).click()
+  await page.goto('/settings?project=product&section=reviews')
   const region = page.getByRole('region', { name: text('Project review rules'), exact: true })
   await expect(region.getByRole('textbox', { name: text('Review instruction'), exact: true })).toBeVisible()
   return { control, region, text, errors }
@@ -48,6 +48,9 @@ for (const locale of ['en', 'ru']) test(`lead edits versioned rules and download
   await region.getByRole('textbox', { name: text('Review instruction'), exact: true }).fill('Review changed public APIs and their callers.')
   await region.getByLabel(text('Use root CODESTYLE.md from HEAD'), { exact: true }).check()
   await region.getByLabel(text('Allow additional repository reading'), { exact: true }).check()
+  await region.getByLabel(text('Verified reviews'), { exact: true }).check()
+  await region.getByLabel('Teams', { exact: true }).check()
+  await region.getByLabel('https://app.slack.com', { exact: true }).check()
   await region.getByRole('button', { name: text('Add wiki reference'), exact: true }).click()
   await region.getByLabel(text('Reference title'), { exact: true }).fill('Architecture')
   await region.getByLabel(text('Article HTTPS URL'), { exact: true }).fill('https://wiki.example.invalid/design')
@@ -59,6 +62,7 @@ for (const locale of ['en', 'ru']) test(`lead edits versioned rules and download
   await region.getByRole('button', { name: text('Download rules for local demo'), exact: true }).click()
   const download = await downloadPromise; const json = JSON.parse(readFileSync((await download.path())!, 'utf8'))
   expect(json.revision).toBe(2); expect(json.settings.allowRepositoryContext).toBe(true)
+  expect(json.settings.verification).toEqual({version:1,exceptions:['Teams','https://app.slack.com']})
   expect(json.settings.wikiLinks).toEqual([{ title: 'Architecture', url: 'https://wiki.example.invalid/design' }])
   await region.getByText(text('Rules version history'), { exact: true }).click()
   await expect(region.locator('.rules-history > details')).toHaveCount(2)

@@ -21,7 +21,7 @@ type GitLabInstance = { instanceId: string; instance: string }
 type GitLabStatus = { state: string; lastError?: string; username?: string }
 const profileUrl = '/api/v1/work/me/profile'
 const reportsUrl = '/api/v1/work/me/reports?limit=20'
-const gitlabUrl = '/work?section=integrations&integration=gitlab'
+const gitlabUrl = '/settings?section=integrations&integration=gitlab'
 const defaultInstance = '00000000-0000-0000-0000-000000000000'
 
 export function WorkProfilePage() {
@@ -208,4 +208,3 @@ function OwnReports() {
     </footer>}
   </section>
 }
-

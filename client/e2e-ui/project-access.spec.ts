@@ -54,7 +54,7 @@ async function setup(page: Page, locale: 'en' | 'ru' = 'en') {
     }
     return envelope([])
   })
-  const open = async () => { await page.goto('/work'); await page.getByRole('link', { name: 'Purchasing platform', exact: true }).click(); await page.getByRole('link', { name: text('Repositories'), exact: true }).first().click(); await page.getByRole('link',{name:locale==='ru'?'Настройки проекта':'Project settings'}).click() }
+  const open = async () => { await page.goto('/work'); await page.getByRole('link', { name: 'Purchasing platform', exact: true }).click(); await page.getByRole('link',{name:locale==='ru'?'Настройки проекта':'Project settings'}).click() }
   return { control, errors, text, open }
 }
 
@@ -214,7 +214,7 @@ for (const locale of ['en','ru'] as const) test('provider authority handles allo
   await expect(tip).toBeVisible()
   await page.getByRole('heading',{name:text('Repository access'),exact:true}).click()
   await expect(tip).toHaveCount(0)
-  await expect(page.locator('.repository-access a')).toHaveAttribute('href','/work?section=integrations&integration=gitlab')
+  await expect(page.locator('.repository-access a')).toHaveAttribute('href','/settings?section=integrations&integration=gitlab')
   expect(control.writes).toBe(0)
 })
 
@@ -358,7 +358,9 @@ test('Global Settings separates configuration, preserves callback aliases and re
   await expect(page.getByRole('button',{name:'Save role'})).toHaveCount(0)
   await expect(page.getByRole('button',{name:'Assign to project'})).toHaveCount(0)
   await page.goto('/settings?section=people')
-  await expect(page.getByText('These settings are unavailable.')).toBeVisible()
+  await expect(page).toHaveURL('/work')
+  await expect(page.getByRole('heading',{name:'Projects',exact:true})).toBeVisible()
+  await expect(page.getByRole('button',{name:'Add employee'})).toHaveCount(0)
   await page.goto('/settings?project=foreign&section=repositories')
   await expect(page.getByText('These project settings are unavailable.')).toBeVisible()
   expect(control.writes).toBe(0)

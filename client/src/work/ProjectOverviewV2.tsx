@@ -7,6 +7,7 @@ import type { PageEnvelope } from '../types'
 import type { Company, Project } from './company-api'
 import { useLiveProject } from './useLiveProject'
 import { RecentWorkReports } from './WorkReports'
+import { GitLabWorkDiscovery } from './GitLabWorkDiscovery'
 import './project-v2.css'
 
 function href(project: string, section: string, report?: string) {
@@ -39,9 +40,10 @@ export default function ProjectOverviewV2({ company, project }: { company: Compa
     {manage && <SetupStatus key={'setup-' + project.id} company={company.id} project={project.id} />}
     <ul className="project-v2-actions">
       {project.role && <li><Link to={href(project.id, 'reviews')}><ListChecks size={19} aria-hidden="true" />{t('View reviews')}<ArrowRight size={16} aria-hidden="true" /></Link></li>}
-      <li><Link to={href(project.id, 'repositories')}><GitBranch size={19} aria-hidden="true" />{t('Check repository access')}<ArrowRight size={16} aria-hidden="true" /></Link></li>
       {manage && <li><Link to={href(project.id, 'team')}><UsersRound size={19} aria-hidden="true" />{t('Team')}<ArrowRight size={16} aria-hidden="true" /></Link></li>}
     </ul>
+    <GitLabWorkDiscovery company={company.id} project={project.id}
+      settingsUrl={manage ? '/settings?'+new URLSearchParams({project:project.id,section:'repositories'}) : undefined}/>
     {project.role && <RecentWorkReports key={'recent-' + project.id} company={company.id} project={project.id} toReport={id => href(project.id, 'reviews', id)} />}
   </section>
 }

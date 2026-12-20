@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
+const en: Record<string, string> = JSON.parse(readFileSync(new URL('../src/i18n/en.json', import.meta.url), 'utf8'))
 const ru: Record<string, string> = JSON.parse(readFileSync(new URL('../src/i18n/ru.json', import.meta.url), 'utf8'))
 async function setup(page: Page, locale: 'en' | 'ru', work = true, expired = false) {
   const requests: string[] = [], errors: string[] = []
@@ -16,7 +17,7 @@ async function setup(page: Page, locale: 'en' | 'ru', work = true, expired = fal
     if (path === '/api/v1/auth/work-cli-consent/fixture') return expired ? route.fulfill({ status: 404, json: {} }) : route.fulfill({ json: { clientName: 'Sensei++ Work agent', account: 'owner', scopes: ['openid', 'profile', 'offline_access', 'work:model:invoke'] } })
     return route.fulfill({ status: 404, json: {} })
   })
-  return { requests, errors, text: (key: string) => locale === 'ru' ? ru[key] ?? key : key }
+  return { requests, errors, text: (key: string) => locale === 'ru' ? ru[key] ?? key : en[key] ?? key }
 }
 for (const locale of ['en', 'ru'] as const) {
   test(`${locale} Work consent explains direct requests and company key scope`, async ({ page }, info) => {

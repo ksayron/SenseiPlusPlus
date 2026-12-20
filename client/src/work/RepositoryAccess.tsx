@@ -56,7 +56,7 @@ export function RepositoryAccess({ repositories, busy, checking, project, compan
         {repositories.map(value => <option key={value.id} value={value.id}>{value.name}</option>)}
       </select></label>
       {repository && <>
-      {providerManaged && <p><Link to="/work?section=integrations&integration=gitlab">{enRu("Check my GitLab connection","Проверить моё подключение GitLab")}</Link></p>}
+      {providerManaged && <p><Link to="/settings?section=integrations&integration=gitlab">{enRu("Check my GitLab connection","Проверить моё подключение GitLab")}</Link></p>}
       {busy && access.rows && <PendingIndicator label={t('Checking project access…')} />}
       {access.failed ? <div>
         <p role="alert">{enRu('Could not load repository access.', 'Не удалось загрузить права доступа к репозиторию.')}</p>

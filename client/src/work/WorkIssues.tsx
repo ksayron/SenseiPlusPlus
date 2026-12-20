@@ -1,21 +1,18 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useRef, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, ChevronDown, CircleAlert, CircleDot, FileText, RefreshCw, UserRound } from 'lucide-react'
+import { useAccount } from '../auth/AccountContext'
 import { ApiError, request } from '../api'
 import { useLoad } from '../learning/useLoad'
-import { useAccount } from '../auth/AccountContext'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { LoadingState } from '../components/ui/loading'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
 import { dateTime, t, useLocale } from '../i18n'
 import { enRu } from './ConsoleFeedbackV2'
-import { useLiveProject } from './useLiveProject'
+import { useGitLabDirectory, type Issue, type Repository } from './useGitLabDirectory'
 import './work-issues.css'
 
-type Repository = { instanceId: string; id: number; remote: string; path: string }
-type Discovery = { connected: boolean; incomplete: boolean; projects: { id: string; name: string; repositories: Repository[] }[] }
-type Issue = { iid: number; title: string; url: string; assignees: string[]; updatedAt?: string }
 const repositoryKey = (repo: Repository) => repo.instanceId + ':' + repo.id
 const settings = '/settings?section=integrations&integration=gitlab'
 
@@ -32,15 +29,29 @@ function Filter({ name, value, items, change }: {
   </div>
 }
 
+// Remember filters only. Issue data is fetched again whenever the screen opens.
+type IssueFilter = { selected:string; mine:boolean; page:number }
+const selections = new Map<string,IssueFilter>()
+window.addEventListener('sensei-owner-change',()=>selections.clear())
+window.addEventListener('sensei-session-expired',()=>selections.clear())
+
 export function WorkIssues({ company, project, detail = false, canReadReports = false }: { company: string; project: string; detail?: boolean; canReadReports?: boolean }) {
   useLocale()
-  const account = useAccount()
+  const key = JSON.stringify([useAccount().id,company,project])
+  const [restored] = useState(()=>selections.get(key))
+  const initial = useRef(!restored)
   const root = '/api/v1/organizations/' + company + '/gitlab'
-  const discover = useCallback(() => request<Discovery>(root + '/project-discovery', { cache: 'no-store' }, true), [root])
-  const directory = useLiveProject(discover, JSON.stringify([account.id, root, project]))
-  const [selected, setSelected] = useState('')
-  const [mine, setMine] = useState(true)
-  const [page, setPage] = useState(1)
+  const directory = useGitLabDirectory(company, project, initial)
+  const [useFirst, setUseFirst] = useState(!restored)
+  // Never replay the initial issue page after the user has switched a repo, filter or page.
+  const leaveFirst = () => { initial.current = false; setUseFirst(false) }
+  const [selected, setSelected] = useState(restored?.selected ?? '')
+  const [mine, setMine] = useState(restored?.mine ?? true)
+  const [page, setPage] = useState(restored?.page ?? 1)
+  useEffect(()=>{
+    if (selected || !mine || page!==1) selections.set(key,{selected,mine,page})
+    else selections.delete(key)
+  },[key,selected,mine,page])
   const refresh = directory.reload
   useEffect(() => {
     const timer = setInterval(() => { if (!document.hidden) refresh() }, 60_000)
@@ -52,10 +63,10 @@ export function WorkIssues({ company, project, detail = false, canReadReports = 
     <p role="alert"><CircleAlert size={18} aria-hidden="true" />{t('Could not check GitLab repository access.')}</p>
     <Button variant="outline" onClick={refresh}><RefreshCw data-icon="inline-start" />{t('Try again')}</Button>
   </div>
-  const found = directory.data.projects.find(p => p.id === project)
+  const found = directory.data.connected ? directory.data.projects.find(p => p.id === project) : undefined
   const repos = found?.repositories.filter(r => r.instanceId && Number.isSafeInteger(r.id)) ?? []
   const repo = selected ? repos.find(r => repositoryKey(r) === selected) : repos[0]
-  const reset = () => { setSelected(''); setPage(1); refresh() }
+  const reset = () => { setSelected(''); setMine(true); setPage(1); refresh() }
   if (!repo) return <div className="v2-empty work-issue-notice">
     <p role="status">{directory.data.incomplete ? t('Some GitLab access checks could not be completed.')
       : selected ? enRu('The selected repository is no longer available.', 'Выбранный репозиторий больше недоступен.')
@@ -71,16 +82,17 @@ export function WorkIssues({ company, project, detail = false, canReadReports = 
   const items = repos.map(r => ({ value: repositoryKey(r), label: repos.some(other => other !== r && other.path === r.path)
     ? r.remote.replace(/^https:\/\//, '').replace(/\.git$/, '') : r.path }))
   return <section className="v2-directory work-issues" aria-label={enRu('GitLab issues', 'Задачи GitLab')}>
-    <IssuePage key={url} url={url} repo={repo} retry={reset} page={page} setPage={setPage}
+    <IssuePage key={url} url={url} repo={repo} retry={reset} page={page} setPage={n=>{ leaveFirst(); setPage(n) }}
+      seed={useFirst && repo === found?.repositories[0] ? directory.data.initialIssues : undefined}
       reports={canReadReports ? { company, project } : undefined}
-      showAll={mine ? () => { setMine(false); setPage(1) } : undefined}>
+      showAll={mine ? () => { leaveFirst(); setMine(false); setPage(1) } : undefined}>
       {detail && <h2>{found?.name}</h2>}
       <div className="work-issue-toolbar">
         <Filter name={enRu('Repository', 'Репозиторий')} items={items} value={repositoryKey(repo)}
-          change={value => { setSelected(value); setPage(1) }} />
+          change={value => { leaveFirst(); setSelected(value); setPage(1) }} />
         <Filter name={enRu('Issue filter', 'Фильтр задач')} value={mine ? 'mine' : 'all'}
           items={[{ value: 'mine', label: enRu('Assigned to me', 'Мои задачи') }, { value: 'all', label: all }]}
-          change={value => { setMine(value === 'mine'); setPage(1) }} />
+          change={value => { leaveFirst(); setMine(value === 'mine'); setPage(1) }} />
         <Button variant="outline" onClick={refresh}><RefreshCw data-icon="inline-start" />{t('Refresh')}</Button>
       </div>
       {directory.data.incomplete && <p role="status">{t('Some GitLab access checks could not be completed.')}</p>}
@@ -89,15 +101,19 @@ export function WorkIssues({ company, project, detail = false, canReadReports = 
 }
 
 // A query change remounts this subtree. Never mix results across users, repositories or filters.
-function IssuePage({ url, repo, reports, page, setPage, showAll, retry, children }: {
-  url: string; repo: Repository; reports?: { company: string; project: string }; page: number; setPage: (n: number) => void; showAll?: () => void; retry: () => void; children: React.ReactNode
+function IssuePage({ url, repo, seed, reports, page, setPage, showAll, retry, children }: {
+  url: string; repo: Repository; seed?: Issue[] | null; reports?: { company: string; project: string }; page: number; setPage: (n: number) => void; showAll?: () => void; retry: () => void; children: React.ReactNode
 }) {
   const [expanded, setExpanded] = useState<number>()
   const [rows, setRows] = useState<Issue[]>()
   const [error, setError] = useState<'denied' | 'failed'>()
   useEffect(() => {
     const abort = new AbortController()
-    request<Issue[]>(url, { cache: 'no-store', signal: abort.signal }, true).then(items => {
+    const result = seed == null ? Promise.resolve().then(()=>{
+      abort.signal.throwIfAborted()
+      return request<Issue[]>(url, { cache:'no-store', signal:abort.signal }, true)
+    }) : Promise.resolve(seed)
+    result.then(items => {
       const prefix = repo.remote.replace(/\.git$/, '') + '/-/issues/'
       if (!Array.isArray(items) || !prefix.startsWith('https://') || items.some(i =>
         !Number.isSafeInteger(i.iid) || i.iid <= 0 || i.url !== prefix + i.iid || !Array.isArray(i.assignees))) throw Error()
@@ -106,7 +122,7 @@ function IssuePage({ url, repo, reports, page, setPage, showAll, retry, children
       if (!abort.signal.aborted) setError(e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : 'failed')
     })
     return () => abort.abort()
-  }, [url, repo.remote])
+  }, [url, repo.remote, seed])
   if (error) return <div className="v2-empty work-issue-notice">
     <p role="alert"><CircleAlert size={18} aria-hidden="true" />{error === 'denied' ? enRu('GitLab repository access is unavailable.', 'Нет доступа к репозиторию GitLab.')
       : enRu('Could not load GitLab issues.', 'Не удалось загрузить задачи GitLab.')}</p>

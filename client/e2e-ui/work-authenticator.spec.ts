@@ -235,7 +235,6 @@ test('People offboarding requires explicit confirmation, and a denied request is
   })
 
   await page.goto('/work?section=people')
-  await page.getByRole('link',{name:'Manage people'}).click()
   await expect(page.getByText(employee.displayName,{exact:true}), 'Fixture People response should render').toBeVisible({timeout:4000})
   await expect.poll(() => f.requests.filter(r => r.path.includes('employees')).map(r => r.path)).toContain('/api/v1/organizations/' + company + '/employees')
   await expect(page.getByText(employee.displayName, { exact: true })).toBeVisible()

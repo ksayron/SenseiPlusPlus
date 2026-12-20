@@ -50,6 +50,7 @@ async function setup(page: Page, locale: 'en' | 'ru') {
       if (request.method() === 'PUT') control.displayName = request.postDataJSON().displayName
       return route.fulfill({ json: { ...account, versionToken: 'djE6MQ' } })
     }
+    if (path.endsWith('/gitlab/project-discovery')) return route.fulfill({ json: { connected: true, incomplete: false, projects: [] } })
     if (path.endsWith('/gitlab/connection')) return route.fulfill({ json: { state: 'Disconnected', configured: false, username: '', lastError: '' } })
     if (path.endsWith('/gitlab/configuration')) return route.fulfill({ json: { enabled: false, clientId: '', hasSecret: false, versionToken: 'djE6MQ', callbackUrl: null } })
     if (path.endsWith('/gitlab/pending')) return route.fulfill({ json: [] })
@@ -153,41 +154,24 @@ test('switching to work preserves personal pending records and cannot unlock the
 })
 
 for (const locale of ['en', 'ru'] as const) {
-  test('Personal invitation inbox entry and retry in ' + locale, async ({ page }) => {
-    const label = (key: string) => locale === 'ru' ? ru[key] ?? key : key
-    const f = await setup(page, locale); f.control.type = 'Personal'
-    let finish!: () => void
-    const gate = new Promise<void>(resolve => { finish = resolve })
-    let mode = 'fail'
-    await page.route('**/api/v1/auth/company/invitations', async route => {
-      await gate
-      return mode === 'fail' ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: mode === 'populated' ? [{ id: 'inv-1', company: 'Smart Labs', state: 'Pending', localActivationUrl: '/company/activate/inv-1' }] : [] })
-    })
-    await page.goto('/')
-    await page.locator('.account-menu-trigger').click()
-    const link = page.locator('.account-menu-popup').getByRole('link', { name: label('Company invitations') })
-    await expect(link.locator('svg.lucide-mail')).toHaveCount(1)
-    await link.click()
-    await expect(page).toHaveURL(/\/company\/invitations$/)
-    await expect(page.locator('.app-shell')).toBeVisible()
-    await expect(page.getByRole('heading', { name: label('Company invitations'), level: 1 })).toBeVisible()
-    const loader = page.locator('[data-slot="loading-state"]').filter({ hasText: label('Loading company invitations:') })
-    await expect(loader).toBeVisible()
-    await expect(loader.locator('[data-slot="skeleton"]')).not.toHaveCount(0)
-    await expect(loader.locator('[data-slot="spinner"]')).toBeVisible()
-    await expect(loader.locator('.sr-only')).toHaveText(label('Loading company invitations:'))
-    await expect(loader.locator('.sr-only')).toHaveCSS('width', '1px')
-    finish()
-    await expect(page.getByRole('alert').filter({ hasText: label('Could not load company invitations.') })).toBeVisible()
-    mode = 'empty'
-    await page.getByRole('button', { name: label('Try again'), exact: true }).click()
-    await expect(page.getByText(label('No pending invitations.'), { exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: label('Verify company email') })).toBeVisible()
-    mode = 'populated'; await page.reload()
-    await expect(page.getByRole('heading', { name: 'Smart Labs' })).toBeVisible()
-    await expect(page.getByRole('link', { name: label('Open local activation link') })).toHaveAttribute('href', '/company/activate/inv-1')
-    await page.getByRole('link', { name: label('Back to Home') }).click()
+  test('Personal menu omits the company inbox but invitation links still activate in ' + locale, async ({ page }) => {
+    const f = await setup(page, locale)
+    f.control.type = 'Personal'
+    await page.goto('/company/invitations/?obsolete=true')
     await expect(page).toHaveURL(/\/$/)
+    await page.locator('.account-menu-trigger').click()
+    await expect(page.locator('.account-menu-popup')).toBeVisible()
+    await expect(page.locator('a[href="/company/invitations"], #invitation-inbox-heading')).toHaveCount(0)
+    expect(f.requests).not.toContain('/api/v1/auth/company/invitations')
+    let previewToken = ''
+    await page.route('**/api/v1/auth/company/invitations/inv-1/preview', route => {
+      previewToken = route.request().postDataJSON().token
+      return route.fulfill({ json: { id: 'inv-1', company: 'Smart Labs', email: 'invited@example.test', requiresOwnerSignIn: false } })
+    })
+    await page.goto('/company/activate/inv-1#token=test-link')
+    await expect(page.getByText('invited@example.test')).toBeVisible()
+    await expect(page.locator('input[name=password]')).toBeVisible()
+    expect(previewToken).toBe('test-link')
     expect(f.errors).toEqual([])
   })
 }
@@ -209,8 +193,7 @@ for (const manager of [true, false]) {
     const people = page.getByRole('link', { name: 'People', exact: true })
     if (manager) {
       await people.click()
-      await page.getByRole('link',{name:'Manage people'}).click()
-      await expect(page).toHaveURL(/settings\?section=people/)
+      await expect(page).toHaveURL(/work\?section=people/)
       await page.getByRole('tab',{name:/Invitations/}).click()
       await expect(page.getByText('Incoming teammate', { exact: true })).toBeVisible()
       await expect(page.getByRole('button', { name: 'Reissue activation link' })).toBeVisible()
@@ -221,27 +204,28 @@ for (const manager of [true, false]) {
   })
 }
 
-test('Personal Home counts every active topic but the library does not repage that list', async ({ page }) => {
+test('Personal Home and the library share one catalogue without paging through topics', async ({ page }) => {
   const fixture = await setup(page, 'en')
   fixture.control.type = 'Personal'
-  const cursors: (string | null)[] = []
-  await page.route('**/api/v1/learning/topics?*', route => {
-    const cursor = new URL(route.request().url()).searchParams.get('cursor')
-    cursors.push(cursor)
-    const topic = (name: string, isActive: boolean) => ({ concept: { id: name, name, isActive, description: name } })
-    return route.fulfill({ json: cursor === 'next'
-      ? { items: [topic('Cancellation', true), topic('Tasks', true)], nextCursor: null }
-      : { items: [topic('Retired', false)], nextCursor: 'next' } })
+  let catalogues = 0
+  await page.route('**/api/v1/learning/reading-catalogue', async route => {
+    catalogues++
+    const topic = (id: string, name: string, isActive: boolean) => ({
+      concept: { id, key: id, name, isActive, description: name }, materialVersions: [], relations: [],
+    })
+    const topics = [topic('c1', 'Cancellation', true), topic('c2', 'Tasks', true), topic('c3', 'Retired', false)]
+    const materials = [{ id: 'material-1', locale: 'en', title: 'Cancellation in practice', summary: 'Passing cancellation.',
+      concepts: [topics[0].concept], reading: { isRead: false, isBookmarked: false, blockIndex: 0, lastOpenedAt: null } }]
+    return route.fulfill({ json: { topics, materials } })
   })
   await page.goto('/')
-  await expect(page.locator('.professional-focus h2')).toContainText('Cancellation')
-  await expect(page.locator('.professional-metric strong').first()).toHaveText('2')
-  const callsAtHome = cursors.length
-  expect(cursors.slice(-2)).toEqual([null, 'next'])
+  await expect(page.locator('.professional-focus a').filter({ hasText: 'Cancellation' })).toBeVisible()
+  await expect(page.locator('.professional-metric').filter({ hasText: 'Available topics' }).locator('strong')).toHaveText('2')
   await page.locator('.professional-library-link').click()
   await expect(page.locator('.material-filters')).toBeVisible()
   await page.getByRole('searchbox').fill('Cancellation')
   await expect(page.locator('.material-card')).toHaveCount(1)
-  expect(cursors).toHaveLength(callsAtHome)
+  expect(catalogues).toBe(1)
+  expect(fixture.requests).not.toContain('/api/v1/learning/topics')
   expect(fixture.errors).toEqual([])
 })

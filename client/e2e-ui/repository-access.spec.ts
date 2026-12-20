@@ -55,9 +55,9 @@ for (const locale of ['en', 'ru'] as const) {
     })
     await page.goto('/work')
     await page.getByRole('listitem').getByRole('link', { name: 'Burmalda', exact: true }).click()
-    await page.getByRole('link', { name: text('Repositories'), exact: true }).click()
+  await page.getByRole('link',{name:locale==='en'?'Project settings':'\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043f\u0440\u043e\u0435\u043a\u0442\u0430'}).click()
     await expect(page.getByText(text('No repositories are available to this account.'), { exact: true })).toBeVisible()
-    await page.getByRole('link',{name:locale==='en'?'Project settings':'\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043f\u0440\u043e\u0435\u043a\u0442\u0430'}).click()
+
     const panel = page.getByRole('region', { name: text('Repository access'), exact: true })
     await panel.getByRole('combobox').selectOption(repos[0].id)
     const developer = panel.getByRole('row').filter({ has: page.getByRole('rowheader', { name: /Kaban Kabanich/ }) })

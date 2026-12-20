@@ -111,7 +111,7 @@ function InstanceSettings({ instance }: { instance: string }) {
         {connection.data.username && <p><a href={`${connection.data.instance ?? "https://gitlab.com"}/${encodeURIComponent(connection.data.username)}`} target="_blank" rel="noreferrer">@{connection.data.username}</a></p>}</div>
         <div className="company-inline">
           {!rejected && <Button variant={['Disconnected','PendingReview','ReconnectRequired'].includes(connection.data.state) ? 'default' : 'ghost'} disabled={busy || !connection.data.configured} onClick={() => void action('connect')}>{t(connection.data.state === 'Disconnected' ? 'Connect GitLab' : 'Renew GitLab authorization')}</Button>}
-          {connection.data.state === 'Connected' && company.data?.isManager && <Link to={'/work?' + importParams.toString() + '#gitlab-import-heading'}>{t('Import from GitLab')}</Link>}
+          {connection.data.state === 'Connected' && company.data?.isManager && <Link to={'/settings?' + importParams.toString() + '#gitlab-import-heading'}>{t('Import from GitLab')}</Link>}
           {connection.data.state === 'Connected' && <Button variant="outline" disabled={busy} onClick={() => void action('sync')}>{t('Check GitLab permissions')}</Button>}
           {!rejected && connection.data.state !== 'Disconnected' && <Button variant="outline" disabled={busy} onClick={() => setConfirmDisconnect(true)}>{t('Disconnect GitLab')}</Button>}
         </div>

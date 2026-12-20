@@ -1,3 +1,7 @@
+import { Badge } from '../components/ui/badge'
+import { Card } from '../components/ui/card'
+import { ContextHelp } from '../components/ContextHelp'
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from '../components/ui/alert-dialog'
 import { LoadingState } from '../components/ui/loading'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -71,17 +75,15 @@ export function WorkKnowledgePanel({ concepts }: { concepts: { id: string; name:
     catch { action.setError(t('Could not preview deletion. Reload and try again.')) }
   }
   return <section id="retained-work-knowledge" className="work-knowledge-panel" aria-labelledby="work-knowledge-title">
-    <h2 id="work-knowledge-title">{t('Work-derived estimates')}</h2>
-    <p>{t('Reported by the review agent and saved with confirmation. These values are separate from Practice estimates and are not shown in the lead report.')}</p>
-    <Button variant="ghost" onClick={state.reload}>{t('Refresh Work results')}</Button>
+    <header className="personal-result-header"><div className="context-help-heading"><h2 id="work-knowledge-title">{t('Work-derived estimates')}</h2><ContextHelp subject={t('Work-derived estimates')}>{t('Reported by the review agent and saved with confirmation. These values are separate from Practice estimates and are not shown in the lead report.')}</ContextHelp></div><Button variant="ghost" onClick={state.reload}>{t('Refresh Work results')}</Button></header>
     {state.error ? <><p role="alert">{t('Could not load Work-derived knowledge.')}</p><Button variant="secondary" onClick={state.reload}>{t('Try again')}</Button></> : !state.data ? <LoadingState label={t('Loading Work-derived knowledge…')} layout="form" /> : <>
       {!state.data.values.length && <p>{t('No Work-derived estimates saved.')}</p>}
       <ul className="knowledge-result-list">{state.data.values.map(x => <li key={x.conceptId}><div className="knowledge-result-heading">{x.reportId ? <a href={`#private-report-${x.reportId}`}>{x.name}</a> : <span>{x.name}</span>}<strong className="knowledge-values">{x.observed && x.value === null ? t('Observed in Work; not assessed') : percent(x.value)}</strong></div></li>)}</ul>
       {suggestions.length > 0 && <div><h3>{t('Practice from Work results')}</h3><ul>{suggestions.map(x => <li key={x.conceptId}><Link to={`/practice/session-setup?conceptId=${x.conceptId}`}>{x.name}</Link></li>)}</ul></div>}
-      <h3>{t('Private knowledge reports')}</h3><p>{t('Reports already received here can be confirmed after Work access ends.')}</p>
+      <div className="context-help-heading"><h3>{t('Private knowledge reports')}</h3><ContextHelp subject={t('Private knowledge reports')}>{t('Reports already received here can be confirmed after Work access ends.')}</ContextHelp></div>
       {!state.data.reports.length && <p>{t('No private knowledge reports received.')}</p>}
-      {state.data.reports.map(row => <article className="knowledge-report" id={`private-report-${row.id}`} key={row.id}>
-        <header><h4>{t('Received in Personal')} · {date(row.createdAt, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</h4><span>{t({ Pending: 'Awaiting confirmation', Applied: 'Saved to Personal', HistoryOnly: 'Saved as history; estimates unchanged', Superseded: 'Replaced assessment', Invalidated: 'Invalidated assessment' }[row.state] ?? row.state)}</span></header>
+      {state.data.reports.map(row => <Card role="article" className="knowledge-report" id={`private-report-${row.id}`} key={row.id}>
+        <header><h4>{t('Received in Personal')} · {date(row.createdAt, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</h4><Badge variant={row.state === 'Pending' ? 'default' : 'secondary'}>{t({ Pending: 'Awaiting confirmation', Applied: 'Saved to Personal', HistoryOnly: 'Saved as history; estimates unchanged', Superseded: 'Replaced assessment', Invalidated: 'Invalidated assessment' }[row.state] ?? row.state)}</Badge></header>
         {row.report && <><p className="knowledge-metadata">{row.report.assessedAt && <>{t('Assessed on Work device')}: {date(row.report.assessedAt)} </>}{row.appliedAt && <>{t('Confirmed in Personal')}: {date(row.appliedAt)}</>}</p>{row.report.activities && <ul className="knowledge-metadata" aria-label={t('Reported Work activities')}>{row.report.activities.map((fact, i) => <li key={i}>{factLabel(fact.kind)} · {t('Outcome unknown')}</li>)}</ul>}{row.report.presentation && <ReportBullet presentation={row.report.presentation} ownProject={row.report.assessmentPolicy === 'own-project-experience-v2'} />}<p className="knowledge-metadata">{t('Agent-reported assessment')} · {row.report.model} · {row.report.assessmentPolicy}</p>
           {row.state === 'HistoryOnly' && <p>{t('Proposed values were not applied. Current estimates are unchanged.')}</p>}<ul className="knowledge-result-list">{row.report.concepts.map(x => <li key={x.conceptId}><div className="knowledge-result-heading"><strong>{names.get(x.conceptId) ?? t('Concept')}</strong><span className="knowledge-values">{percent(x.previousValue)} → {percent(x.newValue)}</span></div>
             <p>{x.feedback}</p>{x.evidence && <ul className="knowledge-metadata" aria-label={t('Evidence')} >{x.evidence.map((fact, i) => <li key={i}>{factLabel(fact.kind)} · {t({ Correct: 'Correct answer', Partial: 'Partially correct answer', Incorrect: 'Incorrect answer', Unassessed: 'Unassessed', Observed: 'Observation recorded', Unknown: 'Outcome unknown' }[fact.result] ?? 'Outcome unknown')}{fact.freshCase && <> · {t('Fresh case')}</>}{fact.kind === 'UnderstandingAssessed' && <> · {t(fact.assistance === 'None' ? 'No assistance reported' : 'Assistance used')}{fact.answerAware && <> · {t('Answer was available')}</>}</>}</li>)}</ul>}<p className="knowledge-metadata">{t({ None: 'No assistance reported', HintUsed: 'Hint used', AnswerReviewed: 'Answer reviewed', ModelAssisted: 'Model assistance used', AssistanceUsed: 'Assistance used', Unspecified: 'Assistance not specified' }[x.assistance])}{x.answerAware && <> · {t('Answer was available')}</>}</p></li>)}</ul>
@@ -89,13 +91,16 @@ export function WorkKnowledgePanel({ concepts }: { concepts: { id: string; name:
           <div className="link-actions">{row.state === 'Pending' && <Button disabled={action.busy} onClick={() => void action.run(async () => {
             try { await request(`${root}/reports/${row.id}/apply`, { method: 'POST', body: JSON.stringify({ digest: row.digest, applicationDigest: row.application?.digest }) }, true); updated(); setNotice(row.application?.estimatesWillApply === false ? 'Report saved to history. Current estimates are unchanged.' : 'Knowledge values saved to Personal.') } catch (error) { updated(); throw error }
           })}>{t('Confirm and save to Personal')}</Button>}
-            <Button variant="secondary" disabled={action.busy} onClick={() => void previewDeletion(row.id)}>{t(row.state === 'Pending' ? 'Decline this report' : 'Delete this assessment')}</Button></div>
+            <Button variant="destructive" disabled={action.busy} onClick={() => void previewDeletion(row.id)}>{t(row.state === 'Pending' ? 'Decline this report' : 'Delete this assessment')}</Button></div>
         </>}
-      </article>)}
+      </Card>)}
     </>}
-    {deletion && <div className="link-confirmation"><h3>{t('Delete knowledge assessment?')}</h3><p>{t('This deletes the selected assessment and invalidates dependent Work assessments. Affected reports: {count}. Work values return to the last valid state. Practice and the lead report stay unchanged.', { count: number(deletion.count) })}</p><div className="link-actions">
-      <Button disabled={action.busy} onClick={() => void action.run(async () => { await request(`${root}/reports/${deletion.id}/withdraw`, { method: 'POST', body: JSON.stringify({ digest: deletion.digest }) }, true); setDeletion(null); updated(); setNotice('Knowledge assessment deleted.') })}>{t('Delete assessment')}</Button>
-      <Button variant="ghost" disabled={action.busy} onClick={() => setDeletion(null)}>{t('Cancel')}</Button></div></div>}
-    {notice && <p role="status">{t(notice)}</p>}{action.error && <p role="alert">{action.error}</p>}{action.confirmation}
+    {deletion && <AlertDialog open onOpenChange={open => { if (!open && !action.busy && !action.confirmation) setDeletion(null) }}><AlertDialogContent className="link-confirmation personal-delete"><AlertDialogTitle>{t('Delete knowledge assessment?')}</AlertDialogTitle><AlertDialogDescription>{t('This deletes the selected assessment and invalidates dependent Work assessments. Affected reports: {count}. Work values return to the last valid state. Practice and the lead report stay unchanged.', { count: number(deletion.count) })}</AlertDialogDescription>
+      {action.error && <p role="alert">{action.error}</p>}
+      {action.confirmation ?? <AlertDialogFooter>
+      <Button variant="destructive" disabled={action.busy} onClick={() => void action.run(async () => { await request(`${root}/reports/${deletion.id}/withdraw`, { method: 'POST', body: JSON.stringify({ digest: deletion.digest }) }, true); setDeletion(null); updated(); setNotice('Knowledge assessment deleted.') })}>{t('Delete assessment')}</Button>
+      <Button variant="ghost" disabled={action.busy} onClick={() => setDeletion(null)}>{t('Cancel')}</Button></AlertDialogFooter>}
+    </AlertDialogContent></AlertDialog>}
+    {notice && <p role="status">{t(notice)}</p>}{!deletion && action.error && <p role="alert">{action.error}</p>}{!deletion && action.confirmation}
   </section>
 }

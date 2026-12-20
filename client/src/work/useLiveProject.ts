@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 // Keep form drafts while revalidating; discard privileged data on any failed read.
-export function useLiveProject<T>(loader: () => Promise<T>, key: string) {
+export function useLiveProject<T>(loader: (signal: AbortSignal) => Promise<T>, key: string) {
   const [revision, setRevision] = useState(0)
   const [state, setState] = useState<{ key: string; data?: T; error?: string; checking: boolean; background?: boolean }>({ key, checking: true })
   const check = useCallback((background: boolean) => {
@@ -10,9 +10,10 @@ export function useLiveProject<T>(loader: () => Promise<T>, key: string) {
   }, [])
   useEffect(() => {
     let alive = true
-    loader().then(data => { if (alive) setState({ key, data, checking: false }) })
+    const controller = new AbortController()
+    loader(controller.signal).then(data => { if (alive) setState({ key, data, checking: false }) })
       .catch(() => { if (alive) setState({ key, error: 'Could not load project. Refresh the project to try again.', checking: false }) })
-    return () => { alive = false }
+    return () => { alive = false; controller.abort() }
   }, [loader, key, revision])
   useEffect(() => {
     const refresh = () => { if (!document.hidden) check(true) }
