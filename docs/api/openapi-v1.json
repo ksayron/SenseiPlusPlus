@@ -528,6 +528,15 @@
           "Profile"
         ],
         "operationId": "GetDeveloperProfile",
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -633,6 +642,40 @@
             "description": "OK"
           }
         }
+      }
+    },
+    "/api/v1/agent/work-knowledge/linked": {
+      "post": {
+        "tags": [
+          "Sensei.Host"
+        ],
+        "operationId": "AuthorizeLinkedKnowledge",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkedKnowledgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "AgentBearer": [ ]
+          }
+        ]
       }
     },
     "/api/v1/agent/work/reports": {
@@ -2042,6 +2085,1901 @@
         ]
       }
     },
+    "/api/v1/auth/agent-cli-consent/{ticket}": {
+      "get": {
+        "tags": [
+          "Sensei.Host"
+        ],
+        "parameters": [
+          {
+            "name": "ticket",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Sensei.Host"
+        ],
+        "parameters": [
+          {
+            "name": "ticket",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomaticCliConsentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/deadline-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryDeadlineChain",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/book-endpoint-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryBookEndpoint",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/restore-orders-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryRestoreLedger",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/git-index-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryReleaseIndex",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/docker-layers-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryLayerBuild",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/stream-frames-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryStreamDecoder",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/fee-tests-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryBoundarySuite",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/paging-contract-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryApiContract",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/bulkhead-pool-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryWorkerQuota",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/roster-access-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryRosterAccess",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/order-transitions-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryOrderMachine",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/safe-log-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryLogProjection",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/service-match-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryServiceMatch",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/topic-routing-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryTopicBinding",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/offset-cursor-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryOffsetCursor",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/stampede-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryMissCoordination",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/cursor-feed-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryPageCursor",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/tail-budget-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryTailBudget",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/invoice-totals-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryInvoiceRows",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/order-keys-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryOrderKeys",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/amount-rule-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryAmountConstraint",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/row-revision-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryRowRevision",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/sqlite-links-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryForeignSwitch",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/revenue-pipe-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryRevenuePipe",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/ado-transfer-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryLocalTransaction",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/ef-import-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryScopedImport",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/ef-preview-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryTrackedPreview",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/money-round-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryInvoiceRounding",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/drain-channel-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryDrainChannel",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/asp-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryPipelineOrder",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/rollout-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryRollingUpdate",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/volume-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryRecreateVolume",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/release-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryReleaseRace",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/trace-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryCheckoutTrace",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/price-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryPriceCache",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/ticket-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryLastTicket",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/http-policy/try": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "TryReservationPolicy",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/lab/assembly/mission": {
+      "get": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "GetAssemblyMission",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/lab/assembly/simulate": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "SimulateAssemblyMission",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/lab/mission": {
+      "get": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "GetPracticeLabMission",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/lab/simulate": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "RunPracticeLab",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/practice/scenarios": {
       "get": {
         "tags": [
@@ -2063,10 +4001,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AnonymousTypeOfstringAndintAndstringAndstringAndstringAndstringAndstringAndboolean"
-                  }
+                  "type": "array"
                 }
               }
             }
@@ -2114,7 +4049,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AnonymousTypeOfstringAndstringAndstringAndContentBlock[]AndString[]AndstringAndstringAndstring"
+                  "$ref": "#/components/schemas/AnonymousTypeOfstringAndstringAndstringAndContentBlock[]AndString[]AndstringAndstringAndbooleanAndstringAndstring"
                 }
               }
             }
@@ -2190,7 +4125,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/AnonymousTypeOfGuidAndstringAndstringAndDateTimeOffsetAndDateTimeOffset"
+                    "$ref": "#/components/schemas/AnonymousTypeOfGuidAndstringAndstringAndDateTimeOffsetAndDateTimeOffsetAndintAndintAndbooleanAndboolean"
                   }
                 }
               }
@@ -2211,6 +4146,48 @@
       }
     },
     "/api/v1/practice/runs/{id}": {
+      "delete": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "DiscardPracticeDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      },
       "get": {
         "tags": [
           "Practice scenarios"
@@ -2281,6 +4258,50 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/practice/runs/{id}/code-preview": {
+      "post": {
+        "tags": [
+          "Practice scenarios"
+        ],
+        "operationId": "PreviewPracticeCode",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -4263,6 +6284,171 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/practice": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "AdminPracticeCatalogue",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "CreatePracticeProcedure",
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcedureInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/practice/{id}": {
+      "put": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "EditPracticeProcedure",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcedureInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/practice/{id}/publish": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "PublishPracticeProcedure",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
           },
           "401": {
             "description": "Sign in required"
@@ -10513,6 +12699,21 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "firstIssues",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -11624,6 +13825,212 @@
         ]
       }
     },
+    "/api/v1/organizations/{company}/model-connection/codex-cli": {
+      "get": {
+        "tags": [
+          "Company model connection"
+        ],
+        "operationId": "GetCompanyCodexPolicy",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodexPolicyView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Company model connection"
+        ],
+        "operationId": "ConfigureCompanyCodexPolicy",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Strong ETag of the resource's current version, including double quotes. Required for this mutation.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "description": "Required with session cookies; omitted only for validated mobile bearer access on permitted operations. Fetch from /api/v1/auth/csrf.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodexPolicyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Current strong resource ETag; receiptVersionToken may describe an earlier committed response.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodexPolicyView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Problem Details with code and traceId",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/agent/work/organizations/{company}/projects/{project}/repositories/{repository}/model-connection": {
       "get": {
         "tags": [
@@ -11722,6 +14129,76 @@
         "responses": {
           "200": {
             "description": "OK"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Account type or capability does not permit this operation"
+          }
+        },
+        "security": [
+          {
+            "AgentBearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/agent/work/organizations/{company}/projects/{project}/repositories/{repository}/codex-cli-grant": {
+      "post": {
+        "tags": [
+          "Work model access"
+        ],
+        "operationId": "IssueWorkCodexGrant",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkModelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkCliGrant"
+                }
+              }
+            }
           },
           "401": {
             "description": "Sign in required"
@@ -18184,13 +20661,17 @@
           }
         }
       },
-      "AnonymousTypeOfGuidAndstringAndstringAndDateTimeOffsetAndDateTimeOffset": {
+      "AnonymousTypeOfGuidAndstringAndstringAndDateTimeOffsetAndDateTimeOffsetAndintAndintAndbooleanAndboolean": {
         "required": [
           "id",
           "scenarioKey",
           "locale",
           "completedAt",
-          "createdAt"
+          "createdAt",
+          "version",
+          "step",
+          "correct",
+          "assisted"
         ],
         "type": "object",
         "properties": {
@@ -18214,27 +20695,8 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
-          }
-        }
-      },
-      "AnonymousTypeOfstringAndintAndstringAndstringAndstringAndstringAndstringAndboolean": {
-        "required": [
-          "key",
-          "schemaVersion",
-          "revision",
-          "title",
-          "description",
-          "layout",
-          "materialKey",
-          "codeAvailable"
-        ],
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "nullable": true
           },
-          "schemaVersion": {
+          "version": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "anyOf": [
               {
@@ -18246,32 +20708,28 @@
             ],
             "format": "int32"
           },
-          "revision": {
-            "type": "string",
+          "step": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "correct": {
+            "type": "boolean",
             "nullable": true
           },
-          "title": {
-            "type": "string",
-            "nullable": true
-          },
-          "description": {
-            "type": "string",
-            "nullable": true
-          },
-          "layout": {
-            "type": "string",
-            "nullable": true
-          },
-          "materialKey": {
-            "type": "string",
-            "nullable": true
-          },
-          "codeAvailable": {
+          "assisted": {
             "type": "boolean"
           }
         }
       },
-      "AnonymousTypeOfstringAndstringAndstringAndContentBlock[]AndString[]AndstringAndstringAndstring": {
+      "AnonymousTypeOfstringAndstringAndstringAndContentBlock[]AndString[]AndstringAndstringAndbooleanAndstringAndstring": {
         "required": [
           "key",
           "title",
@@ -18279,6 +20737,8 @@
           "article",
           "sources",
           "materialKey",
+          "conceptKey",
+          "requiresCompiler",
           "definitionHash",
           "editorialState"
         ],
@@ -18313,6 +20773,13 @@
           "materialKey": {
             "type": "string",
             "nullable": true
+          },
+          "conceptKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "requiresCompiler": {
+            "type": "boolean"
           },
           "definitionHash": {
             "type": "string",
@@ -18724,6 +21191,22 @@
           }
         }
       },
+      "AutomaticCliConsentRequest": {
+        "required": [
+          "approve",
+          "reviewedAccount"
+        ],
+        "type": "object",
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "reviewedAccount": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "CancelAssessment": {
         "required": [
           "operationId"
@@ -18736,6 +21219,25 @@
           }
         },
         "additionalProperties": false
+      },
+      "ChapterTarget": {
+        "required": [
+          "courseKey",
+          "chapterKey",
+          "conceptKey"
+        ],
+        "type": "object",
+        "properties": {
+          "courseKey": {
+            "type": "string"
+          },
+          "chapterKey": {
+            "type": "string"
+          },
+          "conceptKey": {
+            "type": "string"
+          }
+        }
       },
       "Choice": {
         "required": [
@@ -18760,6 +21262,32 @@
         "properties": {
           "approve": {
             "type": "boolean"
+          }
+        }
+      },
+      "CodexPolicyInput": {
+        "required": [
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CodexPolicyView": {
+        "required": [
+          "enabled",
+          "versionToken"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "versionToken": {
+            "type": "string"
           }
         }
       },
@@ -19162,6 +21690,25 @@
             ]
           },
           "note": {
+            "type": "string"
+          }
+        }
+      },
+      "Edge": {
+        "required": [
+          "from",
+          "port",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "port": {
+            "type": "string"
+          },
+          "to": {
             "type": "string"
           }
         }
@@ -20462,6 +23009,13 @@
           },
           "connected": {
             "type": "boolean"
+          },
+          "initialIssues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GitLabWorkIssue"
+            },
+            "nullable": true
           }
         }
       },
@@ -21328,6 +23882,73 @@
           }
         }
       },
+      "LinkedKnowledgeRequest": {
+        "required": [
+          "reviewId",
+          "conceptIds",
+          "modelRecipient",
+          "workOwnerId",
+          "organizationId",
+          "projectId",
+          "repositoryId",
+          "provider",
+          "recipientRevision"
+        ],
+        "type": "object",
+        "properties": {
+          "reviewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conceptIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "modelRecipient": {
+            "type": "string"
+          },
+          "workOwnerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "repositoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "recipientRevision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "priorAuthorizationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "LoginRequest": {
         "required": [
           "email",
@@ -21595,6 +24216,75 @@
           },
           "repositoryName": {
             "type": "string"
+          }
+        }
+      },
+      "Observation": {
+        "required": [
+          "questionId"
+        ],
+        "type": "object",
+        "properties": {
+          "questionId": {
+            "type": "string"
+          },
+          "ai": {
+            "type": "boolean",
+            "default": false
+          },
+          "switch": {
+            "type": "boolean",
+            "default": false
+          },
+          "pastes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "characters": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "copies": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "interrupted": {
+            "type": "boolean",
+            "default": false
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "flagged": {
+            "type": "boolean"
           }
         }
       },
@@ -22207,6 +24897,21 @@
           }
         }
       },
+      "PracticeCopy": {
+        "required": [
+          "ru",
+          "en"
+        ],
+        "type": "object",
+        "properties": {
+          "ru": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
       "PracticeStart": {
         "required": [
           "operationId",
@@ -22327,6 +25032,75 @@
           "traceId": {
             "type": "string",
             "description": "Request trace identifier for diagnostics."
+          }
+        }
+      },
+      "ProcedureAction": {
+        "required": [
+          "label",
+          "requires",
+          "consequence"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "$ref": "#/components/schemas/PracticeCopy"
+          },
+          "requires": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "format": "int32",
+            "nullable": true
+          },
+          "consequence": {
+            "$ref": "#/components/schemas/PracticeCopy"
+          }
+        }
+      },
+      "ProcedureInput": {
+        "required": [
+          "target",
+          "title",
+          "situation",
+          "task",
+          "actions",
+          "explanation"
+        ],
+        "type": "object",
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/ChapterTarget"
+          },
+          "title": {
+            "$ref": "#/components/schemas/PracticeCopy"
+          },
+          "situation": {
+            "$ref": "#/components/schemas/PracticeCopy"
+          },
+          "task": {
+            "$ref": "#/components/schemas/PracticeCopy"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProcedureAction"
+            }
+          },
+          "explanation": {
+            "$ref": "#/components/schemas/PracticeCopy"
           }
         }
       },
@@ -22834,6 +25608,49 @@
           }
         }
       },
+      "ReportFileChange": {
+        "required": [
+          "path",
+          "added",
+          "removed",
+          "summary"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "added": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "removed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "ReportPresentation": {
         "required": [
           "title",
@@ -23063,6 +25880,19 @@
             "items": {
               "$ref": "#/components/schemas/ReviewWikiReference"
             }
+          },
+          "verification": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/VerificationPolicy"
+              }
+            ]
           }
         }
       },
@@ -23249,6 +26079,84 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "Rule": {
+        "required": [
+          "condition",
+          "action"
+        ],
+        "type": "object",
+        "properties": {
+          "condition": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          }
+        }
+      },
+      "RunInput": {
+        "required": [
+          "solution",
+          "seed",
+          "grade",
+          "missionId",
+          "revision"
+        ],
+        "type": "object",
+        "properties": {
+          "solution": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/Solution"
+              }
+            ]
+          },
+          "seed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "grade": {
+            "type": "boolean"
+          },
+          "missionId": {
+            "type": "string",
+            "nullable": true
+          },
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "format": "int32",
+            "nullable": true
           }
         }
       },
@@ -23487,6 +26395,29 @@
           "Completed",
           "EndedEarly"
         ]
+      },
+      "Solution": {
+        "required": [
+          "edges",
+          "rules"
+        ],
+        "type": "object",
+        "properties": {
+          "edges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Edge"
+            },
+            "nullable": true
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "nullable": true
+          }
+        }
       },
       "SpeakRequest": {
         "required": [
@@ -24098,6 +27029,257 @@
           }
         }
       },
+      "VerificationPolicy": {
+        "required": [
+          "exceptions"
+        ],
+        "type": "object",
+        "properties": {
+          "exceptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32",
+            "default": 1
+          }
+        }
+      },
+      "VerificationResult": {
+        "required": [
+          "attempt",
+          "observations",
+          "credits",
+          "raw",
+          "adjusted",
+          "deductions"
+        ],
+        "type": "object",
+        "properties": {
+          "attempt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "observations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Observation"
+            }
+          },
+          "credits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VerifiedCredit"
+            }
+          },
+          "raw": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "format": "double",
+            "nullable": true
+          },
+          "adjusted": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "format": "double",
+            "nullable": true
+          },
+          "deductions": {
+            "type": "boolean"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32",
+            "default": 1
+          }
+        }
+      },
+      "VerifiedCredit": {
+        "required": [
+          "id",
+          "raw",
+          "adjusted",
+          "flagged",
+          "recovery"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "raw": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "format": "double",
+            "nullable": true
+          },
+          "adjusted": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "format": "double",
+            "nullable": true
+          },
+          "flagged": {
+            "type": "boolean"
+          },
+          "recovery": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "format": "double",
+            "nullable": true
+          }
+        }
+      },
+      "WorkCliGrant": {
+        "required": [
+          "actorId",
+          "organizationId",
+          "projectId",
+          "repositoryId",
+          "endpoint",
+          "model",
+          "recipientRevision",
+          "dispatchBefore",
+          "requestId"
+        ],
+        "type": "object",
+        "properties": {
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "repositoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "endpoint": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "recipientRevision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "dispatchBefore": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "WorkConceptUpdate": {
         "required": [
           "conceptId",
@@ -24672,6 +27854,26 @@
           "contextWarningAccepted": {
             "type": "boolean",
             "nullable": true
+          },
+          "fileChanges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportFileChange"
+            },
+            "nullable": true
+          },
+          "verification": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/VerificationResult"
+              }
+            ]
           }
         },
         "additionalProperties": false

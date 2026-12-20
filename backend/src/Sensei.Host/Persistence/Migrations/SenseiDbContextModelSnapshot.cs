@@ -17,7 +17,7 @@ namespace Sensei.Host.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -725,6 +725,33 @@ namespace Sensei.Host.Persistence.Migrations
                     b.ToTable("authoring_drafts", "administration");
                 });
 
+            modelBuilder.Entity("Sensei.Host.Administration.PracticePublication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DraftJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<bool>("HasDraft")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("PublishedJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("practice_publications", "learning");
+                });
+
             modelBuilder.Entity("Sensei.Host.Authentication.CliGrant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1108,6 +1135,23 @@ namespace Sensei.Host.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("assessment_epoch", "evidence");
+                });
+
+            modelBuilder.Entity("Sensei.Host.ModelConnections.CompanyCliPolicy", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AllowCodexCli")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("OrganizationId");
+
+                    b.ToTable("cli_policies", "organizations");
                 });
 
             modelBuilder.Entity("Sensei.Host.ModelConnections.CompanyModelConnection", b =>
@@ -1899,6 +1943,8 @@ namespace Sensei.Host.Persistence.Migrations
 
                     b.HasIndex("RunId", "ConceptId")
                         .IsUnique();
+
+                    b.HasIndex("OwnerId", "ReceivedAt", "Id");
 
                     b.ToTable("practice_evidence", "learning");
                 });
@@ -4757,6 +4803,15 @@ namespace Sensei.Host.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("OrganizationId", "RepositoryId")
                         .HasPrincipalKey("OrganizationId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sensei.Host.ModelConnections.CompanyCliPolicy", b =>
+                {
+                    b.HasOne("Sensei.Modules.Organizations.Domain.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
