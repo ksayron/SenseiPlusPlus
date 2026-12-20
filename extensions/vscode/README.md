@@ -1,52 +1,33 @@
 # Sensei++ for VS Code
 
-Version 0.2 adds **code-understanding checks**: preview the current staged feature, generate four grounded questions through Codex CLI, save your answers locally, get feedback, and sync the completed result into your Sensei++ knowledge profile and learning recommendations.
+1. Open and trust a local Git repository. This VSIX targets Windows x64. On Linux x64, use the [standalone agent](../../agent-spp/Linux.md).
+2. In the **Sensei++** activity view, check the active account and whether the Git index contains changes. Select **Sign in** to connect in the browser, or **Sign out** to disconnect the active account. First-time sign-in from this release requires the matching Sensei++ web app and server with automatic account selection.
+3. Select **Open Agent**. Choose one repository if your workspace has several. The picker shows the staged status of each repository and highlights the innermost repository for the active file; nothing opens until you confirm. You can also click its status row. The agent opens the browser view for the signed-in account without asking you to choose a mode. Its VS Code terminal keeps the host running; Ctrl+C stops it. Saved answers stay on the device.
 
-## Open the local React client
+**Work** uses the linked Work account and its access to the selected repository. The browser UI handles company model settings, GitLab task context, staged code reviews, HOTFIX, and report submission. If the company allows Codex CLI, select it once in the agent’s Work settings and use your existing Codex sign-in. The VSIX does not install Codex, and Work requires a Sensei server with CLI policy support. Test the connection with a sample prompt before submitting staged code. **Personal** runs staged code-understanding checks and tracks learning results. The sidebar's staged status describes the Git index only. It does not start a review, send source code, or confirm that a project is authorized for review.
 
-**Sensei++: Open agent UI in browser** opens the bundled agent's React SPA for the
-selected trusted local Windows repository. Its VS Code terminal keeps the host
-alive; Ctrl+C stops it. It shares protected quiz history with the existing
-webview. See [the local-client ADR and verification](../../docs/47-local-agent-react-client.md).
+## Repositories inside a folder
 
-## Check a new feature
+The extension recognizes a workspace folder with its own Git root and searches up to five directory levels for nested repositories, including worktrees. Per scan it considers up to 320 directories, 6,000 entries and 20 repository roots. It skips symlinks and junctions, hidden directories and common generated directories such as `node_modules`, `bin`, `obj` and `dist`. If a repository is missing from the list, open its own folder directly or add it as a workspace folder, then refresh the view.
 
-1. Open a trusted local Git project on Windows x64 and stage the feature you want to understand.
-2. Open **Sensei++** in the activity bar, then **Проверить понимание staged-кода**. Automatic work-capture setup is not required for this workflow.
-3. Sign in to your Sensei++ installation once. An older connection needs a fresh sign-in to approve `code-checks:write`.
-4. Install Codex CLI and sign in using `codex login`. The agent uses the default Codex configuration; **Проверить соединение** makes a real model request.
-5. Preview the staged diff, then explicitly send it through Codex CLI to generate questions. The code check reads the saved Git index, not unstaged edits. Unsupported/binary/sensitive source is rejected; keep the staged feature small.
-6. Answer the questions. Acknowledged answers are protected locally with Windows DPAPI and remain available in **Мои проверки** after a restart or a provider failure.
-7. Complete the check to see each answer's feedback and assessment criteria. Then **Синхронизировать результат** and open the web result under the same account.
-
-The raw staged diff is sent through Codex CLI only after the generation action. Sync sends questions, their quoted code references, answers and assessment results to Sensei++; review them before syncing. Codex uses its existing login and account limits; failures never become a zero knowledge score. Answer quotations are optional: a missing or inaccurate quote does not reject the assessment. Only exact matches are displayed as quotations; inaccurate ones are omitted with a note. Question IDs, bounded scores and feedback remain validated.
-
-The web **Learn → Code checks** page shows recent checks, concept impact, combined knowledge estimates, specialization/stack preferences and links to available recommended lessons. One check contributes once per concept; repeated delivery or regeneration of the same stage does not multiply its weight. Code checks remain labeled as client-reported AI assessments; objective curriculum coverage still uses ordinary learning attempts.
-
-See the [complete demo guide](../../docs/33-code-understanding-demo.md).
-
-## Offline and authentication
-
-Answers are protected locally with Windows DPAPI. Completed checks synchronize only after an explicit action. Failed synchronization preserves local results for retry. Sign in to the original account before retrying. Signing out removes local credentials; use web settings to revoke a connection.
+An enclosing Git repository outside the workspace never becomes a review target. If the workspace folder is itself a Git repository, it remains a separate choice, labeled **workspace root** in the picker. Each launch opens only the selected repository. If it stops being a Git root, the agent stops rather than falling back to its parent.
 
 ## Development and packaging
 
-From this directory, with Node 22+ (CI uses Node 24), Git and the pinned .NET SDK:
+Use Node 22+, Git and the repository's pinned .NET SDK:
 
 ```powershell
 npm ci
-npm test
 npm run package
+npm test
 ```
 
-The VSIX is written to `artifacts/sensei-work-capture-0.2.3-win32-x64.vsix`. Packaging uses separate checked-in `packages.win-x64.lock.json` files and a self-contained, untrimmed agent publish. Production always starts the bundled executable; workspace settings cannot substitute commands or executables.
+The VSIX is written to `artifacts/sensei-work-capture-0.2.14-win32-x64.vsix`. Packaging uses checked-in Windows runtime locks and bundles the current agent and React client. Production does not accept executables or commands from workspace settings.
 
 ```powershell
 $env:VSCODE_EXECUTABLE = 'D:\Soft\Microsoft VS Code\Code.exe'
-$env:SENSEI_TEST_VSIX = (Resolve-Path artifacts/sensei-work-capture-0.2.3-win32-x64.vsix).Path
+$env:SENSEI_TEST_VSIX = (Resolve-Path artifacts/sensei-work-capture-0.2.14-win32-x64.vsix).Path
 npm run test:integration
 ```
 
-The runner installs into an isolated extensions directory/profile, creates a disposable repository/store outside Git, and checks the current staged-quiz adapter and command registration across restart. Fixtures remain in the OS temp directory for inspection. No real user repository or model account is used by tests. Test process environment overrides for agent/store are accepted only in nonproduction extension modes.
-
-See the repository's `docs/28-vscode-work-capture.md` for protocol and validation details.
+The integration runner uses an isolated VS Code profile and disposable Git repository and state. Keep its temporary directory outside Git. These tests do not use a real model account.

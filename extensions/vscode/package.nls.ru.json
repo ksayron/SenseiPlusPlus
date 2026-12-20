@@ -1,3 +1,8 @@
 {
-  "command.openAgentUi": "Sensei++: Открыть интерфейс агента в браузере"
+  "view.checks": "Проверки кода",
+  "command.openAgentUi": "Sensei++: Открыть агент",
+  "command.login": "Sensei++: Войти",
+  "command.logout": "Sensei++: Выйти",
+  "command.refresh": "Sensei++: Обновить аккаунт и статус индекса",
+  "command.reconnect": "Sensei++: Переподключить локальный агент"
 }

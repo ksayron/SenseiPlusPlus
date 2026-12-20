@@ -1,3 +1,8 @@
 {
-  "command.openAgentUi": "Sensei++: Open agent UI in browser"
+  "view.checks": "Code Checks",
+  "command.openAgentUi": "Sensei++: Open Agent",
+  "command.login": "Sensei++: Sign In",
+  "command.logout": "Sensei++: Sign Out",
+  "command.refresh": "Sensei++: Refresh Account and Staged Status",
+  "command.reconnect": "Sensei++: Reconnect Local Agent"
 }

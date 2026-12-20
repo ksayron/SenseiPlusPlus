@@ -59,6 +59,13 @@ try {
         Write-Output "$($service.Name): started process $($started.Id); logs in $senseiLogs."
     }
     Write-Output 'Web: https://localhost:5173/learn/code-checks'
-    Write-Output 'VSIX: extensions/vscode/artifacts/sensei-work-capture-0.2.3-win32-x64.vsix'
+    $extension = Get-Content -LiteralPath (Join-Path $senseiRoot 'extensions/vscode/package.json') -Raw | ConvertFrom-Json
+    $vsix = 'extensions/vscode/artifacts/{0}-{1}-win32-x64.vsix' -f $extension.name, $extension.version
+    if (Test-Path -LiteralPath (Join-Path $senseiRoot $vsix) -PathType Leaf) {
+        Write-Output "VSIX: $vsix"
+    }
+    else {
+        Write-Output "VSIX not built. Run npm --prefix extensions/vscode run package, then install $vsix."
+    }
 }
 finally { Pop-Location }

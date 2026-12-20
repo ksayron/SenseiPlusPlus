@@ -1,7 +1,7 @@
 import { spawn, ChildProcessWithoutNullStreams } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 
-const readMethods = new Set(['hello', 'state', 'quiz.get', 'quiz.list', 'quiz.preview', 'quiz.settings']);
+const readMethods = new Set(['hello', 'state', 'stage.status', 'quiz.get', 'quiz.list', 'quiz.preview', 'quiz.settings']);
 const defaultDeadline = (method: string) => readMethods.has(method) || method === 'cancel' ? 30_000 : 10 * 60_000;
 
 export class Bridge extends EventEmitter {
