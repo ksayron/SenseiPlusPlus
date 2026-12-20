@@ -13,7 +13,8 @@ import { MaterialBlocks } from './Content'
 import { MaterialBreadcrumbs } from './MaterialNavigation'
 import { exerciseAnchor, exerciseTitle, LessonExercises } from './LessonExercises'
 import { exercisesFor } from './lessonSets'
-import { practiceForConcept, scenarioHref } from './practiceBridge'
+import { usePracticeIndex } from './usePracticeIndex'
+import { scenarioHref } from './practiceBridge'
 import { useLoad } from './useLoad'
 import { read, send } from './api'
 import { conceptName } from './readingLabels'
@@ -131,9 +132,9 @@ function MaterialReaderPage({ detail }: { detail: ReadingDetail }) {
     return () => { flush(); alive.current = false; window.removeEventListener('online', reconnect); window.removeEventListener('scroll', scroll); window.removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', hidden) }
     // One reader instance owns one material and serializes its writes.
   }, [])
+  const index = usePracticeIndex()
   const exercises = isWork ? [] : [...new Map(material.concepts.flatMap(concept => {
-    const exercise = practiceForConcept(concept.key)
-    return exercise ? [[exercise.key, exercise] as const] : []
+    return index.forConcept(concept.key).map(exercise => [exercise.key, exercise] as const)
   })).values()]
   const { course, alternative } = useReaderNavigation(material)
   const source = sourceHandoff(detail)
@@ -186,7 +187,7 @@ function MaterialReaderPage({ detail }: { detail: ReadingDetail }) {
       {exercises.length > 0 && <section className="material-practice-link" aria-labelledby="material-practice">
         <h2 id="material-practice">{t('Practice')}</h2>
         <ul>{exercises.map(exercise => <li key={exercise.key}>
-          <Link to={scenarioHref(exercise, location.pathname + location.search + location.hash)}>{t(exercise.title)}</Link>
+          <Link to={scenarioHref(exercise, location.pathname + location.search + location.hash)}>{exercise.title}</Link>
         </li>)}</ul>
       </section>}
       {!!material.concepts.length && <details className="material-concepts"><summary>{t('Concepts in this material')} ({material.concepts.length})</summary>

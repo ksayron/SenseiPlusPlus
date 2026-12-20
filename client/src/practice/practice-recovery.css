@@ -10,7 +10,38 @@
 .scenario-resume a div { min-width: 0; }
 .scenario-resume a span { max-width: 45%; flex: none; text-align: end; }
 .scenario-resume time { display: block; margin-top: .3rem; color: var(--muted-foreground); font-size: .8rem; }
-.scenario-completion pre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; text-align: start; }
+.scenario-completion[data-slot=card] {
+  min-width: 0;
+  gap: 1.25rem;
+  padding: clamp(.875rem, 2.5vw, 1.5rem);
+  border-radius: .75rem;
+  overflow-wrap: anywhere;
+}
+.scenario-completion [data-slot=card-header] { display: grid; gap: .75rem; min-width: 0; }
+.scenario-completion h2 { margin: 0; font-size: 1.25rem; line-height: 1.35; }
+.scenario-completion p { color: var(--muted-foreground); margin: 0; line-height: 1.55; }
+.scenario-completion [data-slot=card-content] { border-top: 1px solid var(--border); padding-top: 1rem; }
+.scenario-completion [data-slot=card-content] p { white-space: pre-wrap; margin-block-start: .5rem; color: var(--foreground); }
+.practice-outcome, .practice-next { display: flex; align-items: center; flex-wrap: wrap; gap: .625rem; }
+.practice-outcome { color: var(--muted-foreground); font-size: .875rem; }
+.practice-outcome [data-slot=badge] { height: auto; padding-block: .25rem; white-space: normal; max-width: 100%; }
+.practice-next a[data-slot=button] {
+  min-height: 2.5rem;
+  height: auto;
+  padding: .55rem .875rem;
+  white-space: normal;
+  text-align: center;
+  text-decoration: none;
+  color: var(--foreground);
+}
+.practice-next a[data-variant=default] { color: var(--primary-foreground); background: var(--primary); }
+.practice-next a[data-variant=default]:hover { background: var(--primary-hover, var(--primary)); }
+@media (max-width: 36rem) {
+  .practice-next a[data-slot=button] { width: 100%; min-height: 2.75rem; }
+  .scenario-completion [data-slot=code-block-header] { flex-wrap: wrap; }
+  .scenario-completion [data-slot=code-block-title] { white-space: normal; }
+}
+
 @media (max-width: 560px) {
   .scenario-workspace-header:has(.practice-back a + a) { grid-template-columns: minmax(0, 1fr); }
   .practice-notice button, .practice-back a { min-height: 44px; display: flex; align-items: center; }

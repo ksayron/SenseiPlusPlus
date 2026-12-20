@@ -118,7 +118,24 @@
 /* Mirror the catalogue's stacked covers rather than a single row of cards. */
 .reading-home .course-placeholders[data-layout="cards"] .spp-loading-shapes { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .reading-home .course-placeholders[data-layout="cards"] .spp-loading-group { min-height: 160px; align-content: center; border-radius: 18px; }
+/* Match the reserved rows and keep the toolbar on two lines as the heading changes. */
+.reading-home .course-cover { min-height: 160px; }
+@media (max-width: 490px) {
+  .reading-home .course-toolbar > h2 { flex-basis: 100%; }
+}
 @media (prefers-reduced-motion: no-preference) {
   /* Limit the handoff to the first screen, not every course or roadmap dot. */
   .reading-home .course-list > li:nth-child(-n+3) { animation: spp-content-in var(--motion-surface) ease-out; }
 }
+
+.course-resume,.course-view{display:flex;align-items:center;gap:.6rem;padding:.65rem 1rem;font-size:.9rem;overflow-wrap:anywhere}
+.course-resume svg{flex:none}
+.course-view{justify-content:flex-end;padding-block:.5rem}
+.course-map [hidden]{display:none!important}
+.course-map .chapter-task{display:block;color:var(--primary);font-size:.8rem;margin-block:.3rem;line-height:1.4;overflow-wrap:anywhere}
+.course-map .course-chapter .chapter-task{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.course-map .course-chapter h3:has(.chapter-task:nth-of-type(2)){overflow:auto;max-height:6rem}
+.chapter-list{display:grid;list-style:decimal;gap:1rem;margin:0;padding:0 1.5rem 1.5rem 2rem}
+.chapter-list li{border-top:1px solid var(--border);padding-block:.8rem}
+.chapter-list a{display:block;padding:.35rem 0;overflow-wrap:anywhere}
+.chapter-list span{color:var(--muted-foreground)}

@@ -1,0 +1,6 @@
+.procedure-board { display:grid; gap:.625rem; padding:0; margin:1rem 0; list-style:none; }
+.procedure-board li { display:grid; align-items:center; grid-template-columns:auto auto minmax(0,1fr) auto auto; gap:.5rem; border:1px solid var(--border); border-radius:.75rem; background:var(--card); padding:.75rem; }
+.procedure-board li[draggable=true] { cursor:grab; }
+.procedure-board strong { overflow-wrap:anywhere; font-size:.9375rem; font-weight:500; line-height:1.45; }
+.procedure-board li>span { font-variant-numeric:tabular-nums; color:var(--muted-foreground); }
+@media(max-width:480px) { .procedure-board li { padding:.375rem; gap:.25rem; grid-template-columns:auto minmax(0,1fr) auto auto; } .procedure-board li>svg { display:none; } }

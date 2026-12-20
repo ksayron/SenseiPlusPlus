@@ -17,7 +17,7 @@ for (const locale of ['en', 'ru'] as const) for (const dark of [false, true]) {
       if (path.endsWith('/commands')) {
         const command = route.request().postDataJSON()
         if (command.action === 'save') run.current.state.answer = command.answer
-        if (command.action === 'experiment') { run.current.state.trace = ['delivered', 'consumer_stopped', 'redelivered', 'effect_committed', 'acknowledged']; run.current.state.feedback = 'prediction_matched'; run.current.state.experiments++ }
+        if (command.action === 'experiment') { run.current.state.trace = ['delivered', 'consumer_stopped', 'redelivered', 'effect_committed', 'acknowledged']; run.current.state.feedback = 'prediction_matched'; run.current.state.experiments++; run.current.state.experimentMask = 1 }
         run.version++
         return route.fulfill({ json: run })
       }
@@ -26,25 +26,30 @@ for (const locale of ['en', 'ru'] as const) for (const dark of [false, true]) {
     })
     await page.goto('/practice/runs/' + run.id)
     await expect(page.getByRole('heading', { name: run.current.title })).toBeVisible()
-    const graph=page.getByLabel(ru ? 'Модель обработки сообщения' : 'Message processing model')
-    await graph.getByRole('button', {name: /Broker|Брокер/}).click()
-    await graph.getByRole('button', {name: /Consumer|Потребитель/}).click()
-    await expect(page.locator('.scenario-edge-list li')).toHaveCount(1)
-    await page.locator('.scenario-signals').getByRole('button', {name: ru?'Запись в БД':'Database write',exact:true}).click()
-    await graph.getByRole('button', {name: /Consumer|Потребитель/}).click()
-    await graph.getByRole('button', {name: /Database|База данных/}).click()
-    await page.locator('.scenario-signals').getByRole('button', {name: ru?'Подтверждение':'Acknowledgement',exact:true}).click()
-    await graph.getByRole('button', {name: /Consumer|Потребитель/}).click()
-    await graph.getByRole('button', {name: /Broker|Брокер/}).click()
+    const deliver = page.locator('[data-signal="deliver"]')
+    await deliver.focus()
+    await deliver.press('Enter')
+    await expect(page.getByRole('listbox')).toBeVisible()
+    const firstRoute = page.getByRole('option', {name:ru?'Брокер → Потребитель':'Broker → Consumer',exact:true})
+    await expect(firstRoute).toBeVisible()
+    await page.keyboard.press('Home')
+    await expect(firstRoute).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(deliver).toContainText(ru ? 'Брокер → Потребитель' : 'Broker → Consumer')
+    for (const [signal, label] of [['write', ru ? 'Потребитель → База данных' : 'Consumer → Database'], ['ack', ru ? 'Потребитель → Брокер' : 'Consumer → Broker']]) {
+      await page.locator('[data-signal="' + signal + '"]').click()
+      await page.getByRole('option', { name: label, exact: true }).click()
+    }
     await page.getByRole('checkbox', { name: ru ? 'Подтверждать после фиксации в БД' : 'Acknowledge after database commit', exact: false }).check()
     await page.getByRole('combobox', { name: ru ? 'Прогноз результата' : 'Predicted outcome', exact: true }).selectOption('safe')
-    await page.getByRole('button', { name: ru ? 'Запустить эксперимент' : 'Run experiment' }).click()
+    await page.getByRole('button', { name: ru ? 'Проверить решение' : 'Test solution' }).click()
     await expect(page.locator('.scenario-trace li')).toHaveCount(5)
     await expect(page.locator('.scenario-workspace-header [role=status]')).toContainText(ru ? 'Сохранено на сервере' : 'Saved to server')
     expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth,document.body.scrollWidth) <= innerWidth)).toBe(true)
     await page.screenshot({ path: info.outputPath('graph.png'), fullPage: true })
     await page.reload()
-    await expect(page.locator('.scenario-edge-list li')).toHaveCount(3)
+    await expect(deliver).toContainText(ru ? 'Брокер → Потребитель' : 'Broker → Consumer')
+    expect(run.current.state.answer.edges).toEqual(['broker:consumer:deliver', 'consumer:database:write', 'consumer:broker:ack'])
     run = { ...run, scenarioKey: 'di-scope', title: ru ? 'Scoped-зависимость в singleton' : 'Scoped dependency in a singleton', layout: 'lab', current: { ...run.current, id: 'repair', kind: 'code', title: ru ? 'Исправьте обработчик' : 'Repair the processor', prompt: ru ? 'Сохраните IProcessor как singleton. Каждый Run должен получить новый WorkUnit в отдельном scope и освободить его до возврата.' : 'Keep IProcessor singleton. Each Run must resolve a new WorkUnit in a separate scope and dispose it before returning.', state: { ...run.current.state, answer: { source: 'using Microsoft.Extensions.DependencyInjection;\n\npublic sealed class Processor(WorkUnit unit) : IProcessor\n{\n    public void Run() => unit.Execute();\n}\n' }, trace: null, feedback: null } } }
     await page.reload()
     const editor = page.getByRole('textbox', { name: ru ? 'Редактор решения C#' : 'C# solution editor' })

@@ -8,3 +8,7 @@
 .practice-exercises a, .practice-impact > a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 800; flex-shrink: 0; }
 .practice-impact > a { margin-top: 16px; }
 @media (max-width: 650px) { .practice-exercises li { align-items: start; flex-direction: column; gap: 8px; } }
+
+.practice-lab-full{position:fixed;inset:0;z-index:80;overflow:auto;overscroll-behavior:contain;background:#111215}
+
+.assembly-link{display:inline-flex;align-items:center;padding:10px 14px;border:1px solid currentColor;border-radius:8px;margin-block:8px}

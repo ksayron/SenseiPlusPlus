@@ -47,6 +47,7 @@ export function LessonExercises({ set, locale }: { set: LessonSet; locale: Langu
 
   return <section className="lesson-exercises" lang={locale} aria-labelledby={exerciseAnchor}>
     <h2 id={exerciseAnchor} tabIndex={-1}>{exerciseTitle[locale]}</h2>
+    <p>{locale==='ru'?'Самопроверка сохраняется в этом браузере и не меняет оценку по теме.':'Self-check results stay in this browser and do not change the topic estimate.'}</p>
     {best !== null && <div className="lesson-best" data-gold={best === set.count} data-earned={earned}
       onAnimationEnd={() => setEarned(false)}>
       {best === set.count && <Trophy aria-hidden="true" size={19} />}
@@ -87,6 +88,7 @@ export function LessonExercises({ set, locale }: { set: LessonSet; locale: Langu
             <strong>{ok ? <CheckCircle2 size={16} /> : <CircleX size={16} />}{ok ? copy.right : copy.wrong}</strong>
             {!ok && <div>{copy.answer}: <b>{answer}</b></div>}
             <p>{question.why[locale]}</p>
+            {!ok && question.block === undefined && <a className="lesson-review-link" href="#reading-block-0">{locale==='ru'?'Вернуться к материалу':'Return to the material'}</a>}
             {question.block !== undefined && <div><a className="lesson-review-link" href={'#reading-block-' + question.block}>{locale === 'ru' ? 'Проверить по материалу' : 'Review in the article'}</a></div>}
             {last && <b>{copy.total}: {correct} / {set.questions.length}</b>}
           </div>}

@@ -1,0 +1,37 @@
+.practice-page .learning-nav { flex-wrap:wrap }
+.practice-page .pb-summary { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; justify-content:flex-start }
+.practice-page .pb-summary [role=combobox]{width:auto;max-width:100%}
+.exercise-state,.recent-run small {font-size:.82rem;color:var(--muted-foreground)}
+.exercise-state[data-state=active],.exercise-state[data-state=complete]{color:var(--primary)}
+.scenario-resume .recent-run {display:flex;align-items:center;gap:.45rem;min-width:0;border-bottom:1px solid var(--border)}
+.scenario-resume .recent-run a{flex:1;min-width:0;border:0;gap:.5rem;padding-block:.55rem;overflow-wrap:anywhere}
+.recent-run time {margin-inline:0;font-size:.8rem}
+.scenario-resume .recent-run a span{flex:none}
+.estimate-details {display:grid;gap:.35rem;font-size:.9rem;line-height:1.55}
+.my-attempt pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;background:var(--muted);padding:1rem}
+.scenario-completion summary{cursor:pointer;color:var(--primary);font-weight:600}
+.practice-next {align-items:center}
+.scenario-workspace[data-editor] .scenario-step-heading {margin-block:1rem}
+.scenario-workspace[data-editor] .scenario-step-heading h2{font-size:1.3rem}
+.scenario-workspace[data-editor] .scenario-workspace-header{gap:.65rem}
+.scenario-layout{display:contents}
+.scenario-history{scroll-margin-top:5rem}
+.scenario-home > header > a{display:inline-block;margin:.5rem 1rem 0 0;color:var(--primary);font-weight:600}
+.scenario-workspace[data-editor] .scenario-actions{margin-top:1rem;padding:.65rem 0}
+@media(min-width:1050px){
+  .scenario-workspace[data-editor] .scenario-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,28%);column-gap:1.5rem;align-items:start}
+  .scenario-workspace[data-editor] .scenario-step-heading {grid-column:2;grid-row:1;margin:0}
+  .scenario-workspace[data-editor] .scenario-work-area {grid-column:1;grid-row:1;min-width:0}
+  .scenario-workspace[data-editor] .scenario-workspace-header {margin-bottom:1rem}
+  .scenario-workspace[data-editor] .scenario-work-area .cm-editor{height:clamp(240px,38vh,540px)}
+}
+@media(max-width:600px){
+  .recent-run time,.recent-run small{display:block;margin:0}
+  .scenario-resume .recent-run a {flex-wrap:wrap}
+}
+.recent-run small{display:block;margin-top:.18rem}
+.my-attempt ol,.my-attempt ul{padding-inline-start:1.6rem;list-style:decimal;line-height:1.65}
+.my-attempt ul{list-style:disc}
+.my-attempt .retry-policy{grid-template-columns:minmax(0,1fr)}
+.my-attempt .retry-policy > div:nth-child(2),.my-attempt .retry-policy button{display:none}
+.my-attempt .retry-policy :is(select,input):disabled{opacity:1;color:inherit}

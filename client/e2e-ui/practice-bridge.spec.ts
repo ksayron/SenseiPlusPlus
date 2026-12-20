@@ -50,9 +50,8 @@ for (const locale of ['en', 'ru']) test('reading and profile hand off to existin
     await page.goto(profilePath)
     await expect(page.locator('.concept-page .profile-library-link')).toHaveAttribute('href', introPath(topic.scenario, profilePath))
     const result = page.locator('.concept-estimate')
-    await expect(result).toContainText(ru ? 'Последний случай: верный ответ' : 'Last case: correct')
+    await expect(result.locator('.concept-channel-values strong').first()).toHaveText(/100\s*%/)
     await expect(result).toContainText(ru ? 'Случаи с подсказками: 2' : 'Cases with help: 2')
-    await expect(result).not.toContainText(/100\s*%/)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
   await page.goto(readPath(unsupported.id))

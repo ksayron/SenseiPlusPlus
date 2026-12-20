@@ -7,7 +7,7 @@ import { useLoad } from './useLoad'
 import './knowledge-changes.css'
 
 export type KnowledgeActivity = {
-  id: string; kind: 'practice' | 'codeCheck'; title: string; receivedAt: string; path: string
+  id: string; kind: 'practice' | 'codeCheck' | 'reading'; title: string; receivedAt: string; path: string
   impacts: { conceptId: string; name: string; before: number | null; after: number | null; score: number | null; applied: boolean }[]
 }
 const percent = (value: number | null) => value === null ? t('Not assessed') : number(value, { style: 'percent', maximumFractionDigits: 0 })
@@ -15,8 +15,8 @@ const percent = (value: number | null) => value === null ? t('Not assessed') : n
 export function KnowledgeChangeList({ activities }: { activities: KnowledgeActivity[] }) {
   useLocale()
   return <ol className="knowledge-changes">{activities.map(activity => <li key={activity.id}>
-    <div className="knowledge-change-source"><span>{t(activity.kind === 'practice' ? 'Practice' : 'Work experience')}</span><time dateTime={activity.receivedAt}>{date(activity.receivedAt, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</time></div>
-    <Link className="knowledge-change-title" to={activity.path}>{activity.kind === 'practice' ? t(activity.title) : activity.title}</Link>
+    <div className="knowledge-change-source"><span>{t(activity.kind === 'practice' ? 'Practice' : activity.kind === 'reading' ? 'Reading' : 'Work experience')}</span><time dateTime={activity.receivedAt}>{date(activity.receivedAt, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</time></div>
+    <Link className="knowledge-change-title" to={activity.path}>{activity.title === 'New practice case' ? t(activity.title) : activity.title}</Link>
     <ul className="knowledge-change-topics">{activity.impacts.map(impact => <li key={impact.conceptId}>
       <Link to={`/profile/concepts/${impact.conceptId}`}>{impact.name}</Link>
       <strong aria-label={t('Knowledge estimate: {before} to {after}', { before: percent(impact.before), after: percent(impact.after) })}>{percent(impact.before)} → {percent(impact.after)}</strong>

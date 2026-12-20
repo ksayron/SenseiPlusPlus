@@ -14,8 +14,11 @@ const lifetime = 30 * 60_000
 const keyFor = (owner: string, run: string) => prefix + JSON.stringify([owner, run])
 
 export function sameAnswer(a: ScenarioAnswer, b: ScenarioAnswer) {
-  return a.choice === b.choice && a.source === b.source && a.ackAfterWrite === b.ackAfterWrite &&
-    a.deduplicate === b.deduplicate && JSON.stringify(a.edges) === JSON.stringify(b.edges)
+  // The API materializes optional .NET record properties omitted by source-only editors.
+  // Compare semantic defaults; never erase a real change, even an empty source or reordered edge.
+  return (a.choice ?? null) === (b.choice ?? null) && (a.source ?? null) === (b.source ?? null) &&
+    (a.ackAfterWrite ?? false) === (b.ackAfterWrite ?? false) &&
+    (a.deduplicate ?? false) === (b.deduplicate ?? false) && JSON.stringify(a.edges ?? null) === JSON.stringify(b.edges ?? null)
 }
 
 // Only unacknowledged input lives here, in this tab. Never cache a run, feedback, or profile.

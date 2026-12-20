@@ -1,6 +1,6 @@
 # Practice scenarios and independent estimates
 
-The schema-2 online web runtime replaces the schema-1 practice entry points. The first slice contains an RU/EN acknowledgements article with a graph mini-lesson, a C# DI repair exercise, and an HTTP retry case laboratory. Existing editorial packs are not published or marked reviewed by this change.
+The schema-2 online web runtime replaces the schema-1 practice entry points. The built-in catalogue has 53 bilingual exercises. Published action sequences from Practice builder appear in the same catalogue. Existing editorial packs are not published or marked reviewed by this change.
 
 ## Run locally
 
@@ -14,11 +14,13 @@ Outside Development/Testing, the new routes require `Practice:PreviewEnabled=tru
 
 ## Runtime contract
 
-`GET /api/v1/practice/scenarios?locale=ru|en` lists scenarios. The detail endpoint returns the authored article and primary sources. `POST /runs` uses an operation UUID as run identity and pins the full server-only definition, localization, content digest and transfer variant. Existing runs keep their pinned definition after content edits.
+`GET /api/v1/practice/scenarios?locale=ru|en` lists scenarios with their course, chapter, assessed concept, format, step count, estimated difficulty and compiler requirement. Difficulty is a display heuristic based on format and number of steps. The detail endpoint returns the authored article and primary sources. `POST /runs` uses an operation UUID as run identity and pins the full server-only definition, localization, content digest and transfer variant. Existing runs keep their pinned definition after content edits.
+
+The run index groups unfinished sessions and completed results separately. The client initially displays three of each. A versioned `DELETE /api/v1/practice/runs/{id}` discards an ungraded draft. A queued or running code job, a graded result or a completed session prevents deletion.
 
 Run commands are `save`, `hint`, `reference`, `experiment`, `submit`, and `next`. They require a strong `If-Match` token from `HttpContract.VersionToken(version)`, plus an operation UUID. Receipts bind that UUID to the owner, run and request digest. Reusing it with another payload fails. Drafts, help, predictions, event traces and feedback persist server-side. The client never sends correctness or help weights. Hidden answers are omitted from run presentations.
 
-Graph state contains prepared component connections, acknowledgement timing and atomic deduplication. Failure experiments require a prediction and distinguish stopping before the write from stopping after commit but before ack. Changing the model invalidates its experiment coverage. Both windows must be tried during learning. The separate transfer case does not expose an experiment button.
+Graph state contains prepared component connections, acknowledgement timing and atomic deduplication. Failure experiments require a prediction and distinguish stopping before the write from stopping after commit but before ack. Changing the model invalidates its experiment coverage. Both windows must be tried during learning. The final refund simulation lets learners try the handler before submitting it for grading. The ungraded builder uses a separate board.
 
 Code tests are queued from the saved source. Results bind the run, step, source digest and test version. Edits invalidate an older passing job. Learning permits repeated tests; transfer submission locks the source and runs its checks once. An infrastructure failure/cancellation permits retrying the same saved source. A transfer result and its practice evidence commit together, even if the browser closes.
 

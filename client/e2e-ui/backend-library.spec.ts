@@ -154,7 +154,10 @@ for (const locale of ['en', 'ru']) for (const night of [false, true]) test(`back
   await page.goto('/learn/materials/' + dense.id)
   await expect(page.locator('.reader-header h1')).toHaveText(dense.title)
   expect(dense.concepts.length).toBeGreaterThan(1)
-  await expect(page.locator('.lesson-exercises, .lesson-exercises-jump')).toHaveCount(0)
+  await expect(page.locator('.lesson-exercises')).toHaveCount(1)
+  // The short external handoff opens directly above its quiz, with no in-page jump.
+  await expect(page.locator('.lesson-exercises-jump')).toHaveCount(0)
+  await expect(page.locator('.lesson-exercises legend')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 
   await page.goto('/learn/materials?topic=csharp-30-aspnet-01-01-http&language=all')
@@ -633,4 +636,27 @@ for (const reduced of [false, true]) test('course skeleton reserves the initial 
   })
   await expect(counts).not.toHaveText(original!)
   expect(await page.evaluate(() => document.documentElement.dataset.replayed)).toBeUndefined()
+})
+
+for (const locale of ['en', 'ru']) test('new Docker lesson reaches gold from the roadmap: ' + locale, async ({ page }) => {
+  const { errors } = await useCatalogue(page, locale)
+  const id = idOf('backend-reading-docker-' + locale)
+  await page.goto('/learn/courses/docker')
+  const dot = page.locator('[data-lesson="' + id + '"]')
+  await dot.click()
+  const exercises = page.locator('.lesson-exercises')
+  const answers = locale === 'en'
+    ? ['App and dependencies', 'Host OS', 'Isolation', 'Portability', 'More instances']
+    : ['Приложение и зависимости', 'ОС хоста', 'Изоляция', 'Переносимость', 'Больше экземпляров']
+  for (const [index, name] of answers.entries()) {
+    if (index) await exercises.getByRole('button').click()
+    await exercises.getByRole('radio', { name, exact: true }).check()
+    await exercises.getByRole('button').click()
+    await expect(exercises.locator('.lesson-best')).toContainText((index + 1) * 20 + '%')
+  }
+  await expect(exercises.locator('.lesson-best')).toHaveAttribute('data-gold', 'true')
+  await page.locator('.reader-trail a').first().click()
+  await expect(dot).toHaveAttribute('data-gold', 'true')
+  await expect(dot.locator('.lesson-progress')).toHaveAttribute('data-score', '100')
+  expect(errors).toEqual([])
 })

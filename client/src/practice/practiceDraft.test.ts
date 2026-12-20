@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { recoverDraft, storeDraft } from './practiceDraft'
+import { recoverDraft, sameAnswer, storeDraft } from './practiceDraft'
 import type { ScenarioRun } from './scenarios'
 
 const run = {
@@ -8,6 +8,16 @@ const run = {
 } as ScenarioRun
 const answer = { source: 'draft' }
 const pending = { action: 'save', version: 7, body: '{"action":"save","operationId":"abc","answer":{"source":"draft"}}' }
+
+it('matches server defaults without losing edits in source-only and graph steps', () => {
+  const snapshot = { choice:null, source:'a2,a0,a1', ackAfterWrite:false, deduplicate:false }
+  expect(sameAnswer({source:snapshot.source},snapshot)).toBe(true)
+  expect(sameAnswer({source:'a0,a1,a2'},snapshot)).toBe(false)
+  expect(sameAnswer({source:''},{source:null})).toBe(false)
+  expect(sameAnswer({ackAfterWrite:true},{})).toBe(false)
+  expect(sameAnswer({deduplicate:true},{})).toBe(false)
+  expect(sameAnswer({edges:['a','b']},{edges:['b','a']})).toBe(false)
+})
 
 describe('practice tab recovery', () => {
   beforeEach(() => {

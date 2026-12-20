@@ -1,6 +1,6 @@
 import { LoadingState } from '../components/ui/loading'
 import { Input } from '../components/ui/input'
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Bookmark, ArrowRight, Search, Folder } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getOwnerId } from '../api'
@@ -10,7 +10,7 @@ import { useLoad } from './useLoad'
 import { catalogueTopics, catalogueMaterials } from './catalogue'
 import { conceptName, conceptDescription, conceptSearchText } from './readingLabels'
 import { readingStatus, readingUrl, type ReadingCard } from './materials'
-import { readingHomeSections, uniqueMaterialCards } from './materialGroups'
+import { materialIdentity, readingHomeSections, uniqueMaterialCards } from './materialGroups'
 import { materialHierarchy, materialLibraryUrl } from './materialHierarchy'
 import { LibraryBreadcrumbs } from './MaterialNavigation'
 import { CourseList, useCourses } from './CoursePage'
@@ -50,25 +50,28 @@ export function MaterialLibrary() {
   const status = query.get('status') ?? 'all'
   const topicId = query.get('topic')
   useEffect(() => { window.scrollTo(0, 0) }, [topicId])
-  const hierarchy = materialHierarchy(catalog.data ?? [], state.data ?? [])
+  const hierarchy = useMemo(() => materialHierarchy(catalog.data ?? [], state.data ?? []), [catalog.data, state.data])
   const current = topicId ? hierarchy.byId.get(topicId) : undefined
-  const matches = (search.trim() ? catalog.data?.filter(topic => conceptSearchText(topic.concept).includes(search.trim().toLocaleLowerCase())) : []) ?? []
+  const term = search.trim().toLocaleLowerCase()
+  const matches = term ? catalog.data?.filter(topic => conceptSearchText(topic.concept).includes(term)) ?? [] : []
   const matchedMaterialIds = hierarchy.matchingMaterialIds(new Set(matches.map(topic => topic.concept.id)))
   // A breadcrumb can update browser history before React commits its new route.
   // Merge a rapid filter edit into that destination, not the previous folder.
   const update = (key: string, value: string) => { const next = new URLSearchParams(window.location.search); if (value) next.set(key, value); else next.delete(key); setQuery(next, { replace: true }) }
   const visible = state.data?.filter(material => (selectedLanguage === 'all' || material.locale === selectedLanguage) &&
-    (!search.trim() || [material.title, material.summary, ...material.concepts.map(conceptName)].join(' ').toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()) || matchedMaterialIds.has(material.id)) &&
+    (!term || matchedMaterialIds.has(material.id) || [material.title, material.summary, ...material.concepts.map(conceptName)].join(' ').toLocaleLowerCase().includes(term)) &&
     (status === 'all' || status === 'saved' && material.reading.isBookmarked || status === 'read' && material.reading.isRead || status === 'started' && !!material.reading.lastOpenedAt && !material.reading.isRead)) ?? []
-  const tree = materialHierarchy(catalog.data ?? [], visible)
-  const sections = tree.children(topicId).filter(topic => tree.forTopic(topic.concept.id, true).length)
-  const articles = tree.forTopic(topicId, !!search.trim())
+  const sections = term ? [] : hierarchy.children(topicId).flatMap(topic => {
+    const cards = hierarchy.forTopic(topic.concept.id, true, visible)
+    return cards.length ? [{ topic, count: new Set(cards.map(materialIdentity)).size }] : []
+  })
+  const articles = hierarchy.forTopic(topicId, !!term, visible)
   const hiddenByFilters=hierarchy.forTopic(topicId,true).length>0 && (!!search.trim() || status!=='all' || selectedLanguage!=='all')
   const clearFilters=()=>{const next=new URLSearchParams(query);next.delete('search');next.delete('status');next.set('language','all');setQuery(next,{replace:true})}
   const failed = state.error || catalog.error
   const reload = () => { state.reload(); catalog.reload() }
   return <section className="material-library" aria-labelledby="material-library-title">
-    {current && <LibraryBreadcrumbs path={tree.path(current.concept.id)} query={query} />}
+    {current && <LibraryBreadcrumbs path={hierarchy.path(current.concept.id)} query={query} />}
     <header><h2 id="material-library-title">{current ? conceptName(current.concept) : t('Material library')}</h2>
       {current && conceptDescription(current.concept) && <p className="material-section-description">{conceptDescription(current.concept)}</p>}</header>
     <div className="material-filters"><label><span><Search size={17} />{t('Search materials')}</span><Input type="search" value={search} onChange={event => update('search', event.target.value)} /></label>
@@ -80,10 +83,10 @@ export function MaterialLibrary() {
       : <>
         {!search.trim() && sections.length > 0 && <section className="material-sections" aria-labelledby="material-sections-title">
           <h3 id="material-sections-title">{t(current ? 'Topics' : 'Languages and technologies')}</h3>
-          <ul>{sections.map(topic => <li key={topic.concept.id}>
+          <ul>{sections.map(({ topic, count }) => <li key={topic.concept.id}>
             <Link className="material-section-card" to={materialLibraryUrl(query, topic.concept.id)}>
               <Folder size={24} aria-hidden="true" /><div><h4>{conceptName(topic.concept)}</h4>
-                <span>{t('Materials: {count}', { count: number(uniqueMaterialCards(tree.forTopic(topic.concept.id, true), locale).length) })}</span></div>
+                <span>{t('Materials: {count}', { count: number(count) })}</span></div>
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </li>)}</ul>

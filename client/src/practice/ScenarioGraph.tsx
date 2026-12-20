@@ -1,40 +1,141 @@
-import { useState } from 'react'
-import { Database, Server, Cpu, Trash2, Plus, Play } from 'lucide-react'
-import { t } from '../i18n'
+import { useState, type ReactNode } from 'react'
+import { ArrowLeftRight, CheckCircle2, Circle, FlaskConical, Play, Settings2, XCircle } from 'lucide-react'
+import { t, useLocale } from '../i18n'
 import { Button } from '../components/ui/button'
-import type { ScenarioAnswer } from './scenarios'
+import { Card } from '../components/ui/card'
+import { Badge } from '../components/ui/badge'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select'
+import { traceText, type ScenarioAnswer, type ScenarioRun } from './scenarios'
+import { checkFlow, type incidentBrief, type Outcome } from './flowPreview'
+import './workbench.css'
 
-const nodes = [{ id: 'broker', title: 'Broker', icon: Server }, { id: 'consumer', title: 'Consumer', icon: Cpu }, { id: 'database', title: 'Database', icon: Database }]
-const signals = ['deliver', 'write', 'ack'] as const
-const signalText = { deliver: 'Delivery', write: 'Database write', ack: 'Acknowledgement' }
+const nodes = [{ id: 'broker', title: 'Broker' }, { id: 'consumer', title: 'Consumer' }, { id: 'database', title: 'Database' }]
+const signals = { deliver: 'Delivery', write: 'Database write', ack: 'Acknowledgement' }
+type Props = {
+  current: ScenarioRun['current']; answer: ScenarioAnswer; onChange: (answer: ScenarioAnswer) => void
+  disabled: boolean; dirty: boolean; online: boolean; experiment: (failure: string, prediction: string) => void
+  incident?: ReturnType<typeof incidentBrief>; action: ReactNode; review: ReactNode
+}
 
-
-export function ScenarioGraph({ answer, onChange, disabled, training, experiment }: { answer: ScenarioAnswer; onChange: (a: ScenarioAnswer) => void; disabled: boolean; training: boolean; experiment: (failure: string, prediction: string) => void }) {
-  const [from, setFrom] = useState('broker'), [to, setTo] = useState('consumer'), [signal, setSignal] = useState('deliver')
-  const [failure, setFailure] = useState('before-write'), [prediction, setPrediction] = useState('')
-  const [sourceNode, setSourceNode] = useState<string | null>(null)
-  const edges = answer.edges ?? []
-  const add = () => { const edge = `${from}:${to}:${signal}`; if (from !== to && !edges.includes(edge)) onChange({ ...answer, edges: [...edges, edge] }) }
-  function connectNode(id: string) {
-    if (sourceNode === null) { setSourceNode(id); return }
-    if (sourceNode === id) { setSourceNode(null); return }
-    const edge = `${sourceNode}:${id}:${signal}`
-    if (edges.length < 6 && !edges.includes(edge)) onChange({ ...answer, edges: [...edges, edge] })
-    setSourceNode(null)
+function OutcomeRow({ title, result, count }: { count?: boolean; title: string; result?: Outcome }) {
+  const ru = useLocale() === 'ru'
+  const Icon = !result ? Circle : result === 'safe' ? CheckCircle2 : XCircle
+  const messages = {
+    safe: ru ? 'Одна запись после восстановления' : 'One effect after recovery',
+    loss: ru ? 'Запись потеряна: брокер уже получил ack' : 'Write lost: the broker already received ack',
+    duplicate: ru ? 'После повтора в базе две записи' : 'Redelivery applied the effect twice',
+    invalid: ru ? 'Маршруты сигналов не образуют рабочую схему' : 'The signal routes do not form a working flow',
   }
-  return <div className="scenario-model">
-    <div className="scenario-signals" role="group" aria-label={t('Signal')}>{signals.map(s => <Button key={s} variant={signal === s ? 'default' : 'secondary'} aria-pressed={signal === s} disabled={disabled} onClick={() => setSignal(s)}>{t(signalText[s])}</Button>)}</div>
-    <p className="scenario-connection-help" role="status">{t(sourceNode ? 'Select the destination component.' : 'Choose a signal, then select the source and destination components.')}</p>
-    <div className="scenario-graph" aria-label={t('Message processing model')}>
-      {nodes.map((node, i) => <button type="button" className="scenario-node" key={node.id} disabled={disabled} aria-pressed={sourceNode === node.id} onClick={() => connectNode(node.id)}><node.icon size={32} /><span className="scenario-node-number">{i + 1}</span><strong>{t(node.title)}</strong><span>{t(node.id === 'broker' ? 'Stores deliveries' : node.id === 'consumer' ? 'Processes events' : 'Stores effects and message IDs')}</span></button>)}
-      <svg className="scenario-connections" viewBox="0 0 900 95" aria-hidden="true"><defs><marker id="connection-head" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8" fill="currentColor" /></marker></defs>{edges.map((edge, i) => { const [a, b, kind] = edge.split(':'); const x1 = nodes.findIndex(n => n.id === a) * 300 + 150, x2 = nodes.findIndex(n => n.id === b) * 300 + 150; const y = 20 + i * 15; return <g key={edge}><path d={`M${x1} 0 V${y} H${x2} V2`} fill="none" stroke="currentColor" strokeWidth="2" markerEnd="url(#connection-head)" /><text x={(x1 + x2) / 2} y={y - 3} textAnchor="middle">{t(signalText[kind as keyof typeof signalText])}</text></g> })}</svg>
-    </div>
-    <fieldset disabled={disabled}><legend>{t('Connections')}</legend>
-      <details className="scenario-connection-lists"><summary>{t('Add a connection using lists')}</summary><div className="scenario-connect-controls"><label>{t('From')}<select value={from} onChange={e => setFrom(e.target.value)}>{nodes.map(n => <option key={n.id} value={n.id}>{t(n.title)}</option>)}</select></label><label>{t('To')}<select value={to} onChange={e => setTo(e.target.value)}>{nodes.map(n => <option key={n.id} value={n.id}>{t(n.title)}</option>)}</select></label><label>{t('Signal')}<select value={signal} onChange={e => setSignal(e.target.value)}>{signals.map(s => <option key={s} value={s}>{t(signalText[s])}</option>)}</select></label><Button variant="secondary" onClick={add} disabled={from === to || edges.length >= 6}><Plus size={18} />{t('Connect')}</Button></div></details>
-      <ul className="scenario-edge-list">{edges.map(edge => { const [a, b, kind] = edge.split(':'); return <li key={edge}><span>{t(nodes.find(n => n.id === a)!.title)} → {t(nodes.find(n => n.id === b)!.title)} <strong>{t(signalText[kind as keyof typeof signalText])}</strong></span><Button variant="ghost" onClick={() => onChange({ ...answer, edges: edges.filter(x => x !== edge) })} aria-label={t('Remove connection: {connection}', { connection: edge })}><Trash2 size={18} /></Button></li> })}</ul>
-      {!edges.length && <p className="scenario-empty">{t('Add delivery, database write and acknowledgement connections.')}</p>}
-    </fieldset>
-    <fieldset disabled={disabled}><legend>{t('Processing rules')}</legend><div className="scenario-rule-options"><label><input type="checkbox" checked={!!answer.ackAfterWrite} onChange={e => onChange({ ...answer, ackAfterWrite: e.target.checked })} /><span><strong>{t('Acknowledge after database commit')}</strong><small>{t('Unchecked: acknowledge before the write.')}</small></span></label><label><input type="checkbox" checked={!!answer.deduplicate} onChange={e => onChange({ ...answer, deduplicate: e.target.checked })} /><span><strong>{t('Store message ID and effect atomically')}</strong><small>{t('Ignore an ID already stored by the transaction.')}</small></span></label></div></fieldset>
-    {training && <fieldset disabled={disabled} className="scenario-experiment"><legend>{t('Failure experiment')}</legend><label>{t('Stop the consumer')}<select value={failure} onChange={e => { setFailure(e.target.value); setPrediction('') }}><option value="before-write">{t('Before the database write')}</option><option value="after-write">{t('After the write, before ack')}</option></select></label><label>{t('Predicted outcome')}<select value={prediction} onChange={e => setPrediction(e.target.value)}><option value="">{t('Select an outcome')}</option><option value="safe">{t('One effect after recovery')}</option><option value="loss">{t('The effect is lost')}</option><option value="duplicate">{t('The effect is applied twice')}</option></select></label><Button disabled={!prediction} onClick={() => experiment(failure, prediction)}><Play size={18} />{t('Run experiment')}</Button></fieldset>}
+  return <div className="flow-outcome" data-result={result}>
+    <Icon size={17} aria-hidden /><div><strong>{title}</strong>
+      <p>{result && count ? (ru ? 'Начислений: ' : 'Credits: ') + ({ safe: 1, duplicate: 2, loss: 0, invalid: '?' })[result] + (ru ? ' · ожидалось 1' : ' · expected 1') : result ? messages[result] : ru ? 'Не проверено' : 'Not tested'}</p></div>
+  </div>
+}
+
+export function ScenarioGraph({ incident, current, answer, onChange, disabled, dirty, online, experiment, action, review }: Props) {
+  const ru = useLocale() === 'ru'
+  const training = current.phase === 'learning'
+  const [failure, setFailure] = useState('before-write')
+  const [prediction, setPrediction] = useState('')
+  const [tested, setTested] = useState<string | null>(null)
+  const edges = answer.edges ?? []
+  const routes = nodes.flatMap(a => nodes.filter(b => a.id !== b.id).map(b => ({
+    value: a.id + ':' + b.id, label: t(a.title) + ' → ' + t(b.title),
+  })))
+  const key = JSON.stringify([edges, !!answer.ackAfterWrite, !!answer.deduplicate])
+  const preview = !training && tested === key ? checkFlow(answer) : null
+  const mask = dirty ? 0 : current.state.experimentMask ?? 0
+  const complete = Object.keys(signals).every(signal => edges.filter(edge => edge.endsWith(':' + signal)).length === 1)
+  const trace = !dirty && training ? current.state.trace : null
+  function edit(next: ScenarioAnswer) {
+    setTested(null)
+    setPrediction('')
+    onChange(next)
+  }
+  return <div className="flow-bench">
+    <Card className="flow-panel">
+      {current.options.length > 0 && <fieldset disabled={disabled} className="flow-diagnosis">
+        <legend>{ru ? 'Причина сбоя' : 'Root cause'}</legend>
+        {current.options.map(option => <label key={option.id}>
+          <input type="radio" name="diagnosis" checked={answer.choice === option.id}
+            onChange={() => onChange({ ...answer, choice: option.id })} />
+          <span>{option.text}</span>
+        </label>)}
+      </fieldset>}
+      {incident ? <fieldset disabled={disabled} className="flow-diagnosis">
+        <legend>{incident.question}</legend>
+        {incident.options.map((text, i) => <label key={i}>
+          <input type="radio" name="strategy" checked={!!answer[incident.rule] === (i === 1)}
+            onChange={() => edit({ ...answer, [incident.rule]: i === 1 })} />
+          <span>{text}</span>
+        </label>)}
+      </fieldset> : <>
+      <section aria-label={t('Message processing model')}>
+        <h3><ArrowLeftRight size={16} />{ru ? 'Маршруты сигналов' : 'Signal routes'}</h3>
+        {Object.entries(signals).map(([signal, title]) => {
+          const matches = edges.filter(edge => edge.endsWith(':' + signal))
+          const route = matches.length === 1 ? matches[0].split(':').slice(0, 2).join(':') : null
+          return <div className="flow-route" key={signal}>
+            <span>{t(title)}</span>
+            <Select items={routes} disabled={disabled} value={route} onValueChange={value => {
+              if (!value) return
+              edit({ ...answer, edges: [...edges.filter(edge => !edge.endsWith(':' + signal)), value + ':' + signal] })
+            }}>
+              <SelectTrigger aria-label={t(title)} data-signal={signal}>
+                <SelectValue placeholder={matches.length > 1 ? (ru ? 'Оставьте один маршрут' : 'Choose one route') : (ru ? 'Выберите маршрут' : 'Choose a route')} />
+              </SelectTrigger>
+              <SelectContent>{routes.map(row => <SelectItem key={row.value} value={row.value}>{row.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+        })}
+      </section>
+      <section>
+        <h3><Settings2 size={16} />{t('Processing rules')}</h3>
+        <label><input type="checkbox" checked={!!answer.ackAfterWrite} disabled={disabled}
+          onChange={event => edit({ ...answer, ackAfterWrite: event.target.checked })} />{t('Acknowledge after database commit')}</label>
+        <label><input type="checkbox" checked={!!answer.deduplicate} disabled={disabled}
+          onChange={event => edit({ ...answer, deduplicate: event.target.checked })} />{t('Store message ID and effect atomically')}</label>
+      </section></>}
+    </Card>
+    <Card className="flow-panel flow-inspector">
+      {review || <section>
+        <h3><FlaskConical size={17} />{incident ? (ru ? 'Проверка' : 'Regression tests') : ru ? 'Проверка схемы' : 'Flow tests'}
+          <Badge variant="outline">{ru ? 'Без оценки' : 'Ungraded'}</Badge>
+        </h3>
+        {training ? <>
+          <label>{t('Stop the consumer')}<select disabled={disabled} value={failure} onChange={event => { setFailure(event.target.value); setPrediction('') }}>
+            <option value="before-write">{mask & 1 ? '✓ ' : ''}{t('Before the database write')}</option>
+            <option value="after-write">{mask & 2 ? '✓ ' : ''}{t('After the write, before ack')}</option>
+          </select></label>
+          <label>{t('Predicted outcome')}<select disabled={disabled} value={prediction} onChange={event => setPrediction(event.target.value)}>
+            <option value="">{t('Select an outcome')}</option>
+            <option value="safe">{t('One effect after recovery')}</option>
+            <option value="loss">{t('The effect is lost')}</option>
+            <option value="duplicate">{t('The effect is applied twice')}</option>
+          </select></label>
+        </> : <p>{incident ? incident.fixed : ru ? 'Ожидается одна запись после любого сбоя. Причина проверяется только при сдаче.' : 'Expect one effect after either failure. Only submission checks the diagnosis.'}</p>}
+        {!current.state.submitted && <Button className="flow-test" variant={preview?.every(x => x === 'safe') ? 'outline' : 'default'}
+          disabled={disabled || !complete || (training && (!prediction || !online))}
+          onClick={() => training ? experiment(failure, prediction) : setTested(key)}>
+          <Play size={16} />{ru ? 'Проверить решение' : 'Test solution'}
+        </Button>}
+        {!complete && <p>{ru ? 'Выберите маршрут каждого сигнала.' : 'Choose a route for each signal.'}</p>}
+      </section>}
+      {!training && !current.state.submitted && <section aria-live="polite">
+        <OutcomeRow count={!!incident} title={ru ? 'Сбой до записи' : 'Stop before write'} result={preview?.[0]} />
+        <OutcomeRow count={!!incident} title={ru ? 'Сбой после записи' : 'Stop after write'} result={preview?.[1]} />
+      </section>}
+      {training && !review && <section aria-live="polite">
+        <h3>{ru ? 'Проверено сбоев' : 'Failure windows tested'} · {Number(!!(mask & 1)) + Number(!!(mask & 2))}/2</h3>
+        {trace && <ol className="scenario-trace">{trace.map((event, index) => <li key={index}>{t(traceText[event] ?? event)}</li>)}</ol>}
+        {!dirty && current.state.feedback?.startsWith('prediction_') && <p>{t(current.state.feedback === 'prediction_matched' ? 'The prediction matches the experiment.' : 'The experiment differs from the prediction. Compare the event trace.')}</p>}
+      </section>}
+      <section className="flow-submit">
+        {!current.state.submitted && (training
+          ? mask !== 3 && <p>{mask === 0 ? (ru ? 'Проверьте оба момента сбоя.' : 'Test both failure windows.') : mask === 1 ? (ru ? 'Остался сбой после записи.' : 'Test a stop after the write.') : (ru ? 'Остался сбой до записи.' : 'Test a stop before the write.')}</p>
+          : current.options.length > 0 && !answer.choice && <p>{ru ? 'Для сдачи выберите причину сбоя.' : 'Choose a cause before submitting.'}</p>)}
+        {action}
+      </section>
+    </Card>
   </div>
 }

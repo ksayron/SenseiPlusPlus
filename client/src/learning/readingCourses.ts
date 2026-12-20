@@ -1,6 +1,6 @@
 import type { Topic } from './contracts'
 import { uniqueMaterialCards } from './materialGroups'
-import { materialHierarchy } from './materialHierarchy'
+import { topicHierarchy } from './materialHierarchy'
 import type { ReadingCard } from './materials'
 
 export type Chapter = { topic: Topic; lessons: ReadingCard[] }
@@ -9,7 +9,7 @@ export type Course = { topic: Topic; chapters: Chapter[]; read: number; total: n
 // Follow PartOf only. A version can be indexed by several concepts; the first
 // matching chapter in curriculum order owns the dot, not every search result.
 export function readingCourses(topics: Topic[], materials: ReadingCard[], locale: string): Course[] {
-  const tree = materialHierarchy(topics, materials)
+  const tree = topicHierarchy(topics)
   const index = new Map<string, ReadingCard[]>()
   const indexVersion = (id: string, material: ReadingCard) => {
     if (!index.has(id)) index.set(id, [])

@@ -78,7 +78,7 @@ export function usePracticeCommands(initial: ScenarioRun, onAdvance: () => void)
   }
   // A transport failure does not tell us whether the server already committed the command.
   // Its receipt covers BOTH the original If-Match version and the complete operation body.
-  async function send(op: PendingCommand) {
+  async function send(op: PendingCommand): Promise<void> {
     if (!currentOwner()) return
     pending.current = op
     persist()
@@ -89,6 +89,8 @@ export function usePracticeCommands(initial: ScenarioRun, onAdvance: () => void)
     pending.current = undefined
     accept(next, op.action === 'next')
     if (op.action === 'next') onAdvance()
+    if (op.action === 'submit' && next.current.kind === 'lab' && next.current.state.submitted && !next.completed)
+      await command('next')
   }
   const command = (action: string, extra: Record<string, unknown> = {}) => send({
     action, version: snapshot.current.version,

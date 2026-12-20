@@ -18,7 +18,10 @@ it('pins authored questions to exact published versions, never by topic, name or
   for (const set of lessonSets) {
     expect(set.count).toBe(set.questions.length)
     expect(set.revision).toBeGreaterThan(0)
-    expect(set.questions.length).toBeGreaterThan(1)
+    expect(set.questions.length).toBe(5)
+    for (const lang of ['en', 'ru'] as const) {
+      expect(new Set(set.questions.map(q => q.prompt[lang].trim())).size).toBe(5)
+    }
     const sourceTopics = new Set<string>()
     for (const source of set.sources) {
       const pack = packs.find(p => p.key === source.key)!
@@ -35,6 +38,8 @@ it('pins authored questions to exact published versions, never by topic, name or
     }
     expect(sourceTopics.size).toBe(1)
   }
+  expect(ids).toEqual(new Set(packs.map(versionId)))
+  expect(lessonSets.length).toBe(new Set(packs.map(pack => pack.conceptKey)).size)
   expect(exercisesFor('unrelated')).toBeUndefined()
 })
 

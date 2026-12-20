@@ -1,3 +1,6 @@
+import ledger from './chapterPractice.json'
+import { usePracticeIndex } from './usePracticeIndex'
+import { scenarioHref } from './practiceBridge'
 import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { ArrowLeft, ArrowRight, Trophy, BookOpen, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -52,7 +55,7 @@ function Cover({ course, detail = false }: { course: Course; detail?: boolean })
 
 export function CourseList({ courses }: { courses: Course[] }) {
   return <ul className="course-list" aria-label={t('Courses')}>{courses.map(course =>
-    <li key={course.topic.concept.id}><Cover course={course} /></li>)}</ul>
+    <li key={course.topic.concept.id}><Cover course={course} /><ContinueReading course={course}/></li>)}</ul>
 }
 
 export function CoursePage() {
@@ -65,7 +68,7 @@ export function CoursePage() {
     {error ? <p role="alert">{t('Could not load materials.')} <Button variant="outline" onClick={reload}>{t('Try again')}</Button></p>
       : !data ? <LoadingState layout="detail" label={t('Loading materials…')} />
       : !course ? <p role="status">{t('This material section is unavailable.')} <Link to="/learn/materials">{t('Material library')}</Link></p>
-      : <><Cover course={course} detail /><Roadmap key={subject} course={course} /></>}
+      : <><Cover course={course} detail /><ContinueReading course={course}/><Roadmap key={subject} course={course} /></>}
   </section>
 }
 
@@ -100,12 +103,39 @@ function Lesson({ material, subject, chapter, index, last }: {
   </li>
 }
 
+export function lastReading(course: Course) {
+  return course.chapters.flatMap(chapter=>chapter.lessons.map(material=>({material, chapter:chapter.topic.concept.key})))
+    .filter(({material:m})=>!m.reading.isRead && (m.reading.lastOpenedAt || m.reading.blockIndex))
+    .sort((a,b)=>(b.material.reading.lastOpenedAt ?? '').localeCompare(a.material.reading.lastOpenedAt ?? ''))[0]
+}
+
+function ContinueReading({course}:{course:Course}) {
+  const item = lastReading(course)
+  const ru = useLocale()==='ru'
+  if (!item) return null
+  return <Link className="course-resume" to={readingUrl(item.material,new URLSearchParams({course:course.topic.concept.key,chapter:item.chapter}))}>
+    <BookOpen size={16}/><span>{ru?'Продолжить чтение':'Continue reading'} · {item.material.title}</span><ArrowRight size={16}/>
+  </Link>
+}
+
 function Roadmap({ course }: { course: Course }) {
   const locale = useLocale()
   const [query] = useSearchParams()
   const pending = useContext(PendingLessonAward)
-  const target = query.get('lesson')
-  const chapter = query.get('chapter')
+  const index = usePracticeIndex()
+  const resume = lastReading(course)
+  const [list,setList] = useState(false)
+  const subject = course.topic.concept.key
+  function practice(chapter:string) {
+    if (!index.enabled) return null
+    const concept = ledger.find(row=>row.courseKey===subject && row.chapterKey===chapter)?.practiceConcept
+    const tasks = index.cards.filter(c=>c.chapterKey===chapter && c.courseKey===subject)
+    const exercises = tasks.length ? tasks : concept ? index.forConcept(concept) : []
+    return exercises.map(task=><Link className="chapter-task" key={task.key}
+      title={task.title} to={scenarioHref(task,courseUrl(subject,chapter))}>{t('Practice')} · {task.title}</Link>)
+  }
+  const target = query.get('lesson') ?? (!query.has('chapter') ? resume?.material.id : null)
+  const chapter = query.get('chapter') ?? resume?.chapter ?? null
   const { chapters } = course
   const viewport = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
@@ -180,7 +210,19 @@ function Roadmap({ course }: { course: Course }) {
     next.scrollIntoView({ block: 'nearest', inline: 'center' })
   }
   return <section className="course-map" aria-label={t('Reading progress')}>
-    <header className="course-controls">
+    <div className="course-view">
+      <Button variant="outline" size="sm" aria-pressed={list} onClick={()=>setList(!list)}>
+        {list ? (locale==='ru'?'Карта глав':'Chapter map') : (locale==='ru'?'Список глав':'Chapter list')}
+      </Button>
+    </div>
+    {list && <ol className="chapter-list">{groups.map(group=><li key={group.topic.concept.key}>
+      <strong>{conceptName(group.topic.concept)}</strong>
+      {practice(group.topic.concept.key)}
+      {group.lessons.map(m=><Link key={m.id} to={readingUrl(m,new URLSearchParams({course:subject,chapter:group.topic.concept.key}))}>
+        {m.title}{m.reading.isRead && <span> · {t('Marked as read')}</span>}
+      </Link>)}
+    </li>)}</ol>}
+    <header className="course-controls" hidden={list}>
       <Select items={items} value={items[active]?.value ?? items[0].value} onValueChange={key => { if (key) jump(key) }}>
         <SelectTrigger aria-label={t('Jump to chapter')}><SelectValue /></SelectTrigger>
         <SelectContent align="start">{items.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
@@ -190,14 +232,14 @@ function Roadmap({ course }: { course: Course }) {
         <Button variant="outline" size="icon" aria-label={t('Next lessons')} onClick={() => page(1)} disabled={edges.end}><ChevronRight /></Button>
       </div>
     </header>
-    <div className="course-viewport" ref={viewport} onKeyDown={navigate}>
+    <div className="course-viewport" hidden={list} ref={viewport} onKeyDown={navigate}>
       {groups.map(({ topic, lessons, start }, i) => <section key={topic.concept.id} className="course-chapter" data-chapter={topic.concept.key} style={{ width: 'calc(' + lessons.length + ' * var(--lesson-size))' }}>
-        <h3><span>{t('Chapter {number}', { number: i + 1 })}</span>{conceptName(topic.concept)}</h3>
+        <h3><span>{t('Chapter {number}', { number: i + 1 })}</span>{conceptName(topic.concept)}{practice(topic.concept.key)}</h3>
         <ol>{lessons.map((lesson, j) => <Lesson key={lesson.id} material={lesson} subject={course.topic.concept.key}
           chapter={topic.concept.key} index={start + j} last={start + j === course.total - 1} />)}</ol>
       </section>)}
     </div>
-    <footer className="course-legend">
+    <footer className="course-legend" hidden={list}>
       <span><i />{t('Not opened')}</span>
       <span><i data-state="started" />{t('Reading started')}</span>
       <span><i data-state="read" />{t('Marked as read')}</span>

@@ -1,0 +1,6 @@
+.retry-policy{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;grid-column:1/-1;min-width:0}
+.retry-policy>div{border:1px solid var(--border);border-radius:12px;padding:16px;min-width:0}
+.retry-policy label{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:12px 0}
+.retry-policy select{color:inherit;background:var(--background);border:1px solid var(--border);border-radius:6px;padding:8px;max-width:100%}
+.retry-policy p,.retry-trace code{color:var(--muted-foreground);font-size:13px;overflow-wrap:anywhere;display:block}
+.retry-trace{border-top:1px solid var(--border);padding:7px 0;font-size:13px}

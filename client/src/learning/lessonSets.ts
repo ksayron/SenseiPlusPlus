@@ -1,4 +1,4 @@
-import { bindings, type LessonBinding } from './lessonIndex'
+import { additionalBindings, bindings, type LessonBinding } from './lessonIndex'
 // Match exact published localization revisions, never a shared topic, title, or translated sibling.
 // The catalogue test verifies each GUID against LearningPackDefinition.VersionId("lesson").
 export type Language = 'en' | 'ru'
@@ -29,6 +29,20 @@ export const lessonSets: LessonSet[] = [
         options: [text('dotnet new console', 'dotnet new console'), text('dotnet build', 'dotnet build'), text('dotnet run', 'dotnet run')],
         correct: 2,
         why: text('new creates a project. build compiles it without starting it. run starts the app.', 'new создаёт проект, build собирает без запуска, а run запускает приложение.'),
+      },
+      {
+        prompt: text("What selects the target framework?", "Где задают целевую платформу?"),
+        options: [text("The project file", "В файле проекта"), text("The greeting string", "В строке приветствия"), text("The console window", "В окне консоли")],
+        correct: 0,
+        block: 1,
+        why: text("The project file defines the target framework and dependencies.", "Файл проекта задаёт целевую платформу и зависимости."),
+      },
+      {
+        prompt: text("Which part inserts the name in the greeting?", "Что в примере подставляет имя в приветствие?"),
+        options: [text("Hello", "Hello"), text("{name}", "{name}"), text("WriteLine", "WriteLine")],
+        correct: 1,
+        block: 3,
+        why: text("In an interpolated string, braces enclose the expression to evaluate.", "В интерполированной строке в фигурных скобках указывают выражение."),
       },
     ],
   },
@@ -107,6 +121,18 @@ export const lessonSets: LessonSet[] = [
         correct: 1,
         why: text('Keeping development values outside the project helps avoid commits. It does not encrypt them.', 'Хранение вне проекта снижает риск случайного коммита, но не шифрует значения.'),
       },
+      {
+        prompt: text("Which command stores a new development secret?", "Какая команда сохраняет новый секрет для разработки?"),
+        options: [text("dotnet user-secrets list", "dotnet user-secrets list"), text("dotnet user-secrets set", "dotnet user-secrets set"), text("dotnet user-secrets remove", "dotnet user-secrets remove")],
+        correct: 1,
+        why: text("set takes the key and its value.", "После set указывают ключ и значение."),
+      },
+      {
+        prompt: text("Does moving a password to an environment variable encrypt it?", "Шифруется ли пароль при записи в переменную окружения?"),
+        options: [text("Yes, on every restart", "Да, при каждом перезапуске"), text("Yes, when read by the app", "Да, при чтении приложением"), text("No, it may remain plain text", "Нет, он может остаться открытым текстом")],
+        correct: 2,
+        why: text("Keeping secrets out of source control is not the same as encrypting them.", "Пароль не попадает в исходный код, но это не означает, что он зашифрован."),
+      },
     ],
   },
   {
@@ -128,6 +154,18 @@ export const lessonSets: LessonSet[] = [
         prompt: text('Channel 3 delivered a message with delivery tag 7. Which channel must acknowledge it? Enter the channel number.', 'Канал 3 доставил сообщение с меткой 7. По какому каналу нужно отправить подтверждение? Введите номер канала.'),
         answer: '3',
         why: text('A delivery tag is scoped to its channel. The tag is 7, but the channel is 3.', 'Метка доставки действует в пределах одного канала. Метка равна 7, а номер канала — 3.'),
+      },
+      {
+        prompt: text("Which method positively acknowledges a delivery?", "Как подтвердить успешную обработку сообщения?"),
+        options: [text("basic.nack", "basic.nack"), text("basic.reject", "basic.reject"), text("basic.ack", "basic.ack")],
+        correct: 2,
+        why: text("The consumer uses basic.ack to signal successful processing.", "Потребитель сообщает об успехе с помощью basic.ack."),
+      },
+      {
+        prompt: text("Reject a message and put it back in the queue. Which flag do you use?", "Какой флаг при отказе возвращает сообщение в очередь?"),
+        options: [text("requeue=true", "requeue=true"), text("requeue=false", "requeue=false"), text("multiple=true", "multiple=true")],
+        correct: 0,
+        why: text("requeue controls whether the broker queues the rejected delivery again.", "Флаг requeue управляет повторной постановкой отклонённого сообщения в очередь."),
       },
     ],
   },
@@ -151,6 +189,18 @@ export const lessonSets: LessonSet[] = [
         correct: 0,
         why: text('A timeout does not prove failure. Recognizing the same operation prevents a duplicate side effect.', 'Тайм-аут не доказывает сбой. Распознавание той же операции предотвращает повторное создание заказа.'),
       },
+      {
+        prompt: text("Which failure is most likely to clear on its own?", "Какая ошибка скорее всего исчезнет сама?"),
+        options: [text("A brief network outage", "Краткий обрыв связи"), text("An invalid password", "Неверный пароль"), text("A malformed address", "Некорректный адрес")],
+        correct: 0,
+        why: text("Retries help with transient faults, not invalid input.", "Повтор помогает при временном сбое, но не исправляет входные данные."),
+      },
+      {
+        prompt: text("Repeated calls have reached the retry limit. What now?", "Лимит повторов исчерпан. Что дальше?"),
+        options: [text("Reset the count and continue", "Обнулить счётчик и продолжить"), text("Return the failure to the caller", "Сообщить об ошибке вызывающему коду"), text("Treat the request as successful", "Считать запрос успешным")],
+        correct: 1,
+        why: text("A bounded policy stops trying when the budget is exhausted.", "Ограничение числа попыток не даёт повторять запрос бесконечно."),
+      },
     ],
   },
   {
@@ -173,9 +223,45 @@ export const lessonSets: LessonSet[] = [
         correct: 1,
         why: text('A typed client encapsulates the API operations and receives its configured HttpClient through DI.', 'Типизированный клиент объединяет операции API и получает настроенный HttpClient через DI.'),
       },
+      {
+        prompt: text("Which call registers the HTTP client factory?", "Какой вызов регистрирует фабрику HTTP-клиентов?"),
+        options: [text("CreateClient", "CreateClient"), text("AddHttpClient", "AddHttpClient"), text("GetAsync", "GetAsync")],
+        correct: 1,
+        why: text("AddHttpClient registers the factory in the services collection.", "AddHttpClient добавляет фабрику в коллекцию служб."),
+      },
+      {
+        prompt: text("What might pooled handlers share between clients?", "Что может стать общим для клиентов из-за повторного использования обработчиков?"),
+        options: [text("Client names", "Имена клиентов"), text("Request URLs", "URL запросов"), text("CookieContainer", "CookieContainer")],
+        correct: 2,
+        why: text("The handler owns its cookie container. Reusing it can share cookies unintentionally.", "Контейнер cookie принадлежит обработчику, поэтому при его повторном использовании возможен нежелательный обмен cookie."),
+      },
     ],
   },
 ]
+
+// Each pair is English then Russian: prompt, answer, two distractors, feedback.
+type Item = [string, string, string, string, string, string, string, string, string, string, number?]
+const chapters = import.meta.glob<Record<string, Item[]>>('./lessons/*.json', { eager: true, import: 'default' })
+for (const chapter of Object.values(chapters)) {
+  for (const [concept, items] of Object.entries(chapter)) {
+    const binding = additionalBindings[concept]
+    if (!binding) throw new Error('Unpinned lesson: ' + concept)
+    // Stable across renders and language changes, without always giving the first option away.
+    const seed = binding.sources[0].id.replaceAll('-', '')
+    const positions = [0, 1, 2, 0, 1].map(n => (n + parseInt(seed[0], 16)) % 3)
+    for (let i = positions.length - 1; i > 0; i--) {
+      const j = parseInt(seed.slice(i * 2, i * 2 + 2), 16) % (i + 1)
+      ;[positions[i], positions[j]] = [positions[j], positions[i]]
+    }
+    const questions = items.map(([en, ru, a, b, c, d, e, f, why, reason, block], index) => {
+      const correct = positions[index]
+      const options = [text(c, d), text(e, f)]
+      options.splice(correct, 0, text(a, b))
+      return { prompt: text(en, ru), options, correct, why: text(why, reason), block }
+    })
+    lessonSets.push({ ...binding, questions })
+  }
+}
 
 const byVersion = new Map(lessonSets.flatMap(set => set.sources.map(item => [item.id, set] as const)))
 export const exercisesFor = (materialVersionId: string) => byVersion.get(materialVersionId.toLowerCase())

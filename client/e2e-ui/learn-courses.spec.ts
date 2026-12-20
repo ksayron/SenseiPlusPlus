@@ -1,7 +1,7 @@
 import { toggleNightAppearance } from './helpers/account-menu'
 import { expect, test, type Page } from '@playwright/test'
 
-async function fixtures(page: Page, locale: string) {
+async function fixtures(page: Page, locale: string, accountType='Personal') {
   const ru = locale === 'ru'
   const topics: unknown[] = []
   function topic(id: string, name: string, parent?: string) {
@@ -38,7 +38,7 @@ async function fixtures(page: Page, locale: string) {
     materials.push(article(key + '-lesson', name + ' intro', topic(key + '-leaf', name, key + '-sub')))
   }
   let details = 0
-  const account = { id: 'reader', displayName: 'Reader', accountType: 'Personal', uiLocale: locale, email: 'reader@example.test' }
+  const account = { id: 'reader', displayName: 'Reader', accountType, uiLocale: locale, email: 'reader@example.test' }
   await page.addInitScript(value => localStorage.setItem('sensei:locale:v1', value), locale)
   await page.route('**/health', route => route.fulfill({ json: { status: 'Healthy' } }))
   await page.route('**/api/v1/**', async route => {
@@ -108,4 +108,24 @@ for (const locale of ['en', 'ru']) test('learn courses, chapter jumps, saved per
   await expect(page).toHaveURL(/reading-block-5$/)
   await expect(page.locator('.material-practice-link a')).toHaveAttribute('href', /message-ack/)
   await check()
+})
+
+for (const locale of ['en','ru']) test('Course practice uses published exercises and respects the workspace '+locale,async({page},info)=>{
+  await fixtures(page,locale)
+  const chapter={courseKey:'messaging',chapterKey:'messaging-mechanisms',conceptKey:'messaging-mechanisms-acknowledgements'}
+  await page.route('**/practice/scenarios?*',route=>route.fulfill({json:[
+    {...chapter,key:'message-ack',title:'RabbitMQ'},
+    {...chapter,key:'procedure-abc',title:'Delivery v1'}
+  ]}))
+  await page.goto('/learn/courses/messaging')
+  const link=page.locator('.chapter-task[href*="procedure-abc"]')
+  await expect(link).toContainText('Delivery v1')
+  await expect(link).toHaveAttribute('href',/returnTo=/)
+  await link.scrollIntoViewIfNeeded()
+  await page.screenshot({path:info.outputPath('chapter.png')})
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await fixtures(page,locale,'Work')
+  await page.reload()
+  await expect(page.locator('.course-chapter')).toHaveCount(3)
+  await expect(page.locator('.chapter-task')).toHaveCount(0)
 })
