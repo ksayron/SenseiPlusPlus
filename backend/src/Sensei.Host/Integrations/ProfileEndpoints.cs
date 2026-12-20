@@ -1,10 +1,8 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Sensei.BuildingBlocks.Api;
 using Sensei.BuildingBlocks.Application;
 using Sensei.BuildingBlocks.Persistence;
-using Sensei.Client.Contracts;
-using Sensei.Modules.Evidence.Application;
+using Sensei.Host.AccountLinks;
 using Sensei.Modules.Evidence.Domain;
 using Sensei.Modules.Identity.Domain;
 using Sensei.Modules.Learning.Domain;
@@ -16,41 +14,70 @@ public static class ProfileEndpoints
     public sealed record UpdateProfile(string DisplayName, string Avatar, string Specialization, int Version);
     public static void MapDeveloperProfile(this WebApplication app)
     {
-        app.MapGet("/api/v1/profile", async (HttpContext c, SenseiDbContext db, KnowledgeService knowledge, TransactionRunner tx, TimeProvider clock) =>
+        app.MapGet("/api/v1/profile", async (HttpContext c, SenseiDbContext db, string? view, TransactionRunner tx, TimeProvider clock) =>
             await tx.RunConsistentAsync(async () =>
             {
                 c.Response.Headers.CacheControl = "no-store";
                 var owner = c.OwnerId(); var ct = c.RequestAborted;
-                var account = await db.Set<UserAccount>().AsNoTracking().SingleAsync(x => x.Id == owner, ct);
-                var focus = await db.Set<DeveloperFocus>().AsNoTracking().SingleOrDefaultAsync(x => x.OwnerId == owner, ct);
-                var summaries = (await knowledge.Summaries(owner, null, ct)).ToDictionary(x => x.ConceptId);
-                var concepts = await db.Set<Concept>().AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Key).ToArrayAsync(ct);
-                var checkPayloads = await db.Set<CodeQuizAssessment>().AsNoTracking().Where(x=>x.OwnerId==owner).Select(x=>x.PayloadJson).ToArrayAsync(ct);
-                var checkConcepts = checkPayloads.Select(json=>JsonSerializer.Deserialize<CodeQuizImport>(json,CodeQuizContract.Json)!).SelectMany(p=>p.Questions.SelectMany(CodeQuizContract.Concepts).Distinct()).ToArray();
-                var changes = await KnowledgeHistory.Read(db, owner, null, ct);
-                var technologies = await WorkStack.Read(db, owner, ct);
-                var retainedWork = await Sensei.Host.AccountLinks.WorkKnowledgeProjection.Concepts(db, owner, ct);
-                var retainedTechnologies = Sensei.Host.AccountLinks.WorkKnowledgeProjection.Technologies(retainedWork);
-                var children = await db.Set<ConceptRelation>().AsNoTracking().Where(x => x.Kind == RelationKind.PartOf).Select(x => x.TargetId).ToArrayAsync(ct);
-                var published = await db.Set<LearningPackVersion>().Where(x => x.State == PublicationState.Published && x.WithdrawnAt == null).Select(x => x.Id).ToArrayAsync(ct);
-                var materialIds = await db.Set<MaterialLocalization>().Where(x => x.Available && (x.PackVersionId == null || published.Contains(x.PackVersionId.Value))).Select(x => new { x.Id, x.ConceptId, x.MaterialId }).ToArrayAsync(ct);
-                var materialLinks = await db.Set<MaterialConcept>().AsNoTracking().ToArrayAsync(ct);
-                var exerciseConcepts = await db.Set<ExerciseVersion>().Where(x => x.Available && (x.PackVersionId == null || published.Contains(x.PackVersionId.Value))).Select(x => x.PrimaryConceptId).Distinct().ToArrayAsync(ct);
-                var practice = await db.Set<PracticeEvidence>().AsNoTracking().Where(x => x.OwnerId == owner).ToArrayAsync(ct);
-                var topics = concepts.Select(x => new
+                var account = await db.Set<UserAccount>().Where(x => x.Id == owner)
+                    .Select(x => new { x.DisplayName, x.Email, x.CreatedAt, x.Version }).SingleAsync(ct);
+                var focus = await db.Set<DeveloperFocus>().Where(x => x.OwnerId == owner)
+                    .Select(x => new { x.Avatar, x.Specialization }).SingleOrDefaultAsync(ct);
+                var identity = new { account.DisplayName, account.Email, account.CreatedAt, account.Version, avatar = focus?.Avatar ?? "robot" };
+                if (view == "header") return Results.Ok(new { account = identity });
+
+                var (changes, practice) = await KnowledgeHistory.Read(db, owner, null, ct, includeAllConcepts: view != "dashboard");
+                var active = db.Set<Concept>().Where(x => x.IsActive);
+                if (view == "dashboard")
                 {
-                    x.Id, x.Name, x.Key, x.Description,
-                    isFolder = children.Contains(x.Id) && !materialIds.Any(m => m.ConceptId == x.Id || materialLinks.Any(l => l.MaterialId == m.MaterialId && l.ConceptId == x.Id)) && !exerciseConcepts.Contains(x.Id) && !summaries.ContainsKey(x.Id),
-                    estimate = PracticeEstimatePolicy.Estimate(practice.Where(p => p.ConceptId == x.Id)),
-                    practiceEstimate = PracticeEstimatePolicy.Estimate(practice.Where(p => p.ConceptId == x.Id)),
-                    experienceEstimate = retainedWork.SingleOrDefault(w => w.ConceptId == x.Id)?.Value,
-                    practiceHelpCount = practice.Count(p => p.ConceptId == x.Id && p.Weight < 1),
-                    learningFamilies = practice.Where(p => p.ConceptId == x.Id).Select(p=>p.Family).Distinct().Count(),
-                    codeChecks = checkConcepts.Count(id => id == x.Id)
+                    var assessed = db.Set<PracticeEvidence>().Where(x => x.OwnerId == owner).Select(x => x.ConceptId)
+                        .Union(db.Set<RetainedWorkKnowledge>().Where(x => x.PersonalId == owner && x.Value != null).Select(x => x.ConceptId));
+                    return Results.Ok(new
+                    {
+                        account = identity,
+                        statistics = new
+                        {
+                            assessedTopics = await active.CountAsync(x => assessed.Contains(x.Id), ct),
+                            codeChecks = await db.Set<CodeQuizAssessment>().CountAsync(x => x.OwnerId == owner, ct)
+                        },
+                        recentChanges = changes
+                    });
+                }
+
+                var concepts = await active.OrderBy(x => x.Key).Select(x => new { x.Id, x.Name, x.Key, x.Description }).ToArrayAsync(ct);
+                var checks = await WorkStack.Profile(db, owner, ct);
+                var technologies = checks.Technologies;
+                var retainedWork = await WorkKnowledgeProjection.Concepts(db, owner, ct);
+                var experience = retainedWork.ToDictionary(x => x.ConceptId, x => x.Value);
+                var retainedTechnologies = WorkKnowledgeProjection.Technologies(retainedWork);
+
+                var published = db.Set<LearningPackVersion>().Where(x => x.State == PublicationState.Published && x.WithdrawnAt == null).Select(x => x.Id);
+                var materials = db.Set<MaterialLocalization>().Where(x => x.Available && (x.PackVersionId == null || published.Contains(x.PackVersionId.Value)));
+                var withContent = materials.Select(x => x.ConceptId)
+                    .Concat(db.Set<MaterialConcept>().Where(x => materials.Any(m => m.MaterialId == x.MaterialId)).Select(x => x.ConceptId))
+                    .Concat(db.Set<ExerciseVersion>().Where(x => x.Available && (x.PackVersionId == null || published.Contains(x.PackVersionId.Value))).Select(x => x.PrimaryConceptId));
+                var folders = await db.Set<ConceptRelation>().Where(x => x.Kind == RelationKind.PartOf)
+                    .Select(x => x.TargetId).Except(withContent).ToHashSetAsync(ct);
+                var topics = concepts.Select(x =>
+                {
+                    var counted = PracticeEstimatePolicy.Counted(practice[x.Id]);
+                    var estimate = PracticeEstimatePolicy.EstimateCounted(counted);
+                    return new
+                    {
+                        x.Id, x.Name, x.Key, x.Description,
+                        isFolder = folders.Contains(x.Id) && counted.Length == 0,
+                        estimate, practiceEstimate = estimate,
+                        experienceEstimate = experience.GetValueOrDefault(x.Id),
+                        practiceHelpCount = counted.Count(p => p.Weight < 1),
+                        independentCount = counted.Count(p => p.Weight == 1),
+                        hasFailedPractice = counted.Any(p => p.Score == 0),
+                        learningFamilies = counted.Length,
+                        codeChecks = checks.ByConcept.GetValueOrDefault(x.Id)
+                    };
                 }).ToArray();
                 return Results.Ok(new
                 {
-                    account = new { account.DisplayName, account.Email, account.CreatedAt, account.Version, avatar = focus?.Avatar ?? "robot" },
+                    account = identity,
                     focus = new { specialization = focus?.Specialization ?? "", stack = string.Join(", ", technologies.Select(x => x.Name).Concat(retainedTechnologies.Select(x => x.Name)).Distinct().Order()) },
                     technologies,
                     retainedTechnologies,
@@ -58,7 +85,7 @@ public static class ProfileEndpoints
                     statistics = new
                     {
                         assessedTopics = topics.Count(x => x.practiceEstimate is not null || x.experienceEstimate is not null), totalTopics = topics.Count(x => !x.isFolder),
-                        codeChecks = await db.Set<CodeQuizAssessment>().CountAsync(x => x.OwnerId == owner, ct)
+                        codeChecks = checks.Count
                     },
                     topics,
                     recentChanges = changes,

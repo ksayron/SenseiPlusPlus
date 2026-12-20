@@ -7,6 +7,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Sensei.BuildingBlocks.Persistence;
+using Sensei.Modules.Evidence.Domain;
+using Sensei.Modules.Identity.Domain;
+using Sensei.Modules.Learning.Domain;
 using Xunit.Abstractions;
 
 namespace Sensei.Api.IntegrationTests;
@@ -14,6 +17,47 @@ namespace Sensei.Api.IntegrationTests;
 [Collection(PostgreSqlCollection.Name)]
 public sealed class LibraryPerformanceTests(PostgreSqlFixture fixture, ITestOutputHelper output)
 {
+    [Fact]
+    public async Task Measure_profile_reads()
+    {
+        if (Environment.GetEnvironmentVariable("SENSEI_MEASURE_PROFILE") != "1") return;
+        using var factory = fixture.CreateFactory();
+        var probe = new ReadProbe();
+        using var measured = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddDbContext<SenseiDbContext>(options => options.AddInterceptors(probe))));
+        using var client = measured.CreateClient();
+        await using var scope = measured.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SenseiDbContext>();
+        var now = DateTimeOffset.UtcNow;
+        var user = UserAccount.Create($"measure-{Guid.NewGuid():N}@test.local", "Reader", "en", "en", "UTC", now);
+        db.Add(user);
+        var concepts = Enumerable.Range(0, 500).Select(i => Concept.Create($"measure-{Guid.NewGuid():N}",
+            $"Topic {i}", "Profile measurement", "en", ConceptDifficulty.Beginner, now)).ToArray();
+        db.AddRange(concepts);
+        for (var i = 0; i < 2000; i++)
+        {
+            var run = new PracticeRun { OwnerId = user.Id, CreatedAt = now.AddSeconds(-i), DefinitionJson = """{"title":"Example"}""" };
+            db.Add(run);
+            db.Add(new PracticeEvidence { OwnerId = user.Id, ConceptId = concepts[i % 100].Id, RunId = run.Id,
+                Family = $"family-{i / 100 % 10}", Score = i % 2, Weight = 1, ReceivedAt = run.CreatedAt });
+        }
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        client.DefaultRequestHeaders.Add("X-Owner-Id", user.Id.ToString());
+        foreach (var suffix in new[] { "", "?view=dashboard", "?view=header" })
+        {
+            for (var i = 0; i < 6; i++)
+            {
+                probe.Reset();
+                var start = GC.GetTotalAllocatedBytes();
+                var watch = Stopwatch.StartNew();
+                var bytes = await client.GetByteArrayAsync("/api/v1/profile" + suffix);
+                watch.Stop();
+                output.WriteLine($"PROFILE {suffix} run={i} ms={watch.Elapsed.TotalMilliseconds:F1} bytes={bytes.Length} allocated={GC.GetTotalAllocatedBytes() - start} queries={probe.Queries} json={probe.LargeJsonColumns}");
+            }
+        }
+    }
+
     [Fact]
     public async Task Measure_published_catalogue_reads()
     {

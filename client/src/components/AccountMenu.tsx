@@ -1,7 +1,6 @@
-import { useAccount } from '../auth/AccountContext'
 import { useState } from 'react'
 import { Popover } from '@base-ui/react/popover'
-import { Languages, LogOut, Mail, Menu, Moon, Settings, UserRound } from 'lucide-react'
+import { Languages, LogOut, Menu, Moon, Settings, UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { setLocale, t, useLocale } from '../i18n'
 import { ProfileAvatar } from '../profile/ProfileAvatar'
@@ -17,7 +16,6 @@ export function AccountMenu({ displayName, email, avatar, appearance, onToggleAp
   onToggleAppearance: () => void
 }) {
   const locale = useLocale()
-  const isWork = useAccount().accountType === 'Work'
   const [open, setOpen] = useState(false)
   return <Popover.Root open={open} onOpenChange={setOpen}>
     <Popover.Trigger className="account-menu-trigger" title={email} aria-label={t('Account menu for {name}', { name: displayName })}>
@@ -46,9 +44,6 @@ export function AccountMenu({ displayName, email, avatar, appearance, onToggleAp
             <Settings size={19} aria-hidden="true" />{t('Settings')}
           </Link>
           <div className="account-menu-divider" />
-          {!isWork && <Link className="account-menu-item" to="/company/invitations" onClick={() => setOpen(false)}>
-            <Mail size={19} aria-hidden="true" />{t('Company invitations')}
-          </Link>}
           <Link className="account-menu-item account-menu-signout" to="/sign-out" onClick={() => setOpen(false)}>
             <LogOut size={19} aria-hidden="true" />{t('Sign out')}
           </Link>

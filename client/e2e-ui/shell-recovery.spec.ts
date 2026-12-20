@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 async function personal(page: Page, locale = 'en') {
-  const state = { owner: 'alpha', profile: 0, topics: 0, failProfile: false, failTopics: false, malformed: false }
+  const state = { owner: 'alpha', profile: 0, topics: 0, topicPages: 0, profileView: null as string | null, failProfile: false, failTopics: false, malformed: false }
   await page.addInitScript(value => localStorage.setItem('sensei:locale:v1', value), locale)
   await page.route('**/health', route => route.fulfill({ json: { status: 'Healthy' } }))
   await page.route('**/api/v1/**', async route => {
@@ -10,14 +10,18 @@ async function personal(page: Page, locale = 'en') {
     if (path === '/api/v1/auth/me') return route.fulfill({ json: account })
     if (path === '/api/v1/profile') {
       state.profile++
+      state.profileView = new URL(route.request().url()).searchParams.get('view')
       if (state.failProfile) return route.fulfill({ status: 503, json: { detail: 'fixture diagnostics' } })
       return route.fulfill({ json: { account: { ...account, displayName: 'Developer ' + state.owner }, focus: { specialization: '', stack: '' },
         statistics: { assessedTopics: 7, totalTopics: 8, codeChecks: 2 }, topics: state.malformed ? [null] : [], recentChanges: [], updatedAt: '2026-12-11T20:00:00Z' } })
     }
-    if (path === '/api/v1/learning/topics') {
+    if (path === '/api/v1/learning/topics') state.topicPages++
+    if (path === '/api/v1/learning/reading-catalogue') {
       state.topics++
       if (state.failTopics) return route.fulfill({ status: 503, json: {} })
-      return route.fulfill({ json: { items: [{ concept: { name: 'ASP.NET', description: 'ASP.NET Core', isActive: true } }], nextCursor: null } })
+      const topic = { concept: { id: 'one', key: 'one', name: 'ASP.NET', description: 'ASP.NET Core', isActive: true }, relations: [], materialVersions: ['article'] }
+      const material = { id: 'article', locale, concepts: [topic.concept], reading: { isRead: false, blockIndex: 0 } }
+      return route.fulfill({ json: { topics: [topic], materials: [material] } })
     }
     return route.fulfill({ json: { items: [], nextCursor: null } })
   })
@@ -39,13 +43,15 @@ for (const locale of ['en', 'ru']) {
     const profileReads = state.profile
     state.failTopics = false
     await page.locator('.professional-focus [role="alert"] button').click()
-    await expect(metrics).toHaveText(['1', '—'])
+    await expect(metrics).toHaveText(['0 / 1', '1', '—'])
     await expect(page.locator('.professional-focus')).toContainText('ASP.NET')
     expect(state.profile).toBe(profileReads)
     const topicReads = state.topics
     state.failProfile = false
     await errors.getByRole('button').click()
-    await expect(metrics).toHaveText(['1', '7'])
+    await expect(metrics).toHaveText(['0 / 1', '2', '1', '7'])
+    expect(state.topicPages).toBe(0)
+    expect(state.profileView).toBe('dashboard')
     expect(state.topics).toBe(topicReads)
     await expect(errors).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

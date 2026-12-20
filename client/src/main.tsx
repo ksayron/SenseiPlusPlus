@@ -1,13 +1,11 @@
-import { StrictMode } from 'react'
+import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { RouteRecovery } from './SectionBoundary'
 import { FeedbackHost } from './work/ConsoleFeedbackV2'
 import { PersonalRoute } from './auth/PersonalRoute'
-import { AgentConsentPage, ConnectionsRedirect } from './agent/AgentPages'
 import { AuthGate, SignOutPage } from './auth/AuthGate'
 import { ExternalAuthenticationResult } from './auth/ExternalAuthentication'
-import { GuestInterviewPage } from './interviews/InterviewsPage'
 import '@fontsource/dm-mono/latin-400.css'
 import './theme/foundation.css'
 import './styles.css'
@@ -18,7 +16,15 @@ import { loadAppearance } from './theme/appearance'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { registerPwa } from './offline/pwa'
 import { startSync } from './offline/sync'
-import { CompanyRequestPage, CompanyActivationPage, CompanyTokenPage } from './work/CompanyOnboarding'
+
+import { Spinner } from './components/ui/loading'
+
+const GuestInterviewPage = lazy(() => import('./interviews/InterviewsPage').then(m => ({ default: m.GuestInterviewPage })))
+const AgentConsentPage = lazy(() => import('./agent/AgentPages').then(m => ({ default: m.AgentConsentPage })))
+const ConnectionsRedirect = lazy(() => import('./agent/AgentPages').then(m => ({ default: m.ConnectionsRedirect })))
+const CompanyRequestPage = lazy(() => import('./work/CompanyOnboarding').then(m => ({ default: m.CompanyRequestPage })))
+const CompanyActivationPage = lazy(() => import('./work/CompanyOnboarding').then(m => ({ default: m.CompanyActivationPage })))
+const CompanyTokenPage = lazy(() => import('./work/CompanyOnboarding').then(m => ({ default: m.CompanyTokenPage })))
 
 const router = createBrowserRouter([{ errorElement: <RouteRecovery />, children: [
   { path: '/company/request', element: <CompanyRequestPage /> },
@@ -29,6 +35,7 @@ const router = createBrowserRouter([{ errorElement: <RouteRecovery />, children:
   { path: '/interview-room/:id', element: <GuestInterviewPage /> },
   { path: '/candidate-interview-room/:id', element: <GuestInterviewPage candidate /> },
   { path: '/agent/authorize', element: <AuthGate><PersonalRoute><AgentConsentPage /></PersonalRoute></AuthGate> },
+  { path: '/agent/connect', element: <AuthGate><AgentConsentPage automatic /></AuthGate> },
   { path: '/agent/work/authorize', element: <AuthGate><AgentConsentPage work /></AuthGate> },
   { path: '/connections', element: <ConnectionsRedirect /> },
   { path: '/sign-out', element: <AuthGate><SignOutPage /></AuthGate> },
@@ -43,6 +50,7 @@ startSync()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <RouterProvider router={router} /><FeedbackHost/>
+    <Suspense fallback={<Spinner />}><RouterProvider router={router} /></Suspense>
+    <FeedbackHost/>
   </StrictMode>,
 )

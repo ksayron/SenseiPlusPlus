@@ -111,6 +111,34 @@ persistence provider.
 The planned learning expansion is documented in [the learning system contract](../docs/09-learning-system.md).
 Sessions, exercises and scored knowledge projections described there are not implemented by that documentation change.
 
+## Profile reads and measurements
+
+`GET /api/v1/profile` returns the full profile by default. The web client requests
+`?view=header` for the account alone and `?view=dashboard` for the account, assessed
+topic count, code check count and recent activity. All three reads use the same
+authenticated owner and return `Cache-Control: no-store`.
+
+`PracticeEvidenceTimeline` adds an index on `learning.practice_evidence (owner_id, received_at, id)`.
+Rolling it back removes only that index.
+
+Run the opt-in profile benchmark from the repository root against a fresh disposable
+PostgreSQL database. The fixture inserts one account, 500 concepts and 2,000 runs
+with evidence. Leave `SENSEI_TEST_POSTGRES` unset to use Testcontainers, or point it
+at an empty test database. Reusing the database changes the number of visible topics.
+
+```powershell
+$env:SENSEI_MEASURE_PROFILE = '1'
+try {
+    dotnet test backend/tests/Sensei.Api.IntegrationTests -c Release --filter 'FullyQualifiedName~Measure_profile_reads' --logger 'console;verbosity=detailed'
+} finally {
+    Remove-Item Env:SENSEI_MEASURE_PROFILE
+}
+```
+
+Compare the median of runs 1–5 for each view. Run 0 includes warm-up. The test
+uses an in-process HTTP client. Allocations cover the test process, including
+background activity, and response sizes are uncompressed bytes.
+
 ## Retired journals
 
 Apply `RetireWorkJournals` to remove the obsolete journal tables and records. This deletion cannot be rolled back; older migrations remain unchanged so existing installations can upgrade. Learning, code checks, concept knowledge, identity and interviews are preserved. Retired API routes are not registered.

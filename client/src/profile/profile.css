@@ -95,3 +95,7 @@
 @media (max-width: 650px) { .profile-editor { padding: 16px; } .profile-avatar-options { gap: 8px; } .profile-avatar-options label { grid-template-columns: 18px 64px; padding: 8px; } .profile-avatar-options .profile-avatar-image { width: 64px; height: 64px; } }
 
 .concept-channel-values{display:flex;flex-wrap:wrap;gap:12px 24px}.concept-channel-values>span{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:var(--muted-foreground)}.concept-channel-values strong{font-size:1.1rem;color:var(--foreground)}
+
+.profile-shortcuts{display:flex;gap:1.5rem;flex-wrap:wrap;border-bottom:1px solid var(--border);padding:.8rem 0;font-weight:600}
+.developer-profile h2[id]{scroll-margin-top:5rem}
+.concept-task{display:block;font-size:.84rem;margin-block:.4rem;color:var(--primary);overflow-wrap:anywhere}

@@ -1,13 +1,13 @@
+import { Card, CardContent } from './components/ui/card'
+import './profile/personal.css'
 import { SectionBoundary } from './SectionBoundary'
 import { useShellResource, type ShellResource } from './useShellResource'
 import { PendingIndicator, Skeleton, LoadingState } from './components/ui/loading'
 import { Settings as SettingsIcon } from 'lucide-react'
 import './shell-v2.css'
-import { CompanyInboxPage } from './work/CompanyOnboarding'
-import { WorkPage } from './work/WorkPage'
 import { AccountMenu } from './components/AccountMenu'
 import { t, useLocale } from './i18n'
-import { lazy, Suspense, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
   BookOpen,
@@ -17,7 +17,6 @@ import {
   CloudOff,
   Home,
   Menu,
-  Mail,
   Mic,
   RefreshCw,
   ShieldCheck,
@@ -25,7 +24,12 @@ import {
   X,
 } from 'lucide-react'
 import { api, request } from './api'
-import type { Concept } from './types'
+import { readingCatalogue, type ReadingCatalogue } from './learning/catalogue'
+import { readingCourses } from './learning/readingCourses'
+import { readingUrl } from './learning/materials'
+import { conceptName } from './learning/readingLabels'
+import { useLoad } from './learning/useLoad'
+import { scenarioRequest, type HistoryRow, type ScenarioCard } from './practice/scenarios'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useAccount } from './auth/AccountContext'
 import { loadAppearance, setAppearance } from './theme/appearance'
@@ -33,36 +37,28 @@ import { Button } from './components/ui/button'
 // Keep the shared cascade stable regardless of which route loads first.
 import './learning/learning.css'
 import './learning/materials.css'
-import { WorkProfilePage } from './work/WorkProfilePage'
 import type { DeveloperProfile } from './profile/ProfilePage'
 import './profile/profile.css'
-import { SettingsPage } from './settings/SettingsPage'
-import { PracticePage } from './practice/PracticePage'
-import { InterviewsPage } from './interviews/InterviewsPage'
 import { interviews } from './interviews/api'
 import { KnowledgeChangeList } from './learning/KnowledgeChanges'
-import { all } from './learning/api'
-import type { Topic } from './learning/contracts'
 
+const WorkPage = lazy(() => import('./work/WorkPage').then(m => ({ default: m.WorkPage })))
+const WorkProfilePage = lazy(() => import('./work/WorkProfilePage').then(m => ({ default: m.WorkProfilePage })))
+const SettingsPage = lazy(() => import('./settings/SettingsPage').then(m => ({ default: m.SettingsPage })))
+const PracticePage = lazy(() => import('./practice/PracticePage').then(m => ({ default: m.PracticePage })))
+const InterviewsPage = lazy(() => import('./interviews/InterviewsPage').then(m => ({ default: m.InterviewsPage })))
 const LearningPage = lazy(() => import('./learning/LearningPage').then(m => ({ default: m.LearningPage })))
 const ProfilePage = lazy(() => import('./profile/ProfilePage').then(m => ({ default: m.ProfilePage })))
 const ConceptPage = lazy(() => import('./profile/ConceptKnowledge').then(m => ({ default: m.ConceptPage })))
 
-type DashboardProfile = Pick<DeveloperProfile, 'account' | 'statistics' | 'recentChanges'>
-type ProfileSnapshot = DashboardProfile & { detail?: DeveloperProfile }
-type DashboardTopics = { count: number; first?: Concept }
-
-async function dashboardTopics(): Promise<DashboardTopics> {
-  const summary: DashboardTopics = { count: 0 }
-  for (const { concept } of await all<Topic>('learning/topics')) {
-    if (!concept.isActive) continue
-    summary.first ??= concept
-    summary.count++
-  }
-  return summary
+type DashboardProfile = {
+  account: DeveloperProfile['account']
+  statistics?: Pick<DeveloperProfile['statistics'], 'codeChecks' | 'assessedTopics'>
+  recentChanges: DeveloperProfile['recentChanges']
 }
+type ProfileSnapshot = DashboardProfile & { detail?: DeveloperProfile }
 
-type View = 'home' | 'learn' | 'practice' | 'interviews' | 'profile' | 'settings' | 'work' | 'invitations'
+type View = 'home' | 'learn' | 'practice' | 'interviews' | 'profile' | 'settings' | 'work'
 
 const viewMeta: Record<View, { label: string; eyebrow: string; title: string; icon: typeof Home }> = {
   home: { label: 'Home', eyebrow: 'Your workbench', title: 'Home', icon: Home },
@@ -70,7 +66,6 @@ const viewMeta: Record<View, { label: string; eyebrow: string; title: string; ic
   practice: { label: 'Practice', eyebrow: '', title: 'Practice', icon: Dumbbell },
   interviews: { label: 'Interviews', eyebrow: '', title: 'Interview practice', icon: Mic },
   profile: { label: 'Profile', eyebrow: '', title: 'Profile', icon: UserRound },
-  invitations: { label: 'Company invitations', eyebrow: '', title: 'Company invitations', icon: Mail },
   work: { label: 'Work', eyebrow: '', title: 'Work', icon: BriefcaseBusiness },
   settings: { label: 'Settings', eyebrow: '', title: 'Settings', icon: UserRound },
 }
@@ -101,7 +96,7 @@ function App() {
   const location = useLocation()
   const navigate = useNavigate()
   const segment = location.pathname.split('/')[1]
-  const view: View = /^\/company\/invitations\/?$/.test(location.pathname) ? 'invitations' : ['learn', 'practice', 'interviews', 'profile', 'settings', 'work'].includes(segment) ? segment as View : 'home'
+  const view: View = ['learn', 'practice', 'interviews', 'profile', 'settings', 'work'].includes(segment) ? segment as View : 'home'
   const setView = (next: View) => navigate(next === 'home' ? '/' : `/${next}`)
   const [appearance, updateAppearance] = useState(loadAppearance)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -111,15 +106,19 @@ function App() {
   const previousPath = useRef(location.pathname)
   const dashboard = !isWork && view === 'home'
   const health = useShellResource(account.id, api.health)
-  const topics = useShellResource(dashboard ? account.id : null, dashboardTopics)
+  const topics = useShellResource(dashboard ? account.id : null, readingCatalogue)
   const detailed = view === 'profile'
   // The header and Profile route consume the same owner-scoped read, even
   // when the lazy route finishes loading after the network response.
   const loadProfile = useCallback(async (): Promise<ProfileSnapshot> => {
-    const result = await request<DeveloperProfile>('/api/v1/profile', undefined, true)
-    const { account, statistics, recentChanges } = result
-    return { account, statistics, recentChanges: recentChanges?.slice(0, 3) ?? [], detail: detailed ? result : undefined }
-  }, [detailed])
+    if (detailed) {
+      const detail = await request<DeveloperProfile>('/api/v1/profile', undefined, true)
+      return { account: detail.account, recentChanges: detail.recentChanges ?? [], statistics: detail.statistics, detail }
+    }
+    const view = dashboard ? 'dashboard' : 'header'
+    const result = await request<DashboardProfile>('/api/v1/profile?view=' + view, undefined, true)
+    return { account: result.account, statistics: result.statistics, recentChanges: result.recentChanges ?? [] }
+  }, [detailed, dashboard])
   const profile = useShellResource(isWork ? null : account.id + (detailed ? ':profile' : dashboard ? ':home' : ':header'), loadProfile)
   const profileDetail = { ...profile, data: profile.data?.detail }
   const refreshProfile = profile.reload
@@ -152,10 +151,10 @@ function App() {
   }
 
   if (isWork && view === 'profile' && !/^\/profile\/?$/.test(location.pathname)) return <Navigate replace to="/profile" />
-  if (isWork && view === 'invitations') return <Navigate replace to="/work" />
+  if (/^\/company\/invitations\/?$/.test(location.pathname)) return <Navigate replace to={isWork ? '/work' : '/'} />
 
   return (
-    <div className="app-shell shell-v2" data-work-view={view === 'work'}
+    <div className="app-shell shell-v2" data-personal={!isWork || undefined} data-work-view={view === 'work'}
       data-work-overlays={isWork && (view === 'work' || view === 'settings') ? '' : undefined}>
       <a className="skip-link" href="#main-content">{t("Skip to content")}</a>
       <aside className="sidebar" onKeyDown={(event) => {
@@ -218,16 +217,15 @@ function App() {
           {online === false && view !== 'learn' && <OfflineNotice onRetry={health.reload} />}
 
           <SectionBoundary resetKey={location.pathname + location.search}>
-            {isWork && view === 'work' && <WorkPage key={account.id} />}
-            {view === 'interviews' && (!isWork || canConductInterviews) && <InterviewsPage key={account.id} work={isWork} />}
-            {view === 'invitations' && <CompanyInboxPage key={account.id} />}
-            {view === 'settings' && <SettingsPage key={account.id} appearance={appearance} onToggleAppearance={toggleAppearance} />}
-            {isWork && view === 'profile' && <WorkProfilePage key={account.id} />}
             <Suspense fallback={<LoadingState label={t(title.label)} />}>
+              {isWork && view === 'work' && <WorkPage key={account.id} />}
+              {view === 'interviews' && (!isWork || canConductInterviews) && <InterviewsPage key={account.id} work={isWork} />}
+              {view === 'settings' && <SettingsPage key={account.id} appearance={appearance} onToggleAppearance={toggleAppearance} />}
+              {isWork && view === 'profile' && <WorkProfilePage key={account.id} />}
               {view === 'learn' && <LearningPage />}
               {!isWork && view === 'profile' && (location.pathname.startsWith('/profile/concepts/') ? <Routes key={account.id}><Route path="/profile/concepts/:id" element={<ConceptPage profile={profileDetail} />} /></Routes> : <ProfilePage key={account.id} state={profileDetail} />)}
+              {!isWork && view === 'practice' && <PracticePage />}
             </Suspense>
-            {!isWork && view === 'practice' && <PracticePage />}
             {!isWork && view === 'home' && (
               <Dashboard
                 topics={topics}
@@ -256,16 +254,47 @@ function OfflineNotice({ onRetry }: { onRetry: () => void }) {
 }
 
 function Dashboard({ topics, profile, onNavigate }: {
-  topics: ShellResource<DashboardTopics>
+  topics: ShellResource<ReadingCatalogue>
   profile: ShellResource<DashboardProfile>
   onNavigate: (view: View) => void
 }) {
   const ru = useLocale() === 'ru'
-  const focusConcept = topics.data?.first
+  const owner = useAccount().id
+  const { courses, latest, read, total, active } = useMemo(() => {
+    const catalogue = topics.data
+    const courses = catalogue?.topics && catalogue.materials
+      ? readingCourses(catalogue.topics, catalogue.materials, ru ? 'ru' : 'en') : []
+    let latest: { m: ReadingCatalogue['materials'][number]; course: string; chapter: string } | undefined
+    let read = 0, total = 0
+    for (const course of courses) {
+      read += course.read
+      total += course.total
+      for (const chapter of course.chapters) for (const m of chapter.lessons) {
+        if (m.reading.isRead || !(m.reading.lastOpenedAt || m.reading.blockIndex)) continue
+        if (!latest || (m.reading.lastOpenedAt ?? '').localeCompare(latest.m.reading.lastOpenedAt ?? '') > 0)
+          latest = { m, course: course.topic.concept.key, chapter: chapter.topic.concept.key }
+      }
+    }
+    return { courses, latest, read, total, active: catalogue?.topics?.filter(t => t.concept.isActive).length }
+  }, [topics.data, ru])
+  const sessions = useLoad(()=>scenarioRequest<HistoryRow[]>('/runs'),owner)
+  const catalog = useLoad(()=>scenarioRequest<ScenarioCard[]>('/scenarios?locale='+(ru?'ru':'en')),owner+ru)
+  const cards = Array.isArray(catalog.data)?catalog.data:[]
+  const rows = Array.isArray(sessions.data)?sessions.data:[]
+  const current = rows.find(row=>!row.completedAt)
+  const seen = new Set<string>()
+  const retry = rows.find(row => {
+    if (seen.has(row.scenarioKey)) return false
+    seen.add(row.scenarioKey)
+    return row.completedAt && row.correct === false
+  })
+  const title = (row:HistoryRow)=>cards.find(c=>c.key===row.scenarioKey)?.title ?? t('Practice')
+  const intro = cards.find(c=>c.key==='message-ack') ?? cards.find(c=>!c.requiresCompiler)
+  const lastCheck = profile.data?.recentChanges.find(c=>c.kind==='codeCheck')
 
   return (
     <div className="dashboard-grid professional-dashboard">
-      <section className="professional-focus">
+      <Card className="professional-focus">
         <div className="professional-focus-copy">
           {topics.loading ? <LoadingState label={t('Loading topics…')} /> : topics.error ? (
             <div role="alert">
@@ -273,40 +302,52 @@ function Dashboard({ topics, profile, onNavigate }: {
               <Button variant="outline" onClick={topics.reload}>{t('Try again')}</Button>
             </div>
           ) : <>
-            <h2>{focusConcept ? t("Read about {v0}.", { v0: focusConcept.name }) : t("Browse learning materials")}</h2>
-            <p>{focusConcept ? focusConcept.description : t("Choose a concept to explore")}</p>
-            <Button onClick={() => onNavigate('learn')}>
-              {t("Topic library")} <ArrowRight size={17} />
-            </Button>
+            <h2>{ru?'Чтение и практика':'Reading and practice'}</h2>
+            <div className="home-continue">
+              {latest ? <Link to={readingUrl(latest.m,new URLSearchParams({course:latest.course,chapter:latest.chapter}))}>
+                <BookOpen size={18}/>{ru?'Продолжить чтение':'Continue reading'} · {latest.m.title}<ArrowRight size={16}/></Link>
+                : courses.slice(0,3).map(c=><Link key={c.topic.concept.id} to={'/learn/courses/'+c.topic.concept.key}>
+                  <BookOpen size={18}/>{conceptName(c.topic.concept)}<ArrowRight size={16}/></Link>)}
+              {current && <Link to={'/practice/runs/'+current.id}><Dumbbell size={18}/>{t('Resume')} · {title(current)}</Link>}
+              {retry && <Link to={'/practice/scenarios/'+retry.scenarioKey}><RefreshCw size={18}/>{ru?'Повторить':'Retry'} · {title(retry)}</Link>}
+              {!current && !retry && intro && <Link to={'/practice/scenarios/'+intro.key}><Dumbbell size={18}/>{intro.title}</Link>}
+              {lastCheck && <Link to={lastCheck.path}><ShieldCheck size={18}/>{lastCheck.title}</Link>}
+            </div>
+            <Button onClick={() => onNavigate('learn')}>{t('All courses')} <ArrowRight size={17} /></Button>
           </>}
         </div>
-      </section>
+      </Card>
 
       <section className="professional-metrics">
-        <Metric icon={<BookOpen size={19} />} loading={topics.loading} value={topics.error ? '—' : topics.data?.count ?? '—'} label={t("active concepts")} />
+        {total>0 && <Metric icon={<BookOpen size={19}/>} loading={false} value={read+' / '+total} label={ru?'Прочитано материалов':'Materials read'} />}
+        {Array.isArray(sessions.data) && <Metric icon={<Dumbbell size={19}/>} loading={false} value={rows.filter(row=>row.completedAt).length} label={ru?'Завершено занятий':'Sessions completed'}/>}
+        {profile.data && <Metric icon={<ShieldCheck size={19}/>} loading={false} value={profile.data.statistics?.codeChecks ?? 0} label={t('Code checks')}/>}
+        <Metric icon={<BookOpen size={19} />} loading={topics.loading} value={topics.error ? '—' : active ?? '—'} label={t("active concepts")} />
         <Metric icon={<ShieldCheck size={19} />} loading={profile.loading} value={profile.error ? '—' : profile.data?.statistics?.assessedTopics ?? '—'} label={t("Topics assessed")} />
       </section>
 
-      <section className="professional-tools" aria-labelledby="practice-path-title">
+      <Card className="professional-tools" aria-labelledby="practice-path-title">
         <h2 id="practice-path-title">{t("Learning tools")}</h2>
         <ul>
-          <li><Link to="/learn" aria-label={t("Open learning materials")}><BookOpen size={18} aria-hidden="true" /><div><strong>{t("Open learning materials")}</strong>{!topics.error && !topics.loading && <p>{focusConcept?.name ?? t("Choose a concept to explore")}</p>}</div><ArrowRight size={16} aria-hidden="true" /></Link></li>
+          <li><Link to="/practice" aria-label={t("Browse practice")}><Dumbbell size={18} aria-hidden="true" /><div><strong>{t("Browse practice")}</strong><p>{ru ? 'Выберите задание или продолжите начатое.' : 'Choose an exercise or resume a session.'}</p></div><ArrowRight size={16} aria-hidden="true" /></Link></li>
           <li><Link to="/practice/code-checks" aria-label={t("Check your code")}><ShieldCheck size={18} aria-hidden="true" /><div><strong>{t("Check your code")}</strong><p>{t("Answer questions about your changes and sync the result from VS Code.")}</p></div><ArrowRight size={16} aria-hidden="true" /></Link></li>
           <li><Link to="/profile" aria-label={t("Review your knowledge")}><UserRound size={18} aria-hidden="true" /><div><strong>{t("Review your knowledge")}</strong><p>{t("See your topic estimates and choose what to practise next.")}</p></div><ArrowRight size={16} aria-hidden="true" /></Link></li>
         </ul>
         <Link className="professional-library-link" to="/learn/materials">{t("Explore all topics")} <ArrowRight size={16} aria-hidden="true" /></Link>
-      </section>
+      </Card>
 
-      <section className="panel profile-panel reveal reveal--4">
+      <Card className="panel profile-panel reveal reveal--4">
         <PanelHeader label={t("Recent knowledge changes")} action={t("View profile")} onAction={() => onNavigate('profile')} />
-        {profile.loading ? <LoadingState label={t("Loading knowledge changes…")} /> : profile.error ? (
-          <div role="alert">
-            <p>{t('Could not load your profile')}</p>
-            <Button variant="outline" onClick={profile.reload}>{t('Try again')}</Button>
-          </div>
-        ) : profile.data?.recentChanges.length ? <KnowledgeChangeList activities={profile.data.recentChanges} />
-          : <p>{t("Sync a code check from VS Code to see topic estimates. Reading does not change them.")}</p>}
-      </section>
+        <CardContent className="dashboard-results">
+          {profile.loading ? <LoadingState label={t("Loading knowledge changes…")} /> : profile.error ? (
+            <div role="alert">
+              <p>{t('Could not load your profile')}</p>
+              <Button variant="outline" onClick={profile.reload}>{t('Try again')}</Button>
+            </div>
+          ) : profile.data?.recentChanges.length ? <KnowledgeChangeList activities={profile.data.recentChanges.slice(0, 3)} />
+            : <p>{t("Sync a code check from VS Code to see topic estimates. Reading does not change them.")}</p>}
+        </CardContent>
+      </Card>
 
     </div>
   )

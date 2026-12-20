@@ -19,7 +19,9 @@
 .professional-tools li a:hover { background: var(--muted); }
 .professional-tools li p { color: var(--muted-foreground); margin: .15rem 0 0; }
 .professional-library-link { display: inline-flex; gap: .4rem; align-items: center; margin-top: .75rem; }
-.professional-dashboard .profile-panel { grid-column: 1; }
+.professional-dashboard .profile-panel { grid-column: 1; min-width: 0; }
+.professional-dashboard .dashboard-results { min-width: 0; padding-inline: 20px; overflow-wrap: anywhere; }
+.professional-dashboard .dashboard-results > :not(.knowledge-changes) { margin-block: 16px; }
 .professional-auth.auth-layout { gap: clamp(1.5rem, 4vw, 3rem); }
 .professional-auth .auth-intro { padding: 0; background: transparent; }
 .professional-auth .auth-intro h1 { font-size: clamp(1.75rem, 4vw, 2.65rem); margin-block-start: 0; }

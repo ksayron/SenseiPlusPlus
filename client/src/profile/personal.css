@@ -1,0 +1,83 @@
+/* Only Personal routes compose these surfaces. Work settings reuse the inner panels. */
+.personal-settings.settings-page, .developer-profile { display: grid; max-width: 80rem; gap: 1rem; min-width: 0; grid-template-columns: minmax(0,1fr); }
+.personal-settings .personal-links { display: grid; gap: 1rem; grid-template-columns: minmax(0,1fr); }
+.personal-settings [data-slot=card], .developer-profile [data-slot=card] {
+  padding: clamp(.875rem,1.5vw,1.25rem); min-width: 0; gap: .875rem;
+  border: 1px solid var(--border); border-radius: .65rem; background: var(--card); overflow-wrap: anywhere;
+}
+.personal-settings [data-slot=card] > :is(.settings-general,.account-link-panel,.work-knowledge-panel,.agent-page), .personal-settings #accessability {
+  margin: 0; padding: 0; border: none; min-width: 0;
+}
+.personal-settings [data-slot=card] :is(.account-link-panel,.work-knowledge-panel) > * { margin-block: .6rem 0; }
+.personal-settings [data-slot=card] h2, .developer-profile [data-slot=card] h2, .developer-profile #retained-work-knowledge h2 {
+  font-size: 1.125rem; margin: 0; line-height: 1.4;
+}
+.personal-settings [data-slot=card] :is(.account-link-panel,.work-knowledge-panel) > h2 { margin: 0; }
+.personal-settings .account-link-panel p { margin-block: .4rem; }
+.personal-settings .settings-general label { display: flex; align-items: center; gap: .65rem; }
+.personal-settings #accessability { scroll-margin-block-start: 5rem; }
+.developer-profile .profile-summary .profile-identity, .developer-profile .profile-summary .profile-stack, .developer-profile .profile-summary .profile-activity {
+  margin: 0; border: 0; padding: 0; background: transparent;
+}
+.developer-profile .profile-summary .profile-person h2 { font-size: 1.4rem; }
+.developer-profile .profile-summary .profile-stack { justify-content: flex-start; gap: .5rem; }
+.developer-profile .profile-summary .profile-identity { gap: .5rem 1rem; }
+.developer-profile .profile-summary .profile-activity { border-top: 1px solid var(--border); padding-top: .875rem; }
+.developer-profile .profile-activity > div, .developer-profile .profile-snapshot, .developer-profile .personal-result-header, .developer-profile .profile-knowledge > header {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; justify-content: space-between;
+}
+.developer-profile .profile-activity dd { margin: 0; font-size: 1.25rem; }
+.developer-profile .profile-knowledge header a { display: inline-flex; align-items: center; gap: .375rem; }
+.developer-profile .profile-layout { gap: 1rem; align-items: start; }
+.developer-profile .profile-aside { display: grid; gap: 1rem; min-width: 0; grid-template-columns: minmax(0,1fr); }
+.developer-profile .profile-aside :is(ul,p,header), .developer-profile .profile-knowledge :is(.profile-topic-list, .profile-filters), .developer-profile .profile-snapshot > * { margin: 0; }
+.developer-profile .profile-work-stack ul li { gap: .5rem; padding-block: .5rem; }
+.developer-profile .profile-filters :is(input,select) { background: var(--background); border: 1px solid var(--border); border-radius: .45rem; min-height: 2.5rem; }
+.developer-profile .profile-topic-list .profile-topic { padding-block: .875rem; }
+.developer-profile .profile-topic-list .profile-topic:last-child { border-bottom: none; padding-bottom: 0; }
+.developer-profile #retained-work-knowledge { display: grid; grid-template-columns: minmax(0,1fr); gap: .875rem; margin: 0; padding: 1rem 0; scroll-margin-top: 5rem; }
+.developer-profile #retained-work-knowledge :is(h3,h4,p,ul) { margin-block: 0; }
+.developer-profile #retained-work-knowledge h3 { font-size: 1.05rem; }
+.developer-profile #retained-work-knowledge .knowledge-report { display: flex; gap: .625rem; scroll-margin-top: 5rem; }
+.developer-profile .knowledge-report header { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: .625rem; }
+.developer-profile .knowledge-report header h4 { font-size: .95rem; }
+.developer-profile [data-slot=badge] { height: auto; max-width: 100%; white-space: normal; padding-block: .2rem; }
+.developer-profile .knowledge-report .knowledge-metadata { color: var(--muted-foreground); font-size: .825rem; }
+.developer-profile .knowledge-report .knowledge-result-list > li { border: none; border-radius: .5rem; background: var(--background); padding: .875rem; display: grid; gap: .4rem; }
+.developer-profile .knowledge-report .knowledge-result-heading { font-size: 1rem; }
+.developer-profile .knowledge-report .knowledge-values { font-weight: 650; font-variant-numeric: tabular-nums; }
+.developer-profile .knowledge-report .link-actions button, .personal-delete button { white-space: normal; height: auto; min-height: 2.5rem; }
+.professional-dashboard .profile-panel > :is(p,[role=alert]) { padding: 1rem 1.25rem; margin: 0; }
+@media (min-width: 68rem) {
+  .personal-settings .personal-links, .dashboard-grid.professional-dashboard { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .professional-dashboard .professional-focus { grid-column: 1; }
+  .professional-dashboard .professional-metrics { grid-column: 2; display: grid; align-content: center; }
+  .professional-dashboard .professional-metric { padding: .65rem 1rem; background: var(--card); border-radius: .65rem; border: 1px solid var(--border); }
+  .professional-dashboard .professional-metric strong { font-size: 1.25rem; }
+  .professional-dashboard .professional-tools { grid-column: 1; }
+  .dashboard-grid.professional-dashboard .profile-panel { grid-column: 2; align-self: start; }
+}
+@media (max-width: 52rem) {
+  .developer-profile .profile-layout, .developer-profile .profile-filters { grid-template-columns: minmax(0,1fr); }
+  .developer-profile .profile-activity > div { flex-direction: column; align-items: flex-start; }
+  .developer-profile .profile-activity dt { font-size: .8rem; }
+  .developer-profile .profile-activity dt svg { display: none; }
+  .developer-profile .profile-topic-heading { flex-wrap: wrap; }
+}
+
+.app-shell[data-personal] .main-nav .nav-item { padding-inline: .5rem; gap: .5rem; }
+.app-shell[data-personal] .main-nav .nav-item span { overflow-wrap: normal; }
+
+.developer-profile .profile-work-stack .context-help-heading { flex-wrap: nowrap; justify-content: space-between; }
+.developer-profile .profile-work-stack .context-help-heading h2 { min-width: 0; }
+.developer-profile .profile-work-stack[data-slot=card] { gap: .375rem; }
+.developer-profile .profile-work-stack ul li { padding: 0; }
+@media (pointer: fine) {
+  .developer-profile .profile-work-stack a { min-height: 2rem; }
+}
+
+.home-continue{display:grid;gap:.45rem;margin-block:1rem}
+.home-continue a{display:flex;align-items:center;gap:.75rem;min-height:2.6rem;line-height:1.45;overflow-wrap:anywhere;font-weight:600;color:var(--primary)}
+.home-continue a svg{flex:none}
+.home-continue a:hover,.concept-task:hover,.course-resume:hover{text-decoration:underline}
+.professional-dashboard .professional-metrics{gap:.65rem}

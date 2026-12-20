@@ -1,3 +1,4 @@
+import { Card } from '../components/ui/card'
 import { Switch } from '../components/ui/switch'
 import { Button } from '../components/ui/button'
 import type { Appearance } from '../theme/appearance'
@@ -35,12 +36,15 @@ export function SettingsPage({appearance,onToggleAppearance}:{appearance:Appeara
     return stop
   }, [hash])
   if(isWork)return <WorkSettingsHub general={general}/>
-  return <div className="settings-page">{general}<h2>{enRu('Account','Учётная запись')}</h2>
-    <AccountLinkPanel />
-    <KnowledgeAuthorizationPanel />
-    <ConnectionsPage embedded />
+  return <div className="settings-page personal-settings">
+    <Card className="personal-preferences">{general}</Card>
+    <div className="personal-links">
+      <Card><AccountLinkPanel /></Card>
+      <Card><KnowledgeAuthorizationPanel /></Card>
+    </div>
+    <Card><ConnectionsPage embedded /></Card>
     <section id="accessability" ref={accessibility} className="learning settings-accessibility" aria-labelledby="accessability-title">
-      <h2 id="accessability-title">{t('Accessability')}</h2>
+      <h2 id="accessability-title">{enRu('Offline access', 'Офлайн-доступ')}</h2>
       <OfflineStatus />
       <OfflinePage embedded />
     </section>

@@ -43,12 +43,9 @@ test('Client 2 workspace: directory, access, create dialog, People, GitLab and r
   await link('People').click()
   await expect(heading('People')).toBeVisible()
   await expect(page.getByText('Demo Engineer',{exact:true})).toBeVisible()
-  await link('Integrations').click()
-  await expect(heading('Integrations')).toBeVisible()
-  await expect(page.getByText(/@demo-maintainer/)).toBeVisible()
-  await page.screenshot({path:info.outputPath('integrations-sanitized.png')})
-  await expect(page.getByRole('tab',{name:'Repository registry'})).toHaveCount(0)
-  await link('Integration settings').click()
+  await expect(page.locator('.v2-work-tabs a')).toHaveText(['Projects','People'])
+  await page.goto('/work?section=integrations')
+  await expect(page).toHaveURL('/settings?section=integrations')
   await page.getByRole('tab',{name:'Repository registry'}).click()
   await expect(page).toHaveURL(/panel=registry/)
   await page.reload()
@@ -56,3 +53,48 @@ test('Client 2 workspace: directory, access, create dialog, People, GitLab and r
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
 })
 
+for (const locale of ['en','ru'] as const) test('Manager People bookmark supports creation and reissue, then closes on role loss: '+locale, async ({page})=>{
+  const ru=locale==='ru'
+  const inviteLabel=ru?'Добавить сотрудника':'Add employee'
+  let manager = true
+  const writes:string[]=[]
+  const invites:{id:string;displayName:string;email:string;state:string;versionToken:string}[]=[]
+  await page.addInitScript(lang=>localStorage.setItem('sensei:locale:v1',lang),locale)
+  await page.route('**/health',r=>r.fulfill({json:{}}))
+  await page.route('**/api/v1/**',r=>{
+    const req=r.request(), path=new URL(req.url()).pathname, json=(v:unknown)=>r.fulfill({json:v})
+    if(path.endsWith('/auth/me'))return json({id:'manager',displayName:'Manager',email:'manager@example.test',accountType:'Work',organizationId:'org',uiLocale:locale,timeZone:'UTC'})
+    if(path.endsWith('/auth/csrf'))return json({token:'fixture'})
+    if(path.endsWith('/organizations/current'))return json({id:'org',name:'Smart Labs',isManager:manager})
+    if(path.endsWith('/offboarded-employees'))return json({ownerIds:[]})
+    if(path.endsWith('/invitations') && req.method()==='GET')return json(invites)
+    if(req.method()==='POST'){
+      writes.push(path)
+      if(path.endsWith('/invitations'))invites.push({...req.postDataJSON(),id:'i1',state:'Pending',versionToken:'v1'})
+      return r.fulfill({status:204})
+    }
+    if(path.endsWith('/connections'))return json([])
+    return json({items:[],nextCursor:null})
+  })
+  await page.goto('/settings?section=people')
+  await expect(page).toHaveURL('/work?section=people')
+  const add=page.getByRole('button',{name:inviteLabel})
+  await add.click()
+  const dialog=page.getByRole('dialog',{name:inviteLabel})
+  await dialog.locator('[name=displayName]').fill('Example Invitee')
+  await dialog.locator('[name=email]').fill('invitee@example.test')
+  await dialog.getByRole('button',{name:ru?'Создать приглашение':'Create invitation'}).click()
+  await page.getByRole('tab',{name:ru?/Приглашения/:/Invitations/}).click()
+  await expect(page.getByText('Example Invitee',{exact:true})).toBeVisible()
+  await expect(page.getByText(ru?'Ожидает':'Pending',{exact:true})).toBeVisible()
+  await page.getByRole('button',{name:ru?'Выпустить новую ссылку активации':'Reissue activation link'}).click()
+  await expect.poll(()=>writes).toEqual(['/api/v1/organizations/org/invitations','/api/v1/organizations/org/invitations/i1/reissue'])
+  await add.click()
+  manager=false
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
+  await expect(page).toHaveURL('/work')
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('link',{name:ru?'Сотрудники':'People'})).toHaveCount(0)
+  await expect(page.getByText('Example Invitee')).toHaveCount(0)
+  expect(writes).toHaveLength(2)
+})
